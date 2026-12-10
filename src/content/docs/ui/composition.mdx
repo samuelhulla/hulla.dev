@@ -3,7 +3,7 @@ title: Composition and themes
 description: 'Put component parts together and customize them with shared themes.'
 ---
 
-Compose a page from component parts such as `CardHeader`, `CardContent`, and `Button`. Use their props for variants and shared theme tokens for colors, so the same choices work across the app.
+Start with the screen you need, then choose the component parts that handle its interactions. The reading counter uses `CardHeader`, `CardContent`, and `Button`. You can reuse the same parts in a different layout, apply your theme, and edit the installed source when you need a new shared variant.
 
 The web examples build on the [reading counter](/guides/ui/quick-start). For native style props and app-wide appearance, follow [React Native components](/docs/ui/native).
 
@@ -31,7 +31,7 @@ Use the Button API for visual emphasis:
 <Button disabled>Saving…</Button>
 ```
 
-The component supplies hover, active, disabled, and keyboard-focus states for each variant. A page-level background override would cover only one of those states.
+The component supplies hover, active, disabled, and keyboard-focus states for each variant. When your design needs a new appearance, add a variant in your local Button source and check those states together.
 
 For your own component recipes, [`@hulla/style` variants](/docs/style/variants) keep allowed prop values and class maps together.
 
@@ -54,4 +54,4 @@ Keep component source, support files, and theme styles from one registry revisio
 
 Open the reading counter in both color themes. Tab through the controls, activate them with Enter and Space, and check the disabled state if you add one. At a narrow viewport, the buttons should wrap without horizontal scrolling.
 
-The [component guide](/docs/ui/components) groups the available parts by the job they do. Start with a primitive that already owns the behavior you need; fewer custom states means fewer states to repair later.
+Find the primitive with the interaction you need, then shape its presentation around your screen. [Component guide](/docs/ui/components)

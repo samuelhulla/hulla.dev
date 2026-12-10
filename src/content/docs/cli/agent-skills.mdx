@@ -51,7 +51,11 @@ Skill IDs use the package's unscoped name: `api` for `@hulla/api`, `ui` for `@hu
 | `@hulla/args`                            | [args](https://github.com/hulladev/skills/tree/main/skills/args)       | Argument declarations, omission, validation, and command execution.           |
 | `@hulla/gittar`                          | [gittar](https://github.com/hulladev/skills/tree/main/skills/gittar)   | Snapshot downloads, subpath copying, cache isolation, and freshness.          |
 
-Use `ui` when composing application components, rather than when developing a registry generator. Add the relevant parent skill for an adapter or framework binding; you do not need a separate skill for every integration.
+Use `ui` for frontend features, redesigns, and component changes in an app that uses `@hulla/ui`. After installing the skill in the app, you can add a cue to its `AGENTS.md`:
+
+> For frontend work, use the `ui` skill. Adapt the installed `@hulla/ui` components to the requested design and preserve their accessibility and interaction behavior.
+
+This is useful in apps that keep component source in their own tree, where agents may encounter the components before they see the registry configuration.
 
 ## Keep guidance aligned with your dependencies
 
