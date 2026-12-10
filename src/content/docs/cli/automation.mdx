@@ -3,32 +3,32 @@ title: Automation
 description: Run specified hulla CLI tasks without prompts in CI and project scripts.
 ---
 
-Add `--yes` (or `-y`) to run a CLI command without prompts. Supply the component names and framework explicitly so the script has everything it needs.
+Add `--yes` (or `-y`) to run a CLI command without prompts. Use reviewed, committed project/UI configuration and supply the component names. Specify a framework only when multiple configured targets match.
 
 ## Add known components in CI
 
 After the CLI is installed and `hulla ui init` has recorded the framework and output paths, a package script can add known components. Package scripts find the locally installed executable automatically; a direct CI shell command needs `node_modules/.bin` on its search path, as shown in the [quick start](/guides/cli/quick-start).
 
 ```sh
-hulla ui add --yes --framework astro button dialog
+hulla ui add --yes button dialog
 ```
 
 If the component appears in more than one framework, `--framework` is required in non-interactive mode. Component names are required too; `hulla ui add --yes` with no names fails with a message asking for them.
 
 ## Run initialization intentionally
 
-`hulla init --yes` can create project settings without asking to confirm. Pass explicit framework, source, and output paths to initialize UI without prompts, as shown under [UI setup flags](/docs/cli/ui#supply-paths-directly). Review and commit `.hulla/ui.json` so later add commands reuse those choices.
+`hulla init --yes` can create project settings without asking to confirm. For UI, prepare and review the source, framework and destination choices once, then reuse them in CI. Setup flags can make initial configuration non-interactive; see [config values and CLI inputs](/docs/cli/configuration#config-values-and-cli-inputs). Review and commit `.hulla/ui.json` so later add commands reuse those choices.
 
 Pin the CLI version in the project and use a pinned registry source. This makes CLI behavior and copied component inputs reviewable alongside the resulting source changes. See [Configuration](/docs/cli/configuration) for the files to commit.
 
 ## Check the result
 
-Run `hulla doctor` from the workspace root to check declared integrations, or select one with a command such as `hulla ui --check --cwd apps/mobile`. These checks read local files and return a nonzero exit status on failure. They do not initialize projects, download registries, or connect to services. See [integration checks](/docs/cli/reference#check-installed-integrations) for their scope.
+Run `hulla doctor` from the workspace root to check declared integrations, or select one with a command such as `hulla ui --check --cwd '<app-path>'`. These checks read local files and return a nonzero exit status on failure. They do not initialize projects, download registries, or connect to services. See [integration checks](/docs/cli/reference#check-installed-integrations) for their scope.
 
 The CLI does not run the consuming application's full test suite for you. After adding or updating files, run the application's own checks and inspect the Git diff. In CI, `git diff --exit-code` can detect when a supposedly repeatable command changed committed files.
 
 ```sh
-hulla ui add --yes --framework astro button dialog
+hulla ui add --yes button dialog
 hulla doctor
 git diff --exit-code
 bun run check
@@ -47,4 +47,4 @@ If a command fails, start with the missing input or file named in its message:
 | Copied components have no styles  | Check the copied global stylesheet import and Tailwind host integration. In Astro, put the import in a shared layout.                                                                                                                                                        |
 | Old registry content appears      | Rerun `hulla ui init` to resolve the selected source again. If its record is still stale, delete only `<cli.cacheDir>/ui.cache.json` (default `.hulla/.cache/ui.cache.json`) and rerun `hulla ui add`; remote downloads are separately cached under `~/.cache/hulla/gittar`. |
 
-For interactive setup and component update behavior, see [UI components](/docs/cli/ui). The legacy `hulla api` generator commands are not part of the current `@hulla/api` 2.0 workflow; see [API commands](/docs/cli/api) for that compatibility boundary.
+For interactive setup and component update behavior, see [UI components](/docs/cli/ui).

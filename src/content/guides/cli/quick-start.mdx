@@ -58,14 +58,14 @@ The success signal is a new `.hulla/hulla.json` containing the package scripts a
 
 ## 3. Configure and add a component
 
-Run UI setup from the same project to choose the registry, framework, component paths, and support files. Then add a component by its registry name; specify the framework whenever the registry contains that component in more than one target.
+Run UI setup from the same project to choose the registry, framework, component paths, and support files. Review `.hulla/ui.json`, or the path named by `configs.ui` in the project config, then add a family using those saved choices. Specify a framework only if multiple configured targets match.
 
 ```sh
 hulla ui init
-hulla ui add --framework astro button
+hulla ui add button
 ```
 
-The add command copies the Astro button's files and any declared dependencies or support files into the configured paths. Review the changed files and run the application's build or type checks so missing peer setup is visible in your own project. Use [UI components](/docs/cli/ui) for other framework targets.
+For an Astro app, the add command copies the Astro button's files and any declared dependencies or support files into the configured paths. Review the changed files and run the application's build or type checks so missing peer setup is visible in your own project. Use [UI components](/docs/cli/ui) for other framework targets.
 
 Check the recorded UI paths, package entrypoints and peers before using the component:
 

@@ -9,49 +9,6 @@ usefulFor:
 
 Use `hulla ui` to copy components from a registry into your app. It installs their source files and dependencies; your app builds from those files without contacting the registry.
 
-## Find a component's install name
-
-Inspect the selected registry before installing. `list` reads family names, source exports, and filenames from the downloaded library; `search` is an alias that accepts the same query:
-
-```sh
-hulla ui list --framework react-native
-hulla ui search text --framework react-native
-hulla ui list --source ./my-registry
-```
-
-The output includes the library, framework, files, source exports, and an install command targeting that source. An export may belong to a family with a different name. An explicit `--source` inspects another registry without saving it. Discovery can download/cache a remote registry, but does not initialize the app, copy components, or install dependencies.
-
-## Add your first component
-
-Use `hulla@0.3.0` or newer for the commands below.
-
-From an existing app directory, the first add configures the project and registry, then installs the named components:
-
-```sh
-hulla ui add button dialog
-```
-
-For a workspace app, stay in the repository root and select the app explicitly:
-
-```sh
-hulla ui add button dialog --cwd apps/mobile --framework react-native
-```
-
-The saved source and paths are reused on the next add. You can still run `hulla ui init` separately to review setup before installing components.
-
-### Supply paths directly
-
-Use setup flags to avoid the directory picker. This example runs against `apps/web`; the local registry path is relative to that app:
-
-```sh
-hulla ui init --cwd apps/web --source ./registry --framework react \
-  --code-root src --components-root src/components/ui --copy-root src --yes
-```
-
-`--source` replaces the configured source list with that registry. `--code-root` controls `@/` imports, `--components-root` controls component output, and `--copy-root` controls support-file output. Defaults come from the saved install or detected code root, with components under `<code-root>/components` and support files under `<code-root>`.
-
-Existing directories and new nested paths are accepted. Output roots must be project-relative; the component root must be inside the code root. Empty paths, control characters, files blocking a directory, and paths outside the project are rejected. Passing a source or root flag to `ui add` reruns setup before installing; changing roots does not move files from the previous destination.
-
 ## Configure the UI install
 
 Run setup from the project root. The CLI reads sources from `.hulla/ui.json` (or uses its built-in source), detects supported frameworks, and plans file, alias, style, and dependency changes. It shows diffs before replacing existing configuration files.
@@ -60,12 +17,57 @@ Run setup from the project root. The CLI reads sources from `.hulla/ui.json` (or
 hulla ui init
 ```
 
+Setup creates `.hulla/hulla.json`; its `configs.ui` field points to the UI config, default `.hulla/ui.json`. Read these files before changing source or output options. They hold the choices that ordinary adds reuse. See [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs).
+
 Choose the framework and destination paths that match your app. A registry advertises its available targets in `ui.config.ts`; select a revision that supplies the target you need. For the `react-native` target, follow [React Native components](/docs/ui/native).
 
 For web targets, setup writes `lib/style.ts` with your chosen class composer. `cn` concatenates classes; `tailwind-merge` also resolves conflicting Tailwind utilities. Rerun `hulla ui init` to change the recorded choice. Native targets use React Native style objects. Native initialization installs the theme and tokens; component-specific support files arrive when their components are added.
 
 > [!TIP] Load shared styles on every route
 > In Astro, import the installed global stylesheet from a shared layout. The CLI doesn't configure your MDX component map; wire that through the renderer if you use Markdown.
+
+## Find a component's install name
+
+Inspect the selected registry before installing. `list` reads family names, source exports, and filenames from the downloaded library; `search` is an alias that accepts the same query:
+
+```sh
+hulla ui list --framework react-native
+hulla ui list text --framework react-native
+hulla ui list --source ./my-registry
+```
+
+The output includes the library, framework, files, source exports, and an install command. An unconfigured source/framework also gets a setup command to run once. An export may belong to a family with a different name. An explicit `--source` inspects another registry without saving it. Discovery can download/cache a remote registry, but does not initialize the app, copy components, or install dependencies.
+
+## Add your first component
+
+After setup, add component families using the saved registry and destinations:
+
+```sh
+hulla ui add button dialog
+```
+
+For a workspace app, stay in the repository root and select the app explicitly:
+
+```sh
+hulla ui add button dialog --cwd '<app-path>' --framework react-native
+```
+
+Configure source, framework and paths once, then prefer short commands such as `hulla ui add button --yes`. The saved configuration is reused on each add. Agents should inspect it before repeating setup flags. An unconfigured first add can also run setup automatically; a separate init lets you review choices first.
+
+### Supply paths directly
+
+Prefer the saved configuration for routine work. For scripted setup or an intentional change, use setup flags to avoid the directory picker. This example runs against `<app-path>`; the local registry path is relative to that app:
+
+```sh
+hulla ui init --cwd '<app-path>' --source ./registry --framework react \
+  --code-root src --components-root src/components/ui --copy-root src --yes
+```
+
+`--source` replaces the configured source list with that registry. `--code-root` controls `@/` imports, `--components-root` controls component output, and `--copy-root` controls support-file output. Defaults come from the saved install or detected code root, with components under `<code-root>/components` and support files under `<code-root>`.
+
+Changing only the revision of the same repository and registry subdirectory retains the saved library's destinations, composer and TypeScript config choices. Different repositories or subdirectories remain separate. Setup prints the resolved source and destination plan. A missing saved TypeScript config fails with guidance rather than selecting another detected file.
+
+Existing directories and new nested paths are accepted. Output roots must be project-relative; the component root must be inside the code root. Empty paths, control characters, files blocking a directory, and paths outside the project are rejected. Passing a source or root flag to `ui add` reruns setup before installing; changing roots does not move files from the previous destination.
 
 ## Add source files
 
@@ -79,17 +81,29 @@ Without names, interactive `add` opens a component selector. With `--yes`, suppl
 
 If any requested family is unknown, `add` fails before copying component families and suggests matches from that registry. It does not silently substitute a family or skip a requested component. First-use setup validates after library/framework selection, before writing aliases or bootstrap files and installing dependencies; project configuration and empty destination directories may already exist.
 
-### Use the project's formatter command
+### Run project commands before and after UI operations
 
-If the app defines a `format:files` script that accepts filenames, record that exact command during setup:
+Save `hooks.pre` and `hooks.post` in `.hulla/ui.json`. They run from the app root around `init`, `add`, and `remove`. Choose commands for the project: formatting, validation and code generation are possible uses.
 
-```sh
-hulla ui init --post-add-command 'bun run format:files {files}' --yes
+```json
+{
+  "hooks": {
+    "pre": ["bun run ui:prepare"],
+    "post": [
+      { "command": "bun run format:files {files}", "preview": true },
+      "bun run typecheck"
+    ]
+  }
+}
 ```
 
-The command runs from the app root and is saved as `postAddUpdateStep`. `{files}` expands to shell-quoted file paths. Use `--post-add-command none` to disable it. Without the flag, setup offers formatter/custom choices; `--yes` retains the saved command or leaves the step empty. The CLI does not select a formatter based on dependency names.
+Use scripts defined by the app. Ordinary post commands run once after success; they do not execute during diff previews. They also run on successful no-change operations. Commands with `{files}` are skipped when no files changed. Pre hooks run before file selection and cannot use `{files}`.
 
-Keep this command limited to the supplied files. The CLI also runs it on temporary incoming copies before comparing existing components, so formatting-only differences count as unchanged. A failed preview stops the add rather than falling back to a misleading diff.
+An explicit `preview: true` also processes temporary incoming copies before comparing existing files. That command must contain `{files}`, operate only on the supplied files, and tolerate repeated execution. Formatting is a useful candidate. Other project commands can stay ordinary post hooks.
+
+Post commands receive shell-quoted changed UI/configuration paths through `{files}`. Hooks also receive `HULLA_UI_OPERATION` (`init`, `add`, `remove`), `HULLA_UI_PHASE` (`pre`, `post`, `preview`), and `HULLA_UI_FILES` (a JSON array). Removed files and dependency-manager edits are excluded. A failed hook stops the sequence; post failure leaves completed file changes in place. First-use add can perform a separate init, with its own hooks, before add.
+
+`--post-add-command '<command>'` saves one ordinary post hook; `{files}` is optional. `none` disables post hooks. See [the complete hook guide](https://github.com/hulladev/cli/blob/master/docs/ui-hooks.md).
 
 ### Share development tools in a workspace
 

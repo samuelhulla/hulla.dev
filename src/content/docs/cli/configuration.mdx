@@ -5,6 +5,26 @@ description: Understand the project settings and UI install records that the hul
 
 The `hulla` CLI stores project-level defaults in `.hulla/hulla.json` and UI registry/install choices in `.hulla/ui.json`. Keeping these files in version control makes component paths and package-manager commands reproducible across your team.
 
+## Set up once and locate the saved settings
+
+Run setup from the target app directory. It initializes project settings if needed, then records the chosen registry, framework and destinations:
+
+```sh
+hulla ui init
+hulla ui list
+hulla ui add button
+```
+
+Review and commit the generated configuration. Later adds reuse it; use setup flags for scripted initialization or deliberate configuration changes.
+
+To find the active files:
+
+1. Start from the app selected by `--cwd '<app-path>'`, or the invoking directory.
+2. Open `.hulla/hulla.json`, or the file explicitly selected by `--project-config`.
+3. Follow its `configs.ui` value, default `.hulla/ui.json`, to inspect `sources`, `installs` and `hooks`.
+
+`configs.ui` resolves from the project root, or can be absolute. UI/setup `--config` selects the project file, not the UI JSON directly. The CLI uses that pointer rather than searching for another UI config. Custom project root rules are explained below.
+
 ## Project settings
 
 `hulla init` detects the project's package manager and writes `.hulla/hulla.json`. A typical file records install/update scripts and the paths to the UI and API configuration files.
@@ -32,13 +52,25 @@ Use `--project-config .hulla/custom.json` to select another project file. The pa
 
 Initialization reads `packageManager` and lockfiles from the app and its containing declared workspace. It recognizes `package.json` workspace patterns and `pnpm-workspace.yaml`, including exclusions, and stops at the Git boundary. An app's explicit `packageManager` takes precedence over its workspace's value; explicit fields take precedence over lockfile detection.
 
-For example, an app in `apps/mobile` inherits a workspace root's `"packageManager": "bun@1.4.0"` when it has no explicit manager of its own:
+For example, an app at `<app-path>` inherits a workspace root's `"packageManager": "bun@1.4.0"` when it has no explicit manager of its own:
 
 ```sh
-hulla init --cwd apps/mobile --yes
+hulla init --cwd '<app-path>' --yes
 ```
 
 The CLI records Bun install, development-install, removal, and upgrade commands in that app's config. Without an explicit manager selection, conflicting lockfiles fail with a request to set `packageManager` or remove stale lockfiles. If no manager can be detected, `--yes` fails with corrective guidance; interactive initialization lets you choose the scripts.
+
+### Package install scripts
+
+Set `cli.install.scripts` in `.hulla/hulla.json` to control whether `hulla install` adds available scripts to `package.json`.
+
+| Value              | Behavior                                                                         |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `prompt` (default) | Offer missing scripts in an interactive terminal. Skip setup in unattended runs. |
+| `always`           | Add missing scripts, including in CI.                                            |
+| `never`            | Skip script setup.                                                               |
+
+Use `--scripts` or `--no-scripts` for one install. These settings affect `package.json` scripts. The package manager commands still come from `cli.scripts`. See [available scripts](/docs/cli/reference#install-packages-and-set-up-scripts).
 
 ### Portable cache paths
 
@@ -46,21 +78,58 @@ The CLI records Bun install, development-install, removal, and upgrade commands 
 
 ## UI install records
 
-`.hulla/ui.json` records configured sources, installed library roots, framework targets, and an optional post-add formatting command. Let `hulla ui init` create and maintain the install records, especially when a library supports multiple frameworks or shared support files.
+`.hulla/ui.json` records configured sources, installed library roots, framework targets, and optional pre/post operation hooks. Let `hulla ui init` create and maintain the install records, especially when a library supports multiple frameworks or shared support files.
 
 ```json filename=".hulla/ui.json"
 {
   "version": 1,
   "sources": ["../my-ui-registry"],
-  "installs": [],
-  "postAddUpdateStep": ""
+  "installs": []
 }
 ```
 
-This is the minimal shape for a local registry path relative to the project root. UI initialization fills `installs` with the selected framework paths and any shared files; do not add a hand-written install record from this abbreviated example.
+Set `sources` to the desired registries before running UI setup; paths are relative to the project root. This example selects a local registry. UI initialization fills `installs` with the selected framework paths and any shared files; do not add a hand-written install record from this abbreviated example.
+
+## Config values and CLI inputs
+
+The UI rows below are relative to the active UI config. Let setup populate `installs`; edit its
+records only for intentional changes. Source, output-root and post-command options on `ui add`
+rerun setup and save choices; `--framework` alone selects a configured target for that operation.
+
+| Saved value                                                               | Setup input                          | Meaning                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `sources` and `installs[].sourceUrl`                                      | `--source <url-or-path>`             | Select one registry; this flag replaces the source list. Edit `sources` for several registries.               |
+| `installs[].frameworks[].name`                                            | `--framework <name>`                 | Select a registry target during init. Later add/remove uses it only to disambiguate configured targets.       |
+| `installs[].codeRoot`                                                     | `--code-root <path>`                 | Root used for `@/` imports.                                                                                   |
+| `installs[].componentsRoot`, initial `installs[].frameworks[].outputPath` | `--components-root <path>`           | Component destinations. Existing per-framework output paths are retained unless explicitly changed.           |
+| `installs[].copyFilesRoot`                                                | `--copy-root <path>`                 | Support-file destination.                                                                                     |
+| `hooks.post`                                                              | `--post-add-command '<command>'`     | Shortcut that replaces post hooks with one ordinary command; `none` clears them.                              |
+| `hooks.pre`, full `hooks.post` list and `hooks.post[].preview`            | Config only                          | Commands around operations; see [UI hooks](/docs/cli/ui#run-project-commands-before-and-after-ui-operations). |
+| `installs[].composer`                                                     | Setup selection; no dedicated flag   | Web class composer: `cn` or `tailwind-merge`.                                                                 |
+| `installs[].frameworks[].tsconfigPath`, `installs[].rootTsconfigPath`     | Setup selection; no dedicated flag   | Saved TypeScript config paths.                                                                                |
+| `installs[].frameworks[].templatePath`                                    | Registry metadata; no dedicated flag | Source template selected by framework.                                                                        |
+
+In the project config, `configs.ui` selects the UI file and `cli.scripts` defines dependency commands.
+Both are config-only values; `hulla init` supplies the initial scripts from package-manager setup.
+
+Some command inputs are deliberately not saved:
+
+| CLI input                                          | Scope                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `--cwd <app-path>`                                 | Select the app for this invocation.                                             |
+| `--project-config <path>` (`--config` on UI/setup) | Select the project config for this invocation.                                  |
+| `ui list [query]`                                  | Filter discovery results. `--source` here inspects a library without saving it. |
+| `ui add <families...>`, `ui remove <families...>`  | Select component families from the registry for this operation.                 |
+| `--yes`                                            | Disable prompts and accept confirmations for this invocation.                   |
+
+Once setup is saved, use `hulla ui add button`. Add `--framework` only when more than one configured
+target matches. To change a registry or destination, update the saved config and rerun `hulla ui init`,
+or pass the corresponding setup option intentionally. For manual component destination changes, keep
+`componentsRoot` and the relevant `frameworks[].outputPath` values aligned. Changing output paths
+does not move old files.
 
 ## Keep the registry input repeatable
 
 The built-in UI source currently points at the upstream `master` branch. For a repeatable team setup, replace it with a GitHub tree URL pinned to a release tag or commit, or use a local registry path managed in the same repository. A branch can resolve to different content when the CLI refreshes it.
 
-The standard project cache contains `.hulla/.cache/ui.cache.json` for resolved UI source records. Legacy API generator work uses `<api-config-directory>/.hulla/.cache/api` (with the default `api.config.ts`, this is `.hulla/.cache/api`). Remote Git downloads are cached separately under `~/.cache/hulla/gittar`. Commit the configuration and installed application source, not generated cache contents. To refresh UI source selection, rerun `hulla ui init`; see [UI components](/docs/cli/ui) for cache-specific steps.
+The standard project cache contains `.hulla/.cache/ui.cache.json` for resolved UI source records. Remote Git downloads are cached separately under `~/.cache/hulla/gittar`. Commit the configuration and installed application source, not generated cache contents. To refresh UI source selection, rerun `hulla ui init`; see [UI components](/docs/cli/ui) for cache-specific steps.
