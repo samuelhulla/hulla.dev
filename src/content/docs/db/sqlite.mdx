@@ -78,6 +78,8 @@ const db = sqlite.initialize({
 })
 ```
 
+For custom connection options, provide `open` with a dedicated connection wrapped by `expoSQLiteDriver` from the same entrypoint. Keep the existing filename and schema when changing the opener.
+
 ## Run functions against this instance
 
 A reusable query takes its database from the handler context. Export it from a module beside the schema.

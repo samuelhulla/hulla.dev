@@ -45,11 +45,75 @@ Generation evaluates declaration modules to read their contracts. Keep database
 calls and request-specific work inside handlers. Generated clients contain
 callable references and type contracts. The service loads the compiled handlers.
 
+## Choose how project tools ignore generated files
+
+Configure ignore behavior explicitly for the tools used by the project. From the directory containing `db.config.ts`, this setup command adds the generated output path to a selected gitignore-syntax ignore file:
+
+```sh
+hulla-db setup --ignore-file '<ignore-file-path>'
+```
+
+The ignore file resolves from the command's working directory. Setup reads the config to locate `_generated/`, preserves existing ignore content, and does not generate code or import the schema. It rejects JSON/JS/TS configuration files: update their tool-specific ignore settings manually. Generation never guesses a formatter or edits ignore files automatically.
+
+Use a file your formatter actually reads. Prettier and Oxfmt support `.prettierignore`; explicit ignore-path flags can change which defaults apply. For a Vite+ project, configure the generated path in the applicable `fmt.ignorePatterns`. Linting exclusions are separate. See the [generated-output guide](https://github.com/hulladev/db/blob/main/docs/generated-output.md) for examples and tool documentation.
+
+For Biome, extend `files.includes` in `biome.json` or `biome.jsonc`. Preserve existing positive patterns; this example starts with all files:
+
+```json
+{
+  "files": {
+    "includes": ["**", "!**/_generated"]
+  }
+}
+```
+
+The generated directory is excluded from formatting and linting while remaining available for analysis. See [Biome's file selection reference](https://biomejs.dev/reference/configuration/#filesincludes).
+
+For Rome, add the directory to `files.ignore` in `rome.json`:
+
+```json
+{
+  "files": {
+    "ignore": ["**/_generated/**"]
+  }
+}
+```
+
+Merge these entries into the existing config; choose a narrower project-relative path if needed. See [Rome's configuration schema](https://github.com/rome/tools/blob/main/npm/rome/configuration_schema.json). The explicit setup command does not edit these JSON files.
+
+Generated TypeScript files separate their ownership header from imports so import sorting keeps the marker at the top. The generator still rejects authored files at its output paths; excluding `_generated/` from project formatting avoids unnecessary rewrites.
+
 ## Use the watcher during development
 
 Run `hulla-db dev db/server.ts` alongside your app. The watcher regenerates the
 client on source changes and restarts the service. When a service config owns
 origins or authentication, run `hulla-db dev db.config.ts` instead.
+
+### Run the watcher alongside your app
+
+For the config-based PostgreSQL workflow, add these entries to `scripts` in the `package.json` that owns `db.config.ts`. The [`hulla` installer](/docs/cli/reference#install-packages-and-set-up-scripts) can add them with `hulla install @hulla/db --scripts`. If you use a different config or an adapter entrypoint, pass its path to each command.
+
+```json
+{
+  "scripts": {
+    "db:generate": "hulla-db generate",
+    "db:dev": "hulla-db dev"
+  }
+}
+```
+
+Use `db:generate` for builds and type checks that need generated bindings. To work with a live local database, start the watcher in its own terminal.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun run db:dev',
+    npm: 'npm run db:dev',
+    pnpm: 'pnpm run db:dev',
+    yarn: 'yarn run db:dev',
+  }}
+/>
+
+Wait for the watcher to report readiness, then start your app in another terminal with its usual development command. Stop the watcher with Ctrl+C. Keep `db:dev` opt-in so the app's `dev` command and installation can run independently, and ignore managed local state under `.hulla/`.
 
 ## Build once, serve prepared artifacts
 

@@ -58,6 +58,21 @@ Recognized hosts include GitHub, GitLab, Bitbucket, Codeberg, Gitea, and Forgejo
 
 `owner/repo` selects GitHub. HTTPS repository URLs, recognized tree URLs, and `git@host:owner/repo.git` are accepted forms. SSH syntax selects the repository; the download still uses HTTPS and does not use your SSH authentication. There is no token or custom-header option.
 
+## Parse repository identity without downloading
+
+Available in `@hulla/gittar@0.0.7` and later, `parseRepository(input)` uses the downloader's parser and returns `RepositorySource` or `null` for invalid input:
+
+```ts
+import { parseRepository } from '@hulla/gittar'
+
+parseRepository('https://github.com/acme/ui/tree/v2/generated')
+// { repository: 'https://github.com/acme/ui', subpath: 'generated', ref: 'v2' }
+```
+
+The input can also be an object with `url`, optional `branch`, and optional `subpath`. The returned `repository` includes the host and excludes the revision; `subpath` identifies the registry directory. Compare both to retain application install settings across revisions. Different hosts, repositories or subdirectories remain different identities.
+
+`ref` is the requested revision, defaulting to `main` when omitted. Parsing does not resolve a commit, check the remote or perform the downloader's `master` fallback. Supported URL forms and parser limitations are the same as `getTarUrl` above.
+
 ## Errors
 
 | Export        | Meaning                                               |
@@ -66,4 +81,4 @@ Recognized hosts include GitHub, GitLab, Bitbucket, Codeberg, Gitea, and Forgejo
 | `URLError`    | Invalid source, unsupported host, or failed download. |
 | `FSError`     | Failed extraction, listing, or copying.               |
 
-`Config`, `GittarResult`, and `UpdateStrategy` are exported types. Handle failures around the awaited call, as shown in [Caching and copying](/docs/gittar/caching#handle-failures-at-the-tool-boundary).
+`Config`, `GittarResult`, `RepositorySource`, and `UpdateStrategy` are exported types. Handle failures around the awaited call, as shown in [Caching and copying](/docs/gittar/caching#handle-failures-at-the-tool-boundary).

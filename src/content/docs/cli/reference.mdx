@@ -5,6 +5,8 @@ description: Look up implemented hulla CLI commands, flags, config fields, and t
 
 Look up commands, flags, and configuration defaults for the `hulla` CLI. The npm package is named `hulla`, and its executable requires Bun.
 
+Configure the app once with `hulla ui init`, then reuse its saved source, framework and paths. Start with [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs); the tables below explain individual command inputs.
+
 ## Commands and aliases
 
 Use `hulla --version` and `hulla --help` to inspect the installed release.
@@ -18,9 +20,39 @@ Use `hulla --version` and `hulla --help` to inspect the installed release.
 | `hulla ui remove <components…>` | `hulla ui r`                     | Confirm removal of each named component directory.                                                               |
 | `hulla doctor`                  | —                                | Inspect detected integrations in the selected package and its workspaces.                                        |
 | `hulla <integration> --check`   | —                                | Inspect UI, style, API, db, or control setup without changing files.                                             |
-| `hulla api init/generate/dev`   | —                                | Existing legacy generator commands; not compatible with `@hulla/api` 2.0.                                        |
 
-Bare `hulla`, `hulla ui`, and `hulla api` show help without initializing files. `--help`/`-h` works at every command level, and root `--version`/`-v` prints the installed version. Reserved `hulla install` (including aliases `i` and `add`) and `hulla init --clean` fail with an explanation instead of claiming success.
+Bare `hulla`, `hulla ui`, and `hulla api` show help without initializing files. `--help`/`-h` works at every command level, and root `--version`/`-v` prints the installed version. `hulla init --clean` is reserved and exits with an error.
+
+### Install packages and set up scripts
+
+With `hulla` 0.5.1 or later, `hulla install` accepts one or more `@hulla/*` packages and `hulla`, with optional versions or tags. The `i` and `add` aliases work the same way. Run from the target package or select it with `--cwd`. The CLI uses `cli.scripts.add` and `cli.scripts.addDev` if configured. Otherwise it detects the package manager.
+
+```sh
+hulla install @hulla/db @hulla/db-postgres --cwd apps/server --scripts
+hulla install @hulla/api-openapi --dev --scripts
+```
+
+`--dev` (`-D`) installs the selected packages as dev dependencies. Use `--scripts` or `--no-scripts` to override [the project's script setting](/docs/cli/configuration#package-install-scripts) for one install. Script setup preserves existing entries and adds only the entries available for the packages you selected.
+
+| Package                        | Available scripts                                  |
+| ------------------------------ | -------------------------------------------------- |
+| `@hulla/db` or `@hulla/db-cli` | `db:generate` and `db:dev`                         |
+| `@hulla/api-openapi`           | `api:openapi`                                      |
+| `@hulla/ui`                    | `ui:generate` and `ui:check` for a source registry |
+
+Pass your OpenAPI definition path and `--output` to `api:openapi`. Pass the registry definition path to the UI scripts. To copy components into an app, use [the component installer](/docs/cli/ui).
+
+### Run database commands
+
+For `@hulla/db` 0.3.4 and later, `hulla install @hulla/db` adds a matching `@hulla/db-cli` dev dependency. Older SDK releases supply `hulla-db` from core. `hulla db` runs the selected project's installed database CLI and forwards database options to it.
+
+```sh
+hulla db generate db/server.ts --cwd apps/server
+hulla db dev db/server.ts --cwd apps/server
+hulla db migrate db/server.ts --check --cwd apps/server
+```
+
+`hulla db --check` checks the local integration. `hulla db migrate --check` previews a schema migration. See the [database development workflow](/docs/db/code-generation#run-the-watcher-alongside-your-app).
 
 ### Command help
 
@@ -53,8 +85,8 @@ show the same usage.
 Shared options can appear before or after subcommands. Relative paths other than `--cwd` resolve from the selected app directory. Differing values for the same shared option across command levels return an error.
 
 ```sh
-hulla --cwd apps/web ui add button --yes
-hulla ui add button --cwd apps/web --yes
+hulla --cwd '<app-path>' ui add button --yes
+hulla ui add button --cwd '<app-path>' --yes
 ```
 
 These commands target the same app. Use a distinct `--project-config` when an API command also needs `--config` for generation.
@@ -63,16 +95,18 @@ These commands target the same app. Use a distinct `--project-config` when an AP
 
 These options work on `hulla ui init` and `hulla ui add`, or before the subcommand on `hulla ui`:
 
-| Option                         | Purpose or default                                                    |
-| ------------------------------ | --------------------------------------------------------------------- |
-| `--source <url-or-path>`       | Replace saved sources with this registry during setup.                |
-| `--framework <name>`, `-f`     | Select the framework explicitly; also available on `ui remove`.       |
-| `--code-root <path>`           | Saved or detected code root; otherwise `src`.                         |
-| `--components-root <path>`     | Saved component root; otherwise `<code-root>/components`.             |
-| `--copy-root <path>`           | Saved support-file root; otherwise the code root.                     |
-| `--post-add-command <command>` | Save a changed-file command containing `{files}`; `none` disables it. |
+| Option                         | Purpose or default                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `--source <url-or-path>`       | Replace saved sources with this registry during setup.                          |
+| `--framework <name>`, `-f`     | Select the framework explicitly; also available on `ui remove`.                 |
+| `--code-root <path>`           | Saved or detected code root; otherwise `src`.                                   |
+| `--components-root <path>`     | Saved component root; otherwise `<code-root>/components`.                       |
+| `--copy-root <path>`           | Saved support-file root; otherwise the code root.                               |
+| `--post-add-command <command>` | Save one ordinary post hook; `{files}` is optional. `none` disables post hooks. |
 
-Paths must be project-relative directories. New nested paths are created; components must stay inside the code root. Explicit setup options on `ui add` rerun configuration. They do not relocate previously installed files. See [UI components](/docs/cli/ui) for the first-install workflow.
+For persistent settings and their corresponding inputs, see [the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs). Prefer configuring these values once during setup.
+
+Paths must be project-relative directories. New nested paths are created; components must stay inside the code root. Source, output-root and post-command options on `ui add` rerun configuration. `--framework` alone selects a configured target without changing saved choices. They do not relocate previously installed files. See [UI components](/docs/cli/ui) for the first-install workflow.
 
 `ui list` also accepts `--source` and `--framework` to inspect a registry without configuring the app. Its `--source` does not replace saved sources.
 
@@ -111,12 +145,13 @@ For UI settings and `cli.cacheDir`, the config's directory is the project root, 
 {
   "version": 1,
   "sources": ["https://github.com/hulladev/ui/tree/master/generated"],
-  "installs": [],
-  "postAddUpdateStep": ""
+  "installs": []
 }
 ```
 
-Each install record written by `hulla ui init` includes `sourceUrl`, `libraryName`, `componentsRoot`, `copyFilesRoot`, and `frameworks`. A framework record includes `name`, `templatePath`, `outputPath`, and `tsconfigPath`. Optional fields are `composer` (`"cn"` or `"tailwind-merge"`), `codeRoot`, and `rootTsconfigPath`. `hulla ui init --yes` reuses a saved composer, or selects `cn` for a new install. The `postAddUpdateStep` string can run a formatter on changed files; a custom command uses the `{files}` placeholder.
+Each install record written by `hulla ui init` includes `sourceUrl`, `libraryName`, `componentsRoot`, `copyFilesRoot`, and `frameworks`. A framework record includes `name`, `templatePath`, `outputPath`, and `tsconfigPath`. Optional fields are `composer` (`"cn"` or `"tailwind-merge"`), `codeRoot`, and `rootTsconfigPath`. `hulla ui init --yes` reuses a saved composer, or selects `cn` for a new install. Saved TypeScript paths and output destinations are reused when the same repository/subdirectory/library changes revision. Explicit root flags intentionally change destinations.
+
+Optional `hooks.pre` is an array of shell commands run before UI init/add/remove. Optional `hooks.post` accepts strings or objects with `command` and optional `preview` (default `false`). Commands run sequentially from the app root; nonzero exit stops the sequence. Post commands can use `{files}` for changed UI/configuration paths. Preview processing requires explicit `preview: true` and `{files}`; ordinary hooks never run during previews. See [operation hooks](/docs/cli/ui#run-project-commands-before-and-after-ui-operations).
 
 Sources can be HTTP(S) URLs or local paths. Relative local paths resolve from the UI project root; `~` expands to the home directory. The default remote follows `master`; pin a tag or commit for repeatable inputs.
 
@@ -129,8 +164,8 @@ runs their individual checks. Use a namespace's `--check` to inspect just that i
 
 ```sh
 hulla doctor
-hulla ui --check --cwd apps/mobile
-hulla api --check --cwd apps/server
+hulla ui --check --cwd '<app-path>'
+hulla api --check --cwd '<app-path>'
 ```
 
 `hulla style --check`, `hulla db --check`, and `hulla control --check` use the same runner.
