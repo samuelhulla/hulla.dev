@@ -1,13 +1,15 @@
 ---
 title: 'Deploy a PostgreSQL service'
-description: Deploy your application, persistent query service and PostgreSQL without choosing a specific cloud provider.
+description: 'A PostgreSQL deployment needs a host for the database and a place to run the application code that connects to it.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Start with the process that needs to stay alive. For shared live queries, a persistent service holds subscriptions open even if the web app serves each request in a short-lived function.
+A server route that reads data once can close its connection after the request. If your app also uses [live queries](/docs/db/live-queries), run the [query service](/docs/db/runtime) in a process that can keep subscriptions open between requests.
 
-For [SQLite](/docs/db/sqlite), plan where the file persists. For [D1](/docs/db/d1), provision the Worker binding. The rest of this page covers PostgreSQL.
+## What to deploy
+
+These requirements apply to PostgreSQL. For other storage options, see [SQLite](/docs/db/sqlite) or [Cloudflare D1](/docs/db/d1).
 
 | Component                            | What its host needs                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------- |
@@ -102,7 +104,7 @@ down migrations.
 
 ## Upgrade quota accounting
 
-Already using PostgreSQL row or stored-byte quotas? When upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
+If you set a PostgreSQL row or storage quota before upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
 
 ## Serve the prepared release
 
@@ -138,7 +140,9 @@ A terminated application can lose a commit acknowledgement. Direct operations
 do not replay that uncertain commit. Browser mutations use their existing
 [confirmation flow](/docs/db/live-queries#when-a-mutation-response-is-lost).
 
-## Validate the deployment you choose
+## Test the deployed service from two browsers
+
+Open the same list in two authorized sessions. Create a task in the first. The second should receive it without a reload. Now reload the second session. If the row appears only after reloading, inspect the subscription connection before debugging the insert.
 
 Before routing production traffic, exercise native startup, concurrent requests,
 reused instances, rollback, reconnects and live updates against that host and

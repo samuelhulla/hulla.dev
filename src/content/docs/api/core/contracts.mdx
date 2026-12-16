@@ -1,17 +1,29 @@
 ---
 title: 'API contracts'
-description: 'Define the routes, inputs, and responses that your server and client share.'
+description: 'A contract is a TypeScript object that describes the requests and responses your API supports.'
 ---
 
-Give the client and the server one small file they can agree on. For each route, write down the HTTP method, the path, the input and each response a caller should expect.
+import Illustration from '@/components/docs/Illustration.astro'
 
-Keep database access and other [handler code](/docs/api/core/servers) on the server. The client can then import this file safely.
+Both the [server](/docs/api/core/servers) and the [client](/docs/api/core/clients) import the contract. This lets TypeScript catch a missing response handler or a misspelled field when you edit a route. Keep database code in the server so importing the contract in a browser is safe.
 
-## Declare a small API
+For example, a user lookup can return a profile or a `404`. Declaring both responses means the caller can check the status before reading fields that only exist on a profile.
 
-This contract has a health check, a user lookup and a rename:
+Try changing the field a profile returns. This smaller example uses one route so you can see both sides of the change at once.
 
-```ts filename="src/api/contract.ts"
+<Illustration
+  kind="contract"
+  title="Rename a response field"
+  summary="Changing name to displayName in the contract breaks the handler’s return value and the client’s property access. Updating just one file leaves the other error in place."
+/>
+
+## Read one route
+
+Follow `users.byId` in the file below. Its name gives you `client.users.byId(...)`. Its path comes from three strings, `/api`, `/users` and `/:id`. For Ada, that makes `GET /api/users/ada`.
+
+The other two routes let you check that the server is up and change a name.
+
+```ts filename="src/api/contract.ts" {20,27}
 import { defineContract, request, response, route, router } from '@hulla/api'
 import { z } from 'zod'
 
@@ -56,15 +68,11 @@ Importing this file doesn’t start a server. It gives [handlers](/docs/api/core
 
 ## How route names become URLs
 
-The object tree becomes the typed client and handler tree. The path pieces become the URL.
-
-| Contract key   | HTTP endpoint          |
-| -------------- | ---------------------- |
-| `health`       | `GET /api/health`      |
-| `users.byId`   | `GET /api/users/:id`   |
-| `users.rename` | `PATCH /api/users/:id` |
-
-Renaming `byId` changes `api.users.byId(...)`; it does not change the URL. Changing `/:id` changes the URL; it does not choose the TypeScript property name.
+<Illustration
+  kind="paths"
+  title="Change the method name or the URL"
+  summary="Renaming byId to profile changes the TypeScript method and handler key. Moving /users to /members changes the URL instead."
+/>
 
 Every `:param` needs a matching key in an object-shaped `params` schema. Router parameters flow into child routes, and a route may add its own.
 
@@ -74,21 +82,23 @@ Every `:param` needs a matching key in an object-shaped `params` schema. Router 
 
 Look at `rename`. The user ID belongs to the URL and the new name belongs to the JSON body. A caller supplies them separately.
 
-Use `params`, `query`, and `headers` for those HTTP fields. A body declaration also chooses its representation:
+```ts
+await client.users.rename({
+  params: { id: 'ada' },
+  body: { name: 'Ada Lovelace' },
+})
+```
 
-- `request.json()` for JSON;
-- `request.text()` for text;
-- `request.bytes()` for binary data;
-- `request.formData()` for forms and files.
+Here `request.json` tells the server how to read the name. For an upload you might use `request.formData` or `request.bytes` instead. See [request fields](/docs/api/core/request-transport) for text, headers and repeated query values.
 
 `GET` routes cannot declare a body. If a route does not declare a field, the typed client cannot pass it and the handler does not receive it.
 
-## Responses are concrete outcomes
+## What can a lookup return?
 
 For `byId`, both `200` and `404` are normal replies. Check the status before you read the body. TypeScript knows that only the second response has a `message`.
 
-```ts filename="src/features/user-page.ts"
-const result = await api.users.byId({ params: { id } })
+```ts filename="src/features/user-page.ts" {3}
+const result = await client.users.byId({ params: { id } })
 
 if (result.status === 200) {
   renderUser(result.body)
@@ -103,7 +113,7 @@ The `200` body and `404` body cannot be mixed accidentally. Reusable named appli
 
 Choose the level of checking for each field or response. One contract can mix all three.
 
-### Type-only: trust the producer
+### When the caller already checked the data
 
 ```ts
 response.json<User>()
@@ -111,9 +121,9 @@ response.json<User>()
 
 This gives both sides a TypeScript type and uses native JSON conversion. It does not check that an application value matches `User` at runtime.
 
-Use it for data already guaranteed by a trusted internal boundary, or when another layer owns validation.
+Use it when the input has already been checked.
 
-### Standard Schema: validate at the boundary
+### When the server should check the reply
 
 ```ts
 response.json(z.object({ id: z.string(), name: z.string() }))
@@ -123,9 +133,9 @@ Pass Zod, Valibot, ArkType, Effect Schema, or another Standard Schema directly. 
 
 The client does not rerun ordinary response schemas. It consumes the server's validated output.
 
-### Codec: use different application and wire values
+### When a string should become a Date
 
-```ts
+```ts {2}
 response.json(
   codec(dateWireSchema, dateApplicationSchema, {
     encode: (date) => date.toISOString(),

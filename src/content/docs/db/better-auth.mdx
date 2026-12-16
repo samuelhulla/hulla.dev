@@ -1,20 +1,20 @@
 ---
 title: Better Auth storage
-description: Store Better Auth users and sessions in the same PostgreSQL database as your application.
+description: 'The Better Auth adapter stores accounts and sessions in your @hulla/db database.'
 ---
 
-Storing a session and checking a request are separate jobs. First give Better Auth tables for users and sessions. Then use that same session to identify callers of the query service.
+Use it when you want Better Auth to manage sign-in alongside your application tables. Storing a session lets Better Auth look it up later. To protect a query, you also need to [verify the session](/docs/db/authentication) when the request arrives.
 
 This example uses the [schema-file setup](/docs/db/code-generation#which-files-should-i-expect), which generates a server database for Better Auth.
 
-## Define the tables before generating your database
+## Step 1. Define the tables before generating your database
 
 Install `@hulla/db-better-auth` with its peers, `@hulla/db` and `better-auth`; see [installation](/docs/db/installation). This adapter is tested with Better Auth 1.7.12. For another auth provider, use a [credential verifier](/docs/db/authentication#verify-credentials-on-the-service) instead.
 
 Start with the normal [schema and config setup](/guides/db/quick-start).
 Spread the auth tables into your application schema:
 
-```ts
+```ts {6}
 // db/schema.ts
 import { defineSchema, defineTable, v } from '@hulla/db/schema'
 import { betterAuthTables } from '@hulla/db-better-auth/schema'
@@ -37,9 +37,9 @@ For plugins, extra fields, or renamed models, put Better Auth options in an inde
 
 The helper discovers additional tables at runtime. Use the static generator below when plugin constructors import server code: query workers can't bundle those imports. Static tables also preserve precise field types for customized models.
 
-## Connect Better Auth to the generated server database
+## Step 2. Connect Better Auth to the generated server database
 
-```ts
+```ts {9}
 // auth.ts — server only
 import { betterAuth } from 'better-auth'
 import { hullaAdapter } from '@hulla/db-better-auth'
@@ -64,13 +64,17 @@ and rolls back all its database operations if it fails. Internal, database-only
 single-row operations may retry a confirmed OCC rollback; they never replay a
 provider callback or an external effect.
 
-## Verify browser database calls with the same session
+### Why can I sign in but still see no tasks?
+
+A successful sign-in proves that Better Auth can store and recover a session. A database call still needs to carry the session to the service. Check the request headers there before changing a task filter.
+
+## Step 3. Verify browser database calls with the same session
 
 If your app also uses reactive query/mutation declarations, add the provider's
 session lookup to the database config. The lazy import avoids a cycle:
 `auth.ts` imports the generated database, which imports this config.
 
-```ts
+```ts {4}
 // Inside defineConfig({ database: ..., auth: ... }) in db.config.ts
 auth: async (headers) => {
   const { auth } = await import('./auth')
@@ -95,7 +99,7 @@ runtime's cache identity. The example below assumes your ingress forwards
 That makes both APIs same-origin, so the existing session cookie reaches them.
 This vanilla client works without a UI framework:
 
-```ts
+```ts {12,13}
 // src/auth-database.ts — browser startup
 import { createAuthClient } from 'better-auth/client'
 import { dispose, setAuth } from '../db/_generated/client/runtime'
@@ -117,7 +121,7 @@ setAuth(
 
 Subscribe once for the lifetime of the application:
 
-```ts
+```ts {4}
 const stopAuth = authClient.useSession.subscribe(
   ({ data, isPending, error }) => {
     if (isPending) return
@@ -149,7 +153,7 @@ database. The adapter never overwrites an existing file automatically.
 
 For tooling that already has the provider options, the same generator is public:
 
-```ts
+```ts {5}
 import { getAuthTables } from 'better-auth/db'
 import { generateAuthSchema } from '@hulla/db-better-auth/schema'
 import { authOptions } from './auth-options'

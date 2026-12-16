@@ -1,11 +1,9 @@
 ---
 title: 'Flags and diagnostics'
-description: 'Check aliases, configuration defaults, integration diagnostics and exit codes.'
+description: 'The hulla CLI reads your project configuration from the directory where you run the command. Use hulla doctor to check what it found.'
 ---
 
-The npm package and executable are both named `hulla`. The executable runs on Bun. Use the [generated command list](/docs/cli/exports) to look up a flag or example for a particular subcommand.
-
-For a setting that should survive the next invocation, see the [configuration map](/docs/cli/configuration#config-values-and-cli-inputs).
+Install the `hulla` npm package in an environment with Bun. For the full set of flags accepted by one command, see [command help](/docs/cli/exports). To troubleshoot an installation, start with `hulla doctor` in the app directory.
 
 ## Commands and aliases
 
@@ -44,7 +42,7 @@ hulla install @hulla/api-openapi --dev --scripts
 
 Pass your OpenAPI definition path and `--output` to `api:openapi`. Pass the registry definition path to the UI scripts. To copy components into an app, use [the component installer](/docs/cli/ui).
 
-### Run database commands
+### Forward commands to the database CLI
 
 For `@hulla/db` 0.3.4 and later, `hulla install @hulla/db` adds a matching `@hulla/db-cli` dev dependency. Older SDK releases supply `hulla-db` from core. `hulla db` runs the selected project's installed database CLI and forwards database options to it.
 
@@ -151,13 +149,17 @@ For UI settings and `cli.cacheDir`, the config's directory is the project root, 
 }
 ```
 
-Each install record written by `hulla ui init` includes `sourceUrl`, `libraryName`, `componentsRoot`, `copyFilesRoot`, and `frameworks`. A framework record includes `name`, `templatePath`, `outputPath`, and `tsconfigPath`. Optional fields are `composer` (`"cn"` or `"tailwind-merge"`), `codeRoot`, and `rootTsconfigPath`. `hulla ui init --yes` reuses a saved composer, or selects `cn` for a new install. Saved TypeScript paths and output destinations are reused when the same repository/subdirectory/library changes revision. Explicit root flags intentionally change destinations.
+Each registry installation records where to get the source (`sourceUrl`, `libraryName`) and which directories to copy (`componentsRoot`, `copyFilesRoot`). Each entry in `frameworks` contains `name`, `templatePath`, `outputPath` and `tsconfigPath`. It can also specify `composer`, `codeRoot` and `rootTsconfigPath`.
 
-Optional `hooks.pre` is an array of shell commands run before UI init/add/remove. Optional `hooks.post` accepts strings or objects with `command` and optional `preview` (default `false`). Commands run sequentially from the app root; nonzero exit stops the sequence. Post commands can use `{files}` for changed UI/configuration paths. Preview processing requires explicit `preview: true` and `{files}`; ordinary hooks never run during previews. See [operation hooks](/docs/cli/ui#run-project-commands-before-and-after-ui-operations).
+During `hulla ui init --yes`, the CLI reuses the saved composer (`cn` or `tailwind-merge`). The default for a new install is `cn`. Updating just the revision of the same repository, subdirectory and library preserves your TypeScript paths and output folders. Use explicit root flags to change them.
+
+Use `hooks.pre` for shell commands that need to run before `init`, `add` or `remove`. Each entry in `hooks.post` can be a command string or an object with a `command` and an optional `preview` flag.
+
+The CLI runs commands in order from the app root. A nonzero exit stops the sequence. Use `{files}` in a post command to pass the changed component and configuration paths. A [preview hook](/docs/cli/ui#format-files-after-an-install) only runs if it includes `{files}` and sets `preview: true`.
 
 Sources can be HTTP(S) URLs or local paths. Relative local paths resolve from the UI project root; `~` expands to the home directory. The default remote follows `master`; pin a tag or commit for repeatable inputs.
 
-There are two caches: the project record at `<cli.cacheDir>/ui.cache.json`, and downloaded snapshots under `~/.cache/hulla/gittar`. Follow [UI components](/docs/cli/ui#update-and-remove-deliberately) to refresh them without clearing unrelated cache entries.
+There are two caches: the project record at `<cli.cacheDir>/ui.cache.json`, and downloaded snapshots under `~/.cache/hulla/gittar`. Follow [UI components](/docs/cli/ui#refresh-or-remove-a-component) to refresh them without clearing unrelated cache entries.
 
 ## Check installed integrations
 

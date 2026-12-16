@@ -1,0 +1,110 @@
+---
+title: 'Tag input'
+description: 'Tag input turns typed text into a collection of labels that can be removed individually.'
+---
+
+import CatalogExample from '@/components/docs/catalog/tag-input.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it when people can create new labels as they type. If each entry has to match an existing record, use a [Combobox](/docs/ui/components/combobox).
+
+## Examples
+
+Type a label and press Enter. Clear the input and try Backspace. Remove one of the original labels too.
+
+<CatalogExample />
+
+## Keeping form data in sync
+
+Render a hidden input for each tag with the same `name`. When you remove a tag, remove its hidden input too. Decide how to treat spaces and duplicates before adding a new value. The [Combobox](/docs/ui/components/combobox) example shows a fixed set of choices.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="tag-input" extras="" />
+
+## Astro example
+
+```astro {9,10}
+---
+import TagInput from '@/components/tag-input/tag-input.astro'
+import TagInputControl from '@/components/tag-input/tag-input-control.astro'
+import TagInputLabel from '@/components/tag-input/tag-input-label.astro'
+import TagInputRemove from '@/components/tag-input/tag-input-remove.astro'
+import TagInputTag from '@/components/tag-input/tag-input-tag.astro'
+---
+
+<TagInput id="topics">
+  <TagInputControl aria-label="New topic" />
+</TagInput>
+<template id="topic">
+  <TagInputTag data-tag-value>
+    <TagInputLabel />
+    <input type="hidden" name="topics" />
+    <TagInputRemove aria-label="Remove topic" />
+  </TagInputTag>
+</template>
+<script>
+  const root = document.getElementById('topics')!
+  const control = root.querySelector('input')!
+  const template = document.querySelector<HTMLTemplateElement>('#topic')!
+  control.addEventListener('hulla-tag-add', (event) => {
+    const { value } = (event as CustomEvent<{ value: string }>).detail
+    const fragment = template.content.cloneNode(true) as DocumentFragment
+    const tag = fragment.querySelector<HTMLElement>('[data-tag-value]')!
+    tag.dataset.tagValue = value
+    tag.querySelector('[data-slot=tag-input-label]')!.textContent = value
+    tag.querySelector('input')!.value = value
+    const remove = tag.querySelector('button')!
+    remove.setAttribute('aria-label', 'Remove ' + value)
+    remove.onclick = () => tag.remove()
+    root.insertBefore(fragment, control)
+  })
+</script>
+```
+
+`hulla-tag-add` fires when the user commits a label. Call `event.preventDefault()` before inserting it to reject a duplicate and keep the draft available for editing.
+
+## React Native
+
+<NativeExample name="TagInput" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { TagInput } from '@/components/ui/tag-input'
+import { Text } from '@/components/ui/typography'
+export default function TagInputExample() {
+  const [tags, setTags] = useState(['Strength', 'Upper body'])
+  return (
+    <>
+      <Text>Template tags</Text>
+      <TagInput
+        value={tags}
+        onValueChange={setTags}
+        inputProps={{
+          accessibilityLabel: 'New template tag',
+          accessibilityHint:
+            'Enter a tag, then choose Add or submit the keyboard.',
+          placeholder: 'Add a template tag',
+          maxLength: 32,
+        }}
+      />
+      <Text accessibilityLiveRegion="polite" variant="caption" tone="muted">
+        {tags.length} tags selected
+      </Text>
+      <Text>Locked tags</Text>
+      <TagInput
+        defaultValue={['Archived']}
+        disabled
+        inputProps={{ accessibilityLabel: 'Locked tag input' }}
+      />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Add through the keyboard or visible button; each tag has a named remove
+        action. Empty and duplicate tags are ignored.
+      </Text>
+    </>
+  )
+}
+```

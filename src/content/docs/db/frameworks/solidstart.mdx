@@ -1,27 +1,25 @@
 ---
 title: SolidStart
-description: Hand server-function results to live Solid query components.
+description: 'A SolidStart server function can read @hulla/db rows for the initial render without exposing the database connection to the browser.'
 ---
 
-Read tasks in a server function. A Solid resource can render the first rows while the browser establishes a subscription. Keep the resource and live query in the same reactive scope.
+A Solid resource holds the first result. For a list that should reflect edits made in another tab, pass that result to the live query in the browser so the list stays visible while the subscription connects.
 
-## Set the public browser endpoint
+## Step 1. Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses SolidStart 2, Solid 1.9, and Solid Router’s `createAsync`.
 
-Use the public endpoint from the shared setup. Regenerate after changing its URL.
+The public endpoint is the URL of the [query service](/docs/db/runtime), which is `http://localhost:3001` in the shared example. Use the same URL when you generate the browser client. If the address changes, regenerate the client.
 
-For authenticated views, call generated `setAuth` from the provider's browser-only
-session listener. Never put a request's identity in a shared server module. Component
-cleanup releases its subscriptions; it does not dispose the shared application runtime.
+For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
 
-## Load a snapshot through a server function
+## Step 2. Load a snapshot through a server function
 
 SolidStart's [server data functions](https://docs.solidjs.com/solid-start/v2/building-your-application/data-fetching)
 are ordinary application code. Alias the router's `query` to distinguish it from
 the database declaration. Keep the database import inside the server function:
 
-```ts
+```ts {8}
 // src/data/tasks.ts
 import { query as serverQuery } from '@solidjs/router'
 
@@ -36,7 +34,7 @@ export const getInitialTasks = serverQuery(async () => {
 Resolve the snapshot through Solid Router and pass it into a separate live
 component. The conditional creates the binding only when initial data exists:
 
-```tsx
+```tsx {11}
 // src/routes/index.tsx
 import { createAsync } from '@solidjs/router'
 import { Show, Suspense } from 'solid-js'
@@ -53,9 +51,11 @@ export default function Page() {
 }
 ```
 
+## Step 3. Subscribe to the task list
+
 The binding is created during component initialization and observes after mount:
 
-```tsx
+```tsx {8,9}
 // src/components/Tasks.tsx
 import type { Output } from '@hulla/db'
 import { createMutation, createQuery } from '@hulla/db-solid'
@@ -87,19 +87,17 @@ export function Tasks(props: { initialTasks: Output<typeof list> }) {
 }
 ```
 
-Read query state through `tasks()` and mutation state through `add.state()`.
-Queries with input can read signals through a getter. The router resource handles
-the initial server loading boundary; database snapshots handle subsequent live
-updates. Add a normal Solid error boundary for rejected server loads.
+The router resource supplies the first result. Use a Solid error boundary if the server load can fail. After the page opens, read live query state with `tasks()` and mutation state with `add.state()`. Pass a getter when the query input depends on a signal.
+
+## Why does the list only change on navigation?
+
+Check which value the list reads inside the reactive scope. The server resource supplies the first rows. Read the query accessor there to track later edits, then add a task from another tab.
 
 ## Keep authorization in the server function
 
-Obtain the request with `getRequestEvent()` from `solid-js/web` inside the server
-function, reject a missing request/session, and verify its `request.headers`
-through your provider before direct reads. Return the verified account key with
-the rows and pass it as `initialAuthKey` to the binding. The browser declarations
-need their own authorization and filters. Do not put private snapshots into a
-shared application cache. See the [shared auth guide](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+Inside the server function, call `getRequestEvent()` from `solid-js/web`. Verify `request.headers` with your session provider. If the request or session is missing, stop before reading the database.
+
+Pass the verified account key to the binding as `initialAuthKey` alongside the rows. Avoid shared caches for private results. Each browser call still needs [its own access check](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
 
 Use other SolidStart server functions/actions for external effects and direct
 `db.transaction` work. Router query invalidation affects router-loaded snapshots;

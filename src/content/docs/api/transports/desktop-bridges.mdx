@@ -1,6 +1,6 @@
 ---
 title: 'Desktop IPC bridges'
-description: 'Call your API through an Electron, Tauri, or Dioxus message bridge.'
+description: 'Desktop apps use inter-process communication (IPC) to call code outside the web view. An IPC bridge carries those calls between the UI and the host.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
@@ -10,7 +10,7 @@ import AlertIcon from '@/components/alert/alert-icon.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 import { TriangleAlert } from '@lucide/astro'
 
-Choose the bridge your desktop shell already supports. Electron can transfer a dedicated port. Tauri and Dioxus need a native command to carry the request and its reply.
+Use a bridge when a desktop feature needs access to a native API. Electron can transfer a dedicated port. Tauri and Dioxus use a native command to carry each request and its reply.
 
 The examples build on the `health` contract from [MessagePort](/docs/api/transports/message-port).
 
@@ -46,15 +46,15 @@ The examples build on the `health` contract from [MessagePort](/docs/api/transpo
 | `dioxusEndpoint()`   | Code inside `document.eval` uses Dioxus `send()` and `recv()`    | Eval creation, relay loop, and eval lifetime                |
 | `desktopEndpoint()`  | Another host exposes an ordered string relay                     | Ordered `send`, async `subscribe`, and shutdown signaling   |
 
-Use the base MessagePort APIs directly when both sides exchange structured `MessagePortMessage` values and `Uint8Array`. Use a desktop helper when the host boundary carries strings.
+Use the MessagePort APIs directly if both sides can exchange `MessagePortMessage` objects and `Uint8Array` values. A desktop helper encodes these values for hosts that only accept strings.
 
-## Electron: transfer a dedicated port
+## Transfer a dedicated port in Electron
 
 `electronEndpoint()` normalizes Electron's main-process and renderer port shapes. It does not create or transfer the port.
 
 In the main process, create the channel, mount the implementation, and transfer the renderer end with an application-defined event name:
 
-```ts filename="src/main/api-port.ts"
+```ts filename="src/main/api-port.ts" {7}
 import { MessageChannelMain } from 'electron'
 import { messagePortAdapter } from '@hulla/api-message-port'
 import { electronEndpoint } from '@hulla/api-message-port/electron'
@@ -74,7 +74,7 @@ The first argument to `webContents.postMessage()` is a string event name, not th
 
 Once the preload layer has received and exposed that port, the renderer can create the client:
 
-```ts filename="src/renderer/api-client.ts"
+```ts filename="src/renderer/api-client.ts" {5}
 import { createClient } from '@hulla/api/client'
 import { messagePortTransport } from '@hulla/api-message-port'
 import { electronEndpoint } from '@hulla/api-message-port/electron'
@@ -93,7 +93,7 @@ Transfer ports with Electron's `postMessage` path; ordinary `send` and `invoke` 
 
 Close the transport and server sessions before closing their ports. Session cleanup removes `@hulla/api-message-port` listeners and settles active work, but it does not close a port or observe window destruction automatically.
 
-```ts
+```ts {2}
 // Renderer shutdown
 await transport.close()
 rendererPort.close()
@@ -103,7 +103,7 @@ await server.close()
 mainPort.close()
 ```
 
-## Tauri: define the native command contract
+## Register the native commands in Tauri
 
 `tauriEndpoint()` connects a Tauri `Channel<string>` to three application-defined operations:
 
@@ -152,9 +152,9 @@ Register the commands with the Tauri builder and capability configuration. Scope
 
 The endpoint installs its channel listener before calling `connect()`, so `transport.ready` does not resolve until registration completes. Use one `Channel<string>` per endpoint. Abort `lifetime` when the native connection or window closes, and call `transport.close()` during normal cleanup.
 
-If the peer is another JavaScript context that owns the TypeScript implementation, wrap its relay in another endpoint and mount it with `messagePortAdapter(peerEndpoint).mount(implementation)`.
+If another JavaScript context runs the implementation, wrap its relay in a second endpoint and call `messagePortAdapter(peerEndpoint).mount(implementation)` there.
 
-## Dioxus: bind one API session to one eval
+## Keep one eval per session in Dioxus
 
 `dioxusEndpoint()` adapts the `dioxus` object injected into code run by `document.eval`. The following is eval-scoped source, not an ordinary application module: bundle or inline it as the body passed to `document.eval`.
 
@@ -189,13 +189,13 @@ The native owner must keep the eval returned by `document.eval` and relay its op
 - deliver peer strings back to the eval;
 - drop the eval when the session closes so an outstanding native receive can finish.
 
-The JavaScript helper owns one receive loop and closes the API session when `recv()` fails. During normal cleanup, close the transport, abort `lifetime`, and release the native eval. JavaScript cannot cancel a native receive that is already waiting; the native owner must release it.
+The JavaScript helper listens for messages in a single loop. If `recv()` fails, the helper closes the session. On a normal shutdown, close the transport, abort `lifetime` and release the native eval. The native code has to release any pending receive because JavaScript can’t cancel it.
 
 A Rust implementation cannot mount a TypeScript `defineServer()` value. It must either relay the protocol to a JavaScript implementation or implement the exported protocol itself.
 
 ## Adapt another ordered string relay
 
-Use `desktopEndpoint()` when the host provides ordered `send` and `subscribe` operations but no native `MessagePort`. This example makes the application-owned boundary explicit:
+For a host that offers ordered `send` and `subscribe` operations without a native `MessagePort`, use `desktopEndpoint()`.
 
 ```ts filename="src/api/desktop-relay.ts" focus={15-29,32,34-37}
 import { createClient } from '@hulla/api/client'
@@ -244,9 +244,13 @@ try {
 
 Each bridge forwards one encoded string unchanged and returns a cleanup function from `subscribe()`. It must preserve ordering. If a custom channel is used, pass the same value to both desktop endpoints, the adapter, and the transport.
 
-## Preserve encoding and lifecycle rules
+## What happens when the window opens again?
 
-The desktop encoding supports JSON-compatible primitives, arrays, plain records, `undefined`, `Uint8Array`, and `FormData` fields and files. It rejects cycles and host-native objects such as `Date` or `Response`; use a contract codec before those values cross the boundary.
+Close a window during a pending call. Then open it again and send a health check. If the new window waits forever, check that it received a fresh endpoint and that the old listener was removed. Logging the window ID beside each session makes a stale listener easy to spot.
+
+## What should the native relay forward?
+
+The desktop bridge can encode JSON values, `undefined`, `Uint8Array` and `FormData`, including files. Cycles and objects such as `Date` or `Response` can’t be sent directly. Convert dates with a [codec](/docs/api/core/value-round-trips) first.
 
 The native relay should forward encoded strings unchanged rather than parsing and serializing them again. Malformed input closes the endpoint and releases its listener.
 

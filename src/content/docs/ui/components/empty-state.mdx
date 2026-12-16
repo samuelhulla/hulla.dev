@@ -1,0 +1,79 @@
+---
+title: 'Empty state'
+description: 'An empty state explains why a view has no items and what someone can do next.'
+---
+
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it once loading has finished. A new workspace might offer to create a project, while an empty search can offer to clear the filters.
+
+## Examples
+
+Compare the title and the action in the mobile preview.
+
+<NativeExample name="EmptyState" />
+
+## First use or no matches
+
+Offer Create on a new account. Offer Clear filters when the same screen has a search applied. Only render an empty state after the request succeeds. A failed request needs a retry action.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="empty-state"
+  extras=""
+/>
+
+## React Native
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {27}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useState } from 'react'
+import {
+  EmptyState,
+  EmptyStateTitle,
+  EmptyStateDescription,
+  EmptyStateActions,
+} from '@/components/ui/empty-state'
+
+export default function EmptyStateExample() {
+  const [created, setCreated] = useState(false)
+  return (
+    <View style={{ gap: 20 }}>
+      {created ? (
+        <>
+          <Text variant="heading">First workout created</Text>
+          <Text accessibilityLiveRegion="polite">
+            Your blank workout is ready to edit.
+          </Text>
+          <Button variant="ghost" onPress={() => setCreated(false)}>
+            <ButtonText variant="ghost">Reset example</ButtonText>
+          </Button>
+        </>
+      ) : (
+        <EmptyState>
+          <EmptyStateTitle>No workouts yet</EmptyStateTitle>
+          <EmptyStateDescription>
+            Create a template to keep your exercises and sets together.
+          </EmptyStateDescription>
+          <EmptyStateActions>
+            <Button onPress={() => setCreated(true)}>
+              <ButtonText>Create workout</ButtonText>
+            </Button>
+          </EmptyStateActions>
+        </EmptyState>
+      )}
+      <Text testID="native-description" variant="caption" tone="muted">
+        Title, explanation, and actions are independent parts. The application
+        owns the empty-to-content transition.
+      </Text>
+    </View>
+  )
+}
+```

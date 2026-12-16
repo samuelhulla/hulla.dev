@@ -1,27 +1,43 @@
 ---
 title: Arguments
-description: 'Choose between a switch, a named value and a value whose position matters.'
+description: 'Arguments are the inputs someone supplies when running a command. In @hulla/args, the way an argument is written determines how you declare it.'
 ---
 
-Read `copy draft.txt --output final.txt --quiet` from left to right. The source is a positional value, `--output` names a destination, and `--quiet` switches off progress messages. Those three roles map to `positional()`, `option()` and `flag()`.
+import Illustration from '@/components/docs/Illustration.astro'
+
+Consider `copy draft.txt --output final.txt --quiet`.
+
+The source, `draft.txt`, is a **positional** argument. Its position determines what it means. The **option** `--output` names the value that follows it. The **flag** `--quiet` turns off progress messages simply by being present.
+
+<Illustration
+  kind="arguments"
+  title="Inspect the parsed arguments"
+  summary="The first word supplies source. The option consumes an output path. The quiet flag needs no value. An omitted argument has detected set to false."
+/>
+
+Use a name for values that would be easy to mix up. Two paths in a row are harder to distinguish than a source followed by `--output`.
 
 ## Use switches and named values
 
 `flag()` and `option()` derive long and short forms from `name` by default. For `quiet`, those forms are `--quiet` and `-q`; options also consume a following value or accept `--output=report.txt`.
 
-```ts
-import { flag, option, parser } from '@hulla/args'
+```ts {6,8}
+import { flag, option, parser, positional } from '@hulla/args'
 
 const cli = parser({
-  name: 'report',
-  arguments: [option({ name: 'output' }), flag({ name: 'quiet' })],
+  name: 'copy',
+  arguments: [
+    positional({ name: 'source' }),
+    option({ name: 'output' }),
+    flag({ name: 'quiet' }),
+  ],
   settings: { caseSensitive: true },
 })
 
-const result = cli.parse(['--output', 'summary.txt', '-q'])
+const result = cli.parse(['draft.txt', '--output', 'final.txt', '-q'])
 ```
 
-Here `result.arguments.output.value` is `'summary.txt'`, and `result.arguments.quiet.value` is `true`. Use `long` to add one or more long aliases; the declared name remains an alias. A custom `short` replaces the default short form.
+Here `result.arguments.output.value` is `'final.txt'`, and `result.arguments.quiet.value` is `true`. Use `long` to add one or more long aliases; the declared name remains an alias. A custom `short` replaces the default short form.
 
 ```ts
 option({ name: 'output', long: ['out', 'destination'], short: ['o', 'O'] })
@@ -31,9 +47,9 @@ That option accepts `--out`, `--destination`, `--output`, `-o`, and `-O`. With `
 
 ## Read values by position
 
-Use `positional()` when order gives each value its meaning. Each declaration consumes the next unclaimed positional token.
+Another spelling is `copy photo.jpg backup.jpg`. With no `--output`, the order is the only clue. Swapping the two words reverses the direction of the copy.
 
-```ts
+```ts {6,7}
 import { parser, positional } from '@hulla/args'
 
 const cli = parser({
@@ -53,7 +69,7 @@ const result = cli.parse(['photo.jpg', 'backup.jpg'])
 
 `infiniteSequence()` collects all remaining non-option tokens into a string array. Put it after other positional inputs so it collects only the values left over:
 
-```ts
+```ts {5}
 import { infiniteSequence, parser } from '@hulla/args'
 
 const cli = parser({
@@ -73,4 +89,4 @@ With only one coordinate, the parser leaves the incomplete group unconsumed. Tha
 
 An option or positional's schema runs only when it is detected. When either is omitted, the result has `detected: false` and `value: undefined`, even if the schema has a Zod default. Flags behave differently: their schema receives `false` when absent and `true` when present.
 
-Check `detected` before applying an application fallback or requiring input. See [validation](/docs/args/validation) for this boundary and [commands](/docs/args/commands) for nested command declarations.
+Check `detected` before applying an application fallback or requiring input. [Validate a supplied value](/docs/args/validation) before opening either file.

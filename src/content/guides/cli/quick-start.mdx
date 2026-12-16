@@ -1,6 +1,6 @@
 ---
 title: 'Install your first component'
-description: 'Pin a UI registry and import your first Button into an Astro page.'
+description: 'Installing a component with the hulla CLI adds its source to your app. This guide sets up the registry in an Astro project and renders a Button.'
 tutorial:
   outcome: Open /button and see a button imported from your own source tree.
   prerequisites:
@@ -8,7 +8,7 @@ tutorial:
     - title: An Astro application with its dependencies installed.
 ---
 
-You can change a Button without waiting for a library release. After setup, you'll find its source beside your own components and use it on a page. Start in the directory containing your Astro app's `package.json`.
+The registry is a collection of component files for several frameworks. You’ll select a specific revision so another developer can install the same code. Start in the directory containing your Astro app’s `package.json`.
 
 ## 1. Install the CLI
 
@@ -91,8 +91,8 @@ The button has no click handler yet. In [Build a reading counter](/guides/ui/qui
 > [!WARNING] Review before accepting overwrites
 > `--yes` accepts confirmations, including replacement or deletion where a command supports them. Leave it off while exploring a setup. In [automation](/docs/cli/automation), specify component names and framework targets explicitly.
 
-Use [UI components](/docs/cli/ui) for registry pinning and updates, or [Configuration](/docs/cli/configuration) to understand the generated settings.
+## 5. Check the copied source
 
-## How do I keep local edits?
+Run `git status --short`. Find the Button source and the install record in `.hulla/ui.json`. If an import failed, compare the path in that record with your app’s `@/` alias before reinstalling.
 
-[Review a component refresh in isolation](/guides/cli/component-review). Separate a clean registry install from local edits and catch changes outside the component folder.
+The [Button page](/docs/ui/components/button) shows the available states. Once you customize one, [compare it with a fresh copy](/guides/cli/component-review) to see what the next upgrade would change.

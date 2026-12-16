@@ -1,13 +1,13 @@
 ---
 title: HTTP calls with Fetch
-description: 'Send API calls over HTTP and handle them with Fetch APIs.'
+description: 'The Fetch transport lets a typed client call your API over HTTP. The Fetch adapter lets a server handle those calls as Web Requests.'
 ---
 
-A Fetch client turns a typed call into an HTTP request. On the other side, the mounted handler accepts that `Request` and returns a `Response`. You can try the two halves separately.
+Use the transport in a browser or another service that can reach the API by URL. On the server, choose the Fetch adapter if your runtime expects a function that takes a `Request` and returns a `Response`.
 
 The examples use the contract and implementation from [Build a task API](/guides/api/quick-start).
 
-## Mount a Fetch handler
+## Step 1. Mount a Fetch handler
 
 ```ts filename="src/api/handler.ts"
 import { fetchAdapter } from '@hulla/api/fetch'
@@ -16,15 +16,15 @@ import { implementation } from './implementation'
 export const handler = fetchAdapter().mount(implementation)
 ```
 
-Pass `handler` to a Web-standard server route. The adapter owns catch-all route matching, request representation reads, response writing, cancellation, and protocol errors.
+Pass `handler` to the server route that receives your API requests. For example, a catch-all under `/api` can forward both `GET /api/tasks` and `POST /api/tasks`. The adapter picks the matching route and returns a Web `Response`.
 
-Set `maxBodyBytes` when the adapter should impose a byte budget. The default is `Infinity`; a host may still apply its own limit. Set `preserveRequestBody: true` only when native context needs to read the original body after contract decoding.
+If you accept uploads, set `maxBodyBytes`. The default is `Infinity`, though your host may set a lower limit. Reading the body normally consumes it. Set `preserveRequestBody: true` if your server context needs to read it a second time.
 
-## Create a Fetch client
+## Step 2. Create a Fetch client
 
 For a local verification, use the mounted handler as the transport's custom `fetch` function. The absolute test origin gives Node.js a valid `Request` URL; no server needs to listen on it.
 
-```ts filename="src/api/client.ts"
+```ts filename="src/api/client.ts" {7}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -48,6 +48,8 @@ const result = await api.createTask({
 console.log(result.body.title) // Write the quick start
 ```
 
-An omitted or relative `baseUrl` resolves against the document URL when the runtime supports relative `Request` objects. Node.js and most SSR modules should pass an absolute origin. Supply a custom `fetch` when the framework provides request-local dispatch or caching behavior. In a deployed application, replace the handler-backed `fetch` with the runtime's normal `fetch`; the client call and contract stay the same.
+## Step 3. Put the caller in a browser
 
-Fetch is one adapter, not the universal internal representation. Use a native adapter when the host framework should own routing, parsed bodies, hooks, streaming, or native context without translating through a second Fetch request.
+Remove the `handler` import and the custom `fetch` before shipping the client. A same-origin page can let the browser resolve a relative URL. A Node script usually needs an absolute origin.
+
+If your framework supplies a request-specific `fetch`, pass that function instead. It may already know how to forward the current session. [Compare server and browser calls](/docs/api/full-stack/hybrid-rendering) before moving a signed-in request into a loader.

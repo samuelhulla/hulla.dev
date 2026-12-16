@@ -1,6 +1,6 @@
 ---
 title: 'Build a notes CLI'
-description: 'Add and list notes in a JSON file. Reject bad input before it reaches disk.'
+description: 'Subcommands let a command-line tool perform several related actions. This guide builds a notes app with separate commands to add and list notes.'
 tutorial:
   outcome: A notes command that saves JSON to disk and lists it on the next run.
   prerequisites:
@@ -8,13 +8,13 @@ tutorial:
       href: /guides/args/quick-start
 ---
 
-A note should still be there after the command exits. You'll give `add` and `list` one small JSON file to share. The parser handles the words after each command, while a separate module handles the file.
+Only the `add` command needs a title. You’ll give each [command](/docs/args/commands) its own arguments and validate them before writing to disk. Both commands will use one JSON file so you can close the program and read your notes on the next run.
 
 ## 1. Declare the commands
 
 Create `src/cli.ts`, replacing the greeting example if you are reusing that project. Keep case-sensitive parsing so titles and equals-form option values retain their casing:
 
-```ts filename="src/cli.ts"
+```ts filename="src/cli.ts" {9,17}
 import { command, flag, option, parser, positional } from '@hulla/args'
 import { z } from 'zod'
 import { readNotes, saveNote } from './notes'
@@ -42,7 +42,7 @@ A supplied priority must match the enum. An omitted option skips its schema, so 
 
 Create `src/notes.ts`. Bun resolves `notes.json` from the working directory. Both commands will use this same file:
 
-```ts filename="src/notes.ts"
+```ts filename="src/notes.ts" {11}
 import { z } from 'zod'
 
 const note = z.object({
@@ -72,7 +72,7 @@ No file means an empty list. An invalid existing file throws instead of being si
 
 Append this to `src/cli.ts`. Check [`detected`](/docs/args/arguments) before using a command or required positional value:
 
-```ts filename="src/cli.ts"
+```ts filename="src/cli.ts" {2}
 async function main() {
   const result = cli.parse(process.argv.slice(2))
   const add = result.commands.add
@@ -80,7 +80,11 @@ async function main() {
   if (add.detected) {
     if (!add.arguments.title.detected) throw new Error('A title is required')
     const title = add.arguments.title.value!
-    const priority = add.arguments.priority.value ?? 'normal'
+    const option = add.arguments.priority
+    if (option.detected && option.value === undefined) {
+      throw new Error('Supply low, normal or high after --priority')
+    }
+    const priority = option.value ?? 'normal'
     await saveNote({ title, priority })
     if (!add.arguments.quiet.value) console.log(`Saved: ${title}`)
   } else if (result.commands.list.detected) {
@@ -110,7 +114,7 @@ try {
 }
 ```
 
-Parser errors, invalid JSON, and a missing title all reach this boundary. Use [`ParserError`](/docs/args/validation) if you want distinct formatting for parser failures. Setting `exitCode` lets pending work finish before the process exits.
+This command prints a message for invalid arguments, malformed JSON or a missing title. Check for [`ParserError`](/docs/args/validation) if argument errors need their own format. Setting `exitCode` lets pending work finish before the process exits.
 
 ## 5. Try the full loop
 
@@ -134,6 +138,15 @@ Then try `bun src/cli.ts add` and `bun src/cli.ts add 'Read docs' --priority urg
 
 If two processes need to edit notes at once, [move the store to SQLite](/docs/db/sqlite) and keep the parser. For a smaller exercise, try adding a `done` command. Decide what identifies a note before writing the handler, then use [nested commands](/docs/args/commands) or the [reference](/docs/args/reference) when you need more parser options.
 
-## Which default should win?
+## 6. Check that a failed command leaves the file alone
 
-[Plan a label print run](/guides/args/labels). Combine flags, an environment variable and a default without hiding a bad quantity.
+In the same directory, run the following in a POSIX shell.
+
+```sh
+before=$(cksum notes.json)
+bun src/cli.ts add 'Send invoice' --priority=
+echo $?
+test "$before" = "$(cksum notes.json)" && echo 'Notes unchanged'
+```
+
+The second command should fail with status `1`. The checksum should still match. If it changed, check whether you applied `'normal'` to an explicitly empty value. The [label printer](/guides/args/labels) handles the same problem when a default comes from the environment.

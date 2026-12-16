@@ -1,17 +1,15 @@
 ---
 title: 'Inspect compiled routes'
-description: 'Inspect a contract as a flat list of routes.'
+description: 'Compiling a contract turns its nested routes into a list of operations with their final HTTP paths.'
 ---
 
-Building a route inventory for a test or a documentation tool? `compileContract()` turns the nested contract into a list. Each entry keeps the original keys alongside the final HTTP path.
-
-Clients and server adapters compile contracts for you. You don't need this API to make or handle a request.
+Use `compileContract()` if you’re building a tool that needs to list every route, such as a documentation generator. Clients and server adapters already compile contracts when you use them.
 
 ## Read the compiled routes
 
 Assuming `./contract` exports the value created by `defineContract()`, import `compileContract` and its public types from `@hulla/api/compiler`:
 
-```ts
+```ts {5}
 import { compileContract } from '@hulla/api/compiler'
 import type { CompiledContractRoute } from '@hulla/api/compiler'
 import { contract } from './contract'
@@ -24,7 +22,17 @@ for (const route of routes) {
 }
 ```
 
-`defineContract()` has already validated and flattened the route tree. `compileContract()` exposes that manifest; it does not dispatch a request, create a client, or mount a server. The result contains the original `contract` and its `routes` in declaration order, with nested router children visited depth first. The returned object and manifest are frozen.
+With the [user contract](/docs/api/core/contracts), the output is short enough to check by eye.
+
+```text
+health GET /api/health
+users.byId GET /api/users/:id
+users.rename PATCH /api/users/:id
+```
+
+The two user routes share a path. If your inventory used just the path as a key, one would overwrite the other. Use the complete key or the method and path together.
+
+The manifest is frozen. It lists each router’s children in declaration order before moving on to the next sibling.
 
 ## Public exports
 

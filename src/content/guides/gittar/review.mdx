@@ -1,6 +1,6 @@
 ---
 title: 'Stage a template update for review'
-description: 'Compare a pinned snapshot with a local file and protect edits when importing it.'
+description: 'Updating a project from a starter template can replace files you’ve edited. This guide shows how to review a specific revision before copying files into your project.'
 tutorial:
   outcome: 'A repeatable staging script that never overwrites an existing destination file.'
   prerequisites:
@@ -10,13 +10,15 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Your team edited the README that came with a starter. A fresh copy of the whole template could overwrite those edits. Stage the upstream version somewhere disposable, compare one file and import only on an explicit request.
+The example uses a README that your team has customized. You’ll download the new version into a temporary directory, compare the two files and require an explicit choice before importing anything.
 
-<PackageDemoFrame kind="gittar" compact class="my-7" />
+Try creating two copies from the same cached snapshot below.
+
+<PackageDemoFrame kind="gittar" compact scene class="my-7" />
 
 ## 1. Separate the cache from the review
 
-```ts filename="review.ts"
+```ts filename="review.ts" {8}
 import gittar from '@hulla/gittar'
 import { mkdtemp, copyFile, constants, lstat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -56,5 +58,9 @@ Run `bun review.ts`. Open the printed README. Compare it with your own notes usi
 ## 3. Prove a local edit survives
 
 In an empty project, run `bun review.ts --import`. Add a sentence to `starter-notes.md` and run the import again. Expect `EEXIST`. Your sentence should still be there.
+
+## 4. Decide whether an update is worth importing
+
+Compare the staged README with `starter-notes.md`. If your sentence is the only difference, leave the file alone. If the starter changed too, copy just the useful lines into your local version and review the diff. Remove the temporary staging directory when you’re finished.
 
 The exclusive copy checks for an existing destination at write time. It also protects against a second process creating the file while you review it. For subsequent updates, merge selected changes by hand. Delete the temporary review directories once you finish comparing them. Nothing in this workflow runs scripts from the downloaded project.

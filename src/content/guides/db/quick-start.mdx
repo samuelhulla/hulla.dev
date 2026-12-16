@@ -1,6 +1,6 @@
 ---
 title: 'Build a live task list'
-description: 'Save a task to PostgreSQL and watch a second React tab update.'
+description: 'A live query keeps a React component up to date when another user changes the database. This guide builds a shared task list with @hulla/db and PostgreSQL.'
 tutorial:
   outcome: Add a task in one tab and see it appear in another without refreshing.
   prerequisites:
@@ -19,13 +19,14 @@ import StepperIndicator from '@/components/stepper/stepper-indicator.astro'
 import StepperItem from '@/components/stepper/stepper-item.astro'
 import StepperPanel from '@/components/stepper/stepper-panel.astro'
 
-Open the app in two tabs. One will write a task, the other will just watch. If both lists update and the task survives a reload, you've checked two different things, the subscription and the write.
+The app uses a [mutation](/docs/db/functions) to save a task and a [live query](/docs/db/live-queries) to display the list. You’ll run the query service locally, then open the app in two tabs to check that a write in one tab updates the other.
+
+If you already use Cloudflare or need a local file, start with the [D1](/docs/db/d1) or [SQLite](/docs/db/sqlite) setup.
 
 ## Prepare the project
 
 Start in a React TypeScript Vite app. Install [`@hulla/db` and `@hulla/db-postgres`](/docs/db/installation#postgresql-on-a-server), then add [`@hulla/db-react` and Zod](/docs/db/installation#framework-bindings). Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requirements) for the development commands.
-Keep the Vite entrypoints `src/main.tsx` and `src/App.tsx`. This guide lets `dev`
-own local PostgreSQL, so leave `DATABASE_URL` unset.
+Keep the Vite entrypoints `src/main.tsx` and `src/App.tsx`. Leave `DATABASE_URL` unset so the development command starts a local PostgreSQL instance.
 
 The generated modules use explicit `.ts` imports. Keep
 `compilerOptions.allowImportingTsExtensions` enabled in `tsconfig.app.json`.
@@ -36,7 +37,7 @@ The generated modules use explicit `.ts` imports. Keep
 <Stepper variant="ordered" aria-label="Build a live task list">
   <StepperItem>
     <StepperIndicator>1</StepperIndicator>
-    <TableOfContentsSection id="define-the-table" label="Define the table" class="self-center">
+    <TableOfContentsSection data-doc-step="1" id="define-the-table" label="Define the table" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="define-the-table">Define the table</DocsStepperHeading>
       <StepperDescription>Declare the columns and their defaults.</StepperDescription>
@@ -63,7 +64,7 @@ export const schema = defineSchema({
   </StepperItem>
   <StepperItem>
     <StepperIndicator>2</StepperIndicator>
-    <TableOfContentsSection id="declare-the-functions" label="Declare functions" class="self-center">
+    <TableOfContentsSection data-doc-step="2" id="declare-the-functions" label="Declare functions" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="declare-the-functions">Declare a query and a mutation</DocsStepperHeading>
       <StepperDescription>Read saved tasks and validate each new title before writing.</StepperDescription>
@@ -74,7 +75,7 @@ export const schema = defineSchema({
 Create `db/tasks.ts`. The query returns rows; the mutation inserts one row in a
 transaction and returns it:
 
-```ts filename="db/tasks.ts"
+```ts filename="db/tasks.ts" {4,10}
 import { schema } from './schema'
 import { z } from 'zod'
 
@@ -104,7 +105,7 @@ export const db = postgres({ schema, functions: operations })
   </StepperItem>
   <StepperItem>
     <StepperIndicator>3</StepperIndicator>
-    <TableOfContentsSection id="start-the-service" label="Start the service" class="self-center">
+    <TableOfContentsSection data-doc-step="3" id="start-the-service" label="Start the service" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="start-the-service">Start development</DocsStepperHeading>
       <StepperDescription>Start local PostgreSQL and leave the query service running.</StepperDescription>
@@ -149,7 +150,7 @@ leave the watcher waiting for corrected source. See [changing an existing schema
   </StepperItem>
   <StepperItem>
     <StepperIndicator>4</StepperIndicator>
-    <TableOfContentsSection id="connect-react" label="Connect React" class="self-center">
+    <TableOfContentsSection data-doc-step="4" id="connect-react" label="Connect React" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="connect-react">Mount the browser app</DocsStepperHeading>
       <StepperDescription>Connect the generated client to the service URL.</StepperDescription>
@@ -167,16 +168,14 @@ export const client = createClient({ url: 'http://127.0.0.1:3001' })
 export const api = client.functions
 ```
 
-Keep your Vite `src/main.tsx`. It mounts the screen you will write in the next
-step. The browser imports `src/db.ts` to use the public service URL. The PostgreSQL
-connection stays in `db/server.ts`. See [connection ownership](/docs/db/runtime#connect-browser-functions).
+Keep Vite’s `src/main.tsx`. It mounts the screen you’ll write next. The browser imports `src/db.ts` for the [public service URL](/docs/db/runtime#connect-browser-functions). Only `db/server.ts` needs the PostgreSQL connection string.
 
     </StepperPanel>
 
   </StepperItem>
   <StepperItem>
     <StepperIndicator>5</StepperIndicator>
-    <TableOfContentsSection id="render-and-write" label="Render and write" class="self-center">
+    <TableOfContentsSection data-doc-step="5" id="render-and-write" label="Render and write" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="render-and-write">Render the live list and add a task</DocsStepperHeading>
       <StepperDescription>Pass generated functions to hooks; call the mutation from an event.</StepperDescription>
@@ -186,7 +185,7 @@ connection stays in `db/server.ts`. See [connection ownership](/docs/db/runtime#
 
 Replace `src/App.tsx`:
 
-```tsx filename="src/App.tsx"
+```tsx filename="src/App.tsx" {5,6}
 import { useMutation, useQuery } from '@hulla/db-react'
 import { api } from './db'
 
@@ -247,17 +246,18 @@ starts with an empty list; there is no seed or local replica to initialize.
   </StepperItem>
 </Stepper>
 
-## Build on this result
+## Check the write separately from the subscription
 
-If both tabs show an error, check the service URL in `src/db.ts` against the first terminal. If Vite opened on a different host or port, make its origin match `service.origins` and restart the service. When the client import is missing, [check generation](/docs/db/code-generation) before debugging React.
+Leave both tabs open. Add a task in the first, then reload the second only if the task is missing.
 
-Use [schemas](/docs/db/schemas) to add fields and constraints,
-[queries and mutations](/docs/db/functions) to add input and shared guards, and
-[authentication](/docs/db/authentication) before handling private data.
-For SSR and framework-specific entrypoints, choose a
-[full-stack recipe](/docs/db/meta-frameworks). If your app only needs server-side
-database access, start with [direct `db` operations](/docs/db/database) instead.
+**It appears after a reload.** The insert worked. Check whether the component is still subscribed to the same [live query](/docs/db/live-queries). A one-time read can make a page look correct on every reload.
 
-## What if a second window writes to the file?
+**Both tabs show an error.** Match `src/db.ts` to the URL printed by the service. Check the origin Vite opened against `service.origins`, including the port. Restart the service after editing the config.
 
-[Keep two SQLite windows in sync](/guides/db/shared-file). Watch a second connection commit a change and prove that the first window saw it.
+**The client import is missing.** Check [which file the generator read](/docs/db/code-generation) and confirm that the service registered `db/tasks.ts`.
+
+## Try a change that should disappear
+
+In a disposable local database, change the mutation to throw immediately after awaiting its insert. Submit another title and reload both tabs. Neither should contain that title. Restore the handler and repeat the same submission. This time it should survive.
+
+The [mutation transaction](/docs/db/functions#write-atomically) explains the difference. Before you save real users’ tasks, [limit each query to the signed-in user](/docs/db/authentication).

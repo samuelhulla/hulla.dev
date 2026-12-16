@@ -1,27 +1,39 @@
 ---
 title: 'Run the query service'
-description: Start the supplied query service, connect browser functions and configure the limits your app needs.
+description: 'The query service runs your database functions on a server so a browser can call them over HTTP and subscribe to changes.'
 ---
+
+import Illustration from '@/components/docs/Illustration.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A browser keeps a task list current by subscribing to an HTTP service. The service runs the registered functions and holds the PostgreSQL connection. Only its HTTP address belongs in browser code.
+Run the service when your frontend needs access to [queries and mutations](/docs/db/functions) backed by PostgreSQL. The browser only needs the service URL. The PostgreSQL connection string stays on the server.
 
 This page configures the service created in [Build a live task list](/guides/db/quick-start).
 
+## Do I need the service?
+
+A script that [opens PostgreSQL directly](/docs/db/postgres) can run on its own. A web page that calls generated functions needs a reachable service. If server rendering works but the list never changes in a browser, check [the browser endpoint](#connect-browser-functions) first.
+
+Step through this simulated exchange between two tabs and a PostgreSQL service. The first tab listens for tasks. The second adds one. Try the same write again with a rollback.
+
+<Illustration
+  kind="service"
+  title="Follow a write from a second tab"
+  summary="The first browser subscribes through the service. When the second tab inserts a task and the mutation commits, the service refreshes the affected query and sends a new result. A rollback leaves the original rows intact."
+/>
+
 ## Choose a command
 
-| Command          | Effect                                                                     |
-| ---------------- | -------------------------------------------------------------------------- |
-| `generate`       | Creates typed entrypoints and service artifacts without opening a database |
-| `init`           | Creates fresh storage or verifies an existing schema                       |
-| `dev`            | Watches source, migrates its owned local database and reloads the service  |
-| `migrate`        | Applies supported schema changes; `--check` previews without changing data |
-| `hulla-db-serve` | Verifies storage and runs prepared artifacts without a watcher             |
-| `studio`         | Opens the optional local schema and data workbench                         |
+For local development, start with `hulla-db dev`. It watches your source files, applies supported changes to the local database it manages and reloads the service. Run [Studio](#inspect-the-database-in-studio) alongside it to inspect the rows.
 
-With the [database CLI and Bun](/docs/db/installation#local-development-requirements),
-start local development from your app directory:
+When you [deploy a service](/docs/db/deployment), you can run those steps separately.
+
+1. **Build.** `hulla-db generate` creates the client and service files without opening the database.
+2. **Prepare storage.** `hulla-db init` creates new storage or checks an existing schema. For a schema change, preview it with `hulla-db migrate --check` before running `hulla-db migrate`.
+3. **Start the service.** `hulla-db-serve` checks the database and runs the prepared files. It doesn’t watch for edits.
+
+To start locally, install [the database CLI and Bun](/docs/db/installation#local-development-requirements) and run this in your app directory.
 
 <DocsPackageManagerCommand
   commands={{
@@ -60,7 +72,7 @@ data for the next run. For an external database, only the service is stopped.
 
 ## Set the listener and browser origin
 
-```ts filename="db.config.ts"
+```ts filename="db.config.ts" {4}
 import { defineConfig } from '@hulla/db/config'
 
 export default defineConfig({

@@ -1,0 +1,98 @@
+---
+title: 'Textarea'
+description: 'A textarea accepts multiple lines of plain text and preserves line breaks.'
+---
+
+import CatalogExample from '@/components/docs/catalog/textarea.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for a comment or release note where Enter should start a new line. For a short value that must fit on one line, use [Input](/docs/ui/components/input).
+
+## Examples
+
+Paste a paragraph and resize the field. Check where the help text goes as the field grows.
+
+<CatalogExample />
+
+## Counting a draft
+
+Use `rows` for the initial height. If there’s a limit, put `maxlength` on the control and update a [Field](/docs/ui/components/field) output on input. Read the actual value so pasting or undoing an edit updates the count too.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="field typography"
+  family="textarea"
+  extras="field"
+/>
+
+## Astro example
+
+```astro {9,10}
+---
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import Textarea from '@/components/textarea/textarea.astro'
+---
+
+<Field>
+  <FieldLabel for="release-summary">Release summary</FieldLabel>
+  <Textarea
+    id="release-summary"
+    name="releaseSummary"
+    aria-describedby="release-summary-help"
+    placeholder="What changed in this release?"
+  />
+  <FieldDescription id="release-summary-help">
+    Keep it concise; this appears in the activity feed.
+  </FieldDescription>
+</Field>
+```
+
+## React Native
+
+<NativeExample name="Textarea" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {12,25}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Field, FieldLabel, FieldDescription } from '@/components/ui/field'
+import { Textarea } from '@/components/ui/textarea'
+import { Text } from '@/components/ui/typography'
+
+export default function TextareaExample() {
+  const [notes, setNotes] = useState('')
+  return (
+    <View style={{ gap: 20 }}>
+      <Field>
+        <FieldLabel>Session notes</FieldLabel>
+        <Textarea
+          accessibilityLabel="Session notes"
+          accessibilityHint="Optional. Up to 240 characters."
+          placeholder="How did the session feel?"
+          value={notes}
+          onChangeText={setNotes}
+          maxLength={240}
+        />
+        <FieldDescription>{notes.length} / 240 characters</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>Previous session</FieldLabel>
+        <Textarea
+          accessibilityLabel="Previous session"
+          value="Good control on the last set. Add a little weight next time."
+          editable={false}
+        />
+      </Field>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Native multiline editing, selection, text scaling, and keyboard
+        behavior.
+      </Text>
+    </View>
+  )
+}
+```

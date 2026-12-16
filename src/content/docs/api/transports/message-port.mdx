@@ -1,11 +1,11 @@
 ---
 title: 'Workers and IPC'
-description: 'Call your API in a worker or another process through a message channel.'
+description: 'The MessagePort transport lets two JavaScript contexts exchange API requests and responses through a pair of connected ports.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Move a health check to a worker without starting an HTTP server. First connect the two ends of a local `MessageChannel`. Once a reply arrives, move one endpoint across the worker boundary.
+Use it to call code running in a worker from the main thread. Each side needs one end of the channel. The example uses a health check so you can verify the connection before moving more work into the worker.
 
 ## Install the transport
 
@@ -76,9 +76,9 @@ try {
 
 Native ports may expose DOM-style listeners or EventEmitter-style `on`/`off` listeners. The package normalizes both and calls `start()` when the port provides it.
 
-A custom structured endpoint has two operations. In an adapter module where `bridge` is your application-owned ordered IPC object:
+If your app already has an IPC bridge, wrap its send and subscribe methods.
 
-```ts
+```ts {5}
 import type { MessageEndpoint } from '@hulla/api-message-port'
 
 const endpoint: MessageEndpoint = {
@@ -87,17 +87,17 @@ const endpoint: MessageEndpoint = {
 }
 ```
 
-Here, `bridge` is application-owned and must preserve message order, the exported `MessagePortMessage` union, and `Uint8Array` values. If the host only transports strings, use `desktopEndpoint()` instead of inventing another serialization format.
+Make sure the bridge preserves message order. It needs to carry every `MessagePortMessage`, including `Uint8Array` values. For a string-only channel, use `desktopEndpoint()`.
 
 The desktop helpers are exported from `/electron`, `/desktop`, `/tauri`, and `/dioxus`; their host-specific setup and lifetime rules are covered in [desktop bridges](/docs/api/transports/desktop-bridges).
 
-## Understand readiness, channels, and ownership
+## When can the client send a message?
 
 `server.ready` and `transport.ready` resolve after the local endpoint listener has been installed. They are not a handshake with the peer. Client calls wait for the transport listener automatically; awaiting both promises is useful when either endpoint subscribes asynchronously.
 
 One port can carry concurrent calls because every request has a correlation ID. It can also carry independent APIs when each pair uses a different channel:
 
-```ts
+```ts {3,5}
 const server = messagePortAdapter(serverPort, {
   channel: 'admin-api',
 }).mount(implementation)
@@ -109,7 +109,9 @@ const transport = messagePortTransport(clientPort, {
 
 The default channel is `@hulla/api`, and the current protocol version is `1`. A custom channel must be non-empty and match exactly. Messages for another channel or protocol version are ignored. A channel separates traffic; it does not authenticate the sender or authorize a call.
 
-The application owns port transfer, access policy, host shutdown, and native port closure. `transport.close()` rejects local calls, sends best-effort cancellation messages, and removes its listener; it does not send a close notification to the server. `server.close()` sends that notification, cancels active handlers and streams cooperatively, and removes its listener. Neither method closes the supplied port.
+On the client, `transport.close()` rejects outstanding calls, tries to cancel them and removes the listener. It doesn’t tell the server that the session is over.
+
+On the server, `server.close()` notifies the other side and signals active handlers and streams to stop. It also removes the listener. Neither method closes the supplied port.
 
 ## Cancel work and consume streams
 
@@ -127,7 +129,11 @@ An abort during asynchronous endpoint setup rejects without sending the request.
 
 Response streams are pull-driven. Every client iterator read asks the producer for one `Uint8Array` chunk, so a slow consumer does not make the transport buffer the whole stream. Returning from the generated stream iterator early or aborting the call cancels the remote producer.
 
-## Know what crosses the boundary
+## How can I tell whether cancellation worked?
+
+Log when the handler starts and when its signal aborts. Cancel once before the endpoint is ready and once while the handler is waiting. The first call should never reach the handler. The second can stop only if the work listens to the signal.
+
+## Which values fit in a message?
 
 Requests support JSON, text, bytes, and form data. Responses additionally support empty values, raw values, and streams. `response.raw()` is transport-native: over this transport the generated client receives the native message-port response envelope. Use an explicit representation or codec when the caller needs a portable body value.
 
@@ -147,11 +153,11 @@ Endpoint setup and local send failures may instead reject with the endpoint's ow
 
 Use the adapter's `onError` mount option when the server must log or replace its default protocol-safe failure response. The transport does not add authentication, retries, reconnection, replay, caching, or deduplication.
 
-## Use transport-specific server context only when needed
+## Read the original port in a handler
 
 Bind context to the adapter when a server needs the original port, request envelope, normalized endpoint, or cancellation signal. Continuing with the same `contract` and server-side port:
 
-```ts
+```ts {15}
 const adapter = messagePortAdapter(serverPort)
 
 const contextualImplementation = defineServer(contract, {
@@ -171,6 +177,6 @@ const server = adapter.mount(contextualImplementation)
 
 Keep the server portable when it does not need those values. An implementation with context bound to another native adapter cannot be mounted here.
 
-## Next steps
+## Can the other end run in a desktop app?
 
-Read [desktop bridges](/docs/api/transports/desktop-bridges) for Electron handoff, Tauri channels, Dioxus eval, and string relays. Use [WebSocket](/docs/api/transports/websocket) when the boundary is a long-lived network connection rather than local IPC.
+Yes. [Transfer a port to an Electron window](/docs/api/transports/desktop-bridges) or use a string relay in Tauri or Dioxus. For a remote machine, see [WebSocket](/docs/api/transports/websocket).

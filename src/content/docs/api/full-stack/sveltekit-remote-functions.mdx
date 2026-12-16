@@ -1,6 +1,6 @@
 ---
 title: 'SvelteKit remote functions'
-description: 'Call your API inside SvelteKit remote functions without an extra HTTP request.'
+description: 'SvelteKit remote functions let a Svelte component call code that runs on the server. That code can reuse your @hulla/api implementation directly.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,7 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Reuse a health check and a rename handler from SvelteKit remote functions. A query reads data, while a command performs a change. Each calls the implementation on the server.
-
-Use this to reuse handlers inside your SvelteKit app. If a mobile app or another service needs to call them, [add an HTTP endpoint](/docs/api/full-stack/sveltekit) too.
+Use this approach for operations private to your SvelteKit app. SvelteKit handles the request from the browser, and the server can invoke the handler without sending a second HTTP request. To let other clients use the same operation, expose an [HTTP endpoint](/docs/api/full-stack/sveltekit) as well.
 
 ## Prerequisites
 
@@ -42,9 +40,11 @@ Install the core package, SvelteKit adapter, and schema library:
 
 Import endpoint APIs from `@hulla/api-sveltekit/server` and the remote transport from `@hulla/api-sveltekit/remote`. The package has no mixed root entrypoint because the remote entrypoint depends on SvelteKit's generated `$app/server` module.
 
-## Define the contract and implementation
+## Call a handler from a remote function
 
-Keep the contract in shared code. This example declares one read and one mutation:
+<Collapsible>
+<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/lib/api/contract.ts
@@ -73,8 +73,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the same route tree in a server-only module:
-
 ```ts
 // src/lib/server/api.ts
 import { defineServer } from '@hulla/api/server'
@@ -86,7 +84,8 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-The remote transport accepts a complete implementation or a server fragment. It does not require the `+server.ts` endpoint to be mounted first.
+</CollapsibleContent>
+</Collapsible>
 
 <Collapsible>
 <CollapsibleTrigger>Can another app call the remote function as a normal API route?</CollapsibleTrigger>
@@ -97,11 +96,9 @@ Give external callers a [SvelteKit HTTP endpoint](/docs/api/full-stack/sveltekit
 </CollapsibleContent>
 </Collapsible>
 
-## Create remote query and command functions
-
 Create a remote module that imports the SvelteKit remote factories and the adapter transport:
 
-```ts
+```ts {10,21}
 // src/routes/health.remote.ts
 import { command, query } from '$app/server'
 import { createClient } from '@hulla/api/client'
@@ -153,22 +150,17 @@ Call the generated functions from a Svelte component:
 
 Use SvelteKit's `form()` when the mutation should be attached to a form and use SvelteKit's form lifecycle. The same `svelteKitRemoteTransport()` client can be called from the form callback; see SvelteKit's [remote functions](https://svelte.dev/docs/kit/remote-functions) documentation for form fields, pending state, and progressive enhancement.
 
-## Understand the two boundaries
+## Does a remote function make two HTTP requests?
 
-There are two distinct stages in a browser remote-function call:
+The browser sends a request to SvelteKit. Once the callback is running on the server, `svelteKitRemoteTransport()` calls the implementation directly. It skips the catch-all `+server.ts` endpoint, so middleware attached only to that endpoint won’t run.
 
-1. SvelteKit's generated remote-function protocol sends the browser invocation to the server and serializes the result back to the browser.
-2. Inside the server callback, `svelteKitRemoteTransport()` dispatches directly to the `@hulla/api` implementation without calling global `fetch`, constructing a Web `Request`, or routing through the catch-all `+server.ts` endpoint.
-
-This is a zero-Fetch contract dispatch inside SvelteKit's server callback, not a claim that the browser-to-server remote-function flow has no HTTP or transport protocol.
-
-SvelteKit owns remote query deduplication, refreshes, single-flight mutations, live connections, and serialization. `@hulla/api` owns the contract call and its status-discriminated result. The `health` query maps the declared `503` result into a SvelteKit error; return a value instead when the UI should inspect a non-success status itself.
+The `health` query above turns a `503` into a SvelteKit error. If your page should display a maintenance notice, return a value the component can render instead. Use SvelteKit’s usual query refresh methods after a mutation.
 
 ## Use SvelteKit request context
 
 An implementation created with `svelteKitAdapter().context()` can run through both the endpoint adapter and the remote transport. The remote transport reads the current SvelteKit `RequestEvent` and supplies it to the same context factory:
 
-```ts
+```ts {9}
 // src/lib/server/api-with-context.ts
 import { defineServer } from '@hulla/api/server'
 import { svelteKitAdapter } from '@hulla/api-sveltekit/server'
@@ -192,7 +184,7 @@ Use trusted `locals` or cookies for authorization. Do not authorize from the pag
 
 Do not substitute generic `inProcessTransport()` for this transport: it cannot supply the SvelteKit-bound `RequestEvent` required by `adapter.context()`.
 
-SvelteKit does not expose `getRequestEvent()` to `prerender` callbacks. A remote `prerender` function can therefore use this transport only with a context-free implementation or fragment. `query.live` adds SvelteKit-owned connection and iterator lifecycle on top of the same callback boundary.
+SvelteKit’s `prerender` callbacks have no request to pass to `getRequestEvent()`. Only use handlers that can run without request context there. With `query.live`, SvelteKit also manages the connection and closes the iterator when the subscription ends.
 
 ## Choose endpoint or remote function
 

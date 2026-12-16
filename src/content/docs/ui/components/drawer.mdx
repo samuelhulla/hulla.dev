@@ -1,0 +1,113 @@
+---
+title: 'Drawer'
+description: 'A drawer slides in from the edge of the screen and displays content alongside the current view.'
+---
+
+import CatalogExample from '@/components/docs/catalog/drawer.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for a longer form, such as editing an item in a list. A short confirmation usually fits in a [Dialog](/docs/ui/components/dialog).
+
+## Examples
+
+Open from two different edges. Try the nested dialog and close one layer at a time.
+
+<CatalogExample />
+
+## Protecting a draft
+
+Use a [Dialog](/docs/ui/components/dialog) title to name the panel. Keep unsaved values until the user confirms a discard. If the panel opens a second dialog, dismissing it should return focus inside the drawer.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button input typography"
+  family="drawer"
+  extras="dialog"
+/>
+
+## Astro example
+
+```astro {6}
+---
+import Drawer from '@/components/drawer/drawer.astro'
+import DialogTitle from '@/components/dialog/dialog-title.astro'
+---
+
+<Drawer hidden={false} side="right" aria-labelledby="drawer-title">
+  <DialogTitle id="drawer-title">Release details</DialogTitle>
+</Drawer>
+```
+
+## React Native
+
+<NativeExample name="Drawer" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  Drawer,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerHeader,
+} from '@/components/ui/drawer'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Text } from '@/components/ui/typography'
+export default function DrawerExample() {
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState('90')
+  const [rest, setRest] = useState(90)
+  const valid = /^\d+$/.test(draft) && Number(draft) > 0 && Number(draft) <= 600
+  return (
+    <View style={{ gap: 16 }}>
+      <Button
+        aria-expanded={open}
+        accessibilityState={{ expanded: open }}
+        onPress={() => {
+          setDraft(String(rest))
+          setOpen(true)
+        }}>
+        <ButtonText>Edit rest timer</ButtonText>
+      </Button>
+      <Text accessibilityLiveRegion="polite">Rest timer: {rest} seconds</Text>
+      <Drawer
+        visible={open}
+        onClose={() => setOpen(false)}
+        contentLabel="Rest timer settings">
+        <DrawerHeader>
+          <DrawerTitle>Rest between sets</DrawerTitle>
+          <DrawerDescription>
+            Choose a duration from 1 to 600 seconds.
+          </DrawerDescription>
+        </DrawerHeader>
+        <Input
+          accessibilityLabel="Rest duration in seconds"
+          keyboardType="number-pad"
+          value={draft}
+          onChangeText={setDraft}
+        />
+        <Button
+          disabled={!valid}
+          onPress={() => {
+            setRest(Number(draft))
+            setOpen(false)
+          }}>
+          <ButtonText disabled={!valid}>Apply rest timer</ButtonText>
+        </Button>
+        <Button variant="ghost" onPress={() => setOpen(false)}>
+          <ButtonText variant="ghost">Cancel</ButtonText>
+        </Button>
+      </Drawer>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A bottom anchored native modal, with keyboard avoidance, back and
+        backdrop dismissal. No swipe gesture is implied.
+      </Text>
+    </View>
+  )
+}
+```

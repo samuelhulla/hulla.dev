@@ -1,6 +1,6 @@
 ---
 title: 'Keep keyboard focus in a reading queue'
-description: 'Remove the current book, announce what changed and give focus a useful place to land.'
+description: 'Removing a focused button from a page can leave keyboard users without a clear place to continue. This guide shows how to move focus after deleting a list item.'
 tutorial:
   outcome: 'An Astro reading queue that works with a keyboard through the last item and reset.'
   prerequisites:
@@ -10,9 +10,11 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Tab to the first book and press Enter. If the button disappears along with the book, where does the next keystroke go? Build a short queue that answers that question even when you finish the last book.
+Each book in this reading queue has a button to mark it finished. After removing a book, the app moves focus to another action and announces the change. When the list is empty, the user can still reach Reset.
 
-<PackageDemoFrame kind="ui" compact class="my-7" />
+Tab to the first book and press Enter. Follow the focus indicator as you finish the remaining books.
+
+<PackageDemoFrame kind="ui" compact scene class="my-7" />
 
 ## 1. Give each action a distinct name
 
@@ -53,7 +55,7 @@ The visible buttons all say **Finish**. The accessible name includes the title, 
 
 Append this script to the page. Hide completed items so resetting the list doesn’t require rebuilding buttons or attaching new listeners.
 
-```astro filename="src/pages/queue.astro"
+```astro filename="src/pages/queue.astro" {17,24}
 <script>
   const buttons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('#books [data-book]')

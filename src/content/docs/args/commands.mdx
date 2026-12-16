@@ -1,15 +1,15 @@
 ---
 title: Commands
-description: 'Route nested commands and aliases to the right handler.'
+description: 'A command groups the arguments for one action in a command-line program. Each command can have its own inputs and aliases.'
 ---
 
-In `notes add "Buy milk"`, the title belongs to `add`. A sibling command like `notes list` has no use for it. Give each action its own declarations, then dispatch on the command’s `detected` flag.
+Use commands when the same program performs several actions. For example, `notes add "Buy milk"` needs a title, while `notes list` doesn’t. After parsing, the `detected` field tells your program which action to run.
 
-## Define a command and alias
+## Step 1. Define a command and alias
 
 The command below accepts a title and a `--pin` flag. Its alias `new` selects the command named `add`, while results remain keyed by the canonical name.
 
-```ts
+```ts {6,9}
 import { command, flag, parser, positional } from '@hulla/args'
 
 const cli = parser({
@@ -32,15 +32,30 @@ if (result.commands.add.detected) {
 
 By default, the root parser and `add` each see their own declarations. If both need a shared flag, set `settings.mergeArgs: true`. Check the [parser settings](/docs/args/options) before relying on a global option inside a subcommand.
 
-## Nest another command level
+## Step 2. Nest another command level
 
-A command can itself define `commands`. Each level is represented under its canonical name, and each selected level has its own `detected` flag and `arguments` object. Check each flag before calling that level's behavior.
+For `notes remote add archive`, the name belongs to `add`. A second command such as `remote list` can leave it out.
 
-```ts
-command({
-  name: 'remote',
-  commands: [command({ name: 'add' })],
+```ts {4,8}
+const notes = parser({
+  name: 'notes',
+  commands: [
+    command({
+      name: 'remote',
+      commands: [
+        command({ name: 'add', arguments: [positional({ name: 'name' })] }),
+        command({ name: 'list' }),
+      ],
+    }),
+  ],
 })
+
+const { remote } = notes.parse(['remote', 'add', 'archive']).commands
+if (remote.detected && remote.commands.add.detected) {
+  console.log(remote.commands.add.arguments.name.value) // 'archive'
+}
 ```
 
-This declaration matches `remote add`, exposed as `result.commands.remote.commands.add`. Argument kinds and omission behavior are described in [arguments](/docs/args/arguments); use [parser options](/docs/args/options) to change matching and argv slicing.
+## Step 3. Check the nested command
+
+Try `['remote', 'list']`. The outer check still passes, but the code that reads the name never runs. The [notes project](/guides/args/recipes) takes the next step and saves a change to disk.

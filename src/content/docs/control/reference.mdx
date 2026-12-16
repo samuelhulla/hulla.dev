@@ -1,9 +1,9 @@
 ---
 title: 'Result behavior'
-description: 'Compare result methods, custom tags and the behavior of promise payloads.'
+description: 'A result is either a success or a failure. Its tag determines which callbacks run when you chain methods together.'
 ---
 
-To check the exact overloads of `ok()`, `err()`, `result()` or `tcf()`, open the [generated declarations](/docs/control/exports). The tables below explain what each choice means at runtime.
+A result keeps its success or error tag separately from its payload. For example, `unwrap()` can return an `Error` object as a value. Check the branch before deciding what that value means. See the [TypeScript declarations](/docs/control/exports) for overloads.
 
 ## Construct a branch directly
 
@@ -45,7 +45,7 @@ The predicate classifies the value at runtime and narrows its type. An `unknown`
 
 The generic arguments are `T, E, TagError, TagOk`. Each omitted tag keeps its default. For failures represented by strings or plain objects, use `err()` directly.
 
-## Read and transform a result
+## Which methods run on an error?
 
 | Member                | On `Ok`                     | On `Err`                  | Return behavior                                           |
 | --------------------- | --------------------------- | ------------------------- | --------------------------------------------------------- |
@@ -61,7 +61,7 @@ The generic arguments are `T, E, TagError, TagOk`. Each omitted tag keeps its de
 
 `pair()` is convenient for tuple-oriented callers, but both tuple slots can be `undefined` when the active payload is itself `undefined`. Branch with `isOk()` or `isErr()` when that distinction matters. `unwrap()` is not a success-only accessor: narrow first if failure must not be mistaken for a value.
 
-## Use the public types
+## Type a result with custom tags
 
 ```ts
 import type { Err, Ok, Result, Tagged } from '@hulla/control'

@@ -1,9 +1,9 @@
 ---
 title: 'Options and limits'
-description: Look up the entrypoints, result states, configuration defaults and execution limits used by the TypeScript SDK.
+description: 'A database connection can time out while the server is still running a query. The client and the service have separate limits.'
 ---
 
-Use the [generated TypeScript reference](/docs/db/exports) to look up an import or overload. This page collects runtime defaults, error handling and limits that affect a running application.
+Use the [generated TypeScript reference](/docs/db/exports) to look up an import or overload. If a call stalls, compare [browser timeouts](#browser-configuration-defaults) with [service limits](#execution-limits). Before retrying a failed write, check [what the error guarantees](#errors-and-retry-boundaries).
 
 ## Application entrypoints
 
@@ -161,12 +161,9 @@ have additional bounds. See [pagination](/docs/db/live-queries#stay-within-a-bou
 
 ## Errors and retry boundaries
 
-Intentional `DatabaseError({ code, message, details? })` instances preserve their
-fields across calls, subscriptions and mutation failure recovery. Details must be
-JSON-safe and the serialized payload must fit in 16 KiB. Larger errors fail with
-`execution_limit`. Stack traces, causes, ordinary exceptions and native database
-diagnostics remain private. Only declare information safe for the caller.
-Application codes never control transport retries or cache identity.
+Use `DatabaseError({ code, message, details? })` for information that’s safe to show a caller. The service returns those fields to calls and subscriptions, including when a client recovers a failed mutation. It keeps internal exceptions, stack traces and database diagnostics private.
+
+Use JSON-compatible values in `details`. The serialized error must fit in 16 KiB or the call fails with `execution_limit`. Your application’s error codes don’t affect retries or which account’s cache the client uses.
 
 Declared mutations can retry confirmed serializable conflicts up to three times
 after the first attempt. Direct `db.transaction` defaults to zero retries; opt in

@@ -1,6 +1,6 @@
 ---
 title: 'Build a task API'
-description: 'Write a POST route, validate its input with Zod and call it from TypeScript.'
+description: 'A typed API lets a form and its server agree on what a valid submission looks like. This guide builds a task endpoint with @hulla/api and Zod.'
 tutorial:
   outcome: The terminal prints a task with a new ID and a title you chose.
   prerequisites:
@@ -19,9 +19,9 @@ import StepperIndicator from '@/components/stepper/stepper-indicator.astro'
 import StepperItem from '@/components/stepper/stepper-item.astro'
 import StepperPanel from '@/components/stepper/stepper-panel.astro'
 
-Imagine a form with one field, the task title. What should the server send back? Along with the title, the caller needs an ID and a way to tell whether the task is done.
+The form only supplies a title. The server assigns an ID and sets the new task’s completion status. Both sides use a [contract](/docs/api/core/contracts) that describes those fields.
 
-You'll write down that agreement first. Then you'll run both sides in one script, so you can test the response without opening a port.
+You’ll start by calling the handler directly. Then you’ll send an invalid request to see why runtime validation matters even when the caller uses TypeScript.
 
 ## Prepare the project
 
@@ -50,7 +50,7 @@ Create `src/api/` for the three files below. This guide uses Bun to run TypeScri
 <Stepper variant="ordered" aria-label="Build a task API">
   <StepperItem>
     <StepperIndicator>1</StepperIndicator>
-    <TableOfContentsSection id="1-describe-the-route" label="Describe the route" class="self-center">
+    <TableOfContentsSection data-doc-step="1" id="1-describe-the-route" label="Describe the route" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="1-describe-the-route">Describe the route</DocsStepperHeading>
       <StepperDescription>Say what a task looks like and how to create one.</StepperDescription>
@@ -60,7 +60,7 @@ Create `src/api/` for the three files below. This guide uses Bun to run TypeScri
 
 First, describe the route in a [contract](/docs/api/core/contracts). Both the client and server will import this file so they agree on what to send and what to return.
 
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {17}
 import { defineContract, request, response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -95,7 +95,7 @@ export const contract = defineContract({
 
   <StepperItem>
     <StepperIndicator>2</StepperIndicator>
-    <TableOfContentsSection id="2-add-the-server-behavior" label="Add the server behavior" class="self-center">
+    <TableOfContentsSection data-doc-step="2" id="2-add-the-server-behavior" label="Add the server behavior" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="2-add-the-server-behavior">Add the server behavior</DocsStepperHeading>
       <StepperDescription>Give the route a handler that creates a task.</StepperDescription>
@@ -105,7 +105,7 @@ export const contract = defineContract({
 
 Now write the handler. It receives a validated `body`, gives the task an ID, and returns it with status `201` (Created).
 
-```ts filename="src/api/implementation.ts"
+```ts filename="src/api/implementation.ts" {4}
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -127,7 +127,7 @@ Try deleting `completed` from the response. Your editor should flag the missing 
 
   <StepperItem>
     <StepperIndicator>3</StepperIndicator>
-    <TableOfContentsSection id="3-call-the-api" label="Call the API" class="self-center">
+    <TableOfContentsSection data-doc-step="3" id="3-call-the-api" label="Call the API" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="3-call-the-api">Call the API</DocsStepperHeading>
       <StepperDescription>Send a title and print the task you get back.</StepperDescription>
@@ -137,7 +137,7 @@ Try deleting `completed` from the response. Your editor should flag the missing 
 
 Create a client from the contract and connect it to the implementation with `inProcessTransport()`. This lets the script call your handler directly, so there is no web server to start.
 
-```ts filename="src/api/example.ts"
+```ts filename="src/api/example.ts" {7}
 import { createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
 import { contract } from './contract'
@@ -184,17 +184,12 @@ A title containing only spaces still passes. Try `z.string().trim().min(1)` in `
   </StepperItem>
 </Stepper>
 
-## Use it in an app
+## What did each check catch?
 
-To keep tasks across restarts, [build a task list with PostgreSQL](/guides/db/quick-start). It uses the same fields and shows how a second browser tab learns about a write.
+Removing `completed` breaks the handler at compile time. Submitting `''` is legal TypeScript, so only the request schema catches it. A title of three spaces is a third case. Without `trim()`, it passes both checks.
 
-If you're ready to connect the route to an existing app, start with the part that needs to change.
+Pick the change you want to test next.
 
-- Use [HTTP calls with Fetch](/docs/api/transports/fetch) to call the API from a browser or another service.
-- Choose a [server adapter](/docs/api/servers) to serve the API with Express, Fastify, Hono, or another framework.
-- Read [Organizing server code](/docs/api/core/server-composition) when the contract grows beyond one module.
-- Read [Calling the API](/docs/api/core/clients) to handle responses and share client setup.
-
-## What happens when two calls compete?
-
-[Handle a seat booked twice](/guides/api/reservations). Return a useful conflict to the second caller and verify the same behavior over HTTP.
+- To send the same task as JSON, [plug the handler into Fetch](/docs/api/transports/fetch). This also tests the HTTP path.
+- To keep the task after the script exits, [save it in PostgreSQL](/guides/db/quick-start).
+- To return a useful reply when another caller got there first, [handle a double booking](/guides/api/reservations).

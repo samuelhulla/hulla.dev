@@ -1,0 +1,79 @@
+---
+title: 'Tooltip'
+description: 'A tooltip displays a short hint when a control receives focus or the pointer rests on it.'
+---
+
+import CatalogExample from '@/components/docs/catalog/tooltip.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for extra context about a control that already has an accessible name. For help that includes a link or another action, use a [Popover](/docs/ui/components/popover).
+
+## Examples
+
+Focus the trigger with Tab, then dismiss the hint with Escape. Try hovering too.
+
+<CatalogExample />
+
+## What belongs in a hint
+
+Use `aria-describedby` to point at the explanation. Keep required instructions visible beside the field. For a link, a form or anything else that needs focus, use [Popover](/docs/ui/components/popover).
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="tooltip" extras="button" />
+
+## Astro example
+
+```astro {6,9}
+---
+import Button from '@/components/button/button.astro'
+import Tooltip from '@/components/tooltip/tooltip.astro'
+---
+
+<Button id="archive-trigger" aria-describedby="archive-tooltip">
+  Archive
+</Button>
+<Tooltip id="archive-tooltip" triggerId="archive-trigger">
+  Move this release to the archive
+</Tooltip>
+```
+
+## React Native
+
+<NativeExample name="Tooltip" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { View } from 'react-native'
+import { Tooltip, TooltipContent } from '@/components/ui/tooltip'
+import { Text } from '@/components/ui/typography'
+export default function TooltipExample() {
+  return (
+    <View style={{ gap: 16 }}>
+      <Text>Target effort: 2 repetitions in reserve</Text>
+      <Tooltip
+        accessibilityLabel="Explain repetitions in reserve"
+        content={
+          <TooltipContent>
+            Stop when you could still perform about two more repetitions with
+            good form.
+          </TooltipContent>
+        }>
+        <Text>ⓘ Repetitions in reserve</Text>
+      </Tooltip>
+      <Tooltip
+        disabled
+        accessibilityLabel="Unavailable help"
+        content={<TooltipContent>This help is unavailable.</TooltipContent>}>
+        <Text tone="muted">ⓘ Unavailable help</Text>
+      </Tooltip>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A visible dotted help trigger reveals an inline explanation on tap or
+        keyboard activation. Tap again or press Escape to dismiss.
+      </Text>
+    </View>
+  )
+}
+```

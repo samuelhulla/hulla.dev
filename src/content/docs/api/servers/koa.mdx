@@ -1,6 +1,6 @@
 ---
 title: 'Koa'
-description: 'Serve your API inside a Koa middleware stack.'
+description: 'The Koa adapter turns an @hulla/api implementation into middleware you can pass to app.use().'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,7 +9,7 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Start with `GET /greeting`. Mount it as Koa middleware and pass a value from `ctx.state` to the handler. That gives you a small test of middleware order.
+Use it when your app already routes requests through Koa. Earlier middleware can put values on `ctx.state` for the API handler to read. The example first serves a greeting, then personalizes it using Koa state.
 
 ## Before you start
 
@@ -24,11 +24,13 @@ Use Node.js 22 or newer with Koa 3 and `@types/koa` 3. Install the API packages 
   }}
 />
 
-## Declare and implement one route
+## Step 1. Serve a greeting through Koa
 
-In `src/api/contract.ts`, declare the HTTP method, path, and response representation:
+<Collapsible>
+<CollapsibleTrigger>Create src/api/contract.ts and src/api/server.ts</CollapsibleTrigger>
+<CollapsibleContent>
 
-```ts
+```ts filename="src/api/contract.ts"
 import { defineContract, response, route } from '@hulla/api'
 
 export const contract = defineContract({
@@ -42,9 +44,7 @@ export const contract = defineContract({
 })
 ```
 
-In `src/api/server.ts`, implement the declared route:
-
-```ts
+```ts filename="src/api/server.ts"
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -53,15 +53,14 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-The contract supplies the route shape; the implementation supplies its behavior. See
-[contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete authoring
-APIs.
+</CollapsibleContent>
+</Collapsible>
 
-## Mount the implementation
+## Step 2. Mount the implementation
 
 Create the Koa application in `src/main.ts` and register the adapter result with `app.use()`:
 
-```ts
+```ts {7}
 import Koa from 'koa'
 import { koaAdapter } from '@hulla/api-koa'
 import { implementation } from './api/server'
@@ -74,6 +73,8 @@ app.listen(3000)
 
 > `mount()` returns terminal Koa middleware. It answers unmatched paths itself and does not call middleware
 > registered after it.
+
+## Step 3. Check the greeting
 
 Start the application with your TypeScript runtime or compiled Node.js output, then request the contract path:
 
@@ -88,24 +89,14 @@ content-type: text/plain; charset=utf-8
 Hello from Koa
 ```
 
-The HTTP request crosses the Koa boundary, matches the contract route, runs `greeting`, and serializes its declared
-text response.
-
-<Collapsible>
-<CollapsibleTrigger>Why doesn’t the greeting run?</CollapsibleTrigger>
-<CollapsibleContent>
-
-Check whether an earlier middleware returns before calling `await next()`. Put a log immediately before the adapter to distinguish a short circuit from a route mismatch.
-
-</CollapsibleContent>
-</Collapsible>
+Change the greeting in `src/api/server.ts` and restart the app. A request to `/greeting` should now show your text.
 
 ## Add typed Koa state to server context
 
 Use `adapter.context()` when existing Koa middleware places request data on `ctx` or `ctx.state`. This complete
 `src/main.ts` alternative makes an authenticated actor available to the handler:
 
-```ts
+```ts {20,29}
 import Koa from 'koa'
 import { koaAdapter } from '@hulla/api-koa'
 import { defineServer } from '@hulla/api/server'
@@ -145,21 +136,11 @@ inspect or change the Koa response; here it adds `x-app: example`. Use the same 
 Prefer server context for request-specific Koa values. Application services that do not depend on `ctx` can remain
 ordinary imports or dependencies of the handler module.
 
-## Understand routing and middleware order
+## When does Koa continue down the stack?
 
-For a request handled by the mounted adapter:
+Log the status after `await next()` in middleware registered **before** the adapter. Try `GET /greeting`, then `POST /greeting`. You’ll see a 200 followed by a 405 with an `Allow` header.
 
-1. Koa middleware registered before the adapter runs until it calls `next()`.
-2. The shared router matches static or `:parameter` segments. It returns `404` for an unknown path and `405` with
-   an `Allow` header when the path exists for another method.
-3. The adapter decodes the declared inputs, creates server context, and runs `@hulla/api` server middleware and the
-   route handler.
-4. The declared response is serialized and assigned to the Koa response.
-5. Upstream Koa middleware resumes after its `await next()`.
-
-`HEAD` dispatches to the matching `GET` route but suppresses the response body. Static paths take precedence over
-parameter paths. Because the mounted middleware is terminal, use application routing to decide when a separate
-implementation or fragment should run. A fragment retains the full paths declared by its parent contract.
+The adapter ends the request even for an unknown path, which gets a 404. If other routes need to run, select the API paths before calling the adapter. Static paths win over parameters. HEAD can use a GET handler and omits the body.
 
 ## Choose who parses request bodies
 
@@ -177,14 +158,12 @@ instance. Query values remain flat: one occurrence becomes a scalar and repeated
 
 ## Handle responses, failures, and disconnects
 
-The adapter serializes the declared response through the shared Fetch representation layer, then assigns a Node
-readable stream to `ctx.body`. Koa and Node retain response commitment, upstream middleware composition, stream
-backpressure, and connection handling.
+The adapter sets `ctx.body` to a Node readable stream. Koa then sends it, so upstream middleware can still inspect the response.
 
 - Multiple `Set-Cookie` values remain separate headers.
 - A raw declared response must be a Web `Response` whose status matches the declared contract status.
 - `onError` can replace routing, request, context, handler, response, or early transport failures. If the hook throws,
-  the adapter uses the protocol-safe default response.
+  the adapter uses the default response.
 - A producer failure after streaming starts is observational because the status and headers are already committed.
 - The handler's `signal` aborts when the request is aborted or the response connection closes. Long-running work and
   stream producers must observe it cooperatively.

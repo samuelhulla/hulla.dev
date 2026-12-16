@@ -1,6 +1,6 @@
 ---
 title: 'Keep the good rows in a broken import'
-description: 'Read a batch line by line and send the editor a repair list with the original line numbers.'
+description: 'A batch import can keep valid records even if some lines fail. This guide uses a separate Result for each line of a JSON file.'
 tutorial:
   outcome: 'A partial import that preserves valid records and reports each rejected row.'
   prerequisites:
@@ -10,13 +10,15 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A volunteer sends a list of library titles, one JSON object per line. A broken quote on line two shouldn’t cost you the rest of the list. Keep the row number attached to each failure so the volunteer can fix just those lines.
+The input contains one library title per line. When a line has a broken quote or a missing title, the importer will keep its original line number so the editor can find it. The other records can continue through the import.
+
+Try the sample below and compare the accepted titles with the errors.
 
 <PackageDemoFrame kind="control" compact class="my-7" />
 
 ## 1. Give each failure a location
 
-```ts filename="import.ts"
+```ts filename="import.ts" {6,22}
 import { err, ok, tcf, type Result } from '@hulla/control'
 
 type Issue = { line: number; reason: string }
@@ -46,7 +48,7 @@ Only the JSON parser throws here. A missing title is an ordinary decision. Keepi
 
 ## 2. Preserve the editor’s line numbers
 
-```ts filename="import.ts"
+```ts filename="import.ts" {7}
 function review(source: string) {
   const titles: string[] = []
   const issues: Issue[] = []
@@ -62,7 +64,7 @@ function review(source: string) {
 
 Skip blank lines **after** assigning an index. Filtering the array first would shift every later line number.
 
-## 3. Choose when to commit
+## 3. Print a repair list
 
 ```ts filename="import.ts"
 const source = ['{"title":"Orbit"}', '{', '', '{}', '{"title":"Dune"}']
@@ -75,5 +77,15 @@ if (report.issues.length) process.exitCode = 1
 ```
 
 Run `bun import.ts`. You should see Orbit and Dune, followed by issues on lines 2 and 4. Replace the broken rows with two titles and check the exit code again.
+
+```text
+Ready: Orbit, Dune
+Line 2: Broken JSON
+Line 4: Add a title
+```
+
+## 4. Decide whether to save any rows
+
+Try a second run with the two lines repaired. You now have four titles ready to save. If you already wrote Orbit and Dune on the first attempt, a plain insert would duplicate them.
 
 This preview keeps good rows in memory. An automated importer could reject the whole batch when `issues.length` is positive. If you save the good rows immediately, give each record a stable ID before allowing a second import. Otherwise fixing one line may duplicate every valid book.

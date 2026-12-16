@@ -1,15 +1,19 @@
 ---
 title: Optimistic updates
-description: Show a predicted change while a mutation runs, then let the server result settle the view.
+description: 'An optimistic update shows the expected result of a mutation while the app waits for the server to confirm the write.'
 ---
 
-Tick a checkbox on a slow connection. The checkmark should appear immediately, then follow the server’s decision if the write fails. A prediction describes how to draw that pending state.
+import Illustration from '@/components/docs/Illustration.astro'
 
-## Declare the real write first
+This works well for predictable edits, like marking a task complete. The checkbox can change immediately. If the server rejects the edit, the view needs to show the last confirmed state and let the user know the change failed.
+
+Use an [offline queue](/docs/db/replication) if the edit also needs to survive a restart without a connection.
+
+## Step 1. Declare the real write first
 
 Add this mutation beside `list` in the [task list](/guides/db/quick-start). Keep the existing `schema` and `z` imports.
 
-```ts filename="db/tasks.ts"
+```ts filename="db/tasks.ts" {5,7}
 export const setCompleted = schema.mutation({
   input: z.object({ id: z.string().uuid(), completed: z.boolean() }),
   handler: (ctx, input) =>
@@ -20,16 +24,14 @@ export const setCompleted = schema.mutation({
 })
 ```
 
-This example uses the public quickstart table. A private table also needs an
-ownership condition and verified-identity guard. Regenerate before importing
-the new client callable.
+This example uses a public task list. For a private list, [verify the user and filter by owner](/docs/db/authentication). Regenerate the client before importing the new function.
 
-## Define the prediction once
+## Step 2. Define the prediction once
 
 Put a wrapper in a browser application module. It identifies the query result
 to change and returns an immutable replacement:
 
-```ts filename="src/task-mutations.ts"
+```ts filename="src/task-mutations.ts" {5,7}
 import { api } from './db'
 
 const { list, setCompleted } = api
@@ -43,17 +45,21 @@ export const completeTask = setCompleted.optimistic({
 })
 ```
 
-The `list` query has no input, so no input mapping is needed. The SDK finds its
-cache entry using the generated query and the current auth context. You do not
-construct a cache key or declare a runtime predictor.
+### Why didn’t the checkbox move?
 
-Only an existing cached result can be updated. If it is absent, the prediction is
-skipped; the mutation still runs. An empty array is a real result. The updater
-must return the query's result shape and cannot create server authorization.
+The prediction only changes results already in the cache. If `list` hasn’t loaded yet, the real mutation still runs. An empty list, on the other hand, is a cached result. Here `map` simply finds no matching task.
 
-## Call it like any mutation
+Check what the component actually reads. If it shows `get({ id })`, updating `list` won’t change the detail screen. [Target that ID](#target-one-query-input) as well.
 
-```tsx filename="src/TaskCheckbox.tsx"
+<span
+  id="call-it-like-any-mutation"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Step 3. Connect the checkbox
+
+```tsx filename="src/TaskCheckbox.tsx" {11}
 import { useMutation } from '@hulla/db-react'
 import { completeTask } from './task-mutations'
 
@@ -101,7 +107,7 @@ export const get = schema.query({
 
 After regenerating, wrap the mutation to update only that task's cached result:
 
-```ts filename="src/task-detail-mutations.ts"
+```ts filename="src/task-detail-mutations.ts" {5,8}
 import { api } from './db'
 
 const { get, setCompleted } = api
@@ -133,7 +139,7 @@ export const listWithLimit = schema.query({
 
 Regenerate, then target every already-loaded variant without an input mapper:
 
-```ts filename="src/task-list-mutations.ts"
+```ts filename="src/task-list-mutations.ts" {5,8}
 import { api } from './db'
 
 const { listWithLimit, setCompleted } = api
@@ -169,15 +175,14 @@ preventing the real mutation from executing.
 
 ## Understand how predictions end
 
-| Outcome                            | What the view does                                                                 |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| Mutation commits                   | Keeps the prediction until that query sees the commit, then uses the server result |
-| Mutation is rejected               | Removes its prediction and retains newer confirmed data                            |
-| Connection fails during submission | Removes the prediction while the same handle checks its original result            |
-| User/account changes               | Clears the old account's results and predictions                                   |
+Imagine checking two tasks quickly. The second save succeeds before the first call finishes. This simulation lets you choose what happens to that first call.
 
-Overlapping predictions are replayed over the latest confirmed base, so rejecting
-one does not restore an obsolete snapshot or erase someone else's committed edit.
-Predictions live in memory. With device SQLite, an independently [queued mutation](/docs/db/replication) can survive a reload and recover its server outcome.
-See [mutation confirmation](/docs/db/live-queries#when-a-mutation-response-is-lost)
-for interrupted calls.
+<Illustration
+  kind="prediction"
+  title="Two checkmarks, one rejected write"
+  summary="A prediction stays until the query sees the commit. A rejected or disconnected write loses its prediction. A disconnect starts recovery. Changing accounts clears both cached data and predictions."
+/>
+
+Restoring a copy of the whole list after a rejection would undo the second edit. The client instead applies any remaining predictions to the newest confirmed rows.
+
+A prediction lives in memory. To preserve a pending edit through a restart, [queue the call in SQLite](/docs/db/replication). For a connection that drops after submission, see [mutation confirmation](/docs/db/live-queries#when-a-mutation-response-is-lost).

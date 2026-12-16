@@ -1,6 +1,6 @@
 ---
 title: Components & styling
-description: 'Install the component source you need and make it your own in Astro, React, Solid or React Native.'
+description: '@hulla/ui is a collection of components for Astro, React, Solid and React Native. The CLI copies the source files into your project.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
@@ -8,9 +8,11 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 import PathPicker from '@/components/docs/PathPicker.astro'
 import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
-Open the Button file after [installing it with the CLI](/guides/cli/quick-start). Its markup, variants and focus styles are part of your app. You can review changes in Git just like a component you wrote yourself.
+Choose a component in the [catalog](/docs/ui/components) and select your framework under **Install and inspect**. After you [install it](/guides/cli/quick-start), you can edit its markup and styles in your app. Changes are visible in Git, including any you make before the next update.
 
-Finish the middle book with Enter. Follow the focus ring as the list gets shorter.
+## How components work together
+
+In this example, a Button opens a Dialog. Try changing the Button variant, then open the RSVP dialog and close it with Escape. Focus returns to the button.
 
 <PackageDemoFrame kind="ui" class="my-8" />
 
@@ -28,10 +30,10 @@ The Card groups the count and actions. Button supplies keyboard activation. A sh
 
 ## Keep the shared styles together
 
-For web targets, component source and the shared stylesheets are a pair. Keep both from the same registry revision. The stylesheets include the fonts, theme tokens, and supporting rules used by the generated source. Native components use installed theme helpers and tokens instead of CSS; their [provider setup](/docs/ui/native#configure-the-app-theme) lives at the app boundary.
+On the web, install the stylesheets and components from the same registry revision. The components rely on the fonts and theme variables in those files. In React Native, [configure the theme provider](/docs/ui/native#configure-the-app-theme) once near the top of your app.
 
 ## Color themes
 
 Switch themes in the header and try the counter again. The buttons use the same semantic colors as the rest of the page, so the script never has to check which theme is active. For a project-wide change, [set the theme once](/docs/ui/composition#3-keep-the-theme-in-one-place).
 
-Building a registry for other teams? The [`@hulla/ui` npm exports](/docs/ui/exports) are for generating component source. Apps that consume the registry can use their local files directly.
+If you maintain a registry for other teams, the [`@hulla/ui` package](/docs/ui/exports) includes tools for generating component source. An app that uses those components imports its local files directly.

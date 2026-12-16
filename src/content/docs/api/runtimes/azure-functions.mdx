@@ -1,6 +1,6 @@
 ---
 title: 'Azure Functions'
-description: 'Register your API as an Azure Functions v4 HTTP trigger.'
+description: 'The Azure Functions adapter lets an HTTP trigger run your @hulla/api implementation.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Expose a profile lookup through an Azure HTTP trigger. Decide where the `/api` prefix comes from before registering the route with `app.http`.
+Azure chooses the function using the trigger’s method and route settings. The adapter then matches the incoming URL against your contract. The profile example shows how to account for the prefix Azure adds to HTTP routes.
 
-## Install the adapter
+## Step 1. Install the adapter
 
 This guide assumes an Azure Functions v4 project already exists. The example uses Zod for its request and response
 schemas.
@@ -25,10 +25,11 @@ schemas.
   }}
 />
 
-## Mount a route and invoke the handler
+## Step 2. Register an HTTP trigger
 
-Declare the HTTP path shared by server and client code. The contract includes `/api` because Azure's default route
-prefix remains in the URL received by the handler:
+<Collapsible>
+<CollapsibleTrigger>Example contract for the profile lookup</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -48,10 +49,12 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route and register the mounted handler. `app.http()` returns `void`, so export the handler itself when
-another module needs to invoke the adapter boundary directly:
+</CollapsibleContent>
+</Collapsible>
 
-```ts
+Register the mounted handler with `app.http()`. The registration returns `void`, so export the handler separately if another module needs to call it.
+
+```ts {15}
 // src/functions/api.ts
 import { app } from '@azure/functions'
 import { azureFunctionsAdapter } from '@hulla/api-azure-functions'
@@ -78,6 +81,8 @@ app.http('api', {
 
 The catch-all trigger lets one function serve every route in the contract. List every HTTP method used by the contract
 in `methods`; Azure rejects an unlisted method before the request reaches `@hulla/api`.
+
+## Step 3. Test the trigger locally
 
 Invoke the exported handler with Azure's own request and invocation types to verify the integration without deploying:
 
@@ -117,19 +122,9 @@ Check the host’s `routePrefix` and the trigger’s route template together. Co
 </CollapsibleContent>
 </Collapsible>
 
-## Follow the request-to-response lifecycle
+## Did the trigger accept the method?
 
-For each invocation:
-
-1. The Azure host selects a function using its route, allowed methods, and authorization settings.
-2. Azure calls the registered handler with `HttpRequest` and `InvocationContext` values.
-3. The adapter reads the method and full URL pathname, then matches a route in the contract.
-4. It decodes and validates the declared query, headers, and body before running context, middleware, and the route
-   handler.
-5. It validates the declared result and translates it to `HttpResponseInit | HttpResponse`.
-
-An unmatched contract path returns `404`; a known path with the wrong method returns `405` only when Azure's trigger
-allows that method through. Trigger routing and authorization failures happen before the adapter runs.
+Only a request that Azure passes to the function can get a 405 from the contract. If there’s no invocation, check the trigger’s allowed methods and authorization first. If the function runs but returns 404, compare the full URL path with the contract.
 
 ## Match `routePrefix` to the contract
 
@@ -153,7 +148,7 @@ endpoint](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bind
 Use `adapter.context()` when handlers need Azure's invocation ID, logger, authenticated user, or another value from the
 native request. Define the context and mount the implementation through the same adapter:
 
-```ts
+```ts {10,25}
 // src/functions/api.ts
 import { app } from '@azure/functions'
 import { azureFunctionsAdapter } from '@hulla/api-azure-functions'
@@ -194,7 +189,7 @@ adapter fails during setup rather than supplying incompatible native state.
 This adapter does not receive a client-disconnect signal from the Azure handler. The portable `signal` therefore does
 not abort when the caller disconnects; application work that needs cancellation must use an Azure-appropriate policy.
 
-## Know how bodies and responses cross the boundary
+## Request and response formats
 
 The adapter reads request bodies through the methods on Azure's `HttpRequest`. The declaration's content type selects
 the corresponding representation before validation.
@@ -221,16 +216,15 @@ import { app } from '@azure/functions'
 app.setup({ enableHttpStream: true })
 ```
 
-Azure HTTP streaming requires the Node.js v4 programming model and compatible Functions host, Core Tools, and
-`@azure/functions` versions. Check Microsoft's current [HTTP streaming requirements](https://learn.microsoft.com/en-us/azure/azure-functions/node-http-stream)
-before relying on incremental delivery. A failure produced while a stream is being consumed happens after the handler
-has returned and is not handled by the mount-level `onError` hook.
+HTTP streaming requires the Node.js v4 programming model. Check Microsoft’s [compatibility requirements](https://learn.microsoft.com/en-us/azure/azure-functions/node-http-stream) for the Functions host, Core Tools and `@azure/functions`.
 
-## Observe or replace adapter failures
+Handle errors in the code that produces the stream. Once the handler has returned, the adapter’s `onError` hook can no longer catch those failures.
+
+## Log an unexpected failure
 
 Pass `onError` to `mount()` to record failures with both the request and invocation state:
 
-```ts
+```ts {2,3}
 // src/functions/api.ts
 export const handler = adapter.mount(implementation, {
   onError({ error, phase, request, invocationContext, defaultResponse }) {
@@ -245,7 +239,7 @@ export const handler = adapter.mount(implementation, {
 })
 ```
 
-The hook receives the protocol-safe default Azure response. Return it or `undefined` to keep the fallback, or return
+The hook receives the default Azure response. Return it or `undefined` to keep the fallback, or return
 another `HttpResponseInit | HttpResponse` with a numeric `status` to replace it. If the hook throws or returns an
 invalid replacement, the adapter keeps the default response without invoking the hook again.
 
@@ -253,18 +247,10 @@ Use declared contract responses for expected application outcomes. `onError` is 
 decoding or validating inputs, creating context, running middleware or handlers, validating outputs, or translating the
 Azure response.
 
-## Keep non-HTTP triggers outside this adapter
+## Which triggers work here?
 
 Timer, queue, blob, Event Hub, and other triggers are application events rather than `@hulla/api` HTTP requests. Call
 the underlying application service directly from those functions instead of passing their payloads to this adapter.
 
 The adapter returns an HTTP handler. It does not create the function app, select a Node.js runtime, register the
 trigger, configure authorization or bindings, change `host.json`, or deploy infrastructure.
-
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how application code calls the deployed function through the same contract.
-- [Adapter requirements](/docs/api/reference/adapter-conformance) compares body ownership, streaming, routing, and cancellation across
-  hosts.

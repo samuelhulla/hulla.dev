@@ -1,11 +1,11 @@
 ---
 title: 'Result-based calls'
-description: 'Handle client responses as Ok and Err values from @hulla/control.'
+description: 'The @hulla/api-control integration lets you handle a failed call as a Result value in your application.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Some callers need one place to deal with a declared error and a rejected promise. Wrap the client with `@hulla/api-control` to get a [Result](/docs/control/results), then inspect the failure before deciding whether to retry.
+Use this wrapper if your code already works with [Result](/docs/control/results) or needs to handle both a server error and a rejected promise in one place. Inspect the failure before deciding whether the call is safe to repeat.
 
 ## Install the integration
 
@@ -23,11 +23,17 @@ Some callers need one place to deal with a declared error and a rejected promise
   }}
 />
 
-## Define one contract and implementation
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
+<Collapsible>
+<CollapsibleTrigger>Create the contract and Fetch endpoint</CollapsibleTrigger>
+<CollapsibleContent>
 
 The contract below declares a successful user response and a named `404` application error. Keep the contract in shared code; the implementation belongs in a server-only module.
 
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {11}
 import { defineContract, defineErrors, response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -50,7 +56,7 @@ export const contract = defineContract({
 })
 ```
 
-```ts filename="src/api/server.ts"
+```ts filename="src/api/server.ts" {10}
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -65,7 +71,7 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-Mount the implementation with the Fetch adapter in the host that owns the HTTP listener:
+In the server entry point, mount the implementation with the Fetch adapter.
 
 ```ts filename="src/api/server-entry.ts"
 import { fetchAdapter } from '@hulla/api/fetch'
@@ -74,11 +80,14 @@ import { implementation } from './server'
 export const handler = fetchAdapter().mount(implementation)
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 ## Call the Fetch endpoint and inspect the Result
 
 `@hulla/api-control` keeps the standard client's route inputs and transport options, but wraps the resolved response in a `Result`:
 
-```ts filename="src/api/client.ts"
+```ts filename="src/api/client.ts" {15,17}
 import { fetchTransport } from '@hulla/api/fetch'
 import { createClient } from '@hulla/api-control'
 import { contract } from './contract'
@@ -104,22 +113,18 @@ if (result.isOk()) {
 }
 ```
 
-This handler-backed call crosses the Fetch request and response boundary without opening a socket. In deployment,
-register `handler` with the Web-standard host and remove the custom `fetch` option; use the deployed origin for
-`baseUrl`.
+This call uses Fetch request and response objects without opening a socket. For deployment, register `handler` with your host, remove the custom `fetch` option and set `baseUrl` to the deployed origin.
 
 The `404` branch is an `Err` with `kind: 'http'`, and its `response` keeps the declared status, headers, and body type. A `2xx` response is an `Ok` whose `value` is the ordinary status-specific response. A transport failure, cancellation, request-encoding failure, response-decoding failure, unexpected status, or context/middleware exception is an `Err` with `kind: 'request'` and the original `cause`.
 
-## Choose the failure boundary deliberately
+## Why didn’t my query library retry?
 
-The control client always uses return mode internally. `errorMode` is not an available option: passing it is rejected by the type signature because changing it would conflict with the `Result` return contract. Declared non-2xx responses are therefore values inside `Err<{ kind: 'http'; response }>` rather than thrown exceptions.
+The control client resolves the call with a result. A declared non-2xx reply arrives as `Err` with `kind: 'http'` and the response. A library that retries rejected promises sees a resolved promise here, even when the request failed.
 
-The wrapper captures failures from the client call, but not every later operation:
+If the library should decide when to retry, use the [standard client integration](/docs/api/integrations/query-libraries). Otherwise inspect the result in your query function and throw only for failures that make sense to retry. The control client always uses return mode, so it has no `errorMode` option.
 
-- Client construction still throws synchronously when the source or options are invalid.
-- A lazy stream can return an initial `Ok` and fail later while its body is read or iterated. Handle that failure at the stream consumer, and release the stream when finished.
-- Exceptions thrown by your own `Result` callbacks propagate normally; the client does not wrap application code that runs after the result arrives.
+## Can anything still throw?
 
-Use the standard client when a framework data API or query library expects rejected promises for retries and error state. A `Result` client resolves failures instead, so do not pass it directly as a query function that relies on rejection. Convert the `Result` to the library's expected success-or-throw shape, or use the standard client and its [query-library integrations](/docs/api/integrations/query-libraries).
+A bad configuration can throw when you create the client. A stream can also fail after the call has already returned `Ok`. Catch a read failure where you consume the stream and close it when you’re done.
 
-For the standard status-discriminated client and transport choices, continue with [client authoring](/docs/api/core/clients). For declared errors and operational failure types, read the [error model](/docs/api/core/errors).
+Code you run in a `Result` callback can still throw. [Wrap that operation](/docs/control/attempts) if a caller needs to handle it as another result.

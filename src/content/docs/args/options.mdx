@@ -1,15 +1,17 @@
 ---
 title: Parser options
-description: 'Set the start of the argument list, preserve spelling and control which aliases match.'
+description: 'Parser options control which part of the argument array @hulla/args reads and how it matches names and aliases.'
 ---
 
-If `node notes.js list` produces an unexpected argument, inspect the array passed to `parse()` first. The runtime includes two paths before the word `list`.
+import WorkedExample from '@/components/docs/WorkedExample.astro'
+
+If you already pass only the user’s words to `parse()`, the default range is enough. If you pass Node’s entire `process.argv`, the first two entries identify the executable and the script. Skip them so the parser starts at the command.
 
 ## Slice a larger argv array
 
 By default, `startIndex` is `0` and `stopIndex` is unset, so `parse()` reads the complete array. If you pass Node's or Bun's full `process.argv`, skip its executable and script path with `startIndex: 2`:
 
-```ts
+```ts {5,9}
 import { parser, positional } from '@hulla/args'
 
 const cli = parser({
@@ -25,10 +27,13 @@ This is equivalent to passing `process.argv.slice(2)` to a parser with default s
 
 ## Choose matching behavior
 
-> [!WARNING] Case-insensitive matching also affects equals-form values
-> With the default `caseSensitive: false`, `--name=Sam` supplies the lowercased value `sam`. Positionals and space-separated values retain their spelling, and `raw` preserves the original token. Set `caseSensitive: true` when that distinction matters.
+Try spelling the same label two ways with the default settings. Compare the parsed `value` with the original `raw` text.
 
-These are the supported settings and defaults:
+<WorkedExample kind="spelling" />
+
+For a filename, a person’s name or anything else where capitalization matters, set `caseSensitive: true`.
+
+### Parser defaults
 
 | Setting            | Default  | Effect                                                                 |
 | ------------------ | -------- | ---------------------------------------------------------------------- |
@@ -41,7 +46,7 @@ These are the supported settings and defaults:
 
 For example, a parser that accepts only long option forms can declare:
 
-```ts
+```ts {5}
 import { option, parser } from '@hulla/args'
 
 const cli = parser({

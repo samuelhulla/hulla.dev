@@ -1,13 +1,13 @@
 ---
 title: Same-process calls
-description: 'Call your API directly when the client and server run in the same process.'
+description: 'The in-process transport calls your API implementation directly when the client and server run in the same JavaScript process.'
 ---
 
-A test can call the real handler without reserving a port. Use `inProcessTransport()` when the caller can import the implementation and you want validation and middleware to run too.
+Use it in tests or in a server-rendered page that can import the implementation. Validation and middleware still run. Because there’s no HTTP request, use a separate HTTP test to check routing and headers.
 
-The example calls the server from [Build a task API](/guides/api/quick-start). Keep this client in server code: it imports the implementation directly.
+This example uses the server from [Build a task API](/guides/api/quick-start). Keep the client in a server-only module.
 
-```ts filename="src/api/local-client.ts"
+```ts filename="src/api/local-client.ts" {7}
 import { createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
 import { contract } from './contract'
@@ -24,10 +24,12 @@ const result = await api.createTask({
 console.log(result.body.title) // Write the quick start
 ```
 
-This is a zero-network call, not an HTTP simulation. Native JSON values pass directly instead of being stringified and parsed, so keep type-only JSON declarations JSON-compatible if the same contract also uses HTTP. Codecs still encode and decode their application values.
+## What did the test skip?
+
+Try an empty title to exercise validation. Then change the URL you would use in a browser. The URL change can’t affect this test because the local client selects a handler by its contract key.
+
+A local call can also hide a JSON mistake. A `Date` in a type-only body can arrive intact here and turn into a string over HTTP. [Use a codec](/docs/api/core/value-round-trips) when both callers need a date and [test the Fetch handler](/docs/api/transports/fetch) to check the HTTP version.
 
 ## Keep it server-only
 
-Because the local client imports the implementation, place it behind a server-only module boundary. Browser code should build a separate client from the same contract with `fetchTransport()` or another remote transport. [Server and browser calls](/docs/api/full-stack/hybrid-rendering) explains how to choose and place each client across full-stack frameworks.
-
-Use ordinary functions when no contract lifecycle is needed. In-process transport is useful when a local caller should observe the same validation, middleware, declared statuses, errors, and cancellation behavior as a remote caller.
+Importing this client also imports the implementation. In a [server-rendered app](/docs/api/full-stack/hybrid-rendering), give the browser a separate client that imports only the contract and its transport.

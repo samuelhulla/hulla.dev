@@ -1,11 +1,21 @@
 ---
 title: '@hulla/control'
-description: 'Return a value or an explanation that callers can act on.'
+description: '@hulla/control is a TypeScript library for handling errors as return values. A Result contains either a successful value or a reason an operation failed.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A missing book title might be fine in a draft catalog but should stop a print run. Let the lookup report what happened. Each caller can choose how to respond.
+Use a [Result](/docs/control/results) when callers need to decide how to recover from an expected failure. The function can report what happened without having to know where its output will be displayed.
+
+<span
+  id="handling-a-missing-title"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Step 1. Return a result from the lookup
+
+For example, a catalog can show a placeholder when a title is missing. A print job needs to stop so it doesn’t produce a blank cover. Both can call the same lookup function.
 
 ```ts
 import { err, ok, type Result } from '@hulla/control'
@@ -15,7 +25,20 @@ function findTitle(id: string): Result<string, Error> {
 }
 ```
 
-Call `findTitle('missing').match(title => title, () => 'Untitled')` in the browser. The [command-line version](/guides/control/quick-start) can report the missing ID instead.
+## Step 2. Choose a fallback title
+
+The catalog can show a placeholder.
+
+```ts
+const label = findTitle('missing').match(
+  (title) => title,
+  () => 'Untitled'
+)
+```
+
+The [command-line version](/guides/control/quick-start) can stop the print run and report the missing ID.
+
+## Step 3. Handle a file with missing titles
 
 Now apply that idea to a whole file. Fix the JSON on the second line. The first book stays on the shelf even if the other two fail.
 
@@ -23,12 +46,8 @@ Now apply that idea to a whole file. Fix the JSON on the second line. The first 
 
 ## Choose how to consume the result
 
-| You want to…                                | Use                                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Run different code for success and failure  | [`isOk()` or `isErr()`](/docs/control/results#narrow-when-the-branches-need-different-work) |
-| Produce one value from either branch        | [`match()`](/docs/control/results#match-when-both-branches-produce-one-value)               |
-| Transform a payload and preserve its branch | [`map()` or `mapErr()`](/docs/control/chaining)                                             |
+If you’re rendering one title, [`match()`](/docs/control/results#match-when-both-branches-produce-one-value) lets both branches produce a string. If a failed lookup should stop the import, [check `isErr()`](/docs/control/results#narrow-when-the-branches-need-different-work) and return early.
 
-When a library throws or returns a rejected promise, [wrap that call with `tcf()`](/docs/control/attempts). Await an asynchronous call before checking the result.
+When another function still needs the result, [watch which callback runs](/docs/control/chaining#try-branch) with `map()` and `mapErr()`. You can format a title or translate an error and keep the two cases distinct.
 
-When two steps can fail for different reasons, [translate an error with `mapErr()`](/docs/control/chaining) before passing it on.
+If you’re starting with a library that throws or rejects a promise, [wrap the call with `tcf()`](/docs/control/attempts). Await an asynchronous call before checking the result.

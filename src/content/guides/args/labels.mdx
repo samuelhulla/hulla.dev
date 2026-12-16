@@ -1,6 +1,6 @@
 ---
 title: 'Plan a label print run'
-description: 'Combine flags, an environment variable and a default without hiding a bad quantity.'
+description: 'Command-line tools often accept a setting from several places. This guide shows how to give an explicit option priority over an environment variable or a default.'
 tutorial:
   outcome: 'A preview command that shows which quantity won and keeps mixed-case product codes intact.'
   prerequisites:
@@ -10,13 +10,15 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A shop normally prints six labels per batch. One laptop has a smaller printer and defaults to three. A cashier can still request a different count for a single product. How do you keep a typo from printing six extra labels?
+The example previews a label print job. A shop normally prints six labels at once. A smaller printer can set a different default, and the cashier can override it for one job.
+
+A typo in an explicit count should stop the job. Try an invalid count and then remove the option to see when a fallback is appropriate.
 
 <PackageDemoFrame kind="args" compact class="my-7" />
 
-## 1. Parse only the cashier’s words
+## 1. Parse the command-line options
 
-```ts filename="labels.ts"
+```ts filename="labels.ts" {7,14}
 import { option, parser } from '@hulla/args'
 import { z } from 'zod'
 
@@ -39,10 +41,15 @@ const cli = parser({
 
 ## 2. Resolve one source at a time
 
-```ts filename="labels.ts"
+```ts filename="labels.ts" {2,12}
 function plan(words: string[], local?: string) {
   const { sku, count } = cli.parse(words).arguments
-  if (!sku.detected) throw new Error('Supply --sku')
+  if (!sku.detected || !sku.value || sku.value.startsWith('-')) {
+    throw new Error('Supply a product code after --sku')
+  }
+  if (count.detected && count.value === undefined) {
+    throw new Error('Supply a quantity after --count')
+  }
   if (count.detected)
     return { sku: sku.value, copies: count.value, source: 'flag' }
   if (local !== undefined) {
@@ -51,6 +58,8 @@ function plan(words: string[], local?: string) {
   return { sku: sku.value, copies: 6, source: 'shop' }
 }
 ```
+
+The shop’s codes never begin with a dash. This matters when someone types a bare `--sku`. The parser can return the option token as its value. An empty `--count=` takes a different path. It arrives as detected but skips the schema. Both cases should stop the job.
 
 Only parse the printer setting when you need it. An explicit valid flag should work even if the laptop has a broken setting. An explicit invalid flag must stop the job.
 
@@ -72,6 +81,25 @@ bun labels.ts --sku=Ab7
 LABEL_COUNT=3 bun labels.ts --sku=Ab7
 LABEL_COUNT=bad bun labels.ts --sku=Ab7 --count 2
 LABEL_COUNT=3 bun labels.ts --sku=Ab7 --count 0
+LABEL_COUNT=3 bun labels.ts --sku=Ab7 --count=
 ```
 
-Expect six from the shop, three from the printer and two from the flag. The last run should exit with an error. When you connect a real printer, send it only a plan that made it past validation. Keep the parser independent of the printer so the four cases stay cheap to check.
+The first three runs should report six from the shop, three from the printer and two from the flag. Notice that the third still works with a broken printer setting.
+
+Both remaining commands should fail. Zero reaches the quantity validator. An empty value reaches your explicit check. Neither may fall back to three copies.
+
+## 4. Check the fallback without a printer
+
+Append these checks while developing. Passing the setting as an argument lets you simulate different laptops in one process.
+
+```ts
+import assert from 'node:assert/strict'
+
+const item = ['--sku=Ab7']
+assert.equal(plan(item).copies, 6)
+assert.equal(plan(item, '3').copies, 3)
+assert.equal(plan([...item, '--count=2'], 'bad').copies, 2)
+assert.throws(() => plan([...item, '--count='], '3'))
+```
+
+Run `bun labels.ts --sku=Ab7`. The assertions stay silent when the plan is correct. Connect the printer only after `plan` returns.

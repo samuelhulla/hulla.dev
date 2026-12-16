@@ -1,45 +1,32 @@
 ---
-title: Results
-description: 'Represent an expected failure, then choose how to handle it at the call site.'
+title: 'Return a result'
+description: 'A Result represents two possible outcomes of a function. The success value and the error can have different types.'
 ---
 
-Both a page title and a validation message can be strings. Returning `Result<string, string>` lets the caller distinguish the two even if the strings happen to be identical.
+import WorkedExample from '@/components/docs/WorkedExample.astro'
 
-## Create the branch where the outcome is known
+Return `ok(value)` when the operation succeeds and `err(reason)` when it fails. This makes the failure visible in the function’s return type and lets the caller choose how to handle it.
 
-In a domain function, use `ok(value)` for success and `err(error)` for an expected failure. The default tags are `'ok'` and `'error'`.
+For example, an inventory form needs to accept zero as a valid count. A negative number should produce a message the form can display beside the field.
+
+## Check the input
 
 ```ts
 import { err, ok, type Result } from '@hulla/control'
 
 function parseCount(input: string): Result<number, string> {
   const count = Number(input)
-  return Number.isInteger(count) && count >= 0
+  return input.trim().length > 0 && Number.isInteger(count) && count >= 0
     ? ok(count)
     : err('Enter a non-negative whole number')
 }
 ```
 
-The error payload can be any value. A string works for a single validation message; use a structured object when the caller needs a stable code or additional context. `@hulla/control` does not impose an error class or serialize the payload.
-
-## Wrap a value that may already be an error
-
-When an existing function returns a value or an `Error`, `result()` can choose the branch for you. Its default check is `value instanceof Error`:
-
-```ts
-import { result } from '@hulla/control'
-
-const wrapped = result(new Error('File unavailable'))
-console.log(wrapped.isErr()) // true
-```
-
-If only a particular subclass should count as a failure, pass an `isError` type guard. Use `ok()` and `err()` directly for plain objects or when a successful value might itself be an `Error`. If the function throws, [wrap the call in `tcf()`](/docs/control/attempts).
+`Result<number, string>` tells you what each branch contains. `ok` carries the new count. `err` carries a message the form can display.
 
 ## Narrow when the branches need different work
 
-At the call site, the type guard exposes only the active payload. This is the clearest option when success and failure take different actions.
-
-```ts
+```ts {3}
 const parsed = parseCount('12')
 
 if (parsed.isOk()) {
@@ -49,11 +36,21 @@ if (parsed.isOk()) {
 }
 ```
 
-`isErr()` exposes the error instead. This works even when both payloads have the same type.
+Inside the first block TypeScript knows `parsed.value` is a number. For a form submission it’s often simpler to return early on failure.
+
+```ts
+function stockLabel(input: string): Result<string, string> {
+  const count = parseCount(input)
+  if (count.isErr()) return count
+  return ok(count.value === 0 ? 'Sold out' : `${count.value} left`)
+}
+```
+
+Both outcomes now hold a string. Checking `isErr()` still tells you which one you got.
 
 ## Match when both branches produce one value
 
-Use `match(onOk, onErr)` when the caller needs one result from either branch. Here both paths create a display message, so `message` has type `string`.
+If the only job is to draw a line of text, `match` takes two functions. The first gets the count and the second gets the error.
 
 ```ts
 const message = parseCount('twelve').match(
@@ -62,35 +59,21 @@ const message = parseCount('twelve').match(
 )
 ```
 
-`pair()` is another option when an integration expects a tuple: success produces `[value, undefined]`, and failure produces `[undefined, error]`. Prefer the type guards if a valid payload may itself be `undefined` or another falsy value; tuple contents alone cannot reliably identify the branch.
+Try zero, then a negative count. Watch what `unwrap()` gives back on the second call.
 
-`unwrap()` returns the active payload on either branch: the value for `Ok`, the error for `Err`. It does not throw an error payload. Narrow first when the caller needs only a successful value, or use `match()` when both outcomes should become one output.
+<WorkedExample kind="count" />
 
-## Stop early on failure
+`unwrap()` returns whichever value the result holds, including an error. For a tuple, `pair()` gives you `[value, undefined]` or `[undefined, error]`. If the function can legitimately return `undefined`, check the branch before taking the tuple apart.
 
-When a failure branch should stop the current operation, return it from the caller. That keeps the error type intact and makes every later caller responsible for choosing whether to display, retry, or translate it:
+## Wrap a value that may already be an error
 
-```ts
-function pageTitle(id: string): Result<string, Error> {
-  const found = findTitle(id)
-  if (found.isErr()) return found
-  return ok(found.value.toUpperCase())
-}
-```
-
-The early return works because the failure type matches the function's result type. If the caller has a different error contract, use `mapErr()` to translate it before returning. Avoid `unwrap()` for this flow: it returns an error as a value and does not stop execution.
-
-## Add tags when the branch needs a stable label
-
-Tags help when a caller needs to distinguish several kinds of results with otherwise similar payloads. Supply a tag as the second argument to the constructors and include the tag types in `Result`:
+A library might **return** an `Error`. In that case `result` checks `instanceof Error` for you.
 
 ```ts
-type NameResult = Result<string, string, 'VALID', 'INVALID'>
-function validateName(input: string): NameResult {
-  return input ? ok(input, 'VALID') : err('Name is required', 'INVALID')
-}
+import { result } from '@hulla/control'
 
-const name = validateName('Sam')
+const wrapped = result(new Error('File unavailable'))
+console.log(wrapped.isErr()) // true
 ```
 
-The tags are string labels carried at runtime and in the inferred type. Keep ordinary `'ok'` and `'error'` tags when the branch alone answers the caller's question. Continue with [chaining](/docs/control/chaining) to transform the active payload without deciding the outcome yet.
+If the library **throws**, execution never reaches `result`. [Use `tcf` around the call](/docs/control/attempts). For custom tags and a narrower error test, see the [constructor reference](/docs/control/reference).

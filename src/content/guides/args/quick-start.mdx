@@ -1,6 +1,6 @@
 ---
 title: 'Build a greeting command'
-description: 'Read a name and a greeting from the terminal, then choose a default for each.'
+description: 'A command-line parser turns the words after a command into named values. This guide uses @hulla/args to build a greeting command.'
 tutorial:
   outcome: The same script prints “Hi, Alice!” with arguments and “Hello, World!” without them.
   prerequisites:
@@ -9,7 +9,7 @@ tutorial:
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-In `greet Alice --greeting Hi`, the position of `Alice` tells you who to greet. The flag before `Hi` tells you how. The parser needs a name for each of those two inputs.
+In `greet Alice --greeting Hi`, the name is a [positional argument](/docs/args/arguments) and `--greeting` is a named option. You’ll read both kinds of input and choose a fallback for each so the command also works with no arguments.
 
 ## 1. Prepare the project
 
@@ -41,7 +41,7 @@ The parser accepts Zod 3 and 4. Install Zod 4 here so you can reuse this project
 
 Create the `src` directory and save this as `src/cli.ts`. Bun's `argv` includes the executable and script path, so `argv.slice(2)` leaves only the words supplied by the user. This parser opts into case-sensitive matching, so option names must match their declared casing.
 
-```ts filename="src/cli.ts"
+```ts filename="src/cli.ts" {6,10}
 import { option, parser, positional } from '@hulla/args'
 import { argv } from 'node:process'
 
@@ -71,17 +71,15 @@ bun src/cli.ts
 # Hello, World!
 ```
 
-## 4. Try other input
+## 4. Keep a name with spaces together
 
-Try `bun src/cli.ts Alice --greeting=Hi`. It should still print `Hi, Alice!`. The parser accepts both a space and `=` between an option and its value.
+```sh
+bun src/cli.ts "Ada Lovelace" --greeting=Hi
+# Hi, Ada Lovelace!
+```
 
-> [!WARNING] Preserve user text
-> The default parser is case-insensitive, and equals-form values such as `--greeting=Hi` are lowercased in that mode. This example sets `caseSensitive: true` to preserve the user's casing. See [Parser options](/docs/args/options) before changing it.
+Remove the quotes and the shell passes two words. The parser has just one positional slot, so the second word is unexpected. Print `argv.slice(2)` before the call if you’re unsure what the shell passed.
 
-Now run `bun src/cli.ts --greeting Hi`. You should see `Hi, World!`. The option keeps its value even though the positional argument is missing. If your command needs to distinguish an omitted name from an explicit `World`, inspect `result.arguments.name.detected` before applying the fallback.
+Now try `bun src/cli.ts --greeting Hi`. You’ll get `Hi, World!`. Passing `World` explicitly prints the same greeting, but changes `name.detected`.
 
-Continue with [Build a notes CLI](/guides/args/recipes) for commands, persistence, validation, and exit codes. The [argument guide](/docs/args/arguments) explains the `value`, `raw`, `index`, and `detected` fields.
-
-## Which default should win?
-
-[Plan a label print run](/guides/args/labels). Combine flags, an environment variable and a default without hiding a bad quantity.
+[Compare the space and equals spellings](/docs/args/options#choose-matching-behavior) before removing `caseSensitive: true`. The default setting can turn `Hi` into `hi`. Then [give two commands different arguments](/guides/args/recipes).

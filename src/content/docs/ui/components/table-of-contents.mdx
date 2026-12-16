@@ -1,0 +1,49 @@
+---
+title: 'Table of contents'
+description: 'A table of contents links to headings within a page and indicates which section is in view.'
+---
+
+import CatalogExample from '@/components/docs/catalog/table-of-contents.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it on long articles where readers may want to skip to a particular section. A [Sidebar](/docs/ui/components/sidebar) can handle navigation between separate pages.
+
+## Examples
+
+Scroll inside the article, then select an entry in its outline.
+
+<CatalogExample />
+
+## Sharing a section
+
+Point `for` at the article’s ID. Give each `TableOfContentsSection` a unique, stable ID and a readable label. Keep the ID when editing the heading so published links still reach the right paragraph.
+
+## Tracking headings
+
+If the section wraps just a heading, the next heading can appear while someone is still reading the previous example. This site uses `tracking="heading"` so the highlight stays on the current step until the next heading reaches the top of the reading area.
+
+The default, `tracking="section"`, compares how much of each section is visible. Use it when each section wraps its content too. With a sticky header, match `offset` to the scroll margin on your sections. Both default to 96 pixels at the standard font size.
+
+The demo above has its own outline. The example article has a `data-toc-scope` attribute so its headings stay out of this page’s navigation.
+
+## Install and inspect
+
+<ComponentFiles family="table-of-contents" extras="" />
+
+## Astro example
+
+```astro {6}
+---
+import TableOfContents from '@/components/table-of-contents/table-of-contents.astro'
+import TableOfContentsSection from '@/components/table-of-contents/table-of-contents-section.astro'
+---
+
+<TableOfContents for="article" tracking="heading">
+  On this page
+</TableOfContents>
+<article id="article">
+  <TableOfContentsSection id="intro" label="Introduction">
+    <h2>Introduction</h2>
+  </TableOfContentsSection>
+</article>
+```

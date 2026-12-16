@@ -1,15 +1,19 @@
 ---
 title: PostgreSQL
-description: Connect a server process to PostgreSQL and read the first rows without running a browser service.
+description: 'The PostgreSQL adapter lets a Node.js or Bun application query a shared database using the tables in your TypeScript schema.'
 ---
 
-A nightly job that reads unfinished tasks can talk to PostgreSQL directly. Start with the [server packages](/docs/db/installation#postgresql-on-a-server) and [task schema](/docs/db/schemas). Set `DATABASE_URL` in the process that runs the job.
+Use it directly in a server route or a background job. If a browser needs to subscribe to changes, you can also expose selected queries through the [query service](/docs/db/runtime). Keep the connection string on the server in both cases.
 
-## Prepare a fresh database
+## Before you start
+
+You’ll need a running PostgreSQL database. [Install the server packages](/docs/db/installation#postgresql-on-a-server) and set `DATABASE_URL` to your connection string. The examples below use a [tasks table](/docs/db/schemas) to produce a report of unfinished work.
+
+## Step 1. Prepare a fresh database
 
 For a new, empty database, run this once with credentials that can create tables. Keep provisioning separate from request handling. For an existing installation, [review schema changes](/docs/db/deployment#apply-a-schema-change) first.
 
-```ts filename="scripts/initialize.ts"
+```ts filename="scripts/initialize.ts" {4,6}
 import { postgres } from '@hulla/db-postgres'
 import { schema } from '../db/schema'
 
@@ -21,7 +25,9 @@ try {
 }
 ```
 
-## Open a connection
+For this example, run `bun scripts/initialize.ts` from your project root. If you already initialized this schema with `@hulla/db`, skip that step. To add a column to an existing table, [plan a schema change](/docs/db/schemas#change-an-existing-schema).
+
+## Step 2. Open a connection
 
 Keep the connection in a server module. Its lifetime follows the process. A web server can share this handle across requests.
 
@@ -32,9 +38,11 @@ import { schema } from './schema'
 export const db = postgres({ schema, url: process.env.DATABASE_URL })
 ```
 
-## Run the job
+## Step 3. Run the job
 
-```ts filename="scripts/report.ts"
+The report below closes its handle in `finally`. That’s appropriate for a script that exits. In a long-running web server, closing it after one request would break the next one.
+
+```ts filename="scripts/report.ts" {4}
 import { db } from '../db/server'
 
 try {
@@ -45,7 +53,7 @@ try {
 }
 ```
 
-An empty array is a successful first read. [Insert a task](/docs/db/database#insert-and-return-a-row) and run the job again. The new title should appear. Close the handle only when the process has finished using it.
+Run `bun scripts/report.ts` from the same directory. An empty array is a successful first read. [Insert a task](/docs/db/database#insert-and-return-a-row) and run the job again. The new title should appear. Close the handle only when the process has finished using it.
 
 ## When a browser needs those rows
 

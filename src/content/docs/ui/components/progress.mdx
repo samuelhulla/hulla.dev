@@ -1,0 +1,86 @@
+---
+title: 'Progress'
+description: 'Progress shows how much of a task has finished relative to its total.'
+---
+
+import CatalogExample from '@/components/docs/catalog/progress.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for a job with measurable work, such as uploading a file of known size. When the total is unknown, show a [Spinner](/docs/ui/components/spinner) and describe the current operation.
+
+## Examples
+
+Change the value and compare the filled track with the numeric output.
+
+<CatalogExample />
+
+## Reporting work
+
+Set `max` to the total bytes and `value` to the bytes uploaded. If the server still needs to process the file, change the label at that point. Use a [Spinner](/docs/ui/components/spinner) until you have a useful estimate.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="progress"
+  extras="field"
+/>
+
+## Astro example
+
+```astro {9}
+---
+import Field from '@/components/field/field.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Progress from '@/components/progress/progress.astro'
+---
+
+<Field>
+  <FieldLabel for="upload-progress">Uploading assets</FieldLabel>
+  <Progress id="upload-progress" value={68} max={100}>
+    68%
+  </Progress>
+</Field>
+```
+
+## React Native
+
+<NativeExample name="Progress" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {13,25}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useState } from 'react'
+import { Progress } from '@/components/ui/progress'
+
+export default function ProgressExample() {
+  const [sets, setSets] = useState(2)
+  return (
+    <View style={{ gap: 20 }}>
+      <Text accessibilityLiveRegion="polite">{sets} of 5 sets complete</Text>
+      <Progress
+        value={sets}
+        max={5}
+        accessibilityLabel="Workout progress"
+        accessibilityValue={{ text: `${sets} of 5 sets complete` }}
+      />
+      <Button disabled={sets === 5} onPress={() => setSets(sets + 1)}>
+        <ButtonText disabled={sets === 5}>Complete next set</ButtonText>
+      </Button>
+      <Button variant="ghost" onPress={() => setSets(0)}>
+        <ButtonText variant="ghost">Reset progress</ButtonText>
+      </Button>
+      <Text>Syncing session</Text>
+      <Progress accessibilityLabel="Syncing session" />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Determinate progress exposes a bounded value. Unknown progress exposes a
+        busy state without mandatory animation.
+      </Text>
+    </View>
+  )
+}
+```

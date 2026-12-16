@@ -1,21 +1,23 @@
 ---
 title: Variants
-description: 'Derive a prop type from the keys of a style map.'
+description: 'A variant is a named styling choice, such as a notice’s tone or a button’s size. The vn helper maps each choice to the classes it needs.'
 ---
 
-When you add a warning tone to a notice, you want callers to see it in autocomplete immediately. A `vn()` map keeps the class names and the available prop values together.
+import Illustration from '@/components/docs/Illustration.astro'
+
+Use variants when callers should choose from a limited set of options. For example, a notice can accept `tone="warning"` and supply all the corresponding colors. TypeScript can infer the allowed values from that definition.
 
 ## Define and type a choice
 
 Define the map alongside the component. The classes in it must already exist in your stylesheet.
 
-```tsx filename="src/components/Notice.tsx"
+```tsx filename="src/components/Notice.tsx" {10,15}
 import type { ReactNode } from 'react'
 import { cn, vn } from '../lib/style'
 
 const $tone = vn({
-  info: 'border-blue-300 bg-blue-50 text-blue-950',
-  warning: 'border-amber-300 bg-amber-50 text-amber-950',
+  info: 'bg-blue-50 text-blue-950',
+  warning: 'bg-amber-50 text-amber-950',
 })
 
 type NoticeProps = {
@@ -24,9 +26,7 @@ type NoticeProps = {
 }
 
 export function Notice({ tone, children }: NoticeProps) {
-  return (
-    <aside className={cn('rounded border p-4', $tone(tone))}>{children}</aside>
-  )
+  return <aside className={cn('rounded p-4', $tone(tone))}>{children}</aside>
 }
 ```
 
@@ -35,11 +35,23 @@ export function Notice({ tone, children }: NoticeProps) {
 > [!NOTE] infer is a type helper
 > Use `typeof $tone.infer` in a type position. Its runtime value is `undefined`; call `$tone('warning')` for classes. Give an optional prop a default before passing it to the variant function.
 
+## What changes when you add a tone?
+
+<Illustration
+  kind="variants"
+  title="Add a tone to a notice"
+  summary="The keys of the map become the allowed values of tone. Adding success extends the union and makes the green classes available."
+/>
+
+Rename the new key to `saved` and TypeScript points at any caller still passing `success`.
+
+This check only covers typed callers. If a tone comes from a URL, check it against the allowed keys before passing it on.
+
 ## Choose required and defaulted props
 
 `vn` does not select a default on its own. Make a prop optional and set its JavaScript default in the component when omission should select a style; leave the prop required when callers must choose explicitly.
 
-```tsx
+```tsx {3,6}
 const $size = vn({ compact: 'text-sm', regular: 'text-base' })
 
 type LabelProps = { size?: typeof $size.infer }

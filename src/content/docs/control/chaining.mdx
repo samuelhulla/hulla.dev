@@ -1,34 +1,61 @@
 ---
-title: Chaining results
-description: 'Change one side of a result while leaving the other side alone.'
+title: 'Transform a result'
+description: 'A Result can transform a successful value while passing an error through unchanged. It can also transform only the error.'
 ---
 
-A caller might want a trimmed username on success and a short message on failure. Chain `map()` and `mapErr()` so each callback only sees the value it knows how to transform.
+import Illustration from '@/components/docs/Illustration.astro'
 
-## Transform the active payload
+Use these methods when a caller needs a different representation of an existing result. A profile page might only need the trimmed name from a user record and a readable message if the lookup failed. Other callers can keep using the full record.
 
-This function returns either a user or an error. `map()` trims a successful name, and `mapErr()` turns an error into a display message. The result type changes to `Result<string, string>` while preserving the original branch tags.
+## Which callback runs?
 
-```ts
+User 1 has a name with extra spaces. User 2 doesn’t exist. Switch IDs to see which callback runs.
+
+<Illustration
+  kind="branch"
+  title="Follow a result through two callbacks"
+  summary="A success calls map and skips mapErr. An error skips map and calls mapErr. Both results keep their original branch."
+/>
+
+```ts {9,10}
 import { err, ok, type Result } from '@hulla/control'
 
-function loadUser(): Result<{ name: string }, Error> {
-  return ok({ name: ' Sam ' })
+function findUser(id: number): Result<{ name: string }, Error> {
+  return id === 1 ? ok({ name: ' Sam ' }) : err(new Error('Unknown ID'))
 }
 
-const displayName = loadUser()
-  .map((user) => user.name.trim())
-  .mapErr((error) => `Could not load user: ${error.message}`)
+function displayName(id: number) {
+  return findUser(id)
+    .map((user) => user.name.trim())
+    .mapErr((error) => `User ${id}: ${error.message}`)
+}
+
+displayName(1) // Ok with 'Sam'
+displayName(2) // Err with 'User 2: Unknown ID'
 ```
 
-> [!IMPORTANT] When the next step can fail
-> There is no implicit flattening or `flatMap()`. When the next operation can fail, narrow the first result and return the second, as shown in the [config checker](/guides/control/config-checker).
+On the second call, `map` skips the missing user. Only `mapErr` runs. The caller still gets an error and can style the message differently.
 
-## Keep asynchronous output inside the result
+## What if the next step can fail?
 
-Mappers may return promises. The result remains an `Ok` or `Err` containing that promise, so you can continue chaining; consume the eventual value with `await` on `pair()`, `match()`, or `unwrap()`.
+Imagine the record exists but the name contains only spaces. Returning `err` inside `map` gives you an `Ok` containing an `Err`. A caller checking only the outer result will think the name is valid.
 
-```ts
+Return early instead.
+
+```ts {3}
+function requiredName(id: number): Result<string, Error> {
+  const user = findUser(id)
+  if (user.isErr()) return user
+  const name = user.value.name.trim()
+  return name ? ok(name) : err(new Error('Blank name'))
+}
+```
+
+The [configuration checker](/guides/control/config-checker) uses this pattern to report a file error separately from a bad setting.
+
+## When the callback returns a promise
+
+```ts {2,3}
 const doubled = ok(Promise.resolve(20))
   .map((value) => Promise.resolve(value + 1))
   .map((value) => value * 2)
@@ -37,13 +64,4 @@ const [value] = await doubled.pair()
 console.log(value) // 42
 ```
 
-`await doubled` alone does not resolve the payload because the result object is not a promise. If the source promise rejects, or a mapper throws or rejects, that exception propagates; `map()` does not turn it into `Err`. Put an explicit exception boundary around work that should become a result with [`tcf()`](/docs/control/attempts).
-
-Two promise shapes mean different things:
-
-| Type                    | What to await                                                       |
-| ----------------------- | ------------------------------------------------------------------- |
-| `Promise<Result<T, E>>` | Await the operation, then narrow its result.                        |
-| `Ok<Promise<T>>`        | Await `.unwrap()`, `.match()`, or `.pair()` to resolve the payload. |
-
-The result wrapper isn't a promise. See [Async results](/docs/control/async) for both forms.
+Await `pair()` to get the number. If the mapper rejects, the promise rejects too. [Choose where to catch that failure](/docs/control/async) before handing the result to your caller.

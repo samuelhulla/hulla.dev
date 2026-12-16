@@ -1,6 +1,6 @@
 ---
 title: 'Review a component refresh in isolation'
-description: 'Separate a clean registry install from local edits and catch changes outside the component folder.'
+description: 'Updating a component you’ve customized can overwrite local changes. This guide uses a separate install to review what would change before you update the app.'
 tutorial:
   outcome: 'A reproducible comparison between your app and a fresh install at the pinned revision.'
   prerequisites:
@@ -10,9 +10,11 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-You fixed a focus issue in a copied Button three months ago. A teammate wants to refresh it from the registry. Running the installer in your working directory makes it hard to tell a local fix from an upstream change.
+A Button in your app might include a keyboard fix that the registry doesn’t have. Comparing the current file with a clean copy helps you spot that difference. You’ll also check whether the install changes a shared style or another component.
 
-<PackageDemoFrame kind="cli" compact class="my-7" />
+Use the preview to see which files an install can affect.
+
+<PackageDemoFrame kind="cli" compact scene class="my-7" />
 
 ## 1. Start with a known baseline
 
@@ -54,11 +56,18 @@ Read any overwrite prompt carefully. Approve only changes in the review copy. Di
 git diff --no-index -- src/components/button "$review/src/components/button"
 git diff --no-index -- .hulla "$review/.hulla"
 git diff --no-index -- package.json "$review/package.json"
+git diff --no-index -- bun.lock "$review/bun.lock"
 ```
 
 Git returns 1 for a difference. First check whether the Button still has your focus fix. Then inspect the registry record, peer dependencies, lockfile, shared styles and any support files the installer reported. A clean component diff can still come with a changed dependency.
 
-## 4. Decide what to carry forward
+## 4. Was the focus change yours?
+
+If the registry and your app both changed the same line, make a third comparison. Repeat step 2 in a **second** temporary directory using the original registry revision recorded when you installed Button. Compare that clean old copy with your app to identify your edits. Compare it with the clean new copy to identify upstream changes.
+
+If the original revision wasn’t recorded, a moving branch may no longer reproduce it. Use the first commit that added Button as a starting point and verify the keyboard behavior manually.
+
+## 5. Decide what to carry forward
 
 For a deliberate customization, move the app-specific behavior into a [wrapper](/docs/ui/composition) when possible. Apply the reviewed update in your app, rerun the check and build, and tab through the affected page. Keep the source and its matching registry record in the same commit.
 

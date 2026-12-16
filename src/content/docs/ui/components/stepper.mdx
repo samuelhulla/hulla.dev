@@ -1,0 +1,117 @@
+---
+title: 'Stepper'
+description: 'A stepper shows the current stage of a task and the stages that come before and after it.'
+---
+
+import CatalogExample from '@/components/docs/catalog/stepper.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for a workflow with a meaningful order, such as creating a workspace. For views people can visit in any order, use [Tabs](/docs/ui/components/tabs).
+
+## Examples
+
+Move forward a step, then go back. Check which values you expect to find on return.
+
+<CatalogExample />
+
+## Changing steps
+
+Keep drafts in the form while switching panels. Validate before advancing and move focus to the first field with an error. Use `StepperLink` when each step is a separate URL and `StepperButton` when it switches panels on the same page.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="button typography" family="stepper" extras="" />
+
+## Astro example
+
+```astro {12,21}
+---
+import StepperDescription from '@/components/stepper/stepper-description.astro'
+import StepperContent from '@/components/stepper/stepper-content.astro'
+import Stepper from '@/components/stepper/stepper.astro'
+import StepperItem from '@/components/stepper/stepper-item.astro'
+import StepperLink from '@/components/stepper/stepper-link.astro'
+import StepperIndicator from '@/components/stepper/stepper-indicator.astro'
+---
+
+<nav aria-label="Checkout progress">
+  <Stepper>
+    <StepperItem state="complete">
+      <StepperLink href="/cart">
+        <StepperIndicator>1</StepperIndicator>
+        <StepperContent>
+          <span>Cart</span>
+          <StepperDescription>Review items</StepperDescription>
+        </StepperContent>
+      </StepperLink>
+    </StepperItem>
+    <StepperItem state="current">
+      <StepperLink href="/delivery">
+        <StepperIndicator>2</StepperIndicator>
+        <StepperContent>
+          <span>Delivery</span>
+          <StepperDescription>Choose an address</StepperDescription>
+        </StepperContent>
+      </StepperLink>
+    </StepperItem>
+  </Stepper>
+</nav>
+```
+
+## React Native
+
+<NativeExample name="Stepper" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {12}
+import { useState } from 'react'
+import { Stepper, StepperItem, StepperText } from '@/components/ui/stepper'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+export default function StepperExample() {
+  const [current, setCurrent] = useState(0)
+  const labels = ['Choose a template', 'Review exercises', 'Start training']
+  return (
+    <>
+      <Stepper accessibilityLabel="Start a workout">
+        {labels.map((label, index) => (
+          <StepperItem
+            key={label}
+            step={index + 1}
+            status={
+              index < current
+                ? 'complete'
+                : index === current
+                  ? 'current'
+                  : 'upcoming'
+            }
+            onPress={() => setCurrent(index)}
+            accessibilityLabel={`${label}, ${index < current ? 'complete' : index === current ? 'current' : 'upcoming'}`}>
+            <StepperText
+              status={
+                index < current
+                  ? 'complete'
+                  : index === current
+                    ? 'current'
+                    : 'upcoming'
+              }>
+              {label}
+            </StepperText>
+          </StepperItem>
+        ))}
+      </Stepper>
+      <Button
+        onPress={() => setCurrent(Math.min(2, current + 1))}
+        disabled={current === 2}>
+        <ButtonText disabled={current === 2}>Next step</ButtonText>
+      </Button>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Multi-step progress shares the web component's purpose. Applications own
+        navigation and mark each step explicitly.
+      </Text>
+    </>
+  )
+}
+```

@@ -1,46 +1,53 @@
 ---
 title: Validate CLI input
-description: 'Convert text with Zod and tell missing input apart from invalid input.'
+description: 'A validation schema checks a command-line value before your program uses it. It can also convert text into another type, such as a number.'
 ---
+
+import Illustration from '@/components/docs/Illustration.astro'
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A user who omits `--count` may be happy with a default. A user who types `--count many` needs to know what went wrong. Check `detected` for the first case and let the schema handle the second.
+A missing value and an invalid value usually need different handling. For example, `serve` can use a default port of 3000. If someone explicitly passes `serve --port nope`, report the error so they know why the server didn’t start.
+
+The examples use Zod to validate [named options and positional arguments](/docs/args/arguments).
 
 ## Validate a supplied value
 
 In `src/cli.ts`, a Zod schema can convert an option's string into a number and reject invalid input. The `detected` check distinguishes an omitted option from a supplied value.
 
-```ts
+```ts {8}
 import { option, parser } from '@hulla/args'
 import { argv } from 'node:process'
 import { z } from 'zod'
 
 const cli = parser({
   name: 'serve',
-  arguments: [option({ name: 'port', schema: z.coerce.number().int().min(1) })],
+  arguments: [
+    option({ name: 'port', schema: z.coerce.number().int().min(1).max(65535) }),
+  ],
 })
 
 const portArg = cli.parse(argv.slice(2)).arguments.port
-const port = portArg.detected ? portArg.value : 3000
+if (portArg.detected && portArg.value === undefined) {
+  throw new Error('Supply a value after --port=')
+}
+const port = portArg.value ?? 3000
 console.log(port)
 ```
 
-Try the command with three inputs:
+One spelling needs a separate check. An empty `--port=` is detected but skips the schema. Without the guard it would silently use 3000.
 
-| Command                      | Result                                      |
-| ---------------------------- | ------------------------------------------- |
-| `bun src/cli.ts --port 8080` | Prints `8080`.                              |
-| `bun src/cli.ts`             | Prints the fallback, `3000`.                |
-| `bun src/cli.ts --port nope` | Throws a `ParserError` from Zod validation. |
-
-If the option takes text, [check the casing rules](/docs/args/options#choose-matching-behavior). With the default settings, `--label=Sam` and `--label Sam` can produce different strings.
+<Illustration
+  kind="port"
+  title="Omitted, empty or invalid?"
+  summary="An omitted port uses 3000. The string 8080 becomes a number. The word nope fails validation. An empty --port= is detected with no value and needs an explicit guard."
+/>
 
 ## Require a positional value
 
 A schema only sees a positional value that the user supplied. Check `detected` to catch a missing title, then use `.min(1)` to reject an empty one.
 
-```ts
+```ts {8}
 import { ParserError, parser, positional } from '@hulla/args'
 import { argv } from 'node:process'
 import { z } from 'zod'
@@ -74,7 +81,7 @@ try {
 }
 ```
 
-When a title is absent, the CLI's explicit check reports `A title is required`. An empty title is present, so Zod rejects it with `Enter a title`. Catch parser errors at the CLI boundary to choose the message and exit policy; `@hulla/args` does not print help or set the process exit code.
+When a title is absent, the CLI's explicit check reports `A title is required`. An empty title is present, so Zod rejects it with `Enter a title`. The entry script prints the message and sets the exit code.
 
 After validation, [dispatch to a command](/docs/args/commands) or [save the result in a notes file](/guides/args/recipes).
 

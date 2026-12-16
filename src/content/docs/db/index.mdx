@@ -1,36 +1,52 @@
 ---
 title: '@hulla/db'
-description: 'Run live queries on PostgreSQL, in Cloudflare Workers with D1 or on a device with SQLite.'
+description: '@hulla/db is a TypeScript library for reading and writing data in PostgreSQL, SQLite and Cloudflare D1.'
 ---
 
 import PathPicker from '@/components/docs/PathPicker.astro'
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A bakery can run a till and a kitchen display on one laptop. A second shop across town needs access to the same orders. Decide which machines need to share rows before choosing an adapter.
+You define your tables in TypeScript. The database uses those definitions to check writes, and your editor can tell you which fields a query returns. You can run a query once or subscribe to its result so an open screen reflects changes to the data.
+
+For example, a bakery needs a record of every order at the till. The baker only needs to see orders still in the oven.
+
+## Watch a live query
+
+Choose **Bake**. The order stays in the table and disappears from the queue. Then try **Insert & roll back**. This time neither view gains a row.
+
+<PackageDemoFrame kind="db" class="my-8" />
+
+The demo runs SQLite in memory in this tab. Here’s the query behind the queue.
+
+```ts
+const queue = schema.query(({ db }) =>
+  db.select('orders').where({ baked: false }).orderBy('number')
+)
+```
+
+Baking changes `baked` to `true` in a [mutation](/docs/db/functions#write-atomically). The [subscription](/docs/db/live-queries) gets a new result after the write commits. The baker’s screen never removes an order by hand. To see how that works across two devices, [follow the write through the query service](/docs/db/runtime#try-service).
 
 ## Choose where your data lives
+
+One laptop can run both screens locally. If a second shop across town needs to see the same orders, you’ll need a way to share the data.
 
 <PathPicker kind="db" />
 
 ## Describe the rows
 
-All three adapters start with a schema. You can import this file on a server or a device without opening a connection.
-
 ```ts filename="db/schema.ts"
 import { defineSchema, defineTable, v } from '@hulla/db'
 
 export const schema = defineSchema({
-  tasks: defineTable({ title: v.string() }),
+  orders: defineTable({
+    number: v.number(),
+    item: v.string(),
+    baked: v.boolean(),
+  }),
 })
 ```
 
-Pass the schema to the [adapter for the runtime](/docs/db/installation) that owns the data. Two applications can import the same schema and still have entirely independent databases. To keep a copy of server rows on a device, pair a [source query with a replica table](/docs/db/replication).
+You can share this [schema](/docs/db/schemas) between applications. Sharing the same rows takes a connection to the same database or a [replica](/docs/db/replication).
 
-## Watch a live query
-
-Pause updates, take an order and resume the baker’s view. The browser models a subscription. The [SQLite guide](/guides/db/shared-file) runs two real connections.
-
-<PackageDemoFrame kind="db" class="my-8" />
-
-Try the [React task list](/guides/db/quick-start) in two tabs to see the same pattern with a real service. For native applications, see the [Rust crate](/docs/db/rust).
+Try the [React task list](/guides/db/quick-start) in two tabs, or [watch a SQLite file](/guides/db/shared-file) from two connections. For a Rust project, start with [the native crate](/docs/db/rust).

@@ -1,6 +1,6 @@
 ---
 title: 'Express'
-description: 'Add your API routes to an Express app or Router.'
+description: 'The Express adapter adds routes from an @hulla/api contract to an Express app or Router.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,11 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Rename a user with `PATCH /api/users/:id`. Express matches the route and parses the JSON. The adapter hands the validated name to the handler.
+Use it to share route types with a client while keeping your Express middleware. Middleware runs in registration order. For routes that accept JSON, choose where to parse the body before you mount the routes.
 
-## Install the adapter
+The example accepts a new name at `PATCH /api/users/u_123` and returns it with the ID. It doesn’t write to a database.
+
+## Step 1. Install the adapter
 
 The adapter supports Express 4.18 and later, including Express 5.
 
@@ -24,10 +26,11 @@ The adapter supports Express 4.18 and later, including Express 5.
   }}
 />
 
-## Mount a route and call it
+## Step 2. Register the rename route
 
-Declare the HTTP boundary in a shared contract. This route accepts a user ID in the path and a new name in a JSON
-body:
+<Collapsible>
+<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -48,8 +51,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement that route in server-only code:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -64,12 +65,15 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 > Register body parsers and request-enriching middleware before `mount()`. Calling
 > `expressAdapter(app)` creates the adapter; `mount()` is the operation that registers routes.
 
 Create the Express app, install its JSON parser, and mount the implementation:
 
-```ts
+```ts {11}
 // src/server.ts
 import { expressAdapter } from '@hulla/api-express'
 import express from 'express'
@@ -87,7 +91,11 @@ app.listen(3000, '127.0.0.1', () => {
 })
 ```
 
-`mount()` returns that same `app`. Once the server is running, send a request through Express:
+`mount()` returns the same `app`.
+
+## Step 3. Test the rename route
+
+Once the server is running, send a request through Express.
 
 ```sh
 curl -i -X PATCH http://127.0.0.1:3000/api/users/u_123 \
@@ -101,33 +109,9 @@ The response has status `200`, an `application/json` content type, and this body
 { "id": "u_123", "name": "Grace" }
 ```
 
-The request crossed Express's native router. It was not a direct call to the implementation.
+## Why does a valid name produce a 400?
 
-<Collapsible>
-<CollapsibleTrigger>Why is the body missing?</CollapsibleTrigger>
-<CollapsibleContent>
-
-Check that `express.json()` runs before you mount the routes and that the caller sends `Content-Type: application/json`. A parser registered later in the stack never sees this request.
-
-</CollapsibleContent>
-</Collapsible>
-
-## Keep middleware in execution order
-
-The adapter registers one native Express route handler for every selected contract route. For a matching request:
-
-1. Express runs middleware registered before the route, including parsers, authentication, and request enrichment.
-2. Express matches the method and path and supplies `req.params`, `req.query`, `req.headers`, and `req.body`.
-3. The adapter decodes and validates those values against the contract.
-4. `@hulla/api` creates server context, runs its middleware, and calls the route handler.
-5. The adapter writes the declared result through the Node response.
-
-A successful adapter response finishes the request, so ordinary middleware registered later does not run. Unmatched
-requests continue to later Express routes and middleware. Express error middleware still handles failures raised by
-earlier Express middleware.
-
-Express also owns matching details such as router prefixes, case sensitivity, and trailing-slash behavior. The adapter
-passes the compiled contract method and path to Express instead of adding a catch-all route.
+Check `req.body` just before the route. If it’s empty, first check the JSON parser and the request’s content type. If it contains a name, try an empty string. That should reach schema validation and fail there.
 
 ## Parse request bodies in Express
 
@@ -152,7 +136,7 @@ representation, it returns `unsupported-media-type` with status `415`.
 
 Mount an implementation fragment on a `Router` when a route group needs its own Express middleware or prefix:
 
-```ts
+```ts {9}
 import { expressAdapter } from '@hulla/api-express'
 import express from 'express'
 import { userFragment } from './api/users'
@@ -172,10 +156,10 @@ fragment.
 
 ## Add Express state to server context
 
-Keep the context factory portable when it only needs application services or route metadata. Use
+Use
 `adapter.context()` when handlers need the native Express request, response, or `res.locals`.
 
-```ts
+```ts {20,33}
 import { defineServer } from '@hulla/api/server'
 import { expressAdapter } from '@hulla/api-express'
 import express from 'express'
@@ -224,7 +208,7 @@ the response independently; the route handler returns the declared result that t
 Use `onError` to observe or replace failures from contract input decoding, server context, `@hulla/api` middleware,
 the route handler, response serialization, or the adapter's transport write:
 
-```ts
+```ts {2}
 const adapter = expressAdapter(app, {
   onError({ error, phase, request, locals, defaultResponse }) {
     console.error(phase, request.originalUrl, locals, error)
@@ -233,8 +217,7 @@ const adapter = expressAdapter(app, {
 })
 ```
 
-`defaultResponse` is an adapter response value, not an Express `Response`. Return it to keep the protocol-safe
-fallback, return another adapter response to replace it, or return `undefined` to keep the fallback automatically.
+`defaultResponse` is an adapter response value, not an Express `Response`. Return it to keep the fallback, return another adapter response to replace it, or return `undefined` to keep the fallback automatically.
 Options passed to `mount()` override adapter defaults for that mount; `onError: undefined` disables an inherited
 hook.
 
@@ -254,9 +237,4 @@ request lifetime to the handler's `AbortSignal`:
 
 Use the handler's `signal` with database queries, fetch calls, and stream producers that support cancellation.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to build independently mountable route groups.
-- [Calling the API](/docs/api/core/clients) explains how a browser or another service calls the same contract.
-- [Express documentation](https://expressjs.com/) covers middleware, routers, and deployment.
+See also [Express documentation](https://expressjs.com/).

@@ -1,6 +1,6 @@
 ---
 title: 'Style a button'
-description: 'Switch between two button styles with typed class names and plain CSS.'
+description: 'A styling variant gives a component a named choice, such as a button’s tone. This guide defines two button styles with @hulla/style and plain CSS.'
 tutorial:
   outcome: Click a button to switch between two tones while keeping its size.
   prerequisites:
@@ -9,7 +9,7 @@ tutorial:
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A save button and a cancel button share most of their CSS. Only the emphasis changes. Give that choice a name, `tone`, and the caller can ask for a quiet button without knowing which classes to combine.
+The Save and Cancel buttons share most of their CSS. Only the emphasis changes. You’ll define a `tone` [variant](/docs/style/variants) so callers can select the right appearance without needing to know which CSS classes go together.
 
 ## 1. Install the package
 
@@ -49,7 +49,7 @@ With the default configuration, `cn('button', { disabled: false })` returns `but
 
 In `src/button.ts`, declare style choices and derive the function's input types from the maps. Here `tone` is required and `size` defaults to `small`.
 
-```ts filename="src/button.ts"
+```ts filename="src/button.ts" {10,13}
 import { cn, vn } from './lib/style'
 
 const $tone = vn({
@@ -111,7 +111,7 @@ Create `index.html` in the project root. The CSS defines the classes; `@hulla/st
 
 Create the module that uses the recipe:
 
-```ts filename="src/preview.ts"
+```ts filename="src/preview.ts" {7}
 import { buttonClass } from './button'
 
 const button = document.querySelector<HTMLButtonElement>('#demo')!
@@ -140,8 +140,10 @@ Open the local URL printed in the terminal. The button should have a blue backgr
 > [!NOTE] A class name is not a CSS rule
 > `@hulla/style` doesn't generate CSS. If the class string looks right but the button is unstyled, check that your stylesheet defines those classes and is loaded by the page.
 
-Compare your recipe to the [Button variants in an Astro app](/docs/ui/composition#2-choose-a-variant-before-adding-css). The [Variants guide](/docs/style/variants) explains inferred prop types. [Composition](/docs/style/composition) adds caller-provided classes, and [Custom merging](/docs/style/custom-merging) covers Tailwind conflict resolution.
+## 5. Add a size without changing the tone
 
-## Can a caller override a default?
+Add a third key to the size map and point it at a CSS rule with visibly smaller padding. Use that key in `render()`. Click the button twice. The padding should stay small as the color changes.
 
-[Let a caller change one spacing rule](/guides/style/overrides). Resolve conflicting padding while preserving responsive rules, state and variant types.
+If the editor still rejects your new key, check whether the size parameter uses [the map’s inferred type](/docs/style/variants). If the key compiles but nothing moves, inspect the class on the rendered button.
+
+Next, [let the caller override just the padding](/guides/style/overrides).

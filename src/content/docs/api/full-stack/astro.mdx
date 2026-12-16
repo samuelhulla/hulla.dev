@@ -1,6 +1,6 @@
 ---
 title: 'Astro'
-description: 'Add an API endpoint to Astro and call it from a page or browser island.'
+description: 'The Astro integration serves your @hulla/api routes from an Astro endpoint that runs on each request.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,11 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Render a user profile on the server, then refresh it from a browser island. An Astro endpoint gives both the island and other applications a URL they can call.
+Use an endpoint for data a browser needs to fetch after the page loads. A page rendered on the same server can also call the implementation directly. The example looks up a profile and handles an unknown user ID.
 
-This is useful when other apps also need your API. For a form or operation used only by your Astro site, [Astro Actions](https://docs.astro.build/en/guides/actions/) may be all you need.
-
-## Install the integration
+## Step 1. Install the integration
 
 This guide assumes an Astro application with Node.js 22 or newer. `@hulla/api-astro` supports Astro
 5, 6, and 7.
@@ -31,10 +29,11 @@ This guide assumes an Astro application with Node.js 22 or newer. `@hulla/api-as
   }}
 />
 
-## Define and mount one endpoint
+## Step 2. Serve a profile from an Astro endpoint
 
-Keep the contract in a shared module and the implementation in a server-only module. This example
-uses one `users.byId` route throughout the page.
+<Collapsible>
+<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -80,9 +79,12 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Mount that implementation from an Astro rest-parameter endpoint:
 
-```ts
+```ts {6}
 // src/pages/api/[...api].ts
 import { astroAdapter } from '@hulla/api-astro'
 import { implementation } from '../../api/server'
@@ -91,14 +93,13 @@ export const prerender = false
 export const ALL = astroAdapter().mount(implementation)
 ```
 
-The contract's `basePath` (`/api`) must align with the Astro file route
-(`src/pages/api/[...api].ts`). The rest parameter covers nested paths and, in on-demand routing,
-can also match the top-level `/api` path with an undefined rest parameter; a separate
-`src/pages/api.ts` re-export is not required. With `output: 'static'`, `prerender = false` opts the
-endpoint into on-demand rendering. With `output: 'server'`, it is on-demand by default. Both modes
-require a deployment adapter.
+The file `src/pages/api/[...api].ts` matches the contract’s `/api` prefix. Astro can send both `/api/users/ada` and `/api` to this file. For the latter, the rest parameter is `undefined`. You can omit a separate `src/pages/api.ts`.
 
-Start the app and verify the mounted HTTP boundary:
+With `output: 'static'`, set `prerender = false` so Astro runs the endpoint on each request. With `output: 'server'`, this is the default. Both modes need a deployment adapter.
+
+## Step 3. Test the endpoint locally
+
+Start the app and send a request to the endpoint.
 
 ```sh
 curl -i http://localhost:4321/api/users/ada
@@ -126,18 +127,18 @@ Check whether Astro prerendered the page or endpoint. Request-time work needs a 
 </CollapsibleContent>
 </Collapsible>
 
-## Choose the caller boundary
+## Calling from a page or the browser
 
-| Caller                                                                  | Use                                              | What happens                                                                    |
-| ----------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Browser, mobile client, or another service                              | `fetchTransport()`                               | Sends HTTP to the mounted Astro endpoint.                                       |
-| Ordinary server-rendered component or server island in the same process | `astroInProcessTransport(implementation, Astro)` | Dispatches locally with the current Astro context and no internal HTTP request. |
-| Application-local form or function with no durable shared HTTP need     | Astro Action or native Astro behavior            | Keeps the operation in Astro instead of adding a contract-backed endpoint.      |
+For a server-rendered page or server island, pass the current `Astro` object to `astroInProcessTransport(implementation, Astro)`. The handler can use the current request without an HTTP call back to your own server.
+
+From browser code, a mobile app or a different service, use `fetchTransport()`. If only a form on this site needs the operation, an Astro Action may be enough.
+
+[Compare the two request paths](/docs/api/full-stack/hybrid-rendering).
 
 Keep `implementation` out of browser-reachable modules. A browser client imports only the shared
 contract and reaches the mounted endpoint:
 
-```ts
+```ts {7}
 // src/api/browser-client.ts — browser-safe code
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
@@ -177,7 +178,7 @@ also does not inherit incoming cookies or headers unless the application forward
 
 When the implementation is colocated with the Astro server, use the current `Astro` render context:
 
-```astro
+```astro {11}
 ---
 // src/pages/users/[id].astro
 import { astroInProcessTransport } from '@hulla/api-astro'
@@ -203,11 +204,11 @@ decoding. The explicit `Astro` argument keeps native context request-scoped.
 
 ## Render the same call in a server island
 
-Astro owns the `server:defer` protocol. It serializes the component's props, renders the fallback,
+When you use `server:defer`, Astro serializes the component's props, renders the fallback,
 requests the internal island endpoint, and replaces the fallback with the returned HTML. The island
 can use the same in-process transport and contract route:
 
-```astro
+```astro {14}
 ---
 // src/components/UserCard.astro
 import { astroInProcessTransport } from '@hulla/api-astro'
@@ -255,7 +256,7 @@ URL.
 Most implementations can remain portable, as in the earlier example. Bind context to Astro only
 when handlers need locals, cookies, route parameters, or another value from `APIContext`:
 
-```ts
+```ts {10}
 // src/api/server.ts — replace the portable implementation with this version
 import { astroAdapter } from '@hulla/api-astro'
 import { defineServer } from '@hulla/api/server'
@@ -314,11 +315,9 @@ The replacement implementation returns the user only when the trusted `actor` lo
 requested ID. The in-memory session map keeps the example complete; replace it with your
 application's session verification before deployment.
 
-For a mounted endpoint, the context `request` is the request dispatched through `@hulla/api`,
-`astroContext.request` is Astro's original request, and `route` is the matched contract operation.
-This is why an endpoint `HEAD` exposes `GET` through `request` while the native request remains
-`HEAD`. For an in-process call, both request fields describe the supplied Astro page or island
-request; `route` identifies the contract operation selected by the client.
+Use `astroContext.request` to inspect the original HTTP request. The `request` passed to the handler can differ. For example, a `HEAD` request uses the contract’s `GET` handler, so the handler sees `GET` while Astro still sees `HEAD`.
+
+For an in-process call, both fields describe the page or island request you supplied. Use `route` to identify the operation the client selected.
 
 `astroInProcessTransport()` accepts a portable implementation or one bound with
 `astroAdapter().context()`. It rejects an implementation whose context is bound to a different
@@ -329,7 +328,7 @@ adapter.
 `onError` customizes failures from the mounted HTTP endpoint. It is not invoked by
 `astroInProcessTransport()`; declared response statuses remain part of the client's result union.
 
-```ts
+```ts {7,17}
 // src/pages/api/[...api].ts
 import { astroAdapter } from '@hulla/api-astro'
 import { implementation } from '../../api/server'
@@ -349,21 +348,14 @@ export const ALL = astroAdapter({
 }).mount(implementation)
 ```
 
-`onError` may return a replacement `Response` or `undefined` to keep the protocol-safe default. A
+`onError` may return a replacement `Response` or `undefined` to keep the default. A
 complete implementation or independently executable fragment can be passed to `mount()` and to
 `astroInProcessTransport()`; fragments preserve their original contract paths. Use the
 [server composition guide](/docs/api/core/server-composition) for composition decisions rather than assuming
 that fragments provide code splitting or smaller server chunks.
 
-## Deployment constraints and next decisions
+## Should a server island call the endpoint?
 
-Astro owns file routing, rendering, middleware, actions, deployment, and the server-island protocol.
-`@hulla/api` owns contract matching, validation, middleware, handler execution, and declared
-responses. Keep the boundary explicit when you need endpoint middleware, HTTP response headers, or a
-separately deployed caller; use in-process transport when the implementation is safely colocated.
+If the island can import the implementation, an in-process call avoids a second HTTP request. Use Fetch if you need the endpoint’s middleware or response headers, or if the API runs on another server.
 
-Next, read [server and browser calls](/docs/api/full-stack/hybrid-rendering) for transport selection,
-[server context](/docs/api/core/server-context) for reusable context and middleware, and [errors](/docs/api/core/errors)
-for declared failure responses. For host setup, see Astro's [on-demand rendering](https://docs.astro.build/en/guides/on-demand-rendering/),
-[endpoints](https://docs.astro.build/en/guides/endpoints/), and [server islands](https://docs.astro.build/en/guides/server-islands/)
-guides.
+See [server and browser calls](/docs/api/full-stack/hybrid-rendering) for both setups. Astro’s [server island guide](https://docs.astro.build/en/guides/server-islands/) explains when the browser requests the island.

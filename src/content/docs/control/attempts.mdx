@@ -1,17 +1,17 @@
 ---
 title: Catching exceptions with tcf
-description: 'Catch a thrown exception or a rejected promise at the point where it enters your application.'
+description: 'The tcf helper turns a thrown exception or a rejected promise into a Result that the caller can inspect.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A broken JSON string throws. A valid JSON object with no title parses just fine. A settings reader needs to handle both, but only the first needs `tcf()`.
+Use it when a library signals failure by throwing and the rest of your code returns [results](/docs/control/results). For instance, `JSON.parse` throws when the input is malformed. Valid JSON can still be missing a required field, so the example checks the parsed value separately.
 
 ## Convert a synchronous throw
 
 Put `JSON.parse` in `try` and turn its exception into an `Error` in `catch`. JavaScript can throw any value, so the cause starts as `unknown`. Keep the parsed value `unknown` too until you check its fields.
 
-```ts
+```ts {6,21}
 import { err, ok, tcf, type Result } from '@hulla/control'
 
 type Settings = { title: string }
@@ -45,13 +45,13 @@ const title = parseSettings(source).match(
 )
 ```
 
-This fallback is appropriate for display. `tcf()` wraps the parser's thrown syntax error; explicit `err()` handles the domain validation failure.
+Try `'{'` and `'{}'`. The first stops at `JSON.parse`. The second reaches the title check. Both can display a fallback, but saving that fallback over the original file would erase the evidence you need to fix it.
 
 ## Await asynchronous work
 
 When `try`, `catch`, or `finally` returns a promise, await the `tcf()` call. The following example runs in a browser and fetches `/data.txt` from the current site. It keeps a fetch failure inside the `Result` and returns the response text on success.
 
-```ts
+```ts {1}
 const downloaded = await tcf({
   try: async () => {
     const response = await fetch('/data.txt')
@@ -77,7 +77,7 @@ Cleanup runs once after success or a converted error. A synchronous throw from `
 
 For a missing or invalid field, [return `err()` directly](/docs/control/results). For a function that already returns a promise, [choose when to await it](/docs/control/async).
 
-## What if only one row fails?
+## Import a file with some bad rows
 
 <PackageDemoFrame kind="control" compact class="my-7" />
 

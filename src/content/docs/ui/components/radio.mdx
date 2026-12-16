@@ -1,0 +1,122 @@
+---
+title: 'Radio'
+description: 'A radio group presents mutually exclusive options and keeps all of them visible.'
+---
+
+import CatalogExample from '@/components/docs/catalog/radio.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for a short list where comparing choices matters, such as delivery methods with different prices. Use [Select](/docs/ui/components/select) when space is limited.
+
+## Examples
+
+Focus the selected choice and use the arrow keys to change it.
+
+<CatalogExample />
+
+## Naming the group
+
+Put the question in `RadioGroupLegend`. Give all choices in that group the same `name` and each a distinct `value`. Use a different name for the next question or answering it will clear the first one.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="radio" extras="field" />
+
+## Astro example
+
+```astro {12}
+---
+import RadioGroupLegend from '@/components/radio/radio-group-legend.astro'
+import FieldContent from '@/components/field/field-content.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import RadioGroup from '@/components/radio/radio-group.astro'
+import Radio from '@/components/radio/radio.astro'
+---
+
+<RadioGroup>
+  <RadioGroupLegend>Choose a workspace plan</RadioGroupLegend>
+  <Field orientation="horizontal">
+    <Radio
+      id="plan-studio"
+      name="plan"
+      value="studio"
+      aria-describedby="plan-studio-help"
+      checked
+    />
+    <FieldContent>
+      <FieldLabel for="plan-studio">Studio</FieldLabel>
+      <FieldDescription id="plan-studio-help">
+        Shared tools for a growing product team.
+      </FieldDescription>
+    </FieldContent>
+  </Field>
+</RadioGroup>
+```
+
+## React Native
+
+<NativeExample name="Radio" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useRef, useState, type ComponentProps, type ComponentRef } from 'react'
+import { Radio, RadioGroup } from '@/components/ui/radio'
+import { Text } from '@/components/ui/typography'
+export default function RadioExample() {
+  const [value, setValue] = useState(1)
+  const refs = useRef<(ComponentRef<typeof Radio> | null)[]>([])
+  const options = ['Strength', 'Hypertrophy', 'Conditioning']
+  const navigate =
+    (index: number): NonNullable<ComponentProps<typeof Radio>['onKeyDown']> =>
+    (event) => {
+      const key = (event.nativeEvent as { key?: string }).key
+      let next: number | undefined
+      if (key === 'ArrowRight' || key === 'ArrowDown')
+        next = (index + 1) % options.length
+      if (key === 'ArrowLeft' || key === 'ArrowUp')
+        next = (index + options.length - 1) % options.length
+      if (key === 'Home') next = 0
+      if (key === 'End') next = options.length - 1
+      if (next !== undefined) {
+        event.preventDefault()
+        setValue(next)
+        refs.current[next]?.focus()
+      }
+    }
+  return (
+    <>
+      <RadioGroup accessibilityLabel="Training goal">
+        {options.map((option, index) => (
+          <Radio
+            key={option}
+            ref={(element) => {
+              refs.current[index] = element
+            }}
+            checked={value === index}
+            onCheckedChange={() => setValue(index)}
+            onKeyDown={navigate(index)}
+            tabIndex={value === index ? 0 : -1}
+            accessibilityLabel={option}>
+            <Text>{option}</Text>
+          </Radio>
+        ))}
+        <Radio
+          checked={false}
+          disabled
+          accessibilityLabel="Recovery plan unavailable">
+          <Text tone="muted">Recovery plan · unavailable</Text>
+        </Radio>
+      </RadioGroup>
+      <Text accessibilityLiveRegion="polite">Goal: {options[value]}</Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Checked state, labels, and keyboard navigation are explicit. The group
+        does not modify its children.
+      </Text>
+    </>
+  )
+}
+```

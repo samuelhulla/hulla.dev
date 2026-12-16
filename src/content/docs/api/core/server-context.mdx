@@ -1,15 +1,15 @@
 ---
 title: 'Server context and middleware'
-description: 'Share request data between handlers and add checks with middleware.'
+description: 'Server context holds values that handlers need for the current request. Middleware runs code before or after a handler.'
 ---
 
-Give each request an ID once and make it available to every handler. That value belongs in **context**. Logging how long a handler took belongs in **middleware**, which can run on both sides of the handler call.
+Use context to give every handler access to a request ID or a verified session. Use middleware to apply the same behavior to several routes, such as logging how long each call took. The examples below show how to associate that log entry with a request.
 
-## Create portable request context
+## Step 1. Give each request an ID
 
 The examples use the [shared contract](/docs/api/core/contracts). The context callback receives an abort `signal` and the matched `route`. Return the values your handlers need; their types are inferred as `input.context`.
 
-```ts
+```ts {5}
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -24,11 +24,11 @@ const server = defineServer(contract, {
 
 This context does not depend on Fetch or another host, so its implementations can be mounted through compatible adapters or called in process. Pass `signal` to cancellable work so downstream operations can stop when the request is cancelled.
 
-## Add native context only for host-specific needs
+## Step 2. Read a header from a Fetch request
 
 When application logic needs a native request value, create the adapter first and wrap the context factory with `adapter.context()`. This example reads an identity header; middleware and handlers receive the resulting `userId`, not the native `Request`.
 
-```ts
+```ts {7}
 import { defineServer } from '@hulla/api/server'
 import { fetchAdapter } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -41,24 +41,36 @@ const server = defineServer(contract, {
 })
 ```
 
-> Wrapping a context factory with `adapter.context()` binds every implementation from that server definition to the same adapter kind. Keep context portable unless handlers genuinely need native host data.
+> [!WARNING] A header alone doesn’t prove identity
+> This example assumes a trusted proxy strips any incoming `x-user-id` and supplies the verified ID. On a public endpoint, verify the session before setting `userId`. Otherwise anyone can pick a user by sending that header.
 
-The adapter still owns request parsing and response writing. See [server adapters](/docs/api/servers) for host-specific setup and [adapter behavior](/docs/api/reference/adapter-conformance) for the behavior every adapter must preserve.
+The factory now needs a Fetch request. To run the same code in a worker or a test without Fetch, pass a verified ID into a shared function and keep the header lookup here.
 
-## Apply middleware globally or to a route scope
+## Step 3. Protect user routes and leave health checks public
 
-Use `server.middleware()` to type middleware against the context and contract. Middleware receives `signal`, `context`, `route`, `next`, and declared `errors` when the contract defines them.
+A health check should work even when nobody is signed in. Reading a user should require a session. Add the [named error](/docs/api/core/errors#declare-expected-application-failures) to the shared contract first.
 
-The authentication example below requires an `UNAUTHENTICATED` error in your contract; see [declared errors](/docs/api/core/errors#declare-expected-application-failures).
+```diff
++import { defineErrors } from '@hulla/api'
++const errors = defineErrors({
++  UNAUTHORIZED: { message: 'Sign in to view this user' },
++})
 
-```ts
+ export const contract = defineContract({
+   basePath: '/api',
++  errors: { 401: errors.UNAUTHORIZED },
+```
+
+Back on the server, let the logger continue every request. The session check can return early.
+
+```ts {1,6}
 const logRequest = server.middleware(async ({ context, route, next }) => {
   console.info(context.userId, route.method, route.path)
   return next()
 })
 
 const requireUser = server.middleware(async ({ context, errors, next }) => {
-  if (!context.userId) return errors.UNAUTHENTICATED()
+  if (!context.userId) return errors.UNAUTHORIZED()
   return next()
 })
 ```
@@ -67,7 +79,7 @@ Both functions use the Fetch-backed `server` above, so `context.userId` is infer
 
 Apply middleware while building the implementation:
 
-```ts
+```ts {2,3}
 const implementation = server
   .use(logRequest)
   .use(contract.routes.users, requireUser)
@@ -84,12 +96,10 @@ const implementation = server
   })
 ```
 
-| Registration               | Routes that run it            |
-| -------------------------- | ----------------------------- |
-| `.use(middleware)`         | Every route                   |
-| `.use(router, middleware)` | Every route below that router |
-| `.use(route, middleware)`  | That route only               |
+## Step 4. Try a signed-out request
 
-Calls to `use()` preserve declaration order. For a matched route, middleware wraps the next middleware and finally the handler: code before `await next()` runs on entry, and code after it resumes as the result returns outward. Separate registrations in overlapping scopes each run.
+Call `health` without a user. The logger runs and you still get `ok`. Now request Ada’s profile. The logger runs again, but `requireUser` returns `UNAUTHORIZED` before `byId` gets to look for Ada.
 
-`next()` is single-use. Call it once to continue, or return a response or declared error to stop. Implementations created from child scopes retain middleware from those scopes; [server fragments and composition](/docs/api/core/server-composition) shows how that inheritance behaves when fragments are mounted or composed.
+To protect just the rename operation, pass `contract.routes.users.rename` in place of `contract.routes.users`. Leave the logger first so it sees refused requests too.
+
+Call `next()` once to continue. Code after `await next()` runs as the reply comes back. If you split the handlers across files, [a fragment keeps the middleware from the scope that created it](/docs/api/core/server-composition).

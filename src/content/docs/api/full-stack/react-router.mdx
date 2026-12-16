@@ -1,6 +1,6 @@
 ---
 title: 'React Router'
-description: 'Expose your API through a React Router resource route.'
+description: 'The React Router integration exposes an API through a resource route, a route that returns a response without rendering a page.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,11 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Give a React Router v7 resource route two jobs. Its loader handles reads and its action handles writes. Both dispatch to the same contract.
+Use a resource route for an HTTP endpoint that a browser or another application can call. A loader running on the same server can also call the implementation directly. The example shows how to handle reads and writes in the route.
 
-If only your own pages need the data, a page loader or action can [call the implementation directly](/docs/api/transports/in-process). Expose a resource route when other apps need to call it too.
-
-## Install the integration
+## Step 1. Install the integration
 
 Start with an existing React Router v7 Framework Mode application. Its Vite plugin, server adapter, and `app/routes.ts` setup should already work before adding the API packages.
 
@@ -28,9 +26,11 @@ Start with an existing React Router v7 Framework Mode application. Its Vite plug
 
 This guide adds one read and one mutation beneath `/api`.
 
-## Define the API
+## Step 2. Add a resource route
 
-Keep the contract in shared code so server code and HTTP clients use the same paths and response variants:
+<Collapsible>
+<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // app/api/contract.ts
@@ -59,8 +59,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the same route tree in server code:
-
 ```ts
 // app/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -75,9 +73,8 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-The `basePath` is part of each compiled contract path. The host route in the next step must therefore pass `/api/health` and `/api/users` to the adapter without removing `/api`.
-
-See [contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete authoring APIs.
+</CollapsibleContent>
+</Collapsible>
 
 <Collapsible>
 <CollapsibleTrigger>Should a page loader fetch the resource route?</CollapsibleTrigger>
@@ -87,8 +84,6 @@ If the implementation already runs in the loader’s process, a [local call](/do
 
 </CollapsibleContent>
 </Collapsible>
-
-## Mount a resource route
 
 Register the application page and one splat API route in `app/routes.ts`:
 
@@ -104,7 +99,7 @@ export default [
 
 Mount the implementation from the API route module:
 
-```ts
+```ts {5}
 // app/routes/api.ts
 import { reactRouterAdapter } from '@hulla/api-react-router'
 import { implementation } from '../api/server'
@@ -122,7 +117,7 @@ React Router first matches `api/*`; `@hulla/api` then matches the native request
 - `params['*']` is the remainder captured by React Router's host route.
 - A contract handler receives only the decoded parameters declared by its contract route.
 
-## Verify both request paths
+## Step 3. Verify both request paths
 
 Start the application with its normal development command. A default React Router Framework Mode application is available at `http://localhost:5173`.
 
@@ -171,13 +166,13 @@ The adapter maps resource-route methods as follows:
 
 React Router's resource-route method support does not include `QUERY`. Handle `OPTIONS` in the surrounding server or deployment middleware when the application needs custom CORS behavior.
 
-## Call a colocated implementation from a page loader
+## Skip the HTTP call in a server loader
 
-The mounted resource route is the public HTTP boundary. A server-side page loader in the same application can avoid calling that boundary over HTTP.
+Browsers can call the resource route over HTTP. A page loader running on the same server can call the implementation directly.
 
 Create an in-process client in a `.server.ts` module so the implementation cannot enter a browser bundle:
 
-```ts
+```ts {8}
 // app/api/client.server.ts
 import { createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
@@ -213,14 +208,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 In an SSR application, React Router runs this loader on the server and serializes its result to the route component. The in-process transport still applies contract request and response processing, but it does not enter the resource route, run route middleware, or create an HTTP request.
 
-Use the boundary that owns the behavior you need:
+In the browser, `fetchTransport()` calls the resource route. A plain Fetch mutation leaves the current page alone. If a form submission should refresh the loader data, target an action with `<Form>` or `useFetcher()`. Otherwise, revalidate the page yourself.
 
-| Caller or workflow                                            | Use                                                           |
-| ------------------------------------------------------------- | ------------------------------------------------------------- |
-| External client or browser code that needs the API endpoint   | A `fetchTransport()` client calling the resource route        |
-| Server loader and portable implementation in the same process | `inProcessTransport(implementation)`                          |
-| UI mutation that should trigger React Router revalidation     | A page action, or `<Form>`/`useFetcher()` targeting an action |
-| Plain browser `fetch()` mutation                              | The API client plus explicit UI refresh or revalidation       |
+[Compare the two request paths](/docs/api/full-stack/hybrid-rendering).
 
 A plain `fetch()` to the resource route does not automatically revalidate matched UI loaders. Submissions through React Router's `<Form>` or `useFetcher()` participate in its action and revalidation lifecycle.
 
@@ -230,7 +220,7 @@ Read [server and browser calls](/docs/api/full-stack/hybrid-rendering) for the f
 
 Use `adapter.context()` when contract handlers need the native request, load context, or host-route parameters:
 
-```ts
+```ts {17}
 // app/api/server.ts
 import { defineServer } from '@hulla/api/server'
 import { reactRouterAdapter } from '@hulla/api-react-router'
@@ -264,9 +254,9 @@ An implementation created from this server is bound to the React Router adapter.
 
 ## Handle adapter failures
 
-Use `onError` for native logging or to replace `@hulla/api`'s protocol-safe default response:
+Use `onError` for native logging or to replace `@hulla/api`'s default response:
 
-```ts
+```ts {2}
 const adapter = reactRouterAdapter<LoadContext, RouteParams>({
   onError({ error, phase, request, route, defaultResponse }) {
     console.error(phase, request.url, route?.key, error)
@@ -279,11 +269,11 @@ Returning `undefined` keeps `defaultResponse`; returning a `Response` replaces i
 
 React Router treats a returned resource-route `Response`, including one with a `4xx` or `5xx` status, as a completed request rather than a thrown route error. If a page should render its `ErrorBoundary`, narrow the API result in that page's loader or action and throw there.
 
-## Mount fragments only for real host boundaries
+## Mount only selected routes
 
 `mount()` also accepts an independently executable server fragment. Register a narrower splat route when part of the API needs a separate route module, middleware scope, or server bundle:
 
-```ts
+```ts {5}
 // app/routes/api-admin.ts
 import { reactRouterAdapter } from '@hulla/api-react-router'
 import { adminImplementation } from '../api/admin.server'
@@ -294,10 +284,4 @@ export const loader = handlers.loader
 export const action = handlers.action
 ```
 
-Map the module with `route('api/admin/*', './routes/api-admin.ts')`, and ensure the fragment's contract paths include the same `/api/admin` prefix received by the adapter. Do not split fragments merely to make the handler tree shorter; use [server fragments and composition](/docs/api/core/server-composition) for code organization inside one host boundary.
-
-## Next steps
-
-- Read [server context and middleware](/docs/api/core/server-context) when handlers need shared request policy.
-- Read [errors](/docs/api/core/errors) to model declared application failures separately from adapter failures.
-- Read [server and browser calls](/docs/api/full-stack/hybrid-rendering) before adding browser clients or a separately deployed API.
+Map the module with `route('api/admin/*', './routes/api-admin.ts')`. Include `/api/admin` in the fragment’s contract paths because the adapter receives the full URL. If you only need shorter files, [combine handler objects](/docs/api/core/server-composition) before mounting the route.

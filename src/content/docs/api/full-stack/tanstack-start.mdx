@@ -1,6 +1,6 @@
 ---
 title: 'TanStack Start'
-description: 'Serve your API from a TanStack Start server route.'
+description: 'The TanStack Start integration serves your @hulla/api contract from a server route in your application.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,11 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Register a wildcard server route so a health check and a create request can reach the same implementation. Keep the contract importable by the browser and the handlers on the server.
+Use a wildcard route to send requests under a common prefix to the same API implementation. The example uses a health check and a write to show how TanStack Start routes different HTTP methods to the adapter.
 
-For an operation used only by your Start app, a [server function](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) can call the implementation directly. We'll cover both approaches after mounting the API.
-
-## Install the integration
+## Step 1. Install the integration
 
 Start with an existing TanStack Start application. Its Start and Vite configuration should already work before you add the API packages.
 
@@ -28,9 +26,11 @@ Start with an existing TanStack Start application. Its Start and Vite configurat
 
 The adapter declares `@tanstack/react-start ^1.160.0` as a peer dependency. Keep the Start packages in the application on compatible versions.
 
-## Define the contract and implementation
+## Step 2. Register a wildcard route
 
-Keep the contract in shared code so server code and HTTP clients use the same paths and response variants. This example declares `GET /api/health` and `POST /api/users`:
+<Collapsible>
+<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -60,8 +60,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the same route tree in server code:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -76,7 +74,8 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-The contract's `basePath` is `/api`, so the host route must pass requests beneath `/api` to the adapter. See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete authoring APIs.
+</CollapsibleContent>
+</Collapsible>
 
 <Collapsible>
 <CollapsibleTrigger>Does a wildcard remove the matched prefix?</CollapsibleTrigger>
@@ -87,11 +86,9 @@ The adapter still receives the request URL. Compare its full pathname with the c
 </CollapsibleContent>
 </Collapsible>
 
-## Mount a wildcard server route
-
 Create a `$` wildcard route and give its server configuration the handler map returned by `mount()`:
 
-```ts
+```ts {8}
 // src/routes/api/$.ts
 import { tanStackStartAdapter } from '@hulla/api-tanstack-start'
 import { createFileRoute } from '@tanstack/react-router'
@@ -113,7 +110,7 @@ The host wildcard and contract parameters are separate:
 
 TanStack Start server routes cannot expose `@hulla/api`'s `QUERY` method. `mount()` rejects an implementation or fragment containing a `QUERY` route during setup.
 
-## Verify the HTTP boundary
+## Step 3. Send a test request
 
 Start the application with its normal development command. The port may differ in your project; the examples use `http://localhost:3000`.
 
@@ -151,18 +148,17 @@ content-type: application/json
 {"id":"user-1","name":"Ada"}
 ```
 
-## Choose a caller for each boundary
+## Calling from the server or browser
 
-| Caller or data flow                                              | Use                                                               |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Browser or external process calling the HTTP API                 | `fetchTransport()` pointed at the wildcard server route           |
-| Start loader or component calling application-local server logic | A Start server function backed by a server-only in-process client |
-| Server-only code that already runs beside the implementation     | `inProcessTransport(implementation)` directly                     |
-| Data shared through a browser cache                              | `@hulla/api-tanstack-query` around the appropriate client         |
+A Start loader or component can call a server function. Inside that function, `inProcessTransport(implementation)` calls the handler directly. If you’re already in server-only code, you can skip the extra function.
+
+Use `fetchTransport()` with the wildcard route for HTTP clients. If several views need the same data in the browser, [TanStack Query](/docs/api/integrations/tanstack-query) can share the result across them.
+
+[Compare the two request paths](/docs/api/full-stack/hybrid-rendering).
 
 Use a browser-safe client with `fetchTransport()` when the browser or another process must call the mounted HTTP route:
 
-```ts
+```ts {7}
 // src/api/browser-client.ts
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
@@ -177,7 +173,7 @@ For another origin, pass an absolute `baseUrl` to `fetchTransport()`. Server-ren
 
 Use a Start server function for application-local RPC. Its handler can dynamically import a server-only client so the implementation never enters a browser bundle:
 
-```ts
+```ts {8}
 // src/api/local.server.ts
 import { createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
@@ -189,7 +185,7 @@ export const api = createClient(contract, {
 })
 ```
 
-```ts
+```ts {4}
 // src/api/health.functions.ts
 import { createServerFn } from '@tanstack/react-start'
 
@@ -220,15 +216,15 @@ function Page() {
 
 Start loaders are isomorphic: they can run during server rendering and again in the browser. Keeping the local client behind a server function prevents the implementation and its dependencies from crossing into the browser build.
 
-The in-process transport applies the contract client/server boundary, but it does not enter the mounted HTTP route, match its URL, or run Start route middleware. It still runs the `@hulla/api` context, middleware, handler, and response pipeline. Use the HTTP client when the native HTTP boundary is part of the behavior you need.
+A direct call still creates the API context and runs the middleware and handler declared in `@hulla/api`. It skips URL matching and Start’s route middleware. Use the HTTP client when the operation relies on those steps.
 
-For data shared across routes, optionally use [`@hulla/api-tanstack-query`](/docs/api/integrations/tanstack-query) with `createTanStackQuery()`. TanStack Query owns cache keys, hydration, optimistic updates, mutations, and invalidation; the Start adapter does not create query options or cache policy.
+If several routes share data, [create TanStack Query options](/docs/api/integrations/tanstack-query) with `createTanStackQuery()`. Configure caching and invalidation in TanStack Query. Mounting the Start adapter alone won’t cache a response.
 
 ## Use native Start context
 
 Use `adapter.context()` when a contract handler needs the native request, Start middleware context, or host-route parameters:
 
-```ts
+```ts {17}
 // src/api/server-with-context.ts
 import { defineServer } from '@hulla/api/server'
 import { tanStackStartAdapter } from '@hulla/api-tanstack-start'
@@ -258,9 +254,9 @@ The context factory receives `request`, `startContext`, `startParams`, and the m
 
 ## Customize adapter errors
 
-Use `onError` for Start-aware logging or to replace the protocol-safe default response:
+Use `onError` for Start-aware logging or to replace the default response:
 
-```ts
+```ts {5,11}
 import { tanStackStartAdapter } from '@hulla/api-tanstack-start'
 import { implementation } from './server'
 
@@ -274,11 +270,11 @@ const adapter = tanStackStartAdapter({
 export const handlers = adapter.mount(implementation)
 ```
 
-The hook receives the native request, matched contract route when available, error phase, and `@hulla/api`'s protocol-safe default `Response`. Return a replacement `Response` to customize the result, or return `undefined` to keep the default.
+The hook receives the native request, matched contract route when available, error phase, and `@hulla/api`'s default `Response`. Return a replacement `Response` to customize the result, or return `undefined` to keep the default.
 
-## Mount only the contract subtree a boundary owns
+## Mount only selected routes
 
-Use a fragment when a server route or deployment owns only part of the contract. This fragment selects the `users` router declared earlier and therefore exposes only its `POST` method:
+If you deploy routes separately, each server can mount a fragment. This fragment selects the `users` router declared earlier and therefore exposes only its `POST` method:
 
 ```ts
 // src/api/users.server.ts
@@ -293,9 +289,9 @@ export const usersImplementation = server.implement(contract.routes.users, {
 })
 ```
 
-Mount the fragment instead of the complete implementation in the boundary that owns `/api/users`:
+Mount the fragment in the server route for `/api/users`.
 
-```ts
+```ts {8}
 // src/routes/api/$.ts
 import { tanStackStartAdapter } from '@hulla/api-tanstack-start'
 import { createFileRoute } from '@tanstack/react-router'
@@ -308,6 +304,6 @@ export const Route = createFileRoute('/api/$')({
 })
 ```
 
-The host route still passes the complete `/api/users` URL to the adapter; selecting a fragment does not rewrite its contract paths. Use fragments for separate deployment, middleware, cold-start, or ownership boundaries—not merely to shorten one handler file. Keep raw Start routes for endpoints that benefit more from Start's native `Request`/`Response` behavior than from a shared contract.
+The adapter still receives the full `/api/users` path. A fragment lets you deploy a group of routes separately or attach different middleware. If you only want a shorter file, split the handlers into modules. For an endpoint with no shared contract, you can keep a native Start route.
 
 For shared context and middleware, continue to [context and middleware](/docs/api/core/server-context). For declared application failures, see [errors](/docs/api/core/errors). For fragment composition rules, see [fragments and composition](/docs/api/core/server-composition).

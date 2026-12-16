@@ -1,11 +1,13 @@
 ---
 title: Composition and themes
-description: 'Decide whether a change belongs in the layout, a component variant or a shared token.'
+description: 'A component’s appearance depends on its layout, its variants and the theme it inherits from the app.'
 ---
+
+import Illustration from '@/components/docs/Illustration.astro'
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-If two buttons need more space between them, change their parent. If every secondary action needs a different border, change the variant. If the entire app needs a new accent color, change the theme.
+Change the smallest part that covers your use case. For extra space between two buttons, adjust their parent. For a border that belongs on every secondary button, edit the variant. To change the accent color throughout the app, update the theme.
 
 The web examples build on the [reading counter](/guides/ui/quick-start). For native style props and app-wide appearance, follow [React Native components](/docs/ui/native).
 
@@ -39,16 +41,17 @@ For your own component recipes, [`@hulla/style` variants](/docs/style/variants) 
 
 ## 3. Keep the theme in one place
 
-For long-form content, [install `typography`](/docs/ui/components#keep-body-copy-consistent) and put `class="prose"` around the rendered Markdown.
+For long-form content, [install `typography`](/docs/ui/components/typography) and put `class="prose"` around the rendered Markdown.
 
 The CLI installs a global stylesheet and a shared [`style.ts` helper](/guides/style/quick-start). Import the stylesheet through your app's shared layout or entrypoint. Change shared tokens there when you want the whole application to change.
 
-| Change                             | Where it belongs              |
-| ---------------------------------- | ----------------------------- |
-| Two-column page, width, gaps       | Page wrapper.                 |
-| Button emphasis or size            | Component props.              |
-| Brand color, font, radius          | Shared theme tokens.          |
-| A new behavior used across the app | A shared component or helper. |
+<Illustration
+  kind="theming"
+  title="Change one button or both"
+  summary="A wrapper places buttons side by side or in a column. The variant prop changes one button. A shared primary color reaches every primary button in scope."
+/>
+
+If the change affects how a control behaves throughout the app, put that behavior in the shared component or a helper.
 
 Keep component source, support files, and theme styles from one registry revision. Refresh them together through the [CLI UI workflow](/docs/cli/ui) so every component can resolve its helpers and tokens.
 
@@ -60,6 +63,6 @@ Find the primitive with the interaction you need, then shape its presentation ar
 
 ## What if a focused button disappears?
 
-<PackageDemoFrame kind="ui" compact class="my-7" />
+<PackageDemoFrame kind="ui" compact scene class="my-7" />
 
 [Keep keyboard focus in a reading queue](/guides/ui/reading-queue). Remove the current book, announce what changed and give focus a useful place to land.

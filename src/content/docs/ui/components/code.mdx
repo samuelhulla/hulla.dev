@@ -1,0 +1,105 @@
+---
+title: 'Code'
+description: 'Code displays source text inline or as a block that readers can copy.'
+---
+
+import CatalogExample from '@/components/docs/catalog/code.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use inline code for an identifier and a block for a runnable example. For syntax colors, pair the block with [Shiki](/docs/ui/components/code-highlighter-shiki) or the [TanStack highlighter](/docs/ui/components/code-highlighter-tanstack).
+
+## Examples
+
+Change files, then use the copy action. Compare the pasted text with the highlighted lines.
+
+<CatalogExample />
+
+## Keeping the source intact
+
+Keep one plain string per file. Pass it to the highlighter and the copy action so line numbers stay out of the clipboard. See [Shiki](/docs/ui/components/code-highlighter-shiki) for build-time highlighting and [TanStack](/docs/ui/components/code-highlighter-tanstack) for explicit language imports.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="typography"
+  family="code"
+  extras="button code-highlighter-shiki"
+/>
+
+## Astro example
+
+```astro {25}
+---
+import Button from '@/components/button/button.astro'
+import CodeBlock from '@/components/code/code-block.astro'
+import CodeBlockActions from '@/components/code/code-block-actions.astro'
+import CodeBlockBody from '@/components/code/code-block-body.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import CodeBlockHeader from '@/components/code/code-block-header.astro'
+import CodeBlockPath from '@/components/code/code-block-path.astro'
+import CodeBlockTitle from '@/components/code/code-block-title.astro'
+import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
+
+const highlighter = await createShikiCodeHighlighter({ languages: ['ts'] })
+const source = 'const ready = true'
+const highlighted = highlighter.highlight(source, {
+  language: 'ts',
+})
+---
+
+<CodeBlock>
+  <CodeBlockHeader>
+    <CodeBlockTitle>status.ts</CodeBlockTitle>
+  </CodeBlockHeader>
+  <CodeBlockPath>src/lib/status.ts</CodeBlockPath>
+  <CodeBlockBody>
+    <CodeBlockContent {highlighted} lineNumbers highlightedLines={[1]} />
+    <CodeBlockActions revealOnHover>
+      <Button id="copy-code" data-source={source} variant="ghost" size="sm">
+        Copy
+      </Button>
+    </CodeBlockActions>
+  </CodeBlockBody>
+</CodeBlock>
+<script>
+  const copy = document.getElementById('copy-code')!
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.source!)
+      copy.textContent = 'Copied'
+    } catch {
+      copy.textContent = 'Select and copy the code'
+    }
+  })
+</script>
+```
+
+## React Native
+
+<NativeExample name="Code" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Code } from '@/components/ui/code'
+
+export default function CodeExample() {
+  return (
+    <View style={{ gap: 20 }}>
+      <Text>Template identifier</Text>
+      <Code accessibilityLabel="Template identifier">upper-body-a</Code>
+      <Text>Session export</Text>
+      <Code accessibilityLabel="Session export">
+        {'{\n  "exercise": "Bench press",\n  "sets": 3,\n  "reps": 8\n}'}
+      </Code>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Selectable native text uses the configured mono font and preserves
+        multiline content. Syntax highlighting is an application choice.
+      </Text>
+    </View>
+  )
+}
+```

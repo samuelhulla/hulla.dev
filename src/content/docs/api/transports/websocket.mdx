@@ -1,11 +1,11 @@
 ---
 title: 'WebSocket connections'
-description: 'Send typed API calls and response streams over a WebSocket.'
+description: 'The WebSocket transport carries API calls and streamed responses over a connection your app has already opened.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Send a line of text over a socket and wait for its echo. Your app opens the connection. The transport matches each response to the call that started it, even when several calls share the socket.
+Use it when the client and server share a persistent socket. The transport matches each response to the call that started it, so multiple calls can be in flight at once. For ordinary HTTP endpoints, use [Fetch](/docs/api/transports/fetch).
 
 ## Install the transport
 
@@ -83,17 +83,11 @@ try {
 
 `webSocketAdapter()` receives an already accepted socket. It does not perform the HTTP upgrade or authenticate the connection. Authenticate and authorize the connection before mounting the implementation. `webSocketTransport()` may receive a connecting browser or `ws` socket; calls wait for it to open.
 
-## Keep socket ownership in the application
+## Closing and reconnecting
 
-Create one API session per dedicated socket. Mount the adapter once for every accepted server socket and create one transport for each client socket.
+Create one session per socket. On the server, check the origin and authenticate the caller before accepting the upgrade. Configure TLS, connection limits and timeouts on the server that accepts the socket.
 
-The application owns:
-
-- socket creation, upgrade routing, and TLS;
-- authentication, authorization, and origin checks;
-- connection limits and host timeouts;
-- reconnect and retry policy;
-- final socket shutdown.
+If a connection drops, create a new socket and a new session. Decide whether it’s safe to retry each interrupted call. A lost reply can mean the server already processed a write.
 
 `transport.close()` and `server.close()` stop the API session, cancel active work, and remove package listeners. They do not call the supplied socket's `close()` or `terminate()` method.
 
@@ -109,7 +103,9 @@ A closed session cannot be reused. The package never replays a request after an 
 
 Requests support JSON, text, bytes, and form data. Responses support those representations plus empty bodies, pull-driven streams, and the transport-native `raw` representation described below.
 
-The wire format carries finite JSON values, `undefined`, arrays, plain records, `Uint8Array`, and `FormData`. Bytes use tagged base64 containers; file entries retain their bytes, name, media type, and modification time. Cycles, non-finite numbers, arbitrary class instances, native `Response` objects, and other host-specific objects are rejected. Use a contract codec for dates, classes, or another application value with a portable wire representation.
+Messages can contain finite JSON values, `undefined`, `Uint8Array` and `FormData`. The transport encodes bytes as base64 and preserves a file’s contents, name, media type and modification time.
+
+A message can’t contain a cycle, an infinite number, `NaN` or a host object such as `Response`. Convert class instances such as `Date` to a supported value using a [codec](/docs/api/core/value-round-trips).
 
 `response.raw()` is transport-native. A WebSocket raw response exposes the protocol frame, not a native HTTP `Response` or a portable body value. Status and headers are contract metadata inside that frame; they do not become browser HTTP headers or cookies.
 
@@ -131,11 +127,15 @@ The server aborts the request signal and calls the producer iterator's `return()
 
 If a consumer stops reading before a stream ends, return its iterator or dispose the response. Merely dropping the stream value does not cancel the server producer.
 
-## Handle failures at the right boundary
+## Is it safe to retry after a disconnect?
+
+A second echo is harmless. A second booking might charge someone twice. Once the socket closes, the caller can’t tell whether the handler finished. For writes, [keep an ID with the booking](/guides/api/reservations) so the server can recognize another attempt.
+
+## What happens after a disconnect?
 
 Declared contract responses follow the client's configured error mode: the default returns a status-discriminated result, while `errorMode: 'throw'` throws a declared error. Unexpected adapter failures can be observed or replaced through `onError`:
 
-```ts
+```ts {8}
 const adapter = webSocketAdapter(acceptedSocket, {
   onError({ error, phase, request, defaultResponse }) {
     console.error(phase, request.path, error)
@@ -146,9 +146,9 @@ const adapter = webSocketAdapter(acceptedSocket, {
 const server = adapter.mount(implementation)
 ```
 
-The hook covers the shared adapter pipeline after protocol-envelope validation: route input decoding, routing, context, middleware, handlers, and response serialization. Malformed envelopes, duplicate request IDs, unsupported frame data, and socket send or close failures remain transport-level failures outside this hook.
+A refused upgrade happens before the adapter starts, so look in the HTTP server logs. Once the session is open, `onError` can report a rejected input or a thrown handler error. A broken frame, duplicate request ID or failed send goes to the transport instead.
 
-Upgrade and authentication failures happen before mounting and remain host concerns. A mount-level `onError` overrides the adapter default; passing `onError: undefined` disables an inherited hook.
+Pass `onError` to `mount` to override it for one session. Pass `onError: undefined` to disable the inherited hook.
 
 Session, protocol, and remote-operation failures are exposed as `WebSocketTransportError`. An aborted call rejects with its signal reason, and local wire-encoding failures can reject with `TypeError`:
 
@@ -162,6 +162,6 @@ Malformed protocol input terminates the session, so pending calls and active str
 
 ## Use browser and server socket implementations
 
-The package has no runtime WebSocket dependency. It accepts a browser-compatible surface with `readyState`, `send()`, `addEventListener()`, and `removeEventListener()`. Native browser sockets and `ws` sockets satisfy that surface; other server runtimes can supply their own compatible accepted socket.
+You can pass a browser WebSocket or a `ws` socket directly. Other runtimes can supply a socket with `readyState`, `send()`, `addEventListener()` and `removeEventListener()`. The package doesn’t install its own WebSocket implementation.
 
 For general contract values and codecs, see [value round trips](/docs/api/core/value-round-trips). Use [MessagePort](/docs/api/transports/message-port) for workers and local IPC rather than a network socket.

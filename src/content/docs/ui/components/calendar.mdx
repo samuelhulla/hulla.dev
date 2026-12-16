@@ -1,0 +1,70 @@
+---
+title: 'Calendar'
+description: 'A calendar displays a month of dates and lets people select a day or a range.'
+---
+
+import CatalogExample from '@/components/docs/catalog/calendar.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Keep the calendar visible when nearby dates matter, such as when booking a stay. For a compact form field that opens on demand, use a [Date picker](/docs/ui/components/date-picker).
+
+## Examples
+
+Select a starting day and a later end date. Try crossing into another month with the keyboard.
+
+<CatalogExample />
+
+## Working with dates
+
+Keep a calendar day as a date string until you know its time zone. In range mode, let the user choose the second date before calculating the length of the stay. For a compact form, [Date picker](/docs/ui/components/date-picker) puts the calendar behind a trigger.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="calendar" extras="" />
+
+## Astro example
+
+```astro {7}
+---
+import Calendar from '@/components/calendar/calendar.astro'
+---
+
+<Calendar
+  selectionMode="range"
+  defaultValue={{ start: '2026-07-30', end: '2026-08-04' }}
+/>
+```
+
+## React Native
+
+<NativeExample name="Calendar" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {11,15}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Calendar } from '@/components/ui/calendar'
+import { Text } from '@/components/ui/typography'
+export default function CalendarExample() {
+  const [value, setValue] = useState('2026-10-29')
+  return (
+    <View style={{ gap: 16 }}>
+      <Calendar
+        accessibilityLabel="Workout date"
+        value={value}
+        defaultMonth="2026-10-01"
+        min="2026-10-05"
+        max="2026-12-20"
+        onValueChange={setValue}
+      />
+      <Text accessibilityLiveRegion="polite">Selected date: {value}</Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Single date selection with explicit limits. Each date reserves a 48-unit
+        target; narrow calendars scroll horizontally.
+      </Text>
+    </View>
+  )
+}
+```

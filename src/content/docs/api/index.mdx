@@ -1,23 +1,27 @@
 ---
 title: '@hulla/api'
-description: 'Define a route once and check both sides of the HTTP request with TypeScript.'
+description: '@hulla/api is a TypeScript library for building HTTP APIs. The client and server share a description of each route called a contract.'
 ---
 
 import PathPicker from '@/components/docs/PathPicker.astro'
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-When two people want the same seat, the first gets a ticket and the second gets a chance to pick again. Put both replies in a [shared contract](/docs/api/core/contracts). TypeScript can then check that the server returns the right fields and that the caller reads the right one.
+A [contract](/docs/api/core/contracts) describes what callers can send and which responses they can receive. If you rename a field, TypeScript points out the places in both applications that still use the old name. You can also add a schema to check incoming data at runtime.
 
-Try booking A7 twice. The handler keeps the seating plan in memory for this page.
+## How validation works
+
+In this example, a booking endpoint accepts a seat number. The server checks that the number is valid before it tries to reserve the seat. A valid number can still refer to a seat someone else booked.
+
+Choose **Wrong type** and check whether the handler ran. Then book A7 twice. In the TypeScript tab, try renaming a profile field while the server and client still use the old name.
 
 <PackageDemoFrame kind="api" class="my-8" />
 
-## One contract, one call
+## Handling different responses
 
 Here’s how the caller handles the two outcomes. The status tells TypeScript which field it can read.
 
-```ts
+```ts {3}
 const reply = await client.reserve({ body: { seat: 7 } })
 
 if (reply.status === 201) {
@@ -27,14 +31,16 @@ if (reply.status === 201) {
 }
 ```
 
-Try reading `reply.body.ticket` in the second branch. The editor catches the mistake because the route declares a different body for each status. [Build the booking endpoint](/guides/api/reservations) to see how the server makes that promise.
+Try reading `reply.body.ticket` in the second branch. TypeScript catches the mistake because the route declares a different body for each status. [Build the booking endpoint](/guides/api/reservations) to see how the server makes that promise.
 
-## Where will this call run?
+For a change that affects both files, [rename a profile field and fix the two TypeScript errors](/docs/api/core/contracts#try-contract).
+
+## Choosing a connection
 
 <PathPicker kind="api" />
 
-## What should the contract check?
+## Checking incoming data
 
 Use a [schema](/docs/api/core/request-transport) for input you receive from another process. A TypeScript type alone can’t check the contents of an HTTP body. When you need the caller to get a real `Date` back from a JSON response, add a [codec](/docs/api/core/value-round-trips).
 
-Start with the [request lifecycle](/docs/api/mental-model) or [install the core package](/docs/api/installation). Coming from procedures? [Move one route to 2.x](/docs/api/start/migration).
+Start with [a booking request](/docs/api/mental-model) or [install the core package](/docs/api/installation). For an existing 1.x project, see [migrating a route to 2.x](/docs/api/start/migration).

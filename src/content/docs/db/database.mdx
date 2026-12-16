@@ -1,15 +1,66 @@
 ---
 title: Read and write data
-description: Use typed PostgreSQL builders in server code and inside query or mutation handlers.
+description: 'A database connection lets you read and change rows in the tables you defined in your schema.'
 ---
 
-Start with the first 20 unfinished tasks, sorted by title. Each step narrows what PostgreSQL needs to send back.
+import DatabaseChoices from '@/components/docs/DatabaseChoices.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
 
-Use the [PostgreSQL connection](/docs/db/postgres) in a server route or job. Inside a [query or mutation](/docs/db/functions), use `ctx.db`. The [SQLite page](/docs/db/sqlite) covers the builders supported on a device.
+Use a connection directly in a script, a server route or an app with a local database. To give a browser access to data on your server, expose [queries and mutations](/docs/db/functions) that check what the user can do.
 
-```ts filename="server/tasks.ts"
-import { db } from '../db/server'
+## Open a connection
 
+These examples use the [tasks table](/docs/db/schemas). Choose the adapter for your database. The first read works the same way with all three.
+
+<DatabaseChoices>
+
+<TabsContent value="postgresql-on-a-server" id="postgresql-on-a-server" aria-label="PostgreSQL">
+
+For a [provisioned server database](/docs/db/postgres), keep this connection in a server module. If you’re inside a [query or mutation](/docs/db/functions), use `ctx.db` instead.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+
+export const db = postgres({ schema, url: process.env.DATABASE_URL })
+```
+
+</TabsContent>
+
+<TabsContent value="sqlite-on-a-device-or-server" id="sqlite-on-a-device-or-server" aria-label="SQLite">
+
+For a new file in Node or Bun, initialize storage once. [On a phone or in a browser](/docs/db/sqlite#choose-a-device-connection), the app supplies a different connection.
+
+```ts
+import { sqlite } from '@hulla/db-sqlite'
+import { schema } from './schema'
+
+const db = sqlite.initialize({ schema, filename: './tasks.sqlite' })
+```
+
+</TabsContent>
+
+<TabsContent value="cloudflare-d1-in-a-worker" id="cloudflare-d1-in-a-worker" aria-label="Cloudflare D1">
+
+Inside a Worker, pass the current request’s [D1 binding](/docs/db/d1). Apply the tasks schema before the first read.
+
+```ts
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+// Inside the request handler
+const db = await d1({ schema, binding: env.DB })
+```
+
+</TabsContent>
+
+</DatabaseChoices>
+
+## Read the inbox
+
+For an inbox view, select the unfinished tasks and sort them by title. The limit keeps the result to the first 20 rows.
+
+```ts
 const tasks = await db
   .select('tasks')
   .where({ completed: false })
@@ -17,9 +68,21 @@ const tasks = await db
   .limit(20)
 ```
 
-The result is an array of plain rows with IDs. Builders are lazy: the operation
-executes when awaited. Awaiting the same builder again reuses its result; create
-another builder for another read.
+You get an array of rows, including their IDs. An empty table returns `[]`.
+
+The remaining examples use PostgreSQL. You can also try the next read on SQLite. D1 has a separate [batch API for writes](/docs/db/d1#read-and-write-tasks-in-a-worker).
+
+## Why didn’t a second read see the change?
+
+```ts
+const open = db.select('tasks').where({ completed: false })
+const before = await open
+await db.insert('tasks', { title: 'Review the draft' })
+const again = await open
+const after = await db.select('tasks').where({ completed: false })
+```
+
+`again` reuses the result in `before`. Only `after` runs a fresh read. If you need a screen to follow later changes too, [subscribe to a query](/docs/db/live-queries).
 
 ## Filter the rows you want
 
@@ -98,7 +161,7 @@ Rows inserted or removed between reads can shift page boundaries. Use a cursor w
 
 ## Insert and return a row
 
-```ts
+```ts {7}
 const task = await db.insert('tasks', { title: 'Write the guide' })
 const ids = await db
   .insert('tasks', [
@@ -116,7 +179,7 @@ array or inclusion-map syntax as `select`.
 
 Updates take their patch as the second argument. Both operations require `where`:
 
-```ts
+```ts {4}
 const completed = await db
   .update('tasks', { completed: true })
   .where({ title: 'Write the guide' })
@@ -243,7 +306,7 @@ const total = await db
 
 Use `groupBy` before `aggregate` for one summary per group:
 
-```ts
+```ts {3,5}
 const totals = await db
   .select('tasks')
   .groupBy('completed')

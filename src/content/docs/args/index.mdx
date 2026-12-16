@@ -1,21 +1,40 @@
 ---
 title: '@hulla/args'
-description: 'Turn command-line tokens into typed arguments and decide what to do when a value is missing.'
+description: '@hulla/args is a TypeScript library for reading command-line arguments. It turns the strings you receive from the terminal into values your program can use.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A label printer needs a number, but `--count 2` starts as text. Give the option a schema and your printer can receive a number it knows how to use.
+Describe the arguments your command accepts, then pass the user’s input to `parse()`. The result tells you which arguments were present. You can also attach a schema to convert or validate the input.
+
+## Parsing a number
+
+A label printer needs a positive number of copies. The terminal passes `--count 2` as two strings. The parser can turn the second string into a number before the printer starts.
 
 Clear the count option to try the printer default. An invalid count should stop the job even when a default is available.
 
 <PackageDemoFrame kind="args" class="my-8" />
 
-## From input to action
+## What does the parser return?
 
-1. [Declare the inputs](/docs/args/arguments) your command accepts. A switch such as `--watch` has no value after it. An option such as `--count` takes one.
-2. [Validate the value](/docs/args/validation) with Zod. Check `detected` separately to decide whether to require a count or supply a default.
-3. [Route a command](/docs/args/commands) to the function that should run. The parser returns data and leaves execution to you.
+```ts {7}
+import { option, parser } from '@hulla/args'
+import { z } from 'zod'
+
+const labels = parser({
+  name: 'labels',
+  arguments: [
+    option({ name: 'count', schema: z.coerce.number().int().positive() }),
+  ],
+})
+
+const count = labels.parse(['--count', '2']).arguments.count
+console.log(count.raw, count.value) // '--count 2', 2
+```
+
+[An option](/docs/args/arguments) consumes the word after its name. The schema turns that word into a number. With no `--count`, `count.detected` is false and [the schema never runs](/docs/args/validation#try-port). That’s where you can look up a saved preference.
+
+For `labels print` and `labels preview`, [declare two commands](/docs/args/commands) and check which one matched.
 
 Start with [a greeting command](/guides/args/quick-start) for a single action. The [notes CLI](/guides/args/recipes) shows how to share a file across two commands and keep invalid input out of it.
 

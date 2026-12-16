@@ -1,11 +1,12 @@
 ---
 title: Custom merging
-description: 'Decide whether a caller can replace a default Tailwind utility.'
+description: 'A composer decides how @hulla/style combines classes. You can supply a custom composer to resolve conflicting Tailwind utilities.'
 ---
 
+import WorkedExample from '@/components/docs/WorkedExample.astro'
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A component sets `px-2` and its caller asks for `px-4`. The default composer keeps both tokens, so the stylesheet decides the padding. If the caller should always win, give `style()` a composer that understands Tailwind.
+For example, a component might set `px-2` and its caller might supply `px-4`. By default, both appear in the class string and CSS determines which one takes effect. If the caller should control the padding, configure `tailwind-merge` to remove the earlier class.
 
 ## Configure Tailwind-aware merging
 
@@ -31,11 +32,15 @@ export const { cn, vn } = style({ composer: twMerge })
 
 Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. The same composer is used for both `cn` calls and classes returned by `vn`, so the output of a variant participates when you compose it with other classes.
 
-## Choose the right boundary
+## Why does the breakpoint survive?
 
-Only the composer changes in this setup; `@hulla/style` still serializes objects and arrays before passing strings to it. `tailwind-merge` is an optional dependency that applies its own Tailwind conflict rules. It does not generate styles, and the default configuration of `@hulla/style` does not perform Tailwind-aware merging.
+Compare what the two composers return when you pass one more class. The unprefixed utility sets the padding below `md`. To change it at `md` too, the caller needs to override that rule separately.
 
-You can also provide your own `composer` or `serializer` through `style({ composer, serializer })`. A custom composer receives serialized strings in argument order. A custom serializer receives every input, including strings, so use it only when you need to change how inputs are converted. See [Composition](/docs/style/composition) for class inputs and [Variants](/docs/style/variants) for how variant output enters the same composition path.
+<WorkedExample kind="merging" />
+
+Use a **composer** to resolve conflicts between strings. Change the **serializer** only if you need to change how each input becomes a string. For example, an object like `{ hidden: true }` has already become `'hidden'` by the time the composer sees it.
+
+See the [serializer examples](/docs/style/reference) if your class disappears before the merge.
 
 ## Can a caller override a default?
 

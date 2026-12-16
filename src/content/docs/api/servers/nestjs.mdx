@@ -1,6 +1,6 @@
 ---
 title: 'NestJS'
-description: 'Register your API routes as Nest controller methods.'
+description: 'The NestJS adapter creates a controller from your @hulla/api implementation. Nest can register that controller in a module alongside the ones you wrote by hand.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,7 +9,7 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A Nest controller can serve routes declared in a shared contract. Register a generated controller for `GET /items/:id`, then decide which Nest module should own it.
+Use this integration to expose a shared contract through an existing Nest application. The example registers a lookup by item ID, then shows when to use a module to supply dependencies.
 
 ## Before you start
 
@@ -29,11 +29,13 @@ Add the `@hulla/api` packages and the validator used in this example:
 The application must also install one Nest platform package: `@nestjs/platform-express` or
 `@nestjs/platform-fastify`. That choice does not change the contract or handler code below.
 
-## Declare and implement one route
+## Step 1. Register an item controller
 
-Define the shared HTTP shape in `src/api/contract.ts`:
+<Collapsible>
+<CollapsibleTrigger>Create src/api/contract.ts and src/api/server.ts</CollapsibleTrigger>
+<CollapsibleContent>
 
-```ts
+```ts filename="src/api/contract.ts"
 import { defineContract, response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -54,9 +56,7 @@ export const contract = defineContract({
 })
 ```
 
-Implement that route in `src/api/server.ts`:
-
-```ts
+```ts filename="src/api/server.ts"
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -66,15 +66,18 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 The contract supplies the method, path, and schemas. The implementation supplies the behavior. See
 [contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the full authoring APIs.
 
-## Mount the generated controller
+## Step 2. Mount the generated controller
 
 `mount()` returns a controller class. Add that class to the same `controllers` array as a handwritten Nest
 controller:
 
-```ts
+```ts {6}
 // src/app.module.ts
 import { Module } from '@nestjs/common'
 import { nestAdapter } from '@hulla/api-nestjs'
@@ -87,6 +90,8 @@ const ApiController = nestAdapter().mount(implementation)
 })
 export class AppModule {}
 ```
+
+## Step 3. Test the controller
 
 Start the application through its ordinary Nest bootstrap:
 
@@ -138,7 +143,7 @@ Check that the application imports the module containing the controller. Include
 
 `register()` returns a dynamic module. Its factory must implement every route in the contract passed to it:
 
-```ts
+```ts {15}
 // src/app.module.ts
 import { Injectable, Module } from '@nestjs/common'
 import { nestAdapter } from '@hulla/api-nestjs'
@@ -174,27 +179,11 @@ implementation provider's scope. Async factories and request-scoped injected pro
 > `mount()` can also mount a server fragment. `register()` compiles the supplied contract and therefore requires a
 > complete implementation of that same contract.
 
-## Follow one request through Nest and `@hulla/api`
+## Did a guard reject the call?
 
-For a matching request:
+Nest matches the generated controller first. If a global guard refuses access, the request stops before your handler. A Nest exception filter is the place to inspect that failure. Once the handler replies, an interceptor can still change the result before Express or Fastify sends it.
 
-1. Nest's router matches the generated controller method. Global prefixes and guards run as usual.
-2. The adapter reads native path parameters, query values, headers, and the already parsed body.
-3. `@hulla/api` validates the declared input, creates server context, runs middleware and the handler, and serializes
-   the declared response.
-4. Nest interceptors can wrap the result, and the selected Express or Fastify platform writes the response.
-
-This division is why the integration does not replace Nest modules or introduce a second dependency-injection system.
-
-## Keep host policy in Nest
-
-| Responsibility                                                                 | Owner                           |
-| ------------------------------------------------------------------------------ | ------------------------------- |
-| Routing, global prefixes, guards, interceptors, and exception filters          | Nest                            |
-| Providers and request scope                                                    | Nest                            |
-| Body parsers, multipart plugins, and body-size limits                          | Express or Fastify through Nest |
-| Contract input validation, server middleware, handlers, and declared responses | `@hulla/api`                    |
-| Mapping contract routes and responses to the native host                       | `@hulla/api-nestjs`             |
+## Read the body in a controller
 
 The adapter reads `request.body`; it does not recover bytes from the underlying request stream. Configure the matching
 Nest/platform parser before mounting routes that accept text, bytes, or form data. Configure Nest raw-body support when
@@ -208,7 +197,7 @@ Prefer injected providers for application services and native context for reques
 `key`, `method`, and `path` and returns method decorators. Use these options for guards, interceptors, or metadata
 that belong in Nest's request lifecycle.
 
-## Know the integration limits
+## Which Nest features work here?
 
 - Only Nest's Express and Fastify platform adapters are supported.
 - `QUERY` contract routes fail during controller creation because the supported Nest versions do not route that

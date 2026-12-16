@@ -1,19 +1,19 @@
 ---
 title: 'Legacy API generator'
-description: 'Identify projects that still need the old API generator before you change their build.'
+description: 'The legacy API generator produces client files for older @hulla/api projects that define their routes with createApi.'
 ---
 
-Using `@hulla/api` 2.x? [Define a contract](/docs/api/core/contracts) and import it directly. You can skip the generator. The commands below apply to older projects built around `createApi`.
+In [@hulla/api 2.x](/docs/api/core/contracts), the client imports the contract directly. You can skip generation for those routes. If you’re upgrading an existing app, [migrate one route](/docs/api/start/migration) before removing the old build step.
 
 If your app already has an `api.config.ts`, check whether it uses `createApi` and the old generator before running these commands. Keep hand-written files outside the generated directory.
 
-## What the legacy commands expect
+## Check what the build calls
 
-The CLI still exposes `hulla api init`, `hulla api generate`, and `hulla api dev`. The initializer detects older framework and database setups and writes missing files such as `api.config.ts`, router modules, a handler, and a framework mount. It leaves existing files alone, but generated imports still target the legacy API surface.
+For an older app, `hulla api init` detects the framework and database, then creates missing files such as `api.config.ts` and the router modules. It leaves existing files alone. Any imports it adds expect the legacy API.
 
 The generate and dev commands load an `api.config.ts` that carries the `hulla.api.client-config` marker, compile it with Bun, and call `runGenerateConfig` exported from the installed `@hulla/api`. Dev mode then watches the config and source inputs reported by the generator.
 
-## Existing legacy projects
+## Regenerate an older client
 
 Before you regenerate, check the lockfile for the version that last produced a working client. Keep hand-written changes outside the output directory so you can compare the generated diff.
 

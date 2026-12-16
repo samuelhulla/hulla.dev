@@ -1,0 +1,157 @@
+---
+title: 'File upload'
+description: 'File upload lets people select files with a picker or drop them into a designated area.'
+---
+
+import CatalogExample from '@/components/docs/catalog/file-upload.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it for attachments or imports. Choosing a file makes it available to the page. Your app decides when to send it and how to report progress or failure.
+
+## Examples
+
+Choose a small file or drag it onto the drop zone. The example stays in this tab.
+
+<CatalogExample />
+
+## Choosing and uploading
+
+Keep the selected file until the server confirms the upload. A picker’s `accept` setting helps people find a file, but the server still needs to check it. Use [Progress](/docs/ui/components/progress) when you know how many bytes have been sent.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="file-upload" extras="" />
+
+## Astro example
+
+```astro {9,19}
+---
+import FileDropzoneIcon from '@/components/file-upload/file-dropzone-icon.astro'
+import FileDropzoneDescription from '@/components/file-upload/file-dropzone-description.astro'
+import FileDropzoneTitle from '@/components/file-upload/file-dropzone-title.astro'
+import FileUpload from '@/components/file-upload/file-upload.astro'
+import FileDropzone from '@/components/file-upload/file-dropzone.astro'
+---
+
+<FileDropzone>
+  <FileDropzoneIcon aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      <path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"></path>
+    </svg>
+  </FileDropzoneIcon>
+  <FileDropzoneTitle>Drop your files here</FileDropzoneTitle>
+  <FileDropzoneDescription>
+    or click to browse your device
+  </FileDropzoneDescription>
+  <FileUpload name="attachments" aria-label="Attachments" multiple />
+</FileDropzone>
+```
+
+## React Native
+
+<NativeExample name="FileUpload" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen. The file picker uses the catalog’s [platform adapter](https://github.com/hulladev/ui/tree/v0.2.2/apps/native-catalog/src/platform).
+
+```tsx {49,82}
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  FileUpload,
+  FileUploadTrigger,
+  FileUploadItem,
+  FileUploadName,
+  FileUploadDescription,
+  FileUploadRemove,
+  FileUploadTriggerLabel,
+  FileUploadRemoveLabel,
+} from '@/components/ui/file-upload'
+import { Text } from '@/components/ui/typography'
+import { pickDocument } from '../platform/pickDocument'
+
+type Attachment = { name: string; size?: number; uri: string }
+
+export default function FileUploadExample() {
+  const [files, setFiles] = useState<Attachment[]>([
+    { name: 'workout-plan.txt', size: 128, uri: 'fixture:workout-plan' },
+  ])
+  const [picking, setPicking] = useState(false)
+  const [status, setStatus] = useState(
+    'One example attachment is ready. Choose a document to attach a real file.'
+  )
+  const [error, setError] = useState(false)
+  async function attach() {
+    if (picking) return
+    setPicking(true)
+    setError(false)
+    try {
+      const file = await pickDocument()
+      if (file) {
+        setFiles((previous) => [
+          ...previous.filter((entry) => entry.uri !== file.uri),
+          file,
+        ])
+        setStatus(`Attached ${file.name}.`)
+      } else setStatus('Document selection cancelled.')
+    } catch {
+      setError(true)
+      setStatus('Could not open this document. Please try again.')
+    } finally {
+      setPicking(false)
+    }
+  }
+  return (
+    <View style={{ gap: 20 }}>
+      <FileUpload>
+        <FileUploadTrigger
+          accessibilityLabel="Attach document"
+          disabled={picking}
+          accessibilityState={{ busy: picking }}
+          onPress={() => {
+            void attach()
+          }}>
+          <FileUploadTriggerLabel disabled={picking}>
+            {picking ? 'Choosing document…' : 'Attach document'}
+          </FileUploadTriggerLabel>
+        </FileUploadTrigger>
+        <FileUploadDescription>
+          Choose a training plan or notes from your device. Files stay in this
+          preview.
+        </FileUploadDescription>
+        {files.map((file) => (
+          <FileUploadItem key={file.uri}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <FileUploadName>{file.name}</FileUploadName>
+              <FileUploadDescription>
+                {file.size === undefined ? 'Document' : `${file.size} bytes`}
+              </FileUploadDescription>
+            </View>
+            <FileUploadRemove
+              accessibilityLabel={`Remove ${file.name}`}
+              onPress={() => {
+                setFiles((previous) =>
+                  previous.filter((entry) => entry.uri !== file.uri)
+                )
+                setError(false)
+                setStatus(`Removed ${file.name}.`)
+              }}>
+              <FileUploadRemoveLabel>Remove</FileUploadRemoveLabel>
+            </FileUploadRemove>
+          </FileUploadItem>
+        ))}
+      </FileUpload>
+      <Text
+        accessibilityRole={error ? 'alert' : undefined}
+        accessibilityLiveRegion="polite"
+        tone={error ? 'danger' : 'muted'}>
+        {status}
+      </Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        The application supplies the document picker. These parts do not require
+        Expo or upload files automatically.
+      </Text>
+    </View>
+  )
+}
+```

@@ -1,13 +1,17 @@
 ---
 title: Schemas and constraints
-description: Define tables, infer row types, and choose which fields a device can store.
+description: 'A schema describes the tables in your database and the values each column accepts. @hulla/db uses it to infer TypeScript types and validate writes.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A task needs a title. New tasks should start unfinished, even when an import leaves that field out. Put both rules in the schema so every writer sees the same defaults.
+Define the schema once so that every part of your app applies the same rules. For example, a task needs a title, but a form shouldn’t have to send `completed: false` each time someone creates one.
 
-```ts filename="db/schema.ts"
+## Define a table
+
+Use `defineTable` for the fields and `defineSchema` to give the table a name. Save the schema separately from your database connection so other modules can import it.
+
+```ts filename="db/schema.ts" {5}
 import { defineSchema, defineTable, v } from '@hulla/db'
 
 export const tasks = defineTable({
@@ -19,25 +23,15 @@ export const schema = defineSchema({ tasks })
 export default schema
 ```
 
-The table gets a generated UUID `id`. An insert can omit `completed` to use its
-default. Constraints such as `min`, `max` and `oneOf` validate values and become
-storage constraints; they are not only TypeScript annotations. These bounds
-apply to scalar columns. Nested JSON members use JSON shape validation; put
-additional member rules in function validation or an explicit SQL check.
+## What happens on insert?
 
-## Reuse a row shape or share its data
-
-A standalone table can be extended, picked, or omitted to derive another table. Each declaration has its own rows. Here a publication starts with the same fields as a draft and adds a timestamp.
-
-```ts filename="db/articles.ts"
-import { defineSchema, defineTable, v } from '@hulla/db'
-
-const drafts = defineTable({ title: v.string(), body: v.string() })
-const publications = drafts.extend({ publishedAt: v.timestamp() })
-export const articles = defineSchema({ drafts, publications })
+```ts
+await db.insert('tasks', { title: 'Send the invoice' })
 ```
 
-When a device needs the _same rows_ as a server query, project a bound table and declare a replica in the device schema. The query and device projection must retain the primary key. See [replicas and offline edits](/docs/db/replication).
+With an [open connection](/docs/db/postgres), the insert gets a UUID and `completed: false`. Try an empty title. The table rejects it even if the caller bypassed the form that normally checks the length.
+
+The length rule applies to this column. For a field nested inside JSON, add a [function validator](/docs/db/functions#validate-function-input) or an explicit SQL check if you need more than a shape check.
 
 ## Choose fields and defaults
 
@@ -125,7 +119,7 @@ different tables while the database validates the underlying key representation.
 Use `v.id` for a foreign key. A string resolves a registered table name and avoids
 module cycles; a table declaration can be passed directly too:
 
-```ts
+```ts {3}
 const projects = defineTable({ slug: v.string() }, { primaryKey: 'slug' })
 const tasks = defineTable({
   project: v.id(projects, { onDelete: 'cascade' }),
@@ -148,7 +142,7 @@ builders; there is no implicit `include` or automatically generated join table.
 
 A unique constraint expresses a data rule; an index is an explicit query aid:
 
-```ts
+```ts {3,10}
 const tasks = defineTable(
   {
     project: v.id('projects'),
@@ -182,12 +176,26 @@ Interpolated fields and values remain separate from trusted SQL expression text.
 Checks use PostgreSQL null semantics; a SQL check is not automatically converted
 into a standalone function-input validator.
 
+## Reuse a row shape or share its data
+
+A standalone table can be extended, picked, or omitted to derive another table. Each declaration has its own rows. Here a publication starts with the same fields as a draft and adds a timestamp.
+
+```ts filename="db/articles.ts"
+import { defineSchema, defineTable, v } from '@hulla/db'
+
+const drafts = defineTable({ title: v.string(), body: v.string() })
+const publications = drafts.extend({ publishedAt: v.timestamp() })
+export const articles = defineSchema({ drafts, publications })
+```
+
+To keep server rows on a device, select the columns it needs and include the primary key. Declare the same fields in the [device replica](/docs/db/replication) so updates can find the right row.
+
 ## Reuse table validation
 
 The optional Zod adapter creates native strict schemas rather than requiring a
 conversion for every field:
 
-```ts filename="db/task-input.ts"
+```ts filename="db/task-input.ts" {4}
 import { createInsertSchema } from '@hulla/db/zod'
 import schema from './schema'
 
@@ -196,20 +204,15 @@ export const newTask = createInsertSchema(schema.tables.tasks).pick({
 })
 ```
 
-Passing the table from `schema.tables` carries the schema's key policy into Zod. The final `pick` limits the mutation to a title, so a client cannot set the ID. Stored constraints such as title length are
-preserved. Refinement callbacks can add application-only rules.
-`createSelectSchema` and `createUpdateSchema` cover rows and patches. Validators
-do not insert database defaults or silently coerce values. Resolve a schema with
-`defineSchema` before adapting fields that use named foreign-key references.
+Using `schema.tables` preserves the table’s key rules and constraints, including the title length. Here `pick` limits the input to a title so a client can’t set the ID.
+
+Use `createSelectSchema` for rows and `createUpdateSchema` for patches. Validators don’t add database defaults or convert input types automatically. You can add application rules with refinements. If a field references another table by name, call `defineSchema` before creating its validator.
 
 ## Change an existing schema
 
 SQLite verifies a matching schema on open and has no automatic migration support. The following commands apply to PostgreSQL.
 
-The [database CLI](/docs/db/installation#local-development-requirements)
-applies supported schema changes automatically when `dev` owns PostgreSQL. For an
-external database, `migrate` applies the change and `migrate --check` previews it.
-Use matching SDK and native executables from that build.
+If the [database CLI](/docs/db/installation#local-development-requirements) started PostgreSQL for you, `dev` applies supported changes automatically. For an external database, preview the change with `migrate --check` before running `migrate`. Use the SDK and native executables from the same release.
 
 ### During local development
 
@@ -222,9 +225,7 @@ Suppose `tasks` already contains saved titles. Add a defaulted field to its decl
  })
 ```
 
-When `dev` owns PostgreSQL, saving this file regenerates and validates the code,
-fills `archived` with `false` on existing rows, and restarts the service. Saved titles
-and IDs remain intact. Leave the same development process running throughout.
+Leave the development process running. When you save this schema, `dev` regenerates the code, checks it and restarts the service. Existing tasks keep their titles and IDs and get `archived: false`.
 
 The local database persists in `.hulla/postgres` across service reloads and dev
 restarts. Invalid function code fails generation before a migration is applied.

@@ -1,15 +1,15 @@
 ---
 title: 'Next.js data and caching'
-description: 'Cache API requests on the Next.js server and refresh them after a write.'
+description: 'Next.js can cache the result of an API read across renders. Saving a change through a separate API route can leave that cached result out of date.'
 ---
 
-Rename a user and navigate back to their profile. If the old name comes back, check which cache served it. Give the server read a lifetime and make the write invalidate the same data.
+For example, after a user changes their name, revisiting the profile may show the old name. To refresh the right data, identify where Next.js stored the read and connect the write to that cache entry.
 
 The examples build on the user routes from the [Next.js integration](/docs/api/full-stack/next).
 
-## Pick the cache that owns the result
+## Which cache should you clear?
 
-Next applications often have more than one cache. Choose the one whose lifecycle matches the caller:
+Open the profile in a new tab after the rename. If a fresh server render already shows the old name, inspect the server read first. If only the original tab is stale, check the browser cache.
 
 | Cache                 | Applies to                               | Configure it with                      |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
@@ -19,13 +19,13 @@ Next applications often have more than one cache. Choose the one whose lifecycle
 
 Invalidating one does not invalidate the others. For example, a Next Data Cache tag does not refresh an SWR key in an already-hydrated browser.
 
-> Fetching your own Route Handler from a Server Component creates an extra HTTP hop and may not work during prerendering. Use `inProcessTransport()` for a colocated implementation, or use a Cache Component around the local call when Next should cache its result. Use Data Cache policy when HTTP is the boundary you intend to exercise.
+> A Server Component that fetches its own Route Handler makes an extra HTTP request. That request can fail at build time if the server isn’t running. When both pieces run in the same process, use `inProcessTransport()` and wrap the local call in a Cache Component if needed. The Data Cache settings below apply to HTTP calls.
 
-## Add policy to declared GET routes
+## Step 1. Add policy to declared GET routes
 
 Create the cache and its server-only client together:
 
-```ts
+```ts {8,21}
 // src/api/cached-client.ts
 import 'server-only'
 
@@ -68,7 +68,7 @@ byId: (request) => ({
 
 The contract policy tree is checked when `createNextCache()` runs. A callback policy is evaluated for each matching request.
 
-## Read from a Server Component
+## Step 2. Read from a Server Component
 
 Call the typed client and narrow the declared response before rendering its body:
 
@@ -106,11 +106,11 @@ This hierarchy lets a mutation invalidate one route, the `users` router, or the 
 
 The package supplies fetch options and tags. Next determines the cache key and executes the cache behavior; consult Next's [`fetch` reference](https://nextjs.org/docs/app/api-reference/functions/fetch) for those semantics.
 
-## Invalidate after a Server Action
+## Step 3. Invalidate after a Server Action
 
-`cache.tag()` creates the exact string used by the transport. In a Next.js 16 Server Action, `updateTag()` immediately expires that boundary so later reads in the same user flow observe the mutation:
+`cache.tag()` produces the tag that the transport used for the read. In a Next.js 16 Server Action, call `updateTag()` to expire that entry immediately. The next read will see the saved change.
 
-```ts
+```ts {19}
 // app/users/actions.ts
 'use server'
 
@@ -138,7 +138,7 @@ Server Actions are application entrypoints, not an `@hulla/api` transport. Their
 
 > `updateTag()` is a Next.js 16 API and is valid only in Server Actions. The package also supports Next.js 15; use the invalidation API and signature documented for the installed Next version.
 
-Outside a Server Action, current Next.js can mark the same boundary stale with stale-while-revalidate behavior:
+Outside a Server Action, you can let Next.js serve the old value while it refreshes the entry in the background.
 
 ```ts
 import { revalidateTag } from 'next/cache'
@@ -167,11 +167,11 @@ With no `baseUrl`, browser requests use the current origin and reach the mounted
 
 ## Cache Components are a separate mechanism
 
-With Next.js Cache Components enabled, `use cache`, `cacheLife()`, and `cacheTag()` cache a function or component scope. They do not consume the fetch policies above automatically, and `createNextCache()` cannot create the lexical `use cache` boundary for you.
+With Cache Components enabled, put `use cache` in the function or component whose return value you want to cache. Set its lifetime and tags with `cacheLife()` and `cacheTag()`. These settings are independent of fetch policies, so `createNextCache()` can’t add the directive for you.
 
-For a colocated in-process client, a cached function can use `apiCache.tag(...)` as a shared tag string while Next owns the cache scope:
+A cached function that calls the API in the same process can reuse the tag from `apiCache.tag(...)`.
 
-```ts
+```ts {9}
 import { cacheLife, cacheTag } from 'next/cache'
 import { apiCache } from '@/api/cached-client'
 import { localApi } from '@/api/local-client'

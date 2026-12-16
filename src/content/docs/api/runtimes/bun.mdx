@@ -1,6 +1,6 @@
 ---
 title: 'Bun'
-description: 'Run your API with Bun.serve().'
+description: 'Bun’s HTTP server accepts a Fetch handler, so it can serve @hulla/api routes directly using the built-in Fetch adapter.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Pass the function returned by `fetchAdapter().mount()` to `Bun.serve()`. The same Fetch handler can answer a local test request and a real profile lookup over HTTP.
+Use this setup for a standalone Bun process. Pass the mounted handler to `Bun.serve` and let it match requests to the routes in your contract. The profile lookup below is a working example you can run locally.
 
-## Install the packages
+## Step 1. Install the packages
 
 The example uses Zod for its request and response schemas. No Bun-specific `@hulla/api` package is required.
 
@@ -24,9 +24,11 @@ The example uses Zod for its request and response schemas. No Bun-specific `@hul
   }}
 />
 
-## Declare and implement one route
+## Step 2. Serve a profile with Bun
 
-Keep the contract in code shared by any clients and the server implementation in server-only code:
+<Collapsible>
+<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -65,14 +67,16 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-The contract owns the `/api/profiles/:id` path and validates `id` before the handler runs. The implementation returns
-the status and body declared by that route.
+</CollapsibleContent>
+</Collapsible>
 
-## Mount the handler in Bun
+The server checks `id` against the schema, then passes it to `profile`. The response includes that same ID.
+
+## Step 3. Mount the handler in Bun
 
 Create the Bun entrypoint at `src/index.ts`. `Bun.serve` receives the mounted Fetch handler directly:
 
-```ts
+```ts {5}
 // src/index.ts
 import { fetchAdapter } from '@hulla/api/fetch'
 import { implementation } from './api/server'
@@ -88,6 +92,8 @@ const server = Bun.serve({
 console.log(`Listening on ${server.url}`)
 ```
 
+## Step 4. Run the server
+
 Start the server from the project root:
 
 ```sh
@@ -100,8 +106,7 @@ In another terminal, call the route through Bun's HTTP listener:
 curl --include http://127.0.0.1:3000/api/profiles/user-1
 ```
 
-The response proves both boundaries selected the route: Bun delivered the request to `handler`, and the adapter
-matched the contract's `/api` base path and `profile` route.
+Look for `user-1` in the response.
 
 ```text
 HTTP/1.1 200 OK
@@ -119,21 +124,10 @@ Call the mounted function with a `Request` for `http://localhost/api/profiles/ad
 </CollapsibleContent>
 </Collapsible>
 
-## Keep Bun and the adapter responsibilities separate
+## Troubleshooting
 
-Bun decides how the server listens and what happens before or after the Fetch handler. Configure its hostname, port,
-TLS, logging, authentication, and platform limits in the Bun application. `fetchAdapter()` does not add a default body
-limit; set its `maxBodyBytes` option when the application needs an adapter-owned byte budget, while still respecting
-any limits imposed by Bun or an upstream proxy.
+**Getting a 404?** The contract includes the `/api` prefix. A request to `/profiles/user-1` reaches Bun but misses the route.
 
-The handler uses Web `Request` and `Response` values. The adapter matches the request's full pathname, so a request to
-`/profiles/user-1` does not match this contract even though Bun delivered it to the listener. If the contract declares
-a body or a stream, the Fetch adapter reads and writes those Web representations; Bun remains responsible for the
-underlying connection and listener lifecycle.
+**Limiting uploads?** The [Fetch adapter](/docs/api/transports/fetch) has no default body limit. Set `maxBodyBytes` if you need one. Any smaller limit on Bun or a proxy still applies.
 
-For adapter options and the client-side Fetch transport, read the [Fetch transport guide](/docs/api/transports/fetch).
-For request-scoped values and middleware, read [server context](/docs/api/core/server-context).
-
-Use Bun's [HTTP server documentation](https://bun.sh/docs/runtime/http/server) for listener options and timeout
-behavior. Those server settings can end a connection independently of the adapter, including a stream that stays idle
-longer than the configured server timeout.
+**An idle stream closes?** Check the listener’s [timeout settings](https://bun.sh/docs/runtime/http/server). Bun can close the connection while your handler is waiting for the next chunk.

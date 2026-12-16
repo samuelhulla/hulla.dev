@@ -1,6 +1,6 @@
 ---
 title: 'Fastify'
-description: 'Register your API routes in a Fastify app.'
+description: 'The Fastify adapter registers your @hulla/api handlers as Fastify routes.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A greeting endpoint needs to see the same hooks as its neighbors. Register the adapter inside the Fastify plugin that owns those routes.
+Register the API in the same plugin as the hooks it needs. For example, a route that uses an authenticated user needs to be in the scope of the authentication hook. The greeting route below shows how plugin scope also affects the route’s URL.
 
-## Install the adapter
+## Step 1. Install the adapter
 
 The current adapter supports Fastify `^5.12.1`.
 
@@ -24,9 +24,11 @@ The current adapter supports Fastify `^5.12.1`.
   }}
 />
 
-## Mount a route and verify it
+## Step 2. Register the greeting before the server starts
 
-Declare the HTTP boundary in a module shared by server and client code:
+<Collapsible>
+<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -46,8 +48,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -61,9 +61,12 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Create the Fastify app and mount the implementation before the app becomes ready:
 
-```ts
+```ts {9}
 // src/app.ts
 import { fastifyAdapter } from '@hulla/api-fastify'
 import Fastify from 'fastify'
@@ -74,6 +77,8 @@ export const app = Fastify()
 const adapter = fastifyAdapter(app)
 adapter.mount(implementation)
 ```
+
+## Step 3. Test with an injected request
 
 `mount()` registers every selected contract route through Fastify's native `app.route()` API and returns that same
 `app`. Verify the integration without opening a network port by using Fastify's native injection API:
@@ -114,13 +119,12 @@ Follow the registration tree. A hook on a sibling plugin won’t run for this ro
 
 ## Mount in the right plugin scope
 
-> Mount on the `FastifyInstance` that owns the routes' prefix, hooks, and decorators. Root and plugin instances are
-> different encapsulation scopes.
+> Mount the routes on the `FastifyInstance` where you registered their prefix, hooks and decorators. A plugin can have different settings from the root instance.
 
 Mount on the root app when the contract routes should share root-level behavior. Mount inside `register()` when only
 one route group should receive a plugin prefix or scoped hook:
 
-```ts
+```ts {8}
 import { fastifyAdapter } from '@hulla/api-fastify'
 import { userFragment } from './api/users'
 import { requireUser } from './hooks/require-user'
@@ -140,24 +144,9 @@ before `app.ready()`, `app.inject()`, or `app.listen()` boots the application.
 
 See [server fragments and composition](/docs/api/core/server-composition) for creating `userFragment`.
 
-## Understand the Fastify request lifecycle
+## Where does the schema run?
 
-For a matched contract route:
-
-1. Fastify applies the route's plugin scope and runs its early lifecycle hooks.
-2. Fastify parses path parameters, query values, headers, and the request body.
-3. The adapter validates those values against the contract.
-4. `@hulla/api` creates server context, runs its middleware, and calls the handler.
-5. The adapter sends the declared result through `reply`, so Fastify response hooks still run.
-
-Native Fastify routes can live beside mounted contract routes. Custom contract `QUERY` routes also use Fastify's
-router.
-
-> Contract schemas are not copied into Fastify route `schema` objects. Fastify parses the request first;
-> `@hulla/api` performs contract validation inside the registered handler.
-
-Use contract schemas as the shared server/client boundary. Configure Fastify route schemas separately only for native
-routes that Fastify itself validates and serializes.
+Fastify parses the request first. The contract check runs inside the registered handler. That explains why the contract schema is absent from Fastify’s route `schema`. After a successful call, Fastify still runs its response hooks on `reply`.
 
 ## Configure body parsers in Fastify
 
@@ -180,7 +169,7 @@ app.addContentTypeParser(
 )
 ```
 
-Fastify owns `bodyLimit`, unsupported content types, and parser failures. Those failures happen before the adapter
+Fastify enforces `bodyLimit` and rejects unsupported content types or malformed bodies. Those failures happen before the adapter
 handler and follow Fastify's error pipeline. If a parser runs but supplies no body for a contract that requires one,
 the adapter returns an `invalid-request-body` problem.
 
@@ -189,11 +178,11 @@ a `request.formData()` contract route reaches the adapter.
 
 ## Add Fastify state to server context
 
-Keep the context factory portable when it only needs application services or route metadata. When handlers need
+When handlers need
 Fastify's native request, reply, logger, ID, or decorations, replace the portable app setup with a Fastify-bound
 context:
 
-```ts
+```ts {10,28}
 import { defineServer } from '@hulla/api/server'
 import { fastifyAdapter } from '@hulla/api-fastify'
 import Fastify from 'fastify'
@@ -234,7 +223,7 @@ route handler.
 Use `onError` for failures while `@hulla/api` decodes contract inputs, creates context, runs middleware or the
 handler, and serializes the declared response:
 
-```ts
+```ts {2}
 const adapter = fastifyAdapter(app, {
   onError({ error, phase, request, defaultResponse }) {
     request.log.error({ error, phase }, 'API request failed')
@@ -247,7 +236,7 @@ The hook receives the native Fastify request and reply plus a protocol-safe adap
 response to replace the fallback, or return `undefined` to keep it. Options passed to `mount()` override the adapter
 defaults for that mount; `onError: undefined` disables an inherited hook.
 
-Fastify owns failures before or after that boundary:
+Use Fastify’s error handler for these cases.
 
 - content-type parser and early-hook failures follow Fastify's error handler;
 - errors while the adapter converts its result for `reply.send()` follow Fastify's handler;
@@ -262,9 +251,4 @@ The handler's `signal` aborts when the request is aborted or the response closes
 calls the source iterator's `return()` method. Use that signal and iterator cleanup to stop database, file, or network
 work when the client disconnects.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to build plugin-owned route groups.
-- [Calling the API](/docs/api/core/clients) explains how a browser or another service calls the same contract.
-- [Fastify documentation](https://fastify.dev/docs/latest/) covers plugins, hooks, parsers, and deployment.
+See also [Fastify documentation](https://fastify.dev/docs/latest/).

@@ -1,11 +1,11 @@
 ---
 title: Astro
-description: Render request-time rows and hydrate an island for live database updates.
+description: 'Astro can query @hulla/db in a page’s frontmatter and render the result as HTML on each request.'
 ---
 
-Most of this page can stay HTML. Render the tasks at request time, then hydrate just the list as a React island so it can receive updates.
+If the data only needs to be current at page load, stop after the server read. For a task list that changes while the page is open, hydrate just that list as a React island. The rest of the page can stay static.
 
-## Enable request-time rendering and React
+## Step 1. Enable request-time rendering and React
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. This example uses Astro’s React integration. Other island frameworks use their matching database binding.
 
@@ -30,12 +30,12 @@ React and the database packages. The [server-rendered page](https://docs.astro.b
 runs its frontmatter per request; static prerendered pages instead capture data
 at build time and must not contain a private user's result.
 
-## Pass the first rows into a hydrated island
+## Step 2. Pass the first rows into a hydrated island
 
 Read the selected rows in frontmatter, then use `client:load` to enable browser
 observation without losing the server-rendered HTML:
 
-```astro
+```astro {7,15}
 ---
 // src/pages/index.astro
 import { db } from '../../db/_generated/server'
@@ -55,9 +55,11 @@ const initialTasks = await readTasks(db)
 </html>
 ```
 
+## Step 3. Subscribe in the React island
+
 The React component shares the same hooks as other React applications:
 
-```tsx
+```tsx {7,8}
 // src/components/Tasks.tsx
 import type { Output } from '@hulla/db'
 import { useMutation, useQuery } from '@hulla/db-react'
@@ -92,13 +94,15 @@ use `client:load` for this SSR handoff. Other hydration timings delay when live
 observation begins. Multiple React islands can observe the same generated query
 and share the database cache without sharing a React context.
 
+## The HTML looks right but the list stays still
+
+Check that the task island hydrates. Without a client directive, Astro can render a perfect first list without ever starting React. Add a task from another tab after the island mounts.
+
 ## Protect request-time data
 
-Verify `Astro.request.headers` through your provider before a private read, or use
-a verified identity installed by application middleware in `Astro.locals`. Pass
-the resulting account key as `initialAuthKey` to the binding along with its rows.
-Do not prerender or publicly cache private pages. Query/mutation declarations
-still need their own checks; see the [shared auth setup](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+Before reading private rows, verify `Astro.request.headers` with your session provider or use an identity already verified by middleware in `Astro.locals`. Pass the corresponding account key to the binding as `initialAuthKey`.
+
+Disable prerendering and public caching for private pages. [Check access inside each query and mutation](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication) as well.
 
 Astro actions and API endpoints can use direct `db` operations and transactions;
 their writes refresh live islands. The Astro page/frontmatter does not itself

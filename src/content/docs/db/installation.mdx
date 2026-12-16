@@ -1,17 +1,22 @@
 ---
 title: Installation
-description: Choose the adapter for each application and the storage its runtime can open.
+description: 'Each database has its own adapter. Install the core library and the adapter for the environment where your queries run.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Install `@hulla/db` and the adapter that will open the database. Add a framework binding only for screens that subscribe to queries. Keep all database packages on the same release, currently **0.5.0**.
+import DatabaseChoices from '@/components/docs/DatabaseChoices.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
 
-Already enforcing row or byte quotas? Read the [0.5 upgrade step](/docs/db/deployment#upgrade-quota-accounting) before rolling out the service.
+If you already have a database, choose it below. Otherwise, [compare the storage options](/docs/db/mental-model) first. You can add a browser client later if you want to call server functions from a web page.
 
-Upgrading from 0.3? Check [who supplies the primary key](/docs/db/schemas#who-supplies-the-primary-key) before running an import or seeding a database.
+## Which database will you open?
 
-## PostgreSQL on a server
+Install the packages for that connection in the app that opens it. Keep the database packages on the same release, currently **0.5.0**.
+
+<DatabaseChoices>
+
+<TabsContent value="postgresql-on-a-server" id="postgresql-on-a-server" aria-label="PostgreSQL on a server">
 
 <DocsPackageManagerCommand
   commands={{
@@ -28,22 +33,9 @@ For a server route or job, `postgres({ schema, url })` opens existing storage. U
 
 [Connect an existing PostgreSQL database](/docs/db/postgres) or [start a local service for a React app](/guides/db/quick-start).
 
-## Cloudflare D1 in a Worker
+</TabsContent>
 
-Install the D1 adapter and both peers in the Worker project. The SQLite package supplies query generation. Cloudflare hosts the database.
-
-<DocsPackageManagerCommand
-  commands={{
-    bun: 'bun add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-    npm: 'npm install @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-  }}
-/>
-
-[Import a book and retry the same batch](/docs/db/d1) using a D1 binding.
-
-## SQLite on a device or server
+<TabsContent value="sqlite-on-a-device-or-server" id="sqlite-on-a-device-or-server" aria-label="SQLite on a device or server">
 
 <DocsPackageManagerCommand
   commands={{
@@ -56,9 +48,32 @@ Install the D1 adapter and both peers in the Worker project. The SQLite package 
 
 Node and Bun can open a local file. Browser apps provide their own SQLite WASM runtime and persistent storage. Expo apps use `@hulla/db-sqlite/expo` with `expo-sqlite` and `expo-crypto`. None of these needs a PostgreSQL server to save local rows. [Save and reopen your first draft](/docs/db/sqlite).
 
+</TabsContent>
+
+<TabsContent value="cloudflare-d1-in-a-worker" id="cloudflare-d1-in-a-worker" aria-label="Cloudflare D1 in a Worker">
+
+Install these packages in the Worker project. The SQLite package generates SQL for D1. Cloudflare hosts the database.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    npm: 'npm install @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+  }}
+/>
+
+[Connect a Worker to D1](/docs/db/d1) to create the tables locally and run a first query. Wrangler handles D1 migrations. You can skip the PostgreSQL development tools below.
+
+</TabsContent>
+
+</DatabaseChoices>
+
+If you’re upgrading, check [primary key generation](/docs/db/schemas#who-supplies-the-primary-key) for projects on 0.3 and [quota accounting](/docs/db/deployment#upgrade-quota-accounting) for services that enforce storage limits.
+
 ## Local development requirements
 
-Install Bun and `@hulla/db-cli` to generate bindings or run the development watcher. The CLI supplies its pinned TypeScript compiler.
+If you use the [query service](/docs/db/runtime) or need to [generate a client](/docs/db/code-generation), install Bun and `@hulla/db-cli`. The CLI includes the TypeScript compiler it needs. A direct database connection works without this step.
 
 <DocsPackageManagerCommand
   commands={{

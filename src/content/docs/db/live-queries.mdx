@@ -1,23 +1,29 @@
 ---
 title: Live queries and pagination
-description: Observe server query results and load more pages without shifting the rows you already loaded.
+description: 'A live query sends a new result to a subscriber when the underlying data changes.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+import Illustration from '@/components/docs/Illustration.astro'
 
-Await `api.list()` for a one-time answer. Subscribe when a list should change as other people add tasks. Each update gives the view a fresh query result, so you can replace the displayed rows in one step.
+Use a subscription for a list that should reflect other people’s edits while it’s open. Each update contains the current result. The view can replace its list without working out which rows changed.
 
-Components can subscribe with a [framework binding](/docs/db/framework-bindings). The examples below use the plain JavaScript API.
+For a one-time read, such as a report, `await api.list()` is enough. The examples below use [generated functions](/docs/db/code-generation) in plain JavaScript. If a component controls the subscription’s lifetime, you can use a [framework binding](/docs/db/framework-bindings).
 
 ## Keep a result current
 
-Pause the baker’s subscription. Add two orders while it’s paused, then resume. Notice that the board shows the current queue. A [query subscription](/guides/db/shared-file) can skip intermediate states.
+This example runs SQLite in your tab. The order desk can write to the database while the kitchen listens for unbaked orders. Stop listening, finish an order, then subscribe again.
 
-<PackageDemoFrame kind="db" compact class="my-7" />
+<Illustration
+  kind="live"
+  title="Watch a filtered query in SQLite"
+  summary="The kitchen subscribes to orders where baked is false. Finishing an order changes that row and removes it from the result. A failed mutation rolls back. Stopping the subscription leaves the last result on screen."
+/>
 
-After [configuring the browser runtime](/docs/db/runtime), import the generated client query. This example assumes a `list` query with no input, declared as shown in [functions](/docs/db/functions). Put the subscription in the component or task that owns the view:
+The kitchen receives the current queue. A [query subscription](/guides/db/shared-file) can skip intermediate states. For a remote database, [follow the same exchange through a server](/docs/db/runtime#do-i-need-the-service).
 
-```ts
+[Configure the browser client](/docs/db/runtime), then import the generated [list query](/docs/db/functions). It takes no input in this example. Start the subscription when the view opens and stop it when the view closes.
+
+```ts {3,10}
 import { api } from './db'
 
 const stop = api.list.subscribe((snapshot) => {
@@ -30,19 +36,23 @@ const stop = api.list.subscribe((snapshot) => {
 stop()
 ```
 
-Snapshots use `pending`, `success`, or `error`. `data` is readonly; clone it before editing. A query with input takes that input before the callback. For the `unfinished`
-query in [queries and mutations](/docs/db/functions#validate-function-input), use
-`api.unfinished.subscribe({ limit: 20 }, listener)`.
+## What does the callback receive?
 
-Use `await api.list()` for a one-time result. Calling `api.list()` without awaiting returns a handle whose state you can inspect or subscribe to. A subscription is what keeps receiving changes; awaiting alone does not keep a live connection open.
+The first snapshot can be `pending`. A successful read supplies the current result. Use that result to replace the displayed rows. Appending every snapshot to the old list would duplicate the tasks that stayed put.
 
-Matching active queries share work within one browser runtime. Changes to several observed queries publish together after a complete server round, so a callback sees a consistent updated view.
+For a [filtered query](/docs/db/functions#validate-function-input), pass the input before the callback.
+
+```ts
+const stop = api.unfinished.subscribe({ limit: 20 }, listener)
+```
+
+Two components watching the same query and input share work in one browser runtime. Call `stop()` when each view closes. The data is read-only, so copy a row before editing it in a form.
 
 ## Load a large list gradually
 
 Declare pagination inside the server query. Limit and cursor are ordinary input, so you decide whether callers can choose the page size. This example assumes a `tasks` table with a string `title`:
 
-```ts
+```ts {11}
 // db/tasks.ts
 import { z } from 'zod'
 import { schema } from './schema'
@@ -61,7 +71,7 @@ Add authorization checks and row filters for protected data. Return the database
 
 In the browser, the helper combines loaded pages into one readonly array:
 
-```ts
+```ts {3,4,10}
 import { api } from './db'
 
 const tasks = api.pages.paginate((cursor) => ({ limit: 20, cursor }))
@@ -76,13 +86,19 @@ await tasks.next() // Load one more page.
 
 Use `tasks.hasMore` to decide whether to show a load-more button. `next(3)` loads up to three additional pages sequentially. Overlapping calls share the current load, and calls after exhaustion do nothing.
 
-Loading another page sets `status: 'pending'` while retaining existing rows. A failed append keeps successful pages; calling `next()` again retries from the last successful boundary. Keep the mapper's filters and other non-cursor input stable. To change them, dispose this handle and create another.
+While a page loads, `status` changes to `'pending'` and earlier rows stay visible. If the request fails, `next()` retries from the last successful page. To change the filters, dispose of the current handle and open another one with the new input.
 
 ## Keep boundaries stable as rows change
 
-Suppose the first page ends at title `B` and the second covers titles after `B` through `D`. Inserting `AA` grows the first page. Deleting `B` shrinks it; it does not pull `C` out of the second page. Renaming `A` to `C` moves that row into the second range, and the two pages update together.
+Suppose you load two pages of two titles each. The database remembers where each page ended. Try one edit at a time and watch which range gets the row.
 
-Pages therefore keep ranges, not fixed row counts. This prevents overlapping or missing rows when data moves between loaded pages. The final range has no upper boundary, so later inserts into that range remain visible.
+<Illustration
+  kind="ranges"
+  title="Move a row between pages"
+  summary="The original page boundaries stay at B and D. Inserting AA grows the first page. Deleting B leaves C on the second page. Renaming A to CC moves one row to the second page."
+/>
+
+The number of rows on each page can change. Keeping the same range of keys prevents duplicate or missing rows when items move. The last range is open-ended so it can include new items.
 
 Ordering defaults to primary key. A custom order adds a primary-key tiebreaker. Cursors bind to the database source, scope, schema, filters, and ordering; pass them back unchanged. Each refresh still runs the query's current authorization checks.
 
@@ -100,21 +116,23 @@ Call the returned `stop()` when a view is removed. Removing a paginated list's l
 
 ## Stay within a bounded live view
 
-The current limits are 1,000 requested rows per page, 1,000 rows per refreshed range, 10,000 loaded rows per list, 128 loaded pages, and 16 MiB per list. Loaded pages share the runtime's 128-query limit and delivery budgets. Exceeding a bound produces an error; the SDK never silently truncates or splits a range. Narrow the query or open a new view when its range becomes too large.
+A growing list can hit a limit even if each request asks for only a few rows.
 
-For native Rust subscription ownership, use the [separate native guide](/docs/db/rust).
+- **One page** can request up to 1,000 rows. A refreshed range also has a 1,000-row limit.
+- **One list** can hold up to 128 pages, 10,000 rows or 16 MiB, whichever comes first.
+- **All active queries** share the runtime’s 128-query limit and delivery budgets. Each loaded page counts toward that limit.
+
+If a range grows too large, the SDK reports an error. It won’t split the range or discard rows. Narrow the filter or open a fresh view.
+
+For subscriptions in a Rust application, see the [Rust guide](/docs/db/rust).
 
 ## When a mutation response is lost
 
-A mutation handle uses `pending`, `recovering`, `success` or `error`. If the write
-was submitted but the connection loses its response, the same handle enters
-`recovering` and checks the original result automatically. It never resubmits the
-mutation payload. You can keep observing that handle or await it normally.
+A server can commit an order a moment before the network drops. If you send the same order again, the bakery might make two loaves.
 
-A confirmed result settles success or error. Continued connection loss keeps
-checking within the confirmation window (30 seconds by default). If that window
-ends, the handle becomes an error; a timeout does not prove the write rolled back.
-Do not automatically create a replacement mutation on that basis.
+Keep the original mutation handle. While its status is `recovering`, it checks what happened to the **first** call. You can still await it. The check never resubmits the order.
+
+The default confirmation window is 30 seconds. When that expires the handle reports an error, but the write might have committed. Check the stored order before offering to submit another one.
 
 Optimistic changes are removed when transport fails, so the UI does not keep a
 prediction that disappears on reload. Live queries continue to reflect the

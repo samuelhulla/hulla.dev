@@ -1,0 +1,97 @@
+---
+title: 'Button'
+description: 'A button starts an action, such as saving a draft, submitting a form or opening a dialog.'
+---
+
+import CatalogExample from '@/components/docs/catalog/button.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Choose a verb that tells people what will happen. If the destination has a URL, use a link so people can open it in a new tab.
+
+## Examples
+
+Compare the six variants, then change the size under Try props. Tab through the group to see which actions can take focus.
+
+<CatalogExample />
+
+## Submitting once
+
+The web Button defaults to `type="button"`. Give the primary action `type="submit"` and handle the form’s submit event so Enter works from a text field too. Disable Save while the request is pending. Keep the label visible beside a [Spinner](/docs/ui/components/spinner) and re-enable Save if the request fails.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="button" extras="" />
+
+## Astro example
+
+```astro {6,9}
+---
+import Button from '@/components/button/button.astro'
+import ButtonGroup from '@/components/button/button-group.astro'
+---
+
+<ButtonGroup aria-label="Document actions">
+  <Button variant="outline">Cancel</Button>
+  <Button variant="inverted">Preview</Button>
+  <Button variant="danger">Delete</Button>
+</ButtonGroup>
+```
+
+## React Native
+
+<NativeExample name="Button" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { Button, ButtonText } from '@/components/ui/button'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+
+export default function ButtonExample() {
+  const [presses, setPresses] = useState(0)
+  return (
+    <View style={{ gap: 16 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}>
+        {(
+          [
+            'primary',
+            'secondary',
+            'inverted',
+            'outline',
+            'ghost',
+            'danger',
+          ] as const
+        ).map((variant) => (
+          <Button
+            key={variant}
+            variant={variant}
+            onPress={() => setPresses((value) => value + 1)}>
+            <ButtonText testID="action-label" variant={variant}>
+              {variant.charAt(0).toUpperCase() + variant.slice(1)}
+            </ButtonText>
+          </Button>
+        ))}
+        <Button disabled onPress={() => setPresses((value) => value + 100)}>
+          <ButtonText disabled>Disabled</ButtonText>
+        </Button>
+      </View>
+      <Text
+        testID="native-description"
+        variant="caption"
+        tone="muted"
+        accessibilityLiveRegion="polite">
+        Actions triggered: {presses}
+      </Text>
+    </View>
+  )
+}
+```

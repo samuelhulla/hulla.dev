@@ -1,11 +1,17 @@
 ---
 title: Code generation
-description: Generate the typed HTTP client and service artifacts from your PostgreSQL operation catalogue.
+description: 'The @hulla/db CLI generates TypeScript modules that let other parts of your app call the functions you defined on the server.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The generator reads the file named by `schema` in `db.config.ts`. Check that path first if a copied import fails. Two projects with identical tables can produce different folders.
+Run generation when you need a typed browser client or a device that can [replicate data](/docs/db/replication). If a server route only calls `db.select`, it can import the database directly.
+
+The following example assumes you’ve registered [queries and mutations](/docs/db/functions). Run generation again whenever you change their names, inputs or return types.
+
+## Generate from the server file
+
+The command below follows the example that exports a PostgreSQL adapter from `db/server.ts`. Run it from the project root.
 
 Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requirements) in the build environment.
 
@@ -26,32 +32,44 @@ as allowed origins or an auth verifier. Point its `schema` setting at
 
 ## Which files should I expect?
 
-**`./db/server.ts` exports the adapter.** The [task list](/guides/db/quick-start) registers `schema.query` and `schema.mutation` handlers on that instance. Import `db` from your own server file. In `src/db.ts`, import `createClient` from `../db/_generated/server/_client`. The browser calls `client.functions.list()`.
+Check the file you passed to the generator. These two examples use different entry points, so they produce different imports.
 
-**`./db/schema.ts` exports a schema by default.** The [framework recipes](/docs/db/meta-frameworks#set-up-the-shared-database-example) generate `_generated/server.ts`, `types.ts`, `tables.ts` and `functions.ts`. Import `query` and `mutation` from `./_generated/functions` in `db/tasks.ts`. Generate again to get browser imports from `_generated/client/tasks`.
+```text
+db/server.ts                  → db/_generated/server/
+  registered adapter              _client.ts
+                                  …
 
-Use one layout throughout a project. The rest of this page uses the adapter.
+db/schema.ts                  → db/_generated/
+  default schema export           server.ts
+                                  types.ts
+                                  tables.ts
+                                  functions.ts
+```
 
-## Import the generated surface for your code
+The [framework recipes](/docs/db/meta-frameworks#set-up-the-shared-database-example) use the second layout. They import `query` and `mutation` from `./_generated/functions` in `db/tasks.ts`. Run generation again after adding functions to get browser imports from `_generated/client/tasks`.
 
-| What you're doing                     | Import or file                                               |
-| ------------------------------------- | ------------------------------------------------------------ |
-| Declare queries and mutations         | `schema.query` and `schema.mutation` from your schema        |
-| Call remote operations                | `createClient` from `db/_generated/server/_client`           |
-| Run direct operations on the server   | Your adapter instance in `db/server.ts`                      |
-| Configure a device replica            | `source` and operation references in `db/_generated/server/` |
-| Read or write a local SQLite database | The instance's `db.functions`                                |
+## Which file should I import?
 
-Create the generated client once in your app and use `client.functions` from
-screens. Exported namespaces become namespaces on that object. A catalogue with
-`export * as tasks from './tasks'` lets screens call `api.tasks.list()`.
-[Connect the browser client](/docs/db/runtime#connect-browser-functions).
+In the [task list](/guides/db/quick-start), `db/server.ts` registers the handlers you wrote with `schema.query` and `schema.mutation`. Server code can import that adapter directly. For local SQLite, call the registered functions through `db.functions`.
+
+Browser code needs the generated client. With [a proxy at `/db`](/docs/db/runtime#connect-browser-functions), one module can supply every screen with the same client.
+
+```ts filename="src/db.ts" {1,4}
+import { createClient } from '../db/_generated/server/_client'
+
+const client = createClient({ url: '/db', credentials: 'include' })
+export const api = client.functions
+```
+
+Now `api.list()` calls the server. If you grouped the exports with `export * as tasks from './tasks'`, call `api.tasks.list()` instead.
+
+For a [device replica](/docs/db/replication), import `source` and the operation references from `db/_generated/server/`.
 
 Generation evaluates declaration modules to read their contracts. Keep database
 calls and request-specific work inside handlers. Generated clients contain
 callable references and type contracts. The service loads the compiled handlers.
 
-## Choose how project tools ignore generated files
+## Keep formatters out of generated files
 
 Keep authored code outside `_generated/`. To keep Prettier from reformatting the output, run this beside `db.config.ts`.
 
@@ -76,9 +94,7 @@ The command adds the output path to the ignore file and preserves existing entri
 
 ## Use the watcher during development
 
-Run `hulla-db dev db/server.ts` alongside your app. The watcher regenerates the
-client on source changes and restarts the service. When a service config owns
-origins or authentication, run `hulla-db dev db.config.ts` instead.
+Run `hulla-db dev db/server.ts` alongside your app. When a file changes, the watcher regenerates the client and restarts the service. If `db.config.ts` specifies allowed origins or authentication, run `hulla-db dev db.config.ts` so the service uses those settings.
 
 ### Run the watcher alongside your app
 

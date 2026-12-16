@@ -1,9 +1,13 @@
 ---
 title: 'Repository URLs and snapshots'
-description: 'Check a repository identifier, interpret a snapshot and diagnose download failures.'
+description: 'A repository URL tells @hulla/gittar where to download a snapshot. You can also select a branch, a commit or a single folder.'
 ---
 
 For exact type definitions and imports, see the [generated exports](/docs/gittar/exports). For a new source, call [`parseRepository()`](#parse-repository-identity-without-downloading) before starting a download.
+
+## Which function should I call?
+
+For a confirmation screen, [parse the source](#parse-repository-identity-without-downloading) to show the repository and folder. For a link to the archive, [resolve its URL](#resolve-an-archive-url). Only the default export writes files.
 
 ## Download a snapshot
 
@@ -29,7 +33,7 @@ Branches take precedence over tags with the same name; an explicit `refs/tags/<n
 
 Paths beginning with `~/` expand to the user's home directory. Other relative paths stay relative; use `resolve()` when you need absolute returned paths.
 
-## Inspect the result
+## Which files did the copy include?
 
 | Field                | Meaning                                                          |
 | -------------------- | ---------------------------------------------------------------- |
@@ -41,7 +45,7 @@ Paths beginning with `~/` expand to the user's home directory. Other relative pa
 | `commit?: string`    | Commit from the remote lookup or cache metadata, when available. |
 | `branch?: string`    | Requested ref name, or the default branch used, when available.  |
 
-The file listing uses a Bun glob with its default dotfile behavior. Don't use `files` as an exhaustive manifest of hidden configuration files. Copying a directory can include dotfiles even when the returned list doesn't.
+The `files` list uses Bun’s default glob settings. A copied directory can contain hidden files that don’t appear in that list. Check the directory itself if your script needs to verify a file such as `.gitignore`.
 
 ## Resolve an archive URL
 

@@ -1,6 +1,6 @@
 ---
 title: 'Hono'
-description: 'Add your API routes to a Hono app.'
+description: 'The Hono adapter registers @hulla/api routes in a Hono application so they can use the app’s middleware.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add a rename route to a Hono app. Put it after the middleware that populates request state, then read that state from server context.
+Register middleware before the routes that depend on it. For example, if middleware identifies the current user, you can pass that identity to a rename handler through the [server context](/docs/api/core/server-context).
 
-## Install the adapter
+## Step 1. Install the adapter
 
 The adapter supports Hono `^4.12.31`. This example uses Zod for request and response schemas.
 
@@ -24,9 +24,11 @@ The adapter supports Hono `^4.12.31`. This example uses Zod for request and resp
   }}
 />
 
-## Mount a route and verify it
+## Step 2. Mount the route after middleware
 
-Declare the HTTP boundary in a module shared by server and client code:
+<Collapsible>
+<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -53,9 +55,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code. The handler receives validated inputs, and `response()` only accepts a
-status and body declared by the contract:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -71,9 +70,12 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Create the Hono app, register host middleware, and then mount the implementation:
 
-```ts
+```ts {14}
 // src/app.ts
 import { honoAdapter } from '@hulla/api-hono'
 import { Hono } from 'hono'
@@ -91,6 +93,8 @@ adapter.mount(implementation)
 
 export default app
 ```
+
+## Step 3. Test the route with Hono
 
 `mount()` registers every selected contract route through Hono's native `app.on()` API and returns that same
 `app`. Verify the integration without opening a network port by using Hono's request helper:
@@ -124,27 +128,9 @@ Set a request ID in middleware and read it in the handler’s context. If it’s
 </CollapsibleContent>
 </Collapsible>
 
-## Place routes in Hono's middleware flow
+## Why didn’t the second handler run?
 
-> Register Hono middleware before `mount()` when it must wrap a contract route. Hono uses registration order.
-
-For a matched contract route:
-
-1. Hono matches the method and path, then enters middleware registered before that route.
-2. The adapter reads the declared inputs and `@hulla/api` validates them.
-3. `@hulla/api` creates server context, runs its middleware, and calls the route handler.
-4. The Web `Response` returns through the remainder of the Hono middleware stack.
-
-A mounted handler returns a response without calling Hono's `next()`, so a matching handler registered later does
-not run after it. Requests that do not match a contract route continue to Hono's other routes and not-found behavior.
-
-Native Hono behavior still applies:
-
-- `new Hono().basePath('/v1')` prefixes mounted contract paths with `/v1`;
-- native routes can live beside mounted contract routes;
-- mounting a [server fragment](/docs/api/core/server-composition) registers only the fragment's selected routes;
-- custom contract `QUERY` routes use Hono's router;
-- repeated query values are preserved from the request URL.
+Once the contract handler returns a response, it doesn’t call `next()`. Put a logger before the route and log after `await next()` to see the response. Unmatched URLs still reach other Hono routes. If the app uses `basePath('/v1')`, try `/v1/api/users/u_123`.
 
 ## Decide who reads the request body
 
@@ -178,10 +164,10 @@ because the cloned branches can retain additional body data.
 
 ## Add Hono state to server context
 
-Keep the context factory portable when it only needs application services or route metadata. Use
+Use
 `adapter.context()` when handlers need Hono bindings, variables, request helpers, or platform execution state:
 
-```ts
+```ts {18,37}
 import { defineServer } from '@hulla/api/server'
 import { honoAdapter } from '@hulla/api-hono'
 import { Hono } from 'hono'
@@ -236,7 +222,7 @@ rather than finalizing a separate Hono response.
 Use `onError` for failures while the adapter decodes contract inputs, creates context, runs `@hulla/api`
 middleware or the handler, serializes the declared result, or converts it to a Web `Response`:
 
-```ts
+```ts {2}
 const adapter = honoAdapter(app, {
   onError({ error, phase, request, honoContext, defaultResponse }) {
     console.error(phase, request.url, honoContext.req.path, error)
@@ -245,11 +231,11 @@ const adapter = honoAdapter(app, {
 })
 ```
 
-The hook receives Hono's context and a protocol-safe default `Response`. Return another `Response` to replace it,
+The hook receives Hono's context and a default `Response`. Return another `Response` to replace it,
 or return `undefined` to keep the default. Options passed to `mount()` shallowly override adapter defaults for that
 mount; `onError: undefined` disables an inherited hook.
 
-Hono's `app.onError()` owns failures from Hono middleware and native routes outside the mounted adapter. If a stream
+Hono calls `app.onError()` for failures from Hono middleware and native routes outside the mounted adapter. If a stream
 producer fails after its response has started, `onError` can observe the transport failure but cannot replace the
 response already in flight.
 
@@ -262,9 +248,4 @@ stream closes its source iterator.
 The native request's `AbortSignal` becomes the handler's `signal`. Use it to stop database, file, or network work
 when the caller cancels the request.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how a browser or another service calls the same contract.
-- [Hono documentation](https://hono.dev/docs/) covers routing, middleware, runtimes, and deployment.
+See also [Hono documentation](https://hono.dev/docs/).

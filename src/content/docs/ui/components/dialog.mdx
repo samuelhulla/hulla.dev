@@ -1,0 +1,117 @@
+---
+title: 'Dialog'
+description: 'A dialog opens a window over the page for a short task or decision.'
+---
+
+import CatalogExample from '@/components/docs/catalog/dialog.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it when someone needs to finish or cancel an action before continuing. For optional tools that can sit beside a control, use a [Popover](/docs/ui/components/popover).
+
+## Examples
+
+Open the compact dialog, move through its controls with Tab and dismiss it with Escape. Check where focus returns.
+
+<CatalogExample />
+
+## Closing safely
+
+Connect `aria-labelledby` to the visible title. Keep a Cancel action available if outside clicks are disabled. When a save fails, leave the form open with the draft intact. If the opener disappears after a deletion, move focus to the next item.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="dialog"
+  extras="button"
+/>
+
+## Astro example
+
+```astro {8,14}
+---
+import Button from '@/components/button/button.astro'
+import Dialog from '@/components/dialog/dialog.astro'
+import DialogTitle from '@/components/dialog/dialog-title.astro'
+---
+
+<Button id="open">Review order</Button>
+<Dialog id="review" hidden aria-labelledby="review-title">
+  <DialogTitle id="review-title">Review your order</DialogTitle>
+  <Button id="close">Continue editing</Button>
+</Dialog>
+<script>
+  const panel = document.getElementById('review')!
+  panel.addEventListener('hulla:dialog-dismiss', () => {
+    panel.hidden = true
+  })
+  document.getElementById('open')!.onclick = () => (panel.hidden = false)
+  document.getElementById('close')!.onclick = () => (panel.hidden = true)
+</script>
+```
+
+## React Native
+
+<NativeExample name="Dialog" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {28,29}
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  Dialog,
+  DialogTitle,
+  DialogDescription,
+  DialogHeader,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+export default function DialogExample() {
+  const [open, setOpen] = useState(false)
+  const [finished, setFinished] = useState(false)
+  return (
+    <View style={{ gap: 16 }}>
+      <Button
+        aria-expanded={open}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(true)}>
+        <ButtonText>Finish workout</ButtonText>
+      </Button>
+      <Text accessibilityLiveRegion="polite">
+        {finished ? 'Workout saved.' : 'Your session is still active.'}
+      </Text>
+      <Dialog
+        visible={open}
+        onClose={() => setOpen(false)}
+        contentLabel="Finish this workout">
+        <DialogHeader>
+          <DialogTitle>Finish this workout?</DialogTitle>
+          <DialogDescription>
+            Your completed sets will be saved. You can add notes later.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            onPress={() => {
+              setFinished(true)
+              setOpen(false)
+            }}>
+            <ButtonText>Save workout</ButtonText>
+          </Button>
+          <Button variant="outline" onPress={() => setOpen(false)}>
+            <ButtonText variant="outline">Keep training</ButtonText>
+          </Button>
+        </DialogFooter>
+      </Dialog>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A native modal owns focus and back dismissal. Header and footer share
+        the web typography and spacing. contentStyle targets the surface;
+        contentContainerStyle targets the scroll layout.
+      </Text>
+    </View>
+  )
+}
+```

@@ -1,6 +1,6 @@
 ---
 title: 'Build a reading counter'
-description: 'Wire up an Astro Card and two Buttons to track pages as you read.'
+description: 'Astro can add interactivity to a page with a small browser script. This guide uses a Card and two Buttons from @hulla/ui to build a reading counter.'
 tutorial:
   outcome: Count pages in a reading session and reset the count from the keyboard.
   prerequisites:
@@ -11,7 +11,9 @@ tutorial:
 
 import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
-Try the finished counter here. Add two pages, then tab to **Reset** and press Enter. You'll build that interaction with two native button events and a status message.
+The buttons change the page count without reloading the document. You’ll use standard click events so the controls work from the keyboard, and a status message so assistive technology can announce the count.
+
+Try the finished counter. Add two pages, then press Tab to reach **Reset** and Enter to start over.
 
 <ReadingCounter />
 
@@ -78,7 +80,7 @@ Open `/reading` now. You should see a count of zero and two buttons. The outline
 
 Append this script after `</Layout>`. Astro bundles a normal `<script>`; a React or Solid island isn't needed for these two listeners.
 
-```astro filename="src/pages/reading.astro"
+```astro filename="src/pages/reading.astro" {5}
 <script>
   const count = document.querySelector<HTMLSpanElement>('#page-count')!
   let pages = 0

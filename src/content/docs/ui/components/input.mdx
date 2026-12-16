@@ -1,0 +1,92 @@
+---
+title: 'Input'
+description: 'Input is a single-line text field for values such as names, addresses and search terms.'
+---
+
+import CatalogExample from '@/components/docs/catalog/input.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use a prefix to show a fixed part of a value, such as a site domain. For a response that can include line breaks, use a [Textarea](/docs/ui/components/textarea).
+
+## Examples
+
+Compare a field you can edit with the read-only example. Try copying the value from each.
+
+<CatalogExample />
+
+## What the form sends
+
+An adornment inside `InputGroup` is only visual. If you display `https://` before the control, decide whether to prepend it on submit. Handle a pasted full URL too. Set `name` on the input itself and use [Field](/docs/ui/components/field) to explain the accepted format.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="field typography" family="input" extras="field" />
+
+## Astro example
+
+```astro {11,13}
+---
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import InputAdornment from '@/components/input/input-adornment.astro'
+import InputGroup from '@/components/input/input-group.astro'
+import Input from '@/components/input/input.astro'
+---
+
+<Field>
+  <FieldLabel for="website">Website</FieldLabel>
+  <InputGroup>
+    <InputAdornment aria-hidden="true">https://</InputAdornment>
+    <Input id="website" name="website" placeholder="hulla.dev" />
+  </InputGroup>
+</Field>
+```
+
+## React Native
+
+<NativeExample name="Input" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Input } from '@/components/ui/input'
+import { Field, FieldLabel, FieldDescription } from '@/components/ui/field'
+import { Text } from '@/components/ui/typography'
+
+export default function InputExample() {
+  const [name, setName] = useState('')
+  return (
+    <View style={{ gap: 20 }}>
+      <Field>
+        <FieldLabel>Display name</FieldLabel>
+        <Input
+          accessibilityLabel="Display name"
+          placeholder="Your name"
+          value={name}
+          onChangeText={setName}
+          autoComplete="name"
+          returnKeyType="done"
+        />
+        <FieldDescription>
+          Use the name you want people to see.
+        </FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>Unavailable input</FieldLabel>
+        <Input
+          accessibilityLabel="Read-only input"
+          value="Editing unavailable"
+          editable={false}
+        />
+      </Field>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Native editing, selection, and keyboard behavior. See Textarea for
+        multiline notes.
+      </Text>
+    </View>
+  )
+}
+```

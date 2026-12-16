@@ -1,15 +1,17 @@
 ---
 title: Queries and mutations
-description: Declare browser-callable reads and atomic writes, with typed input and server-side validation.
+description: 'Queries and mutations are named functions that give callers access to specific operations on your database.'
 ---
 
-The browser can ask to create a task without ever getting a database connection. Give it two operations. A **query** reads a consistent snapshot. A **mutation** commits its writes together or rolls them all back.
+A **query** reads a consistent view of the data. A **mutation** can also change it. If one write in the mutation fails, the database rolls back the others.
+
+For example, a browser can ask to create a task without getting a database password or permission to write arbitrary rows. The function can check who’s signed in and choose which fields to accept.
 
 These examples use the [task schema](/docs/db/schemas) and register operations on the [PostgreSQL adapter](/docs/db/postgres). The same declarations can [run on a device](/docs/db/sqlite#run-functions-against-this-instance).
 
 ## Start with a read
 
-A handler alone is the shorthand for a declaration without options:
+The tasks page always opens with the first 100 titles. Since the caller has nothing to choose, pass the handler directly to `schema.query`.
 
 ```ts filename="db/tasks.ts"
 import { schema } from './schema'
@@ -28,7 +30,7 @@ aggregate or another supported value; the result does not have to be a table.
 Use an options object when a query accepts input. Both queries and mutations
 support the same declaration shape:
 
-```ts filename="db/tasks.ts"
+```ts filename="db/tasks.ts" {3,4}
 import { z } from 'zod'
 
 export const unfinished = schema.query({
@@ -55,14 +57,13 @@ export const create = schema.mutation({
 })
 ```
 
-All database operations performed by this handler share its transaction. Throwing
-rolls back its writes. A failed database operation also prevents commit if caught.
-There is no caller-supplied storage version or separate transaction declaration.
+## Can a write run twice?
 
-Mutations use serializable OCC with up to three conflict retries after the first
-attempt. Each retry follows a confirmed rollback and reruns the handler against
-current data. Application failures and uncertain commits are not replayed. Keep
-handlers free of external effects and await their database operations.
+If `create` inserts a task and then throws, the transaction rolls back. Catching a failed database operation inside the handler won’t rescue the transaction.
+
+On PostgreSQL, another writer can force a retry. After a confirmed rollback from a serialization conflict, the service can run the handler again with current data, up to three retries. An application error or an uncertain commit doesn’t trigger that replay.
+
+This is why sending a confirmation email inside the mutation is risky. A rollback undoes a row, but it can’t recall an email. Store the request to send it in the same transaction and let a separate job deliver it.
 
 ## Register the operations
 
@@ -84,7 +85,7 @@ The server exposes the declarations registered in its catalogue. Protect them in
 With [auth configured](/docs/db/authentication) to return an identity containing
 `id`, a guarded query constructor can prepare a user once:
 
-```ts filename="db/guards.ts"
+```ts filename="db/guards.ts" {3}
 import { schema } from './schema'
 
 export const authenticatedQuery = schema.query.extend(({ identity }) => {
@@ -153,10 +154,7 @@ Use `readTasks(ctx.db)` in a declaration and `readTasks(db)` in application serv
 code. Use `WriteDatabase` for a helper that also writes. Exporting a helper does
 not expose it as an endpoint.
 
-Email, payments, filesystem access and framework APIs belong in ordinary server
-routes/actions/jobs. Handlers can bundle compatible computation and validation
-libraries, but cannot use arbitrary Node/Bun modules or external I/O. Generation
-diagnoses unsupported imports; the service enforces the execution boundary too.
+Run code that sends email, takes a payment or reads a file in a server route or background job. Database functions can use compatible validation and computation libraries. They can’t make external requests or load arbitrary Node.js or Bun modules. The generator reports unsupported imports and the service also checks them at runtime.
 
 Next, [observe results in the browser](/docs/db/live-queries), connect a
 [framework binding](/docs/db/framework-bindings), or use the

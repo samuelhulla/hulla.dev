@@ -1,0 +1,121 @@
+---
+title: 'Pagination'
+description: 'Pagination divides a collection into pages and provides links between them.'
+---
+
+import CatalogExample from '@/components/docs/catalog/pagination.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it when people need to return to a particular set of results. Include the page and current filters in the URL so that Back and shared links restore the same view.
+
+## Examples
+
+Look for the current page and the gap between nearby pages and the last page.
+
+<CatalogExample />
+
+## Preserving a search
+
+Build each link from the current URL and change just the page parameter. Reset to page one when the filters change. Expose one `aria-current="page"` and give previous and next links accessible names.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="pagination" extras="" />
+
+## Astro example
+
+```astro {16}
+---
+import PaginationItem from '@/components/pagination/pagination-item.astro'
+import Pagination from '@/components/pagination/pagination.astro'
+---
+
+<Pagination aria-label="Search result pages">
+  <PaginationItem>
+    <a href="?page=1">Previous</a>
+  </PaginationItem>
+  <PaginationItem>
+    <a href="?page=1" aria-label="Page 1">
+      1
+    </a>
+  </PaginationItem>
+  <PaginationItem>
+    <a href="?page=2" aria-label="Page 2" aria-current="page">
+      2
+    </a>
+  </PaginationItem>
+  <PaginationItem>
+    <a href="?page=3" aria-label="Page 3">
+      3
+    </a>
+  </PaginationItem>
+  <PaginationItem>
+    <a href="?page=3">Next</a>
+  </PaginationItem>
+</Pagination>
+```
+
+## React Native
+
+<NativeExample name="Pagination" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import {
+  Pagination,
+  PaginationItem,
+  PaginationItemText,
+} from '@/components/ui/pagination'
+import { Text } from '@/components/ui/typography'
+export default function PaginationExample() {
+  const [page, setPage] = useState(1)
+  return (
+    <>
+      <Text accessibilityLiveRegion="polite">
+        Session history · page {page} of 3
+      </Text>
+      <Text>
+        {page === 1
+          ? 'This week: 3 sessions'
+          : page === 2
+            ? 'Last week: 4 sessions'
+            : 'Two weeks ago: 2 sessions'}
+      </Text>
+      <Pagination>
+        <PaginationItem
+          disabled={page === 1}
+          onPress={() => setPage(page - 1)}
+          accessibilityLabel="Previous page">
+          <PaginationItemText disabled={page === 1}>
+            Previous
+          </PaginationItemText>
+        </PaginationItem>
+        {[1, 2, 3].map((number) => (
+          <PaginationItem
+            key={number}
+            current={number === page}
+            onPress={() => setPage(number)}
+            accessibilityLabel={`Page ${number}`}>
+            <PaginationItemText current={number === page}>
+              {number}
+            </PaginationItemText>
+          </PaginationItem>
+        ))}
+        <PaginationItem
+          disabled={page === 3}
+          onPress={() => setPage(page + 1)}
+          accessibilityLabel="Next page">
+          <PaginationItemText disabled={page === 3}>Next</PaginationItemText>
+        </PaginationItem>
+      </Pagination>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Explicit page selection is useful for bounded history. Long feeds can
+        use native virtualized lists instead.
+      </Text>
+    </>
+  )
+}
+```

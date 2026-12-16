@@ -1,6 +1,6 @@
 ---
 title: 'Error handling'
-description: 'Handle expected API errors and diagnose unexpected failures.'
+description: 'A server can return an error response even when the HTTP request succeeds. A call can also fail before the client receives any response.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
@@ -9,13 +9,15 @@ import Alert from '@/components/alert/alert.astro'
 import AlertDescription from '@/components/alert/alert-description.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 
-If a project is missing, offer to go back to the project list. If the connection dropped, offer to retry. Declare the first outcome in the contract so the caller can recognize it by status and code. Handle a rejected call separately.
+Declare expected outcomes, such as a missing project, in the [contract](/docs/api/core/contracts). The client can check the status and offer a link back to the project list.
 
-## Declare expected application failures
+Handle a rejected promise separately. If the connection dropped while saving a project, the server may already have saved it. Check the result before offering to repeat the write.
+
+## Step 1. Declare expected application failures
 
 Define an error once, then assign it to a status in the contract:
 
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {4,17}
 import { defineContract, defineErrors, response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -48,18 +50,18 @@ export const contract = defineContract({
 The declaration key becomes the stable error `code`. `message` is the human-readable default, and `data` holds the typed details that vary per occurrence.
 
 <Alert variant="warning">
-  <AlertTitle>Error data crosses the boundary</AlertTitle>
+  <AlertTitle>What will the caller see?</AlertTitle>
   <AlertDescription>
     Messages and data may reach the client. Do not include secrets, raw database
     errors, access tokens, or internal stack details.
   </AlertDescription>
 </Alert>
 
-## Return the error from a handler
+## Step 2. Return the error from a handler
 
 The implementation receives only the errors available to that route:
 
-```ts filename="src/api/implementation.ts"
+```ts filename="src/api/implementation.ts" {11}
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -92,11 +94,11 @@ On HTTP, the missing project becomes concise JSON:
 
 Several named errors may share one status. Put them in an array under that status, then narrow by both `status` and `body.code` on the client.
 
-## Handle declared errors as values
+## Step 3. Handle declared errors as values
 
-This is the default client behavior:
+Try a lookup for `docs` and repeat it for an unknown project. Both promises resolve. Only the first reply has a project name.
 
-```ts filename="src/features/project-page.ts"
+```ts filename="src/features/project-page.ts" {3}
 const result = await api.project({ params: { id } })
 
 if (result.status === 200) {
@@ -110,11 +112,11 @@ if (result.status === 200) {
 
 The client can see only statuses and error codes declared by its contract selection. Ordinary application control flow stays in the resolved result.
 
-## Opt into exception control flow
+## Let an error boundary catch a missing project
 
 Set `errorMode: 'throw'` when the application already centralizes expected failures in an error boundary or interceptor:
 
-```ts filename="src/api/client.ts"
+```ts filename="src/api/client.ts" {11}
 import { isDeclaredError } from '@hulla/api'
 
 const api = createClient(contract, {
@@ -133,7 +135,7 @@ try {
 
 In throw mode, the successful result union no longer includes declared errors. Transport and runtime failures still need their own handling.
 
-## Inspect operational failures
+## What if the server never replied?
 
 Operational errors share the structural `APIError` interface:
 
@@ -148,7 +150,7 @@ Each issue has a `message` and may include a path, vendor code, and boundary loc
 
 Use `isAPIError()` instead of `instanceof`. A structural guard keeps working across duplicated packages and JavaScript realms.
 
-```ts filename="src/api/report-error.ts"
+```ts filename="src/api/report-error.ts" {4}
 import { isAPIError } from '@hulla/api/errors'
 
 export function reportError(error: unknown) {
@@ -162,22 +164,24 @@ export function reportError(error: unknown) {
 }
 ```
 
-The main operational classes answer different questions:
+### Error classes
 
-- `SchemaValidationError`: which Standard Schema check failed?
-- `ContractError`: which HTTP contract location was invalid?
-- `ClientResponseError`: why could the client not accept the transport response?
-- `ServerImplementationError`: which handlers are missing or duplicated?
-- `ServerRuntimeError`: which request/runtime failure maps to an HTTP status?
-- `QueryTransportError`: which query value could not cross the URL boundary?
+The class name identifies where the call failed.
+
+- `SchemaValidationError` identifies the failed schema check.
+- `ContractError` points to an invalid route declaration.
+- `ClientResponseError` explains why the client couldn’t use the response.
+- `ServerImplementationError` lists missing or duplicate handlers.
+- `ServerRuntimeError` associates a failure on the server with an HTTP status.
+- `QueryTransportError` identifies a value that the client couldn’t put in a URL.
 
 Invalid authoring arguments remain ordinary `TypeError` values. The structured interface is for failures an integration or application policy may need to inspect.
 
-## Convert an operational error to a protocol problem
+## Send error details to an HTTP caller
 
 `toAPIProblem()` turns an `APIError` into JSON-safe data. It preserves codes and issue locations while normalizing paths and symbols.
 
-```ts filename="src/api/problem.ts"
+```ts filename="src/api/problem.ts" {4,6}
 import { isAPIError, toAPIProblem } from '@hulla/api/errors'
 
 export function toProblem(error: unknown) {
@@ -190,10 +194,10 @@ export function toProblem(error: unknown) {
 }
 ```
 
-Use that conversion at an application-owned protocol boundary. Do not turn every declared application error into an operational problem; they already have a typed contract representation.
+Use this conversion when writing an HTTP error for a caller outside the typed API. If the route already declares a conflict, return its `409` directly.
 
 ## What happens when two calls compete?
 
 <PackageDemoFrame kind="api" compact class="my-7" />
 
-[Handle a seat booked twice](/guides/api/reservations). Return a useful conflict to the second caller and verify the same behavior over HTTP.
+The [reservation guide](/guides/api/reservations) shows how to return a `409` when someone has already booked the seat and how to test the response over HTTP.

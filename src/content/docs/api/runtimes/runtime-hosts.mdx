@@ -1,58 +1,39 @@
 ---
-title: 'Choose a web runtime'
-description: 'Connect a Fetch handler to Bun, Deno, or Vercel.'
+title: Choose a web runtime
+description: 'A runtime determines how your server receives a request. That determines which @hulla/api adapter to use.'
 ---
 
-Already have a function that accepts `Request` and returns `Response`? Reuse it across Bun, Deno and Vercel. Only the code that hands the function to the host needs to change.
+If the runtime passes you a Web `Request` and accepts a `Response`, mount the [Fetch adapter](/docs/api/transports/fetch). Platforms with their own event format need an adapter that understands that format.
 
-## Choose the host boundary
+## Create a Fetch handler
 
-| Host   | Register the mounted handler                            | Choose it when                                                                           |
-| ------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Bun    | Pass `handler` to `Bun.serve()`                         | Your application owns the listener and startup code.                                     |
-| Deno   | Export `{ fetch: handler }` for `deno serve`            | Deno should own the listener; use `Deno.serve()` when your application must own startup. |
-| Vercel | Export `{ fetch: handler }` from a root `api/*.ts` file | Vercel should discover and deploy a standalone Web Handler.                              |
+For a Fetch-compatible host, import your [server implementation](/docs/api/core/servers) and export the mounted handler.
 
-The Bun and Deno rows start a long-running server process. The Vercel row exports a function that Vercel invokes from
-its file-based `api` directory. Use a framework or host-specific adapter when the host should own a native router,
-parsed body, response writer, or request context instead.
-
-## The shared boundary
-
-Once you have a contract implementation, mounting it is the same on every Fetch-compatible host:
-
-```ts
-// src/api/handler.ts
+```ts filename="src/api/handler.ts"
 import { fetchAdapter } from '@hulla/api/fetch'
 import { implementation } from './server'
 
 export const handler = fetchAdapter().mount(implementation)
 ```
 
-`handler` receives the complete Web `Request`, matches its method and pathname against the contract, decodes and
-validates declared inputs, runs the selected implementation, and returns a Web `Response`. The host then decides how
-that function is reached and where the response is sent.
+## Where does the handler go?
 
-## Ownership at a glance
+[In Bun](/docs/api/runtimes/bun), pass it to `Bun.serve({ fetch: handler })`. This is where you set the port for local development.
 
-`@hulla/api` owns the portable request lifecycle:
+[In Deno](/docs/api/runtimes/deno), export `{ fetch: handler }` as the default export for `deno serve`. Use `Deno.serve()` if you want to start the listener from your own code.
 
-- contract route selection, including normal `404` and `405` responses;
-- declared parameter, query, header, and body decoding and validation;
-- server context and handler execution;
-- declared response encoding and headers;
-- propagation of the Web request's cancellation signal to portable handler code.
+[On Vercel](/docs/api/runtimes/vercel), export the handler from a file in the root `api` directory. Check which URLs Vercel routes to that file before adding a base path to the contract.
 
-The host owns everything around that handler:
+If you have middleware that already parses the body or you need the framework’s request object, look for a [server adapter](/docs/api/servers) first.
 
-- listener or function discovery and public path mapping;
-- ports, TLS, deployment, authentication, and platform logging;
-- body-size, duration, concurrency, streaming, and cancellation behavior;
-- host-native values that are not part of a Web `Request`.
+## A route works locally but returns 404 in production
 
-Read the [Fetch transport guide](/docs/api/transports/fetch) for adapter options such as `maxBodyBytes` and
-`preserveRequestBody`. Then choose a host-specific setup:
+Call `handler` directly with a `Request` whose URL includes the full public path. If that works, check the deployment’s routing rules and any proxy rewrites. Log `new URL(request.url).pathname` just before calling `handler`. Does it still include `/api`?
 
-- [Bun](/docs/api/runtimes/bun) mounts the handler in `Bun.serve` and verifies it with a local HTTP request.
-- [Deno](/docs/api/runtimes/deno) exports the handler for `deno serve` and keeps additional runtime permissions explicit.
-- [Vercel Functions](/docs/api/runtimes/vercel) exports the handler from a root `api` file and aligns file routing with the contract path.
+If the request reaches the handler, compare that path with `basePath` and the route path together. An unknown path gets `404`. A matching path with an unsupported method usually gets `405`.
+
+For example, a rewrite from `/v1/api/profile` to `/api/profile` removes `/v1` before your code sees it. Adding that prefix to the contract would make the route miss a second time.
+
+## Large uploads stop early
+
+Check the host’s upload limit and request timeout first. Setting `maxBodyBytes` on [the Fetch adapter](/docs/api/transports/fetch) can lower the limit for your API. It can’t recover a body the host rejected before invoking your function.

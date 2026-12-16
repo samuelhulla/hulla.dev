@@ -1,6 +1,6 @@
 ---
 title: 'H3'
-description: 'Add your API routes to an H3 v2 app.'
+description: 'The H3 adapter makes your API implementation available to an H3 app through its event handler.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,11 +9,11 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Keep your H3 v2 router and middleware. Add one user rename route, then use the H3 event to bring request-specific data into the handler.
+Use it in an H3 server when you want to share a [route contract](/docs/api/core/contracts) with a client. H3 receives the HTTP request first. The example shows how the URL parameter and JSON body reach a handler that updates a profile.
 
-For Nuxt, use [`@hulla/api-nuxt`](/docs/api/full-stack/nuxt), which supports Nuxt's H3 v1 integration.
+If Nuxt manages the server for you, see the [Nuxt integration](/docs/api/full-stack/nuxt).
 
-## Install the adapter
+## Step 1. Install the adapter
 
 The adapter requires Node.js 22 or later and supports H3 `^2.0.1-rc.29`. Install that H3 v2 range explicitly.
 This example uses Zod for request and response schemas.
@@ -27,9 +27,11 @@ This example uses Zod for request and response schemas.
   }}
 />
 
-## Mount a route and verify it
+## Step 2. Pass an H3 event to the handler
 
-Declare the HTTP boundary in a module shared by server and client code:
+<Collapsible>
+<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -56,9 +58,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code. The handler receives decoded, validated inputs, and `response()` only
-accepts a status and body declared by the contract:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -74,9 +73,12 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Create the H3 app, register host middleware, and mount the implementation:
 
-```ts
+```ts {17}
 // src/app.ts
 import { h3Adapter } from '@hulla/api-h3'
 import { H3 } from 'h3'
@@ -95,6 +97,8 @@ app.use(async (_event, next) => {
 const adapter = h3Adapter(app)
 adapter.mount(implementation)
 ```
+
+## Step 3. Test the route with H3
 
 `mount()` registers every selected contract route through H3's native `app.on()` API and returns that same
 `app`. Verify the integration without opening a network port by using H3's request helper:
@@ -137,30 +141,9 @@ Read the event when you build context for this request. Return just the values y
 </CollapsibleContent>
 </Collapsible>
 
-## Keep H3 routing and middleware
+## Which ID should the handler read?
 
-> Register H3 middleware before `mount()` when it must wrap a contract route. H3 uses the app's native middleware
-> and router order.
-
-For a matched contract route:
-
-1. H3 matches the method and path, then enters middleware registered before the route.
-2. The adapter reads path parameters, the URL query, headers, and the declared body representation.
-3. `@hulla/api` validates those values, creates server context, runs its middleware, and calls the handler.
-4. The Web `Response` returns through the remaining H3 middleware.
-
-Native H3 behavior still applies:
-
-- unmatched requests continue to other H3 routes and not-found handling;
-- mounting a [server fragment](/docs/api/core/server-composition) registers only its selected routes;
-- a `HEAD` request can use a matching contract `GET` route, with H3 suppressing the body;
-- custom contract `QUERY` routes are registered as native H3 `QUERY` routes;
-- repeated query values are preserved from `event.url.searchParams`.
-
-Use the contract handler's `params` for decoded and validated values. H3 keeps wire-form router parameters on
-`event.context.params`: for example, `user%201` becomes `user 1` in the contract handler. H3's safe decoder
-deliberately preserves an encoded slash as `%2F`. Avoid slash-containing identifiers when one contract must produce
-identical parameter values across different native routers.
+Try `/api/users/user%201`. The handler gets `user 1` in `params.id`. H3 keeps the wire spelling in `event.context.params`. An encoded slash is a special case. H3 preserves `%2F`, so avoid slashes in IDs if the same contract runs on several routers.
 
 ## Choose who reads the request body
 
@@ -188,10 +171,10 @@ implementation or fragment.
 
 ## Add H3 event state to server context
 
-Keep the context factory portable when it only needs application services or route metadata. Use
+Use
 `adapter.context()` when handlers need H3 event context, the prepared response, runtime details, or `waitUntil()`:
 
-```ts
+```ts {13,32}
 import { defineServer } from '@hulla/api/server'
 import { h3Adapter } from '@hulla/api-h3'
 import { H3 } from 'h3'
@@ -242,7 +225,7 @@ rather than finalizing a separate H3 response.
 Use `onError` for failures while the adapter decodes contract inputs, creates context, runs `@hulla/api`
 middleware or the handler, serializes the declared result, or converts it to a Web `Response`:
 
-```ts
+```ts {2}
 const adapter = h3Adapter(app, {
   onError({ error, phase, request, h3Event, defaultResponse }) {
     console.error(phase, request.url, h3Event.url.pathname, error)
@@ -251,11 +234,11 @@ const adapter = h3Adapter(app, {
 })
 ```
 
-The hook receives the H3 event and a protocol-safe default `Response`. Return another `Response` to replace it, or
+The hook receives the H3 event and a default `Response`. Return another `Response` to replace it, or
 return `undefined` to keep the default. Options passed to `mount()` override adapter defaults for that mount;
 `onError: undefined` disables an inherited hook.
 
-H3's error pipeline owns failures from H3 middleware and native routes outside the mounted adapter. If a stream
+H3 handles failures from H3 middleware and native routes outside the mounted adapter. If a stream
 producer fails after its response has started, `onError` can observe the transport failure but cannot replace the
 response already in flight.
 
@@ -268,10 +251,4 @@ stream closes its source iterator.
 The native request's `AbortSignal` becomes the handler's `signal`. When the H3 runtime aborts that request signal,
 the handler can use it to stop database, file, or network work.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how a browser or another service calls the same contract.
-- [Nuxt](/docs/api/full-stack/nuxt) covers the dedicated H3 v1 integration for Nuxt applications.
-- [H3 documentation](https://h3.dev/) covers native routing, middleware, and deployment.
+See also [H3 documentation](https://h3.dev/).

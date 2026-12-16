@@ -1,6 +1,6 @@
 ---
 title: 'Vercel Functions'
-description: 'Run your API as a standalone Vercel Function.'
+description: 'A standalone Vercel Function can serve @hulla/api routes through the built-in Fetch adapter.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve `GET /api/profile` from a standalone Vercel Function. Start with one file so it’s easy to compare the public URL with the route in the contract.
+Use this approach when files in `api/` define your functions. For example, Vercel sends `/api/profile` to `api/profile.ts`. The contract inside that function needs to match the URL it receives. For Next.js App Router projects, see [Next.js](/docs/api/full-stack/next).
 
-## Install the packages
+## Step 1. Install the packages
 
 The example assumes an existing Vercel project and uses Zod for its request and response schemas.
 
@@ -24,9 +24,11 @@ The example assumes an existing Vercel project and uses Zod for its request and 
   }}
 />
 
-## Declare and implement one route
+## Step 2. Use a standalone Vercel Function
 
-The example serves `GET /api/profile`. Keep the contract in a module that can also be imported by a client:
+<Collapsible>
+<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -50,9 +52,7 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code and mount it with the Fetch adapter:
-
-```ts
+```ts {16}
 // src/api/server.ts
 import { fetchAdapter } from '@hulla/api/fetch'
 import { defineServer } from '@hulla/api/server'
@@ -71,7 +71,8 @@ const implementation = defineServer(contract).implement({
 export const handler = adapter.mount(implementation)
 ```
 
-## Create the standalone Function
+</CollapsibleContent>
+</Collapsible>
 
 Vercel turns a TypeScript file in the project's root `api` directory into a Function. Export the Web Standard shape
 that Vercel documents:
@@ -98,7 +99,7 @@ No. Vercel chooses a Function from your files and routing configuration first. M
 </CollapsibleContent>
 </Collapsible>
 
-## Run and verify locally
+## Step 3. Run and verify locally
 
 With the [Vercel CLI](https://vercel.com/docs/cli) installed, start the local environment from the project root:
 
@@ -126,24 +127,16 @@ Deploy the same project with the Vercel CLI or a connected Git provider. The dep
 region, environment variables, function duration, memory, and request/response limits; the `handler` export does not
 configure those settings.
 
-## Understand the two routing layers
+## Which path does Vercel forward?
 
-For `/api/profile`, the request crosses two independent boundaries:
+The file selects the function. Inside it, the Fetch handler matches the request URL against the contract. Check both names if a rename produces a 404.
 
-1. Vercel maps `api/profile.ts` to the public `/api/profile` Function.
-2. The Fetch adapter matches `GET /api/profile` against the contract.
-
-Vercel can reject or reroute a request before the Function starts. Once the Function runs, a missing contract path
-returns 404 and a known path with a disallowed method returns 405 with an `Allow` header. Keep authentication,
-rewrites, redirects, headers, and access policy in Vercel configuration or application code; keep contract route
-selection in `@hulla/api`.
-
-## Use Vercel's request context deliberately
+## Stop work after a client disconnects
 
 The mounted handler receives the Web `Request` that Vercel provides. The portable server `signal` is
 `request.signal`, and the adapter-bound native context exposes that same `Request` to `adapter.context()`:
 
-```ts
+```ts {9,20}
 // src/api/server.ts
 import { fetchAdapter } from '@hulla/api/fetch'
 import { defineServer } from '@hulla/api/server'
@@ -188,32 +181,17 @@ Vercel requires Node.js runtime cancellation to be enabled per function with
 
 Once enabled, the standard `request.signal` is the signal passed to your handlers.
 
-## Keep body, response, and stream ownership explicit
+## Body limits and streaming
 
 The Web `Request` body is one-shot. The adapter reads a declared JSON, text, bytes, or form-data body before invoking the
 route handler. Read the decoded `body` value in the handler; use `preserveRequestBody` only when outer code must read the
 original request as well. Vercel can enforce a smaller request limit before the adapter runs, even though the adapter's
 default `maxBodyBytes` is unlimited.
 
-Declared JSON, text, bytes, empty, `FormData`, and stream responses become Web `Response` objects. Stream producers must
-yield `Uint8Array` chunks; cancellation calls their iterator's `return()` when available. If a producer fails after the
-response has started, `onError` can observe the transport failure but cannot replace bytes Vercel has already sent.
-See [adapter behavior](/docs/api/reference/adapter-conformance) for the shared Fetch boundary.
+The adapter returns a Web `Response` for every supported body type. A stream must yield `Uint8Array` chunks. On cancellation, the adapter calls the iterator’s `return()` when available.
 
-## Keep Vercel configuration separate
+Once Vercel has started sending bytes, `onError` can report a stream failure but can’t replace the response. See [adapter behavior](/docs/api/reference/adapter-conformance) for details.
 
-Use Vercel configuration for host concerns such as runtime selection, regions, memory, duration, environment variables,
-headers, and request cancellation. `@hulla/api` does not create deployments, add authentication, or change Vercel's
-request and response limits.
+For setup, see Vercel’s guides to [standalone functions](https://vercel.com/docs/functions/runtimes/node-js), [local development](https://vercel.com/docs/cli/dev) and [project configuration](https://vercel.com/docs/project-configuration).
 
-The current Vercel docs cover [standalone Web Functions](https://vercel.com/docs/functions/runtimes/node-js),
-[local development](https://vercel.com/docs/cli/dev), [project configuration](https://vercel.com/docs/project-configuration),
-[request cancellation](https://vercel.com/docs/functions/functions-api-reference), [streaming](https://vercel.com/docs/functions/streaming-functions),
-and [platform limits](https://vercel.com/docs/limits). Check those pages when a deployment decision depends on a
-plan-specific or runtime-specific limit.
-
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how application code calls the deployed Vercel Function through the same contract.
+Before deploying a long-running request, check how the platform handles [cancellation](https://vercel.com/docs/functions/functions-api-reference) and [streaming](https://vercel.com/docs/functions/streaming-functions), including the [limits for your plan](https://vercel.com/docs/limits).

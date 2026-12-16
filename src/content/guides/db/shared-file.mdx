@@ -1,24 +1,26 @@
 ---
 title: 'Keep two SQLite windows in sync'
-description: 'Watch a second connection commit a change and prove that the first window saw it.'
+description: 'Two windows can share a SQLite file while each keeps its own database connection. A live query can update one window when the other saves a change.'
 tutorial:
   outcome: 'A small check that fails if a live view misses an external write.'
   prerequisites:
     - title: 'Bun and @hulla/db and @hulla/db-sqlite 0.5.0.'
-      href: /guides/db/quick-start
+      href: /docs/db/installation#sqlite-on-a-device-or-server
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A bakery uses two windows on the same laptop. The cashier adds a ticket and the baker watches the queue. A demo that writes through the same connection it watches can hide a bug. Give each window its own handle to the file.
+In this example, a cashier adds orders and a baker watches the queue on the same laptop. You’ll open the file twice to check that a subscription sees changes made through a different connection.
+
+Try the subscription with a single in-memory connection first. Then run the script below to check what happens when the writer opens a separate connection.
 
 <PackageDemoFrame kind="db" compact class="my-7" />
 
-## 1. Share a file, keep separate handles
+## 1. Open two connections to the same file
 
 Use a fresh directory for this experiment. Both connections need the same filename. Two private in-memory databases would have nothing to share.
 
-```ts filename="bakery.ts"
+```ts filename="bakery.ts" {7}
 import { defineSchema, defineTable, v } from '@hulla/db'
 import { sqlite } from '@hulla/db-sqlite'
 
@@ -39,7 +41,7 @@ Only the baker provisions storage. Waiting for `ready()` prevents the cashier fr
 
 An initial subscription result might already include a write made during setup. Read the initial IDs first. Then listen for one new ID. That makes the check repeatable even when yesterday’s tickets are still in the file.
 
-```ts filename="bakery.ts"
+```ts filename="bakery.ts" {4}
 const seen = new Set((await baker.functions.list()).map((row) => row.id))
 const arrived = Promise.withResolvers<string>()
 const listening = Promise.withResolvers<void>()
@@ -60,7 +62,7 @@ const stop = baker.functions.list.subscribe((snapshot) => {
 
 A successful insert proves the cashier saved the ticket. Compare the ID with the baker’s next update to prove the other half. Put a deadline on the check so a broken subscription can’t leave your terminal waiting forever.
 
-```ts filename="bakery.ts"
+```ts filename="bakery.ts" {9}
 const timeout = setTimeout(() => {
   const error = new Error('No update within five seconds')
   listening.reject(error)
@@ -83,8 +85,10 @@ try {
 
 Run `bun bakery.ts` twice. Both runs should print `On the board: Two rye loaves`. This check assumes a single cashier. In a busy shop, track every new ID until the expected one arrives.
 
-## 4. Break the connection
+## 4. Point the cashier at the wrong file
 
 Change the cashier line to `sqlite.initialize({ ...file, filename: 'other.sqlite' })`. The insert still succeeds. The baker now times out because the two windows watch different files.
+
+Restore the original filename and run the script again. The baseline includes the tickets already on disk, so the next successful run must observe a new ID. Matching only the text “Two rye loaves” would let a stale result pass.
 
 With one shared file, an active subscriber checks SQLite’s data version periodically. Two quick sales may arrive in the same [query result](/docs/db/sqlite#watch-a-file-shared-by-two-connections). Draw the board from those rows. Counting callbacks as individual sales would lose orders.

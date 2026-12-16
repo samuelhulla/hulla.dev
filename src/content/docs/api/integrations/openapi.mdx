@@ -1,19 +1,21 @@
 ---
 title: 'OpenAPI'
-description: 'Export your contract to OpenAPI or generate a contract from an existing document.'
+description: 'OpenAPI is a format for describing an HTTP API independently of the language used to build it.'
 ---
 
-Who changes the API first? The answer tells you which file to edit and which one to regenerate.
+The direction of conversion depends on which file you edit when the API changes. If you maintain a TypeScript contract, export it for other tools to read. If another team supplies an OpenAPI document, generate the TypeScript contract from that document.
 
-**Your team writes the TypeScript contract.** [Export a document](/docs/api/integrations/openapi/export) for other teams to read or generate clients from. Choose OpenAPI 3.1.2 or 3.2.0 and JSON or YAML.
+## I’m publishing an API
 
-**A provider publishes the specification.** [Import that document](/docs/api/integrations/openapi/import) to generate a contract you can call with the [usual client](/docs/api/core/clients).
+[Export the TypeScript contract](/docs/api/integrations/openapi/export) to JSON or YAML. The exporter supports OpenAPI 3.1.2 and 3.2.0.
 
-## The contract and sidecar have different jobs
+Suppose the profile page needs an example response for Ada. Add the example to the documentation file beside the contract, also called the **sidecar**. Regenerating the document updates the example without changing the response a real user gets.
 
-The runtime contract describes what `@hulla/api` executes: routes, request representations, responses, and errors.
+If you add a required field, change the contract itself and update the handler. An example in the sidecar can’t make a field required at runtime.
 
-The documentation sidecar describes how that contract appears in OpenAPI: titles, summaries, descriptions, tags, examples, security metadata, and schema overrides. Generation reads the sidecar; clients, server implementations, and runtime requests do not.
+## I’m consuming someone else’s API
+
+[Import the provider’s specification](/docs/api/integrations/openapi/import) to generate a contract. Keep your [client](/docs/api/core/clients) in a separate file so you can replace the generated files the next time the provider changes a route.
 
 ## What survives regeneration?
 

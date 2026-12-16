@@ -1,0 +1,41 @@
+---
+title: 'Shiki highlighter'
+description: 'The Shiki highlighter converts source text into syntax-highlighted output for the Code component.'
+---
+
+import CatalogExample from '@/components/docs/catalog/code-highlighter-shiki.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use it when you can prepare snippets as part of a documentation build. Readers receive the formatted example without waiting for the browser to load a grammar.
+
+## Examples
+
+Compare the highlighted TypeScript with the original snippet below.
+
+<CatalogExample />
+
+## Reusing a highlighter
+
+Create the highlighter once for the languages on a page. Reuse it for each block. Pass the highlighted result to [Code](/docs/ui/components/code) and use `highlightDiff` when added and removed lines need distinct emphasis.
+
+## Install and inspect
+
+<ComponentFiles family="code-highlighter-shiki" extras="code" />
+
+## Astro example
+
+```astro {6,12}
+---
+import CodeBlock from '@/components/code/code-block.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
+const highlighter = await createShikiCodeHighlighter({ languages: ['ts'] })
+const highlighted = highlighter.highlight('const stops = ["Prague", "Brno"]', {
+  language: 'ts',
+})
+---
+
+<CodeBlock>
+  <CodeBlockContent {highlighted} />
+</CodeBlock>
+```

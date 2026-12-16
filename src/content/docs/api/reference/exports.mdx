@@ -1,11 +1,21 @@
 ---
 title: 'Which import do I need?'
-description: 'Find the import path for a core API or integration package.'
+description: 'The @hulla/api package has separate import paths for code shared with the browser and code that runs only on the server.'
 ---
 
-Start with the file you’re editing. A browser module needs a client and a transport. A host entry point needs an implementation and an adapter. Both can import the contract.
+Use this page to find the module for a particular task. For exact signatures and type parameters, see the [generated TypeScript reference](/docs/api/exports).
 
-[Search every exported symbol](/docs/api/exports) for the exact declaration, overloads and import path.
+For example, a browser calling its own origin needs only these imports.
+
+```ts
+import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
+import { contract } from './contract'
+
+export const client = createClient(contract, { transport: fetchTransport() })
+```
+
+There’s no server import here. If your bundle includes a database driver, check whether `./contract` also re-exports a server module. [Look up a symbol](/docs/api/exports) to find its direct import path.
 
 ## Shared contract
 

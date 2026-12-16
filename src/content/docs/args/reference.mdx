@@ -1,11 +1,11 @@
 ---
 title: 'Parsed values and errors'
-description: 'Read parsed records, track a token back to argv and interpret parser errors.'
+description: 'The parser returns a record for each declared argument. A record describes what the user typed and what the parser made of it.'
 ---
 
-Use the [generated signatures](/docs/args/exports) to check a generic parameter or an import. For a surprising parse result, start with `raw`, `index` and `detected`.
+Check `detected` before relying on an optional value. Use `raw` to display the original input in a diagnostic and `value` for the parsed value. For the precise return type of a declaration, see the [TypeScript reference](/docs/args/exports).
 
-## Choose an input constructor
+## Argument types
 
 All constructors accept a name and optional description. Start with the shape of the command you want people to type.
 
@@ -54,7 +54,9 @@ The top-level `argv` contains that parsed slice. It is lowercased when `caseSens
 
 Omitted options and positionals have `value: undefined`, `raw: undefined`, `index: -1`, and `detected: false`. Their schemas don't run, so a Zod `.default()` won't supply a fallback.
 
-A present option without a following value is different: it remains detected and can use the option token itself as its candidate value. Empty equals-form values skip schema validation. Use `requireEquals` to reject a present option without `=`, and check both `detected` and `value` when input is required.
+### Why is a missing value marked as detected?
+
+An option can appear on its own. It remains detected and can use the option token itself as its candidate value. Empty equals-form values skip schema validation. Use `requireEquals` to reject a present option without `=`, and check both `detected` and `value` when input is required.
 
 Other constructors have their own empty-input behavior:
 
@@ -79,7 +81,7 @@ Other constructors have their own empty-input behavior:
 | `startIndex`       | `0`      | First argv entry to read.                                                                                                                                                                                    |
 | `stopIndex`        | `null`   | Exclusive end of the argv slice.                                                                                                                                                                             |
 
-See [Parser options](/docs/args/options) for argv ownership and examples; see [Commands](/docs/args/commands) for scope and merging.
+[Compare the results for `--label Sam` and `--label=Sam`](/docs/args/options#choose-matching-behavior).
 
 ## Handle parser errors
 
