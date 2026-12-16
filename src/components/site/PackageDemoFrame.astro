@@ -1,12 +1,37 @@
 ---
 import PackageDemo, { type DemoKind } from './PackageDemo'
-
-type Props = { kind: DemoKind; class?: string }
-const { kind, class: className } = Astro.props
+import StreetLab from './StreetLab'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import Trigger from '@/components/collapsible/collapsible-trigger.astro'
+import Content from '@/components/collapsible/collapsible-content.astro'
+type Props = { kind: DemoKind; class?: string; compact?: boolean }
+const { kind, class: className, compact = false } = Astro.props
+const labels = {
+  api: 'Break a contract in the TypeScript editor',
+  db: 'Edit stock across two live views',
+  style: 'Edit the style module and compare classes',
+  args: 'Try a command with a port and a flag',
+  control: 'Debug a deployment config',
+  cli: 'Edit the install command',
+  gittar: 'Try another cache policy',
+  ui: 'Try a Solid form with keyboard controls',
+}
 ---
 
 <div
   class:list={['min-w-0 [overflow-wrap:anywhere]', className]}
   data-component-boundary>
-  <PackageDemo {kind} client:visible />
+  <StreetLab {kind} client:visible />
+  {!compact && (
+    <div class="mt-5 border-t border-border pt-2">
+      <Collapsible>
+        <Trigger>{labels[kind]}</Trigger>
+        <Content>
+          <div class="py-4">
+            <PackageDemo {kind} client:visible />
+          </div>
+        </Content>
+      </Collapsible>
+    </div>
+  )}
 </div>

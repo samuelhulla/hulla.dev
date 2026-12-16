@@ -1,0 +1,166 @@
+---
+import { Input } from '@/components/input/input'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import Trigger from '@/components/collapsible/collapsible-trigger.astro'
+import Content from '@/components/collapsible/collapsible-content.astro'
+import { reference, type ReferenceKind } from '@/lib/reference'
+import { versions } from '@/data/docs'
+const { kind } = Astro.props as { kind: ReferenceKind }
+const groups = reference(kind)
+const total = groups.reduce((n, g) => n + g.entries.length, 0)
+const noun = kind === 'cli' ? 'commands' : 'exports'
+---
+
+<export-index data-component-boundary>
+  <div class="flex flex-col gap-2 my-6">
+    <label for="symbol-search" class="text-sm font-medium">
+      Filter {noun} · v{versions[kind]}
+    </label>
+    <Input
+      id="symbol-search"
+      type="search"
+      placeholder={
+        kind === 'cli' ? 'Find a command or flag' : 'Find a name or import path'
+      }
+    />
+    <output
+      for="symbol-search"
+      class="text-sm text-muted-foreground"
+      aria-live="polite">
+      {total} {noun}
+    </output>
+  </div>
+  {groups.map((group) => (
+    <section>
+      <h2 id={group.id} class="font-mono text-lg my-4 break-all">
+        {group.path}
+      </h2>
+      {group.path.includes('/internal/') && (
+        <p>
+          Internal module. Prefer the public entry points in application code.
+        </p>
+      )}
+      {group.entries.map((entry) => (
+        <div class="border-b border-border">
+          <Collapsible
+            id={entry.id}
+            data-symbol={
+              group.path +
+              ' ' +
+              entry.kind +
+              ' ' +
+              entry.name +
+              (entry.kind === 'command' ? ' ' + entry.declaration : '')
+            }>
+            <Trigger>
+              <span class="font-mono break-all">{entry.name}</span>
+              <span class="text-xs text-muted-foreground">{entry.kind}</span>
+            </Trigger>
+            <Content>
+              <div class="px-2 pt-2 pb-5 flex flex-col gap-3 text-sm">
+                {entry.example && <pre>{entry.example}</pre>}
+                {entry.summary && (
+                  <div class="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">
+                    {entry.summary}
+                  </div>
+                )}
+                <pre>{entry.declaration}</pre>
+                {entry.tags.map((tag) =>
+                  tag.label === 'example' ? (
+                    <div>
+                      <strong>Example</strong>
+                      <pre>{tag.text}</pre>
+                    </div>
+                  ) : (
+                    <div class="flex flex-wrap gap-x-3 gap-y-1">
+                      <strong class="text-muted-foreground capitalize">
+                        {tag.label === 'param'
+                          ? 'Parameter'
+                          : tag.label === 'template'
+                            ? 'Type parameter'
+                            : tag.label}
+                      </strong>
+                      <span class="whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        {tag.text}
+                      </span>
+                    </div>
+                  )
+                )}
+                <a class="underline underline-offset-4" href={'#' + entry.id}>
+                  Link to {entry.name}
+                </a>
+              </div>
+            </Content>
+          </Collapsible>
+        </div>
+      ))}
+    </section>
+  ))}
+</export-index>
+<style>
+  export-index {
+    display: block;
+    min-width: 0;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    padding: 0.8rem;
+    border-radius: 0.5rem;
+    font:
+      0.8rem/1.65 'IBM Plex Mono',
+      monospace;
+  }
+</style>
+<script>
+  class ExportIndex extends HTMLElement {
+    connectedCallback() {
+      const search = this.querySelector('input')!
+      const status = this.querySelector('output')!
+      const groups = Array.from(
+        this.querySelectorAll('section'),
+        (section) => ({
+          section,
+          rows: Array.from(section.querySelectorAll('details')),
+        })
+      )
+      const filter = () => {
+        const terms = search.value.toLowerCase().trim().split(/\s+/)
+        let count = 0
+        for (const { section, rows } of groups) {
+          const start = count
+          for (const row of rows) {
+            const match = terms.every((term) =>
+              row.dataset.symbol!.toLowerCase().includes(term)
+            )
+            row.parentElement!.hidden = !match
+            if (match) count++
+          }
+          section.hidden = count === start
+        }
+        status.textContent =
+          count === 0
+            ? 'No matches. Try a shorter name.'
+            : count + (count === 1 ? ' match' : ' matches')
+      }
+      search.oninput = filter
+      this.reveal = () => {
+        const target = document.getElementById(location.hash.slice(1))
+        if (!target || !this.contains(target)) return
+        search.value = ''
+        filter()
+        if (target instanceof HTMLDetailsElement) target.open = true
+        target.scrollIntoView({ block: 'center' })
+      }
+      this.reveal()
+      window.addEventListener('hashchange', this.reveal)
+    }
+    reveal = () => {}
+    disconnectedCallback() {
+      window.removeEventListener('hashchange', this.reveal)
+    }
+  }
+  if (!customElements.get('export-index'))
+    customElements.define('export-index', ExportIndex)
+</script>

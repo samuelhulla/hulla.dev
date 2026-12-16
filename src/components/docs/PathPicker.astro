@@ -1,0 +1,91 @@
+---
+import { ArrowUpRight } from '@lucide/astro'
+import Tabs from '@/components/tabs/tabs.astro'
+import TabsList from '@/components/tabs/tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
+import { paths } from '@/data/paths'
+const { kind } = Astro.props as { kind: string }
+const choices = paths[kind]!
+---
+
+<div class="docs-example my-7" data-component-boundary>
+  <Tabs defaultValue={choices[0]!.title}>
+    <TabsList aria-label="Choose a setup">
+      {choices.map(({ title }) => (
+        <TabsTrigger value={title}>{title}</TabsTrigger>
+      ))}
+    </TabsList>
+    {choices.map(({ title, steps, reason, links }) => (
+      <TabsContent value={title}>
+        <div class="route">
+          <div class="journey">
+            {steps.map((step) => (
+              <span>{step}</span>
+            ))}
+          </div>
+          <p>{reason}</p>
+          <div class="flex flex-wrap gap-x-6 gap-y-2">
+            {links.map(([label, href]) => (
+              <a class="inline-flex items-center gap-1" href={href}>
+                {label} <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        </div>
+      </TabsContent>
+    ))}
+  </Tabs>
+</div>
+<style>
+  .route {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.96rem;
+  }
+  .route p {
+    margin: 1rem 0;
+    line-height: 1.6;
+  }
+  .route a {
+    font-weight: 550;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .journey {
+    display: flex;
+    align-items: center;
+    font-family: monospace;
+    font-size: clamp(0.7rem, 2vw, 0.88rem);
+    font-weight: 600;
+    white-space: nowrap;
+    gap: 0.45rem;
+  }
+  .journey span {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .journey span:not(:last-child) {
+    flex: 1;
+  }
+  .journey span:not(:last-child)::after {
+    content: '';
+    flex: 1;
+    height: 10px;
+    background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px)
+      left center/7px 7px repeat-x;
+    opacity: 0.5;
+  }
+  .journey span::before {
+    content: '';
+    width: 0.55rem;
+    height: 0.55rem;
+    background: #6491f3;
+    box-shadow: 2px 2px #2857a1;
+  }
+  .journey span:last-child::before {
+    background: #43ce8e;
+    box-shadow: 2px 2px #16845a;
+  }
+</style>

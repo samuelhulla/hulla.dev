@@ -1,3 +1,4 @@
+import registry from '@/data/generated/registry.json'
 export const templateSource = `{
   "subpath": "web",
   "update": "never",
@@ -29,35 +30,23 @@ export const installSource = 'hulla ui add --framework astro button'
 export function installPlan(source: string) {
   const tokens = source.trim().split(/\s+/)
   if (tokens.slice(0, 4).join(' ') !== 'hulla ui add --framework')
-    throw new Error(
-      'Use hulla ui add --framework <astro|react|solid> <button|dialog>.'
-    )
+    throw new Error('Use hulla ui add --framework <framework> <component>.')
   const framework = tokens[4]
-  if (!['astro', 'react', 'solid'].includes(framework ?? ''))
-    throw new Error('Choose astro, react, or solid after --framework.')
+  if (!framework || !Object.hasOwn(registry, framework))
+    throw Error('Choose astro, react, solid or react-native.')
+  const available: Record<string, string[]> =
+    registry[framework as keyof typeof registry]
   const components = [...new Set(tokens.slice(5))]
-  if (
-    !components.length ||
-    components.some((name) => name !== 'button' && name !== 'dialog')
-  )
-    throw new Error(
-      'This install preview includes button and dialog. You can list both.'
-    )
-  const suffix = framework === 'astro' ? 'astro' : 'tsx'
+  if (!components.length)
+    throw Error('Supply at least one family, such as button.')
   return components.flatMap((name) => {
-    const files =
-      name === 'button'
-        ? ['button', 'button-group']
-        : [
-            'dialog',
-            'dialog-header',
-            'dialog-title',
-            'dialog-description',
-            'dialog-footer',
-          ]
-    return [
-      ...files.map((file) => `src/components/${name}/${file}.${suffix}`),
-      ...(framework === 'astro' ? [] : [`src/components/${name}/index.tsx`]),
-    ]
+    if (!Object.hasOwn(available, name))
+      throw Error(
+        name +
+          ' is unavailable for ' +
+          framework +
+          '. Check the component catalog.'
+      )
+    return available[name]!.map((file) => 'src/components/' + name + '/' + file)
   })
 }

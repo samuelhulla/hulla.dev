@@ -364,9 +364,8 @@ function CliDemo() {
         </Show>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
-        Install preview for button and dialog using default project paths.
-        Registry support files are additional. No CLI command is run or files
-        written.
+        This preview lists the selected families at their default paths. The CLI
+        may also install dependencies and support files. No command runs here.
       </p>
     </div>
   )

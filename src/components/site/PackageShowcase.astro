@@ -25,7 +25,9 @@ import { packagePreviews } from '@/data/package-previews'
     </TabsList>
     {docPackages.map((pkg) => {
       const preview = packagePreviews[pkg.kind]
-      const guide = guides.find((g) => g.packageKind === pkg.kind)!
+      const guide = [...guides]
+        .reverse()
+        .find((g) => g.packageKind === pkg.kind)!
       return (
         <TabsContent
           value={pkg.kind}

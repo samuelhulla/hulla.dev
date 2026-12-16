@@ -1,0 +1,65 @@
+{
+  "api": {
+    "@hulla/api": "sha512-zvJRTjimJnn09Jq8YyedZpuToopdleQLUISf1vTPfy46mAFG3xLdTDzJykiUE8vOU+oJ98VigwXKVDQMjUh7Og==",
+    "@hulla/api-astro": "sha512-79ahteXR5FAX2bU9bWOR/JaAE/E4NAS+/cAkk1Yhu/wJhZjfKppfd3zfM1KBpK1rPgL1HluMA/13tyN9RXBhhA==",
+    "@hulla/api-aws-lambda": "sha512-r8fxlDpJ3l7TT0r7kVK91iScld+sr6QZ8Jip6umA7xEelt9iRW3tz+ah/nwmBkLHtk6YDAniqosf34/UOACxtg==",
+    "@hulla/api-azure-functions": "sha512-0oW8RZl8tjwr+sp60dyj4FgpAadBYHhnhnf6aPIKdHXogoAiBb/3/GhqKg9s33iaRaQB5P5t2YGvUaEO4IIdHA==",
+    "@hulla/api-cloudflare": "sha512-AzMv4zR+LsyOcfFsCCmZOZY/l6ZJ7wknF16Sv5CFjAdG7mcsf8BeF3g6Foj0KIcGkFHsoCcp8HlmCsa/uIAGhA==",
+    "@hulla/api-control": "sha512-IiTstA/FCR81SuokcMiSyTB4iEBB6UDdeaqCCk0dvwJcHoHUXZphZvIQ0h0LKFklpq9pqSoiVVKlRmQ8ozR9eQ==",
+    "@hulla/api-elysia": "sha512-TUBiydMXFPzNvpG+bQQsOBvw3iGPT9x9aAMFX+DILLa9vwRQs3U8cGtssgGlV2PO1xVqyumXoDF+glMaVsNV/g==",
+    "@hulla/api-express": "sha512-4EdmEU5b4DrmiubKpMyn84MLekjuR5b4AJHzrul3d1iqrc2Cb5yUT/u/0v/JVdNbKWspddm2DCoclOvvpgoBMw==",
+    "@hulla/api-fastify": "sha512-zQfcWhoGGxv5nzu99eP7uk99q19vA28HO0acocHJJVWuWOj50TKLZLNWjENQeAVqe12PrWi7B5mUYcrH0ctWFA==",
+    "@hulla/api-google-cloud-functions": "sha512-JxK9t7bITq2ppUGwEAS7HrNsHMif0gsAIwlyXpQ4D94GSW8QXeGYmMwBDAA+mEVmMoJfCKJm55g7RhiG88ngYg==",
+    "@hulla/api-h3": "sha512-aFiI4Q6GOmM8HH+S6vjBqCVerDYs1v5rIdrKU50U9zAXSo9D5oNcBGOqNaxGC53LZiRhReJ/2xIyc8FY6OfzIg==",
+    "@hulla/api-hono": "sha512-4G0hjO9vmNObE+lcgHmIvArFlkAX2MNnZUosVwaaM/Y6XouLizsEEwAg+IGtRSaKUpNI5n5LBRhgc0Ej3ifMdg==",
+    "@hulla/api-koa": "sha512-EXjB2Yg+kjUgIKPLZGazpNONoos/uCSALaiSeYZtTJ0UaGDDMH6T9lxzRc4WUJFxbun14TTFBcHLwMFjYrf2ng==",
+    "@hulla/api-message-port": "sha512-SEjmENSYbbyqr/9S5Q1kkDexpMDg8HHXn7wKcbr4vX9y1DmvM8li/wnnLHpzps8CnTf4kfmG3fOH3nqDR/vP7A==",
+    "@hulla/api-nestjs": "sha512-CRtJfgH/DBgVkez0+Mahd4GNnly8sR4FL/tKi6Csx6iyBvxEavfKgjCpyMrhYZz9gUhoMtI1Z4aHuKUjSKZQDg==",
+    "@hulla/api-netlify-functions": "sha512-1/EldrHXJJvXkIHPHaECe+kMT0zVFq0AY7yuYTg1PzlN2W1HbdfrbVWIcizGK7uW4Qv3EZga1+zGy7jTBY2t1g==",
+    "@hulla/api-next": "sha512-eZuDjMlJ6kUBLnugIVbry4re09WzGi87rDSoRMe6pH46tPpDjxbHRFUtpKC3bG/8pP7F/qtGYjL2H7lkz4ulRw==",
+    "@hulla/api-node": "sha512-ahetFLbshNQbwhpaqLJXd8uh5nNL42siH6Rilh4mk7FvmFuIdr8Bxv9+OPbi2urJCUS8neaWmIk0ALNGdeHDwA==",
+    "@hulla/api-nuxt": "sha512-5Mb6y6nxPQ/piOq0MndhoFCZ247iy0DVIAXvyl7yA5yVOE/LD4Ar/n0pCB5roCUk/KoepRHocYq2R7JmkG2mBw==",
+    "@hulla/api-openapi": "sha512-GSp7TqaJK3vZ/fc6oixwTjWiJorT2vibxao/yOjPqTiQjY6rAnQBN9qpIZeRLDm7oHgEdwYZXfrcyVsBMsgQtg==",
+    "@hulla/api-react-router": "sha512-TnssZ6463v6Tu9Ckjs1XLRPpdsiL1sEeG/jyK9Y9tbPU+Ijse6yaWJe+BgZvhhjUEmR1FbCkm+nu2yDAiD6HBQ==",
+    "@hulla/api-solid-start": "sha512-CUylX9Rj9VVdhkPjejGfomtK4enVm8VeP/h1Z1gS0Pax/E8YOxLyDYTrhOdCB7B9Rf+1nRBZWtajGxtwFQgQCw==",
+    "@hulla/api-sveltekit": "sha512-gNez7QQpuIxgBKi8zqpYeeFrjYlw8fdmdsAv5mO3jG5KGXy5NDNsDvAn8cmkLO6sHV5c3pR8P0KzSJdJDeE09g==",
+    "@hulla/api-swr": "sha512-fi6K7OMZbOGK+ClHdHlFGuGNK0RXxhFNuQv5ZhmFkwzLMJmmxOh/XdElX9Kdc9mAng/5gCbf7oomrahC7OHspw==",
+    "@hulla/api-tanstack-query": "sha512-roE0pYONpUqhYOMYYcdkz4C8k//CClItczE9xT16QUGFkouXMLtbFSPOm+iAFDV+Q7t07zoCGkdIdtAAm++YIQ==",
+    "@hulla/api-tanstack-start": "sha512-nYtwC/P1y2C3Z/xwANdW1zQ9G8O0jNt8X5vVYXYm8ec9tkfxHqLsKRLG5O+7BY2GY70pwfDrplbqXwHapTPaEg==",
+    "@hulla/api-websocket": "sha512-6kcJjwWGwFn0k8a2ZOUbAEvpqf9vBDV9YRKjqBhAgQUMwd2xiUnnu/jKS4hFuuWuqxxViDrwe7isgn504/DjTQ=="
+  },
+  "args": {
+    "@hulla/args": "sha512-/mclK7JYW/AQTCJ/SC41enTdmP2HiNj5YQgHkUzdqa314lf+ozuxNUJDY9mdCrrzN+4f9wGEgFB61ONYbfSlgQ=="
+  },
+  "control": {
+    "@hulla/control": "sha512-4Nqp+/YXaAAkiBQelzDCz7sZVtE3WmuONvA6f/P1UBpB2ijzpvEFNgeYOIVV8pPFPSqQG4WIrJK7zy39vC/dpQ=="
+  },
+  "cli": {
+    "hulla": "sha512-7H7wkEULXmyOhskM1omTUiubEht96Elpu5/F4Viph4vWGqPmfCf43JiV5g9oOodjuE2Wix2gdZ0eor41aCOYkg=="
+  },
+  "db": {
+    "@hulla/db": "sha512-sTZyAI21zUoQ8j7k+EPYmejnMtrkPETxS9M6QWVLeXReZ+419tVfQjZ0PeC1dB5HlSzP8Vv3tvmeqYhFiFN6Tg==",
+    "@hulla/db-better-auth": "sha512-+VkmcfxenFdbpsYEAT4kkphgIchGxhHchRxtg88p8sNd6THjkD+pwg3wl0dcafepFSNMYENcSLKo8XVwxfDmPw==",
+    "@hulla/db-cli": "sha512-V1fNG0rtDTfhZbnxzCnqLLrkuKb5sIvGRrKjEpx0j2SCunI3DzMuDDJF1B0BeOwASuBlkHnlMauWz1EjBPITbw==",
+    "@hulla/db-d1": "sha512-BoUVXHsMCm/vGTW35n0QEY/aeXQNp/isjB0ZdrIVu+9JHsBBx0/Sid+FvvxFH0Rk/GbwnNn29Qk7peGlpR7W2w==",
+    "@hulla/db-postgres": "sha512-U49YdbPTC7fXSlNchq2f61fj9JiwDyXLFppitlWnWL1XYUB9qigy5fgx2ogrieFt6M87DSJwQ+oUFZSqywpP7A==",
+    "@hulla/db-postgres-darwin-arm64": "sha512-EKo7uaHa+SkuYyqltNT2p5lPApWC90lN4yNasRY/1HcL4NXh8VjQAjnCfTSm/ncF4Xm+fsJfZF15dV2oLQzpOg==",
+    "@hulla/db-postgres-linux-x64": "sha512-tCVygLhAjN14CculImh1u9fvZJQUM60AmzMpaq+IWKl9wz3bVk7n2nm9dcU0nHVSN5i1qIeJY0CbNsvRqwTn2g==",
+    "@hulla/db-react": "sha512-Z9l+5C0ErKsQ5hKHHHLqHZcTtkX4CJGOkwo7giGHD5Gp4D7qD3017bSIr4hwtURmxQuqrOKLF2MpQxH6Uk2anQ==",
+    "@hulla/db-solid": "sha512-p4Pdo1CAoHLvrTIdrDhkRMg8MMaOX/MdZzfigCU8hFaqu4BdptLELKfYEIEKkHCjIfHP4ln5+mcJQjGGf0xd0A==",
+    "@hulla/db-sqlite": "sha512-f8lmc8MoCsXOLeUqkrcvT1MI7v8zmGqmllOqIr6vIaOw8J1Yw9v+Kl7Z50+NhkQUwNdPh28t7W+LTG6Nd0CuGw==",
+    "@hulla/db-studio": "sha512-GifFkZU3DtTk//1vEcm1QFMU0i256gweOQE1uZcUX9//dk/+gqPPd0c3oBv1Z++YWxtrcGFGxbB4sNBbRugOAQ==",
+    "@hulla/db-svelte": "sha512-yGjM4nY7lykXmEv6zYon60bDqq3VUsmIMOY2L3k89fcg81spNdgfrVrVYjpUru2dcemW9XeMptohr0QmuQMe9Q==",
+    "@hulla/db-vue": "sha512-EoykpyWvmSQMg87PyzEECzIMZxP20neoKzGf4mP1THNX9LAB436xH2Iw0rldccdMI9l/GgyWpRs5SuKQ2XNl0g=="
+  },
+  "style": {
+    "@hulla/style": "sha512-lpSnfEWRzLdGiCAnCALJ5ufVNU7F/E5C2Zc6azVMpfmyEwCZKhVjb7ZeYa7wNvJmNO7pgi2NWXLyLs5HewlopA==",
+    "@hulla/style-native": "sha512-gtSWOmik7EJCzZEehWXoW5zXSrQBRiORFXdAi5ndvihedLNB1W5G4pHUgQrhLJrdUNBKyHGQSG3HMkViRRL3EQ=="
+  },
+  "gittar": {
+    "@hulla/gittar": "sha512-L8wZ4jQHkfzdOvdGbrZD/NuenCqIpDdnCi+NcVTwfvsAf8IDGYHYuN11S1SbBTVog+1ytyiCVtEtm2vLQj2daw=="
+  },
+  "ui": {
+    "@hulla/ui": "sha512-oR/5lPaZj5DgrMuMvCjmoK72nC4M2MhAuW2iI5LR5dl+OT6cd+vINI2YQgWvZehVIlOPbjcurg5gqHL70HrtsQ=="
+  }
+}
