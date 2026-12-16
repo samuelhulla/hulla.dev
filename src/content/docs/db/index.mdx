@@ -5,7 +5,9 @@ description: 'Build live apps on PostgreSQL and add SQLite for data that belongs
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Use PostgreSQL for the main application database. Web and mobile screens call named queries and mutations through the generated client. Add SQLite for private drafts, fully local apps, or shared records a feature needs offline.
+Open a task list in two tabs and add a task in one. To make the second tab update, both screens can subscribe to the same query on a PostgreSQL service. The [React guide](/guides/db/quick-start) walks through that setup.
+
+A notebook that stays on one device can run the same kind of queries against [SQLite](/docs/db/sqlite) without a service.
 
 ## Choose where your data lives
 

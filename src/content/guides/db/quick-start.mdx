@@ -1,16 +1,17 @@
 ---
 title: 'Build a live task list'
-description: 'Save tasks to PostgreSQL and see changes in two browser tabs.'
+description: 'Save a task to PostgreSQL and watch a second React tab update.'
 tutorial:
-  outcome: A React task list that saves to PostgreSQL and updates in two browser tabs.
+  outcome: Add a task in one tab and see it appear in another without refreshing.
   prerequisites:
     - title: A React TypeScript Vite app.
-    - title: The @hulla/db and @hulla/db-postgres packages on a supported native platform.
+    - title: Bun on macOS arm64 or Linux x64 with glibc.
       href: /docs/db/installation#local-development-requirements
 ---
 
 import DocsStepperHeading from '@/components/docs/DocsStepperHeading.astro'
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
+import TableOfContentsSection from '@/components/table-of-contents/table-of-contents-section.astro'
 import Stepper from '@/components/stepper/stepper.astro'
 import StepperContent from '@/components/stepper/stepper-content.astro'
 import StepperDescription from '@/components/stepper/stepper-description.astro'
@@ -18,8 +19,7 @@ import StepperIndicator from '@/components/stepper/stepper-indicator.astro'
 import StepperItem from '@/components/stepper/stepper-item.astro'
 import StepperPanel from '@/components/stepper/stepper-panel.astro'
 
-Build a React task list backed by PostgreSQL. Clicking **Add task** saves a row;
-every open copy of the page receives the updated list without reloading.
+Open the app in two tabs. One will write a task, the other will just watch. If both lists update and the task survives a reload, you've checked two different things, the subscription and the write.
 
 ## Prepare the project
 
@@ -34,16 +34,18 @@ The generated modules use explicit `.ts` imports. Keep
 > These declarations don't authenticate callers. Use a local development database with disposable data. Add [authentication](/docs/db/authentication) before using private data.
 
 <Stepper variant="ordered" aria-label="Build a live task list">
-  <StepperItem id="define-the-table" data-toc-section data-toc-label="Define the table" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>1</StepperIndicator>
+    <TableOfContentsSection id="define-the-table" label="Define the table" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="define-the-table">Define the table</DocsStepperHeading>
       <StepperDescription>Declare the columns and their defaults.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
 
 Create `db/schema.ts` at the project root. The table gets a generated `id`; new
-tasks default to `completed: false`:
+tasks default to `completed: false`. Leave `id` out of inserts because the [generated key policy](/docs/db/schemas#who-supplies-the-primary-key) rejects a supplied ID.
 
 ```ts filename="db/schema.ts"
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -59,12 +61,14 @@ export const schema = defineSchema({
     </StepperPanel>
 
   </StepperItem>
-  <StepperItem id="declare-the-functions" data-toc-section data-toc-label="Declare functions" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>2</StepperIndicator>
+    <TableOfContentsSection id="declare-the-functions" label="Declare functions" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="declare-the-functions">Declare a query and a mutation</DocsStepperHeading>
       <StepperDescription>Read saved tasks and validate each new title before writing.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
 
 Create `db/tasks.ts`. The query returns rows; the mutation inserts one row in a
@@ -79,7 +83,7 @@ export const list = schema.query((ctx) =>
 )
 
 export const create = schema.mutation({
-  input: z.object({ title: z.string().min(1) }),
+  input: z.object({ title: z.string().trim().min(1) }),
   handler: (ctx, input) => ctx.db.insert('tasks', input),
 })
 ```
@@ -98,12 +102,14 @@ export const db = postgres({ schema, functions: operations })
     </StepperPanel>
 
   </StepperItem>
-  <StepperItem id="start-the-service" data-toc-section data-toc-label="Start the service" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>3</StepperIndicator>
+    <TableOfContentsSection id="start-the-service" label="Start the service" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="start-the-service">Start development</DocsStepperHeading>
       <StepperDescription>Start local PostgreSQL and leave the query service running.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
 
 Create `db.config.ts` at the project root to let the Vite origin reach the service.
@@ -141,12 +147,14 @@ leave the watcher waiting for corrected source. See [changing an existing schema
     </StepperPanel>
 
   </StepperItem>
-  <StepperItem id="connect-react" data-toc-section data-toc-label="Connect React" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>4</StepperIndicator>
+    <TableOfContentsSection id="connect-react" label="Connect React" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="connect-react">Mount the browser app</DocsStepperHeading>
       <StepperDescription>Connect the generated client to the service URL.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
 
 Create `src/db.ts` and use the service URL printed by `dev`. The generated
@@ -166,12 +174,14 @@ connection stays in `db/server.ts`. See [connection ownership](/docs/db/runtime#
     </StepperPanel>
 
   </StepperItem>
-  <StepperItem id="render-and-write" data-toc-section data-toc-label="Render and write" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>5</StepperIndicator>
+    <TableOfContentsSection id="render-and-write" label="Render and write" class="self-center">
     <StepperContent>
       <DocsStepperHeading for="render-and-write">Render the live list and add a task</DocsStepperHeading>
       <StepperDescription>Pass generated functions to hooks; call the mutation from an event.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
 
 Replace `src/App.tsx`:
@@ -193,12 +203,24 @@ export default function App() {
           <li key={task.id}>{task.title}</li>
         ))}
       </ul>
-      <button
-        onClick={() => {
-          void add({ title: 'My first task' })
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault()
+          const form = event.currentTarget
+          const title = String(new FormData(form).get('title')).trim()
+          if (!title) return
+          try {
+            await add({ title })
+            form.reset()
+          } catch {
+            // The mutation state below displays the error. Keep the draft.
+          }
         }}>
-        Add task
-      </button>
+        <label>
+          Task <input name="title" required />
+        </label>
+        <button type="submit">Add task</button>
+      </form>
       {add.state.status === 'error' && <p>Could not save the task.</p>}
     </main>
   )
@@ -216,7 +238,7 @@ In a second terminal, start Vite on the origin allowed by your config:
   }}
 />
 
-Open `http://localhost:5173` in two tabs. Click **Add task** in one. Both lists
+Open `http://localhost:5173` in two tabs. Type **Buy milk** and click **Add task** in one. Both lists
 update after the commit, and the task remains after a reload. An empty database
 starts with an empty list; there is no seed or local replica to initialize.
 
@@ -226,6 +248,8 @@ starts with an empty list; there is no seed or local replica to initialize.
 </Stepper>
 
 ## Build on this result
+
+If both tabs show an error, check the service URL in `src/db.ts` against the first terminal. If Vite opened on a different host or port, make its origin match `service.origins` and restart the service. When the client import is missing, [check generation](/docs/db/code-generation) before debugging React.
 
 Use [schemas](/docs/db/schemas) to add fields and constraints,
 [queries and mutations](/docs/db/functions) to add input and shared guards, and

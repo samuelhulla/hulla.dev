@@ -13,6 +13,8 @@ Use `hulla --version` and `hulla --help` to inspect the installed release.
 
 | Command                         | Alias                            | Behavior                                                                                                         |
 | ------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `hulla install <packages…>`     | `hulla i`, `hulla add`           | Install packages and optionally configure scripts.                                                               |
+| `hulla db <command>`            | —                                | Forward commands to the project's database CLI.                                                                  |
 | `hulla init`                    | `hulla initialize`               | Write project configuration without configuring UI.                                                              |
 | `hulla ui init`                 | `hulla ui i`                     | Configure the UI source, targets, support files, and output paths.                                               |
 | `hulla ui list [query…]`        | `hulla ui ls`, `hulla ui search` | Inspect the selected registry's families, source exports, and filenames.                                         |
@@ -144,7 +146,7 @@ For UI settings and `cli.cacheDir`, the config's directory is the project root, 
 ```json
 {
   "version": 1,
-  "sources": ["https://github.com/hulladev/ui/tree/master/generated"],
+  "sources": ["https://github.com/hulladev/ui/tree/v0.2.2/generated"],
   "installs": []
 }
 ```

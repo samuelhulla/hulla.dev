@@ -1,18 +1,18 @@
 ---
 title: 'Build a notes CLI'
-description: 'Save notes to a JSON file and read them back.'
+description: 'Add and list notes in a JSON file. Reject bad input before it reaches disk.'
 tutorial:
   outcome: A notes command that saves JSON to disk and lists it on the next run.
   prerequisites:
-    - title: Bun and a project with @hulla/args and Zod 3 installed.
+    - title: Bun and a project with @hulla/args and Zod 4 installed.
       href: /guides/args/quick-start
 ---
 
-Build a notes CLI with two commands: `notes add` saves a title and priority to a JSON file, and `notes list` prints the saved notes. Run it again to check that your notes are still there.
+A note should still be there after the command exits. You'll give `add` and `list` one small JSON file to share. The parser handles the words after each command, while a separate module handles the file.
 
 ## 1. Declare the commands
 
-Create `src/cli.ts` with two commands. Keep case-sensitive parsing so titles and equals-form option values retain their casing:
+Create `src/cli.ts`, replacing the greeting example if you are reusing that project. Keep case-sensitive parsing so titles and equals-form option values retain their casing:
 
 ```ts filename="src/cli.ts"
 import { command, flag, option, parser, positional } from '@hulla/args'
@@ -95,7 +95,7 @@ async function main() {
 }
 ```
 
-The quiet flag affects output, not whether a note is saved. A parser result doesn't run a handler for you; this branch is the routing logic.
+Notice where the quiet check happens. By then the write has finished, so `-q` can skip the confirmation without skipping the save.
 
 ## 4. Report failures once
 
@@ -132,4 +132,4 @@ Open `notes.json` and confirm both entries exist. Run `list` again in a new term
 
 Then try `bun src/cli.ts add` and `bun src/cli.ts add 'Read docs' --priority urgent`. Each should report an error, exit with status `1`, and leave the saved notes unchanged.
 
-Try adding a `done` command next. Decide what identifies a note before writing the handler, then use [nested commands](/docs/args/commands) or the [reference](/docs/args/reference) when you need more parser options.
+If two processes need to edit notes at once, [move the store to SQLite](/docs/db/sqlite) and keep the parser. For a smaller exercise, try adding a `done` command. Decide what identifies a note before writing the handler, then use [nested commands](/docs/args/commands) or the [reference](/docs/args/reference) when you need more parser options.

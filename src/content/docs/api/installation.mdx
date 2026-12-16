@@ -12,6 +12,7 @@ import Alert from '@/components/alert/alert.astro'
 import AlertDescription from '@/components/alert/alert-description.astro'
 import AlertIcon from '@/components/alert/alert-icon.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
+import TableOfContentsSection from '@/components/table-of-contents/table-of-contents-section.astro'
 import Stepper from '@/components/stepper/stepper.astro'
 import StepperContent from '@/components/stepper/stepper-content.astro'
 import StepperDescription from '@/components/stepper/stepper-description.astro'
@@ -23,12 +24,14 @@ import { Lightbulb } from '@lucide/astro'
 Install `@hulla/api` to define a contract and create a client or server. Add an adapter package if you're serving the API through a framework or platform listed below.
 
 <Stepper variant="ordered" aria-label="Install @hulla/api">
-  <StepperItem id="install-the-validated-core" data-toc-section data-toc-label="Install the validated core" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>1</StepperIndicator>
+    <TableOfContentsSection id="install-the-validated-core" label="Install the core package" class="self-center">
     <StepperContent>
-      <DocsStepperHeading for="install-the-validated-core">Install the validated core</DocsStepperHeading>
+      <DocsStepperHeading for="install-the-validated-core">Install the core package</DocsStepperHeading>
       <StepperDescription>Start with @hulla/api and a runtime schema library.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
       <p>
         Run this in the workspace package that owns the shared contract. The examples use Zod, so installing it now
@@ -36,10 +39,10 @@ Install `@hulla/api` to define a contract and create a client or server. Add an 
       </p>
       <DocsPackageManagerCommand
         commands={{
-          bun: 'bun add @hulla/api@2.0.0 zod',
-          npm: 'npm install @hulla/api@2.0.0 zod',
-          pnpm: 'pnpm add @hulla/api@2.0.0 zod',
-          yarn: 'yarn add @hulla/api@2.0.0 zod',
+          bun: 'bun add @hulla/api@2.0.2 zod',
+          npm: 'npm install @hulla/api@2.0.2 zod',
+          pnpm: 'pnpm add @hulla/api@2.0.2 zod',
+          yarn: 'yarn add @hulla/api@2.0.2 zod',
         }}
       />
 
@@ -83,12 +86,14 @@ Install `@hulla/api` to define a contract and create a client or server. Add an 
 
   </StepperItem>
 
-  <StepperItem id="connect-the-server-boundary" data-toc-section data-toc-label="Connect the server boundary" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>2</StepperIndicator>
+    <TableOfContentsSection id="connect-the-server-boundary" label="Choose a server adapter" class="self-center">
     <StepperContent>
-      <DocsStepperHeading for="connect-the-server-boundary">Connect the server boundary</DocsStepperHeading>
+      <DocsStepperHeading for="connect-the-server-boundary">Choose a server adapter</DocsStepperHeading>
       <StepperDescription>Mount the implementation into the host that receives requests.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
       <p>
         A server adapter translates the host's native request into a contract call, provides request context, and
@@ -107,12 +112,14 @@ Install `@hulla/api` to define a contract and create a client or server. Add an 
 
   </StepperItem>
 
-  <StepperItem id="connect-the-client-boundary" data-toc-section data-toc-label="Connect the client boundary" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>3</StepperIndicator>
+    <TableOfContentsSection id="connect-the-client-boundary" label="Choose how the client calls the server" class="self-center">
     <StepperContent>
-      <DocsStepperHeading for="connect-the-client-boundary">Connect the client boundary</DocsStepperHeading>
+      <DocsStepperHeading for="connect-the-client-boundary">Choose how the client calls the server</DocsStepperHeading>
       <StepperDescription>Choose how typed calls travel from the caller to the server.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
       <p>
         A client transport carries a contract-shaped call. It does not mount routes or own server middleware. Most
@@ -139,19 +146,20 @@ Install `@hulla/api` to define a contract and create a client or server. Add an 
 
   </StepperItem>
 
-  <StepperItem id="verify-one-vertical-slice" data-toc-section data-toc-label="Verify one vertical slice" class="scroll-mt-24">
+  <StepperItem>
     <StepperIndicator>4</StepperIndicator>
+    <TableOfContentsSection id="verify-one-vertical-slice" label="Test a route locally" class="self-center">
     <StepperContent>
-      <DocsStepperHeading for="verify-one-vertical-slice">Verify one vertical slice</DocsStepperHeading>
-      <StepperDescription>Prove the contract, implementation, and client before adding framework setup.</StepperDescription>
+      <DocsStepperHeading for="verify-one-vertical-slice">Test a route locally</DocsStepperHeading>
+      <StepperDescription>Check one response before configuring your framework.</StepperDescription>
     </StepperContent>
+    </TableOfContentsSection>
     <StepperPanel>
       <p>
-        Build the first route in process so a listener, proxy, or framework cannot hide contract mistakes. The quick
-        start gives you three small modules:
+        Start with the three files from the task API guide. Calling the handler directly lets you test it before setting up HTTP.
       </p>
 
-      1. `contract.ts` declares and validates what crosses the boundary.
+      1. `contract.ts` describes the request and response.
       2. `implementation.ts` contains server-only behavior.
       3. `example.ts` creates a typed client, calls the route, and prints the created task.
 

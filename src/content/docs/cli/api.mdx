@@ -5,13 +5,13 @@ description: 'Look up API generation commands for projects using the legacy API.
 
 The `hulla api` commands generate code for the legacy API. They are incompatible with `@hulla/api` 2.0. For a new API, follow [Build a task API](/guides/api/quick-start).
 
-The commands below document CLI beta `0.0.0-beta.1` for projects that still use that interface.
+If your app already has an `api.config.ts`, check whether it uses `createApi` and the old generator before running these commands. Keep hand-written files outside the generated directory.
 
 ## What the legacy commands expect
 
 The CLI still exposes `hulla api init`, `hulla api generate`, and `hulla api dev`. The initializer detects older framework and database setups and writes missing files such as `api.config.ts`, router modules, a handler, and a framework mount. It leaves existing files alone, but generated imports still target the legacy API surface.
 
-The generate and dev commands load an `api.config.ts` that carries the `hulla.api.client-config` marker, compile it with Bun, and call `runGenerateConfig` exported from the installed `@hulla/api`. Dev mode then watches the config and source inputs reported by the generator. These mechanics only describe that legacy integration boundary; they do not make it compatible with 2.0.
+The generate and dev commands load an `api.config.ts` that carries the `hulla.api.client-config` marker, compile it with Bun, and call `runGenerateConfig` exported from the installed `@hulla/api`. Dev mode then watches the config and source inputs reported by the generator.
 
 ## Existing legacy projects
 

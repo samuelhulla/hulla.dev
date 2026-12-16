@@ -9,7 +9,10 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 ## Install the integration
 
-`@hulla/api-control` declares `@hulla/api` and `@hulla/control` as regular dependencies, so installing this package brings them along. The example uses Zod as the application-owned Standard Schema validator.
+`@hulla/api-control` declares `@hulla/api` and `@hulla/control` as regular dependencies, so installing this package brings them along. The example uses Zod for validation.
+
+> [!NOTE] Check the Result version
+> `@hulla/api-control@2.0.2` depends on `@hulla/control@^0.0.3`. Use the guards and `match()` on those results. The [`map()` and `mapErr()` methods](/docs/control/chaining) belong to the separate 0.1 line. Installing a newer copy in your application leaves the adapter's dependency in place.
 
 <DocsPackageManagerCommand
   commands={{

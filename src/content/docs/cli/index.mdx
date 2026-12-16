@@ -11,11 +11,9 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 import DocsConceptFlow from '@/components/docs/DocsConceptFlow.astro'
 
-The `hulla` CLI copies UI components into your application. You can read, edit, and commit those files like the rest of your code. Run `hulla doctor` to inspect declared package integrations and configuration across your workspaces.
+Run [`hulla ui add button`](/guides/cli/quick-start) and you get a Button file in your app. You can open it, change a variant and commit the edit. The CLI runs on Bun. The copied source builds with your application.
 
-The CLI requires Bun. Your installed components build with your app and don't need the CLI at runtime.
-
-Using a coding agent? [Choose and install package skills](/docs/cli/agent-skills) for the packages your application uses.
+The preview shows the files an install would add. For an existing workspace, start with [`hulla doctor`](/docs/cli/reference#check-installed-integrations) to see which integrations are already configured.
 
 <PackageDemoFrame kind="cli" class="my-8" />
 

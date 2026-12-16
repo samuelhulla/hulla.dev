@@ -11,9 +11,9 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 import DocsGuideLinks from '@/components/docs/DocsGuideLinks.astro'
 
-`@hulla/api` keeps methods, paths, inputs, and response types in one shared contract. Your server implements that contract; your client calls it through the transport you choose.
+Rename a field in a response. Which screens still read the old name? Put the route in a [shared contract](/docs/api/core/contracts) and TypeScript can point to those callers as well as the handler that builds the response.
 
-Using a coding agent? [Install the api skill](/docs/api/installation#optional-agent-skill) for package-specific guidance.
+Try **Break the contract** below. Open each error to see where the old field is still in use, or [write a route from scratch](/guides/api/quick-start).
 
 <PackageDemoFrame kind="api" class="my-8" />
 
@@ -61,6 +61,8 @@ const api = createClient(contract, {
 
 const result = await api.createProject({ body: { name: 'Documentation' } })
 ```
+
+Inspect `result.status` and `result.body.name`. You'll get `201` and `'Documentation'`. The call ran in this process, so the handler could return a value without opening a network port. A [browser client](/docs/api/transports/fetch) keeps the contract and sends the request over HTTP.
 
 ## What changes for your application?
 

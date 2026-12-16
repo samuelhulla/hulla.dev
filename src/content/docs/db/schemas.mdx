@@ -73,6 +73,24 @@ String keys need an explicit value unless you configure a generator. You can
 split tables into modules and import them into `defineSchema`; that final object
 remains the explicit set of registered tables.
 
+## Who supplies the primary key?
+
+For the tasks table above, insert `{ title: 'Pack lunch' }` and let the database assign the ID. Since 0.4, supplying an ID for a generated key fails by default. The projects table has no generator, so each insert must include its own `slug`.
+
+If an import needs to preserve existing UUIDs, allow explicit keys just for the imported table. Leave the key out on ordinary writes and the generator still runs.
+
+```ts filename="db/imports.ts"
+import { defineSchema, defineTable, v } from '@hulla/db'
+
+const articles = defineTable(
+  { title: v.string() },
+  { insertKeyPolicy: 'allowExplicit' }
+)
+export const schema = defineSchema({ articles })
+```
+
+To apply the same rule across tables, pass `{ defaultInsertKeyPolicy: 'allowExplicit' }` as the second argument to `defineSchema`. A table's own policy wins. Only tables with a generator can use `'generatedOnly'`.
+
 ## Infer rows, inserts and patches
 
 Table declarations expose three type helpers:
@@ -167,12 +185,14 @@ conversion for every field:
 
 ```ts filename="db/task-input.ts"
 import { createInsertSchema } from '@hulla/db/zod'
-import { tasks } from './schema'
+import schema from './schema'
 
-export const newTask = createInsertSchema(tasks).pick({ title: true })
+export const newTask = createInsertSchema(schema.tables.tasks).pick({
+  title: true,
+})
 ```
 
-Use `newTask` as a mutation's input. Stored constraints such as title length are
+Passing the table from `schema.tables` carries the schema's key policy into Zod. The final `pick` limits the mutation to a title, so a client cannot set the ID. Stored constraints such as title length are
 preserved. Refinement callbacks can add application-only rules.
 `createSelectSchema` and `createUpdateSchema` cover rows and patches. Validators
 do not insert database defaults or silently coerce values. Resolve a schema with

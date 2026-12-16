@@ -1,18 +1,15 @@
 ---
 title: 'Handle a missing title'
-description: 'Return a title or an error and handle both in the caller.'
-usefulFor:
-  - You want to add Result values to a TypeScript package.
-  - You need one concrete function and caller to see the full flow.
+description: 'Let the caller decide what to print when a page ID is missing.'
 tutorial:
-  outcome: A title lookup that returns success or failure, with both branches handled by the caller.
+  outcome: Run one command with two different IDs to see a title and a useful error message.
   prerequisites:
     - title: Bun and a directory for a small TypeScript project.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-You'll build a title lookup and a caller that handles a missing title. The return type makes both outcomes visible: a [Result](/docs/control/results) contains either the title or an error.
+A link to a deleted page still has an ID. Your lookup can explain which ID failed, but the caller gets to decide whether to print the error, show a fallback, or exit. A [Result](/docs/control/results) carries that choice back to the caller.
 
 ## 1. Prepare a project
 
@@ -31,29 +28,12 @@ Install `@hulla/control` in the TypeScript package that will define and call the
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/control',
-    npm: 'npm install @hulla/control',
-    pnpm: 'pnpm add @hulla/control',
-    yarn: 'yarn add @hulla/control',
+    bun: 'bun add @hulla/control@0.1.1',
+    npm: 'npm install @hulla/control@0.1.1',
+    pnpm: 'pnpm add @hulla/control@0.1.1',
+    yarn: 'yarn add @hulla/control@0.1.1',
   }}
 />
-
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install [control](https://github.com/hulladev/skills/tree/main/skills/control) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on Result branches, exception boundaries, and async payloads. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill control',
->     npm: 'npx skills add hulladev/skills --skill control',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill control',
->     yarn: 'yarn dlx skills add hulladev/skills --skill control',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
 
 ## 2. Return both possible outcomes
 
@@ -80,10 +60,11 @@ Create `src/main.ts` to call the function. Check `isErr()` before reading `.erro
 ```ts filename="src/main.ts"
 import { findTitle } from './titles'
 
-const title = findTitle('welcome')
+const title = findTitle(process.argv[2] ?? 'welcome')
 
 if (title.isErr()) {
   console.error(title.error.message)
+  process.exitCode = 1
 } else {
   console.log(title.value)
 }
@@ -96,11 +77,31 @@ From the project root, run:
 ```sh
 bun src/main.ts
 # Welcome
+
+bun src/main.ts missing
+# No title for missing
 ```
 
-Change `findTitle('welcome')` to `findTitle('missing')` and run it again. It prints `No title for missing`. Both outcomes reach the caller without throwing.
+The second command exits with status `1`. Move the error logging into `findTitle` and every caller would have to live with that output. Keeping it in `main.ts` leaves a browser free to show a fallback for the same missing ID.
 
 > [!TIP] Narrow before reading
 > `.value` belongs to the success branch and `.error` belongs to the failure branch. The type guard tells TypeScript which one you have. `unwrap()` returns either payload; it doesn't throw an error for you.
 
 Next, [build a config checker](/guides/control/config-checker) that combines parsing, validation, and a useful CLI error. Read [Results](/docs/control/results) to compare guards with `match()`.
+
+### Optional agent skill
+
+> [!TIP] Working with a coding agent?
+>
+> Install [control](https://github.com/hulladev/skills/tree/main/skills/control) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on Result branches, exception boundaries, and async payloads. Run this in your application directory:
+>
+> <DocsPackageManagerCommand
+>   commands={{
+>     bun: 'bunx --bun skills add hulladev/skills --skill control',
+>     npm: 'npx skills add hulladev/skills --skill control',
+>     pnpm: 'pnpm dlx skills add hulladev/skills --skill control',
+>     yarn: 'yarn dlx skills add hulladev/skills --skill control',
+>   }}
+> />
+>
+> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).

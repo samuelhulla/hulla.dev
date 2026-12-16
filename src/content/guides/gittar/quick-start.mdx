@@ -1,6 +1,6 @@
 ---
 title: 'Build a template downloader'
-description: 'Download repository files and reuse the saved copy.'
+description: 'Make two editable projects from a single cached repository snapshot.'
 tutorial:
   outcome: A Bun script that downloads a repository, reports its files, and reuses the cached copy.
   prerequisites:
@@ -10,7 +10,7 @@ tutorial:
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Write a script that downloads a repository into `downloaded-template/`. Run it twice to see how the cache works.
+Suppose you maintain a starter kit. Each developer needs a fresh copy to edit, but downloading the same archive for every project wastes time. You'll keep a clean snapshot and copy it into two different directories.
 
 ## 1. Create the project
 
@@ -29,12 +29,66 @@ Install the downloader:
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/gittar@0.0.4',
-    npm: 'npm install @hulla/gittar@0.0.4',
-    pnpm: 'pnpm add @hulla/gittar@0.0.4',
-    yarn: 'yarn add @hulla/gittar@0.0.4',
+    bun: 'bun add @hulla/gittar@0.0.7',
+    npm: 'npm install @hulla/gittar@0.0.7',
+    pnpm: 'pnpm add @hulla/gittar@0.0.7',
+    yarn: 'yarn add @hulla/gittar@0.0.7',
   }}
 />
+
+## 2. Copy the repository
+
+Create `download.ts` at the project root. Keeping the cache in this project makes it easy to inspect the two directories:
+
+```ts filename="download.ts"
+import gittar from '@hulla/gittar'
+import { resolve } from 'node:path'
+
+const snapshot = await gittar({
+  url: 'hulladev/gittar',
+  branch: 'v0.0.7',
+  cacheDir: resolve('.cache/gittar/v0.0.7'),
+  outDir: resolve(process.argv[2] ?? 'downloaded-template'),
+})
+
+console.log(snapshot.fromCache ? 'Used cache' : 'Downloaded')
+console.log(`Copied ${snapshot.files.length} files to ${snapshot.outDir}`)
+```
+
+`url` selects the repository. `branch` accepts a [tag or commit](/docs/gittar/caching#select-a-branch-tag-or-commit) too. Pinning the tag gives both projects the same starting files. `outDir` keeps the editable copy separate from the [cache](/docs/gittar/caching).
+
+> [!WARNING] Choose an empty destination
+> Copying uses `cp -R` and can replace files with matching names. Use a new directory for this tutorial. Repeated copies don't remove files that disappeared upstream.
+
+## 3. Run it twice
+
+Run the script with Bun, even if you used another package manager to install it:
+
+```sh
+bun download.ts
+```
+
+The first run prints `Downloaded` and a file count. Open `downloaded-template/package.json`: it should name `@hulla/gittar`. The cache directory contains the full extracted repository and its metadata.
+
+Add a line to the copied README and save it. Now ask for a second copy in a new directory.
+
+```sh
+bun download.ts second-project
+```
+
+Open `second-project/README.md`. Your extra line should appear only in the first project. With the snapshot intact, the second run prints `Used cache`. The default policy still contacts the remote to check the commit; a cache hit doesn't mean an offline run.
+
+## 4. Change the policy
+
+Add this property to the same config object when you want to reuse the local snapshot without a remote freshness check:
+
+```ts
+update: 'never',
+```
+
+Run `bun download.ts offline-copy` with a fresh destination. It uses the existing cache. On a fresh machine, `never` still downloads because no snapshot exists yet.
+
+You now have the download stage of a scaffolding tool. Next, [copy one folder or handle stale snapshots](/docs/gittar/caching). For command-line options such as `--destination`, add an [`@hulla/args` parser](/guides/args/quick-start) around this script.
 
 ### Optional agent skill
 
@@ -52,51 +106,3 @@ Install the downloader:
 > />
 >
 > Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
-
-## 2. Copy the repository
-
-Create `download.ts` at the project root. Keeping the cache in this project makes it easy to inspect the two directories:
-
-```ts filename="download.ts"
-import gittar from '@hulla/gittar'
-import { resolve } from 'node:path'
-
-const snapshot = await gittar({
-  url: 'hulladev/gittar',
-  branch: 'master',
-  cacheDir: resolve('.cache/gittar/master'),
-  outDir: resolve('downloaded-template'),
-})
-
-console.log(snapshot.fromCache ? 'Used cache' : 'Downloaded')
-console.log(`Copied ${snapshot.files.length} files to ${snapshot.outDir}`)
-```
-
-`url` selects the repository. `branch` selects the ref to download. `outDir` keeps the editable copy separate from the [cache](/docs/gittar/caching).
-
-> [!WARNING] Choose an empty destination
-> Copying uses `cp -R` and can replace files with matching names. Use a new directory for this tutorial. Repeated copies don't remove files that disappeared upstream.
-
-## 3. Run it twice
-
-Run the script with Bun, even if you used another package manager to install it:
-
-```sh
-bun download.ts
-```
-
-The first run prints `Downloaded` and a file count. Open `downloaded-template/package.json`: it should name `@hulla/gittar`. The cache directory contains the full extracted repository and its metadata.
-
-Run the same command again. If the remote branch hasn't changed and the cache is intact, it prints `Used cache`. The default policy still contacts the remote to check the commit; a cache hit doesn't mean an offline run.
-
-## 4. Change the policy
-
-Add this property to the same config object when you want to reuse the local snapshot without a remote freshness check:
-
-```ts
-update: 'never',
-```
-
-Run `bun download.ts` again. It uses the existing cache. On a fresh machine, `never` still downloads because no snapshot exists yet.
-
-You now have the download stage of a scaffolding tool. Next, [copy one folder or handle stale snapshots](/docs/gittar/caching). For command-line options such as `--destination`, add an [`@hulla/args` parser](/guides/args/quick-start) around this script.

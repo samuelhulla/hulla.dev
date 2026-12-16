@@ -11,6 +11,19 @@ Use `hulla ui` to copy components from a registry into your app. It installs the
 
 ## Configure the UI install
 
+Keep imports on their own lines above `export default` in `astro.config.mjs`. With both statements on one line, the CLI can insert an import inside the config object.
+
+If your Astro app already uses `@tailwindcss/vite`, check the import name before setup. Version 0.5.2 can insert a second plugin call when the import uses an alias. For example, if the build reports `tailwindcss is not defined`, keep one call that matches the import. Preserve any other plugins in your config.
+
+```js
+import { defineConfig } from 'astro/config'
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineConfig({
+  vite: { plugins: [tailwindcss()] },
+})
+```
+
 Run setup from the project root. The CLI reads sources from `.hulla/ui.json` (or uses its built-in source), detects supported frameworks, and plans file, alias, style, and dependency changes. It shows diffs before replacing existing configuration files.
 
 ```sh
@@ -18,6 +31,14 @@ hulla ui init
 ```
 
 Setup creates `.hulla/hulla.json`; its `configs.ui` field points to the UI config, default `.hulla/ui.json`. Read these files before changing source or output options. They hold the choices that ordinary adds reuse. See [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs).
+
+For a reproducible install in a new Astro app, select a release tag during setup. This saves the chosen source. In an existing project, review your registry list first because `--source` replaces it.
+
+```sh
+hulla ui init --framework astro --source https://github.com/hulladev/ui/tree/v0.2.2/generated
+```
+
+The first time setup adds `@hulla/ui`, the CLI suggests the optional [UI skill](/docs/cli/agent-skills). The install is a separate command. You can skip it and add components immediately.
 
 Choose the framework and destination paths that match your app. A registry advertises its available targets in `ui.config.ts`; select a revision that supplies the target you need. For the `react-native` target, follow [React Native components](/docs/ui/native).
 

@@ -9,9 +9,9 @@ usefulFor:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-`@hulla/style` combines class names and gives components named choices such as `small` or `large`. It works with your existing CSS and framework.
+A button can be small, quiet, or both. Give each choice a name with `vn()`, then use `cn()` to put the selected classes together. The [button guide](/guides/style/quick-start) starts with plain CSS.
 
-Using a coding agent? [Install the style skill](/guides/style/quick-start#optional-agent-skill) for package-specific guidance.
+In the editor, change a class in one recipe and check which previews use it. The output shows the final class list after merging.
 
 <PackageDemoFrame kind="style" class="my-8" />
 
@@ -41,5 +41,4 @@ Use [`vn()`](/docs/style/variants) to map names to classes. For Tailwind conflic
 
 For accepted inputs, signatures, and serializer behavior, see the [API reference](/docs/style/reference).
 
-For React Native style objects, the optional [`@hulla/style-native` adapter](/docs/style/native)
-provides native composition and variants as a separate package. It requires `@hulla/style` 0.5.0 or later, before 0.6.
+For React Native, pair [`@hulla/style-native` with `@hulla/style`](/docs/style/native) at 1.1.0. If you only need opacity or color mixing, import `@hulla/style-native/color` on its own.

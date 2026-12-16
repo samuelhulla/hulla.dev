@@ -1,15 +1,15 @@
 ---
 title: 'Build a greeting command'
-description: 'Read a name and an optional greeting from the command line.'
+description: 'Read a name and a greeting from the terminal, then choose a default for each.'
 tutorial:
-  outcome: A greeting command with positional input, a named option, and explicit defaults.
+  outcome: The same script prints “Hi, Alice!” with arguments and “Hello, World!” without them.
   prerequisites:
     - title: Bun and a directory for a small TypeScript project.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Build a greeting command that reads a name and prints a message. Add a `--greeting` option so the person running it can choose what it says.
+In `greet Alice --greeting Hi`, the position of `Alice` tells you who to greet. The flag before `Hi` tells you how. The parser needs a name for each of those two inputs.
 
 ## 1. Prepare the project
 
@@ -26,40 +26,20 @@ In an empty project directory, initialize a package:
 
 ## 2. Install the parser
 
-Install the parser and Zod in your project. Use Zod 3 for this release:
+The parser accepts Zod 3 and 4. Install Zod 4 here so you can reuse this project for the [notes CLI](/guides/args/recipes).
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/args@0.0.4 zod@3',
-    npm: 'npm install @hulla/args@0.0.4 zod@3',
-    pnpm: 'pnpm add @hulla/args@0.0.4 zod@3',
-    yarn: 'yarn add @hulla/args@0.0.4 zod@3',
+    bun: 'bun add @hulla/args@0.0.6 zod@4',
+    npm: 'npm install @hulla/args@0.0.6 zod@4',
+    pnpm: 'pnpm add @hulla/args@0.0.6 zod@4',
+    yarn: 'yarn add @hulla/args@0.0.6 zod@4',
   }}
 />
 
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install [args](https://github.com/hulladev/skills/tree/main/skills/args) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on argv handling, validation, and omitted input. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill args',
->     npm: 'npx skills add hulladev/skills --skill args',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill args',
->     yarn: 'yarn dlx skills add hulladev/skills --skill args',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
-
-> [!IMPORTANT] Use Zod 3 with this parser release
-> `@hulla/args@0.0.4` declares its schemas using Zod 3 types. Zod 4 schemas can fail TypeScript overload checks even when the runtime call works. Keep `zod@3` in this demo; the API package's Zod examples use a separate installation.
-
 ## 3. Define and run the command
 
-Save this as `src/cli.ts`. Bun's `argv` includes the executable and script path, so `argv.slice(2)` leaves only the words supplied by the user. This parser opts into case-sensitive matching, so option names must match their declared casing.
+Create the `src` directory and save this as `src/cli.ts`. Bun's `argv` includes the executable and script path, so `argv.slice(2)` leaves only the words supplied by the user. This parser opts into case-sensitive matching, so option names must match their declared casing.
 
 ```ts filename="src/cli.ts"
 import { option, parser, positional } from '@hulla/args'
@@ -80,15 +60,15 @@ console.log(`${greeting}, ${name}!`)
 Run it with Bun, which executes TypeScript files directly:
 
 ```sh
-$ bun src/cli.ts Alice --greeting Hi
-Hi, Alice!
+bun src/cli.ts Alice --greeting Hi
+# Hi, Alice!
 ```
 
 With no arguments, the explicit fallbacks apply:
 
 ```sh
-$ bun src/cli.ts
-Hello, World!
+bun src/cli.ts
+# Hello, World!
 ```
 
 ## 4. Try other input
@@ -98,6 +78,23 @@ Try `bun src/cli.ts Alice --greeting=Hi`. It should still print `Hi, Alice!`. Th
 > [!WARNING] Preserve user text
 > The default parser is case-insensitive, and equals-form values such as `--greeting=Hi` are lowercased in that mode. This example sets `caseSensitive: true` to preserve the user's casing. See [Parser options](/docs/args/options) before changing it.
 
-To change the default message, edit the `?? 'Hello'` fallback and run the command without `--greeting`.
+Now run `bun src/cli.ts --greeting Hi`. You should see `Hi, World!`. The option keeps its value even though the positional argument is missing. If your command needs to distinguish an omitted name from an explicit `World`, inspect `result.arguments.name.detected` before applying the fallback.
 
 Continue with [Build a notes CLI](/guides/args/recipes) for commands, persistence, validation, and exit codes. The [argument guide](/docs/args/arguments) explains the `value`, `raw`, `index`, and `detected` fields.
+
+### Optional agent skill
+
+> [!TIP] Working with a coding agent?
+>
+> Install [args](https://github.com/hulladev/skills/tree/main/skills/args) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on argv handling, validation, and omitted input. Run this in your application directory:
+>
+> <DocsPackageManagerCommand
+>   commands={{
+>     bun: 'bunx --bun skills add hulladev/skills --skill args',
+>     npm: 'npx skills add hulladev/skills --skill args',
+>     pnpm: 'pnpm dlx skills add hulladev/skills --skill args',
+>     yarn: 'yarn dlx skills add hulladev/skills --skill args',
+>   }}
+> />
+>
+> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).

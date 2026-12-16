@@ -5,11 +5,9 @@ description: 'Copy a repository folder into a starter project, with a separate c
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-`@hulla/gittar` downloads a repository's files over HTTPS and extracts them into a cache. Use it in a Bun script to fetch a starter project or a collection of templates.
+When someone creates a project from a starter, their edits should stay out of the next copy. Keep the downloaded snapshot in a cache and give each project its own destination. The copy contains files from one revision, without Git history.
 
-You get the files at one revision, without a `.git` directory or commit history.
-
-Using a coding agent? [Install the gittar skill](/guides/gittar/quick-start#optional-agent-skill) for package-specific guidance.
+In this local simulation, edit the first copy and choose a different destination for the second. For a real download, run the [Bun script](/guides/gittar/quick-start).
 
 <PackageDemoFrame kind="gittar" class="my-8" />
 

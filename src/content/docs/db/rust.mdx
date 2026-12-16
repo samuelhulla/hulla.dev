@@ -12,12 +12,12 @@ For a TypeScript app, use the [TypeScript SDK](/docs/db) instead; you don't need
 Add the facade to the native application from crates.io:
 
 ```sh
-cargo add hulladb@0.1.0
+cargo add hulladb@0.1.1
 ```
 
 Use the same release for the service, SDK and generated artifacts. The default
 features support PostgreSQL-backed execution; a remote-only application can use
-`hulladb = { version = "0.1.0", default-features = false, features = ["remote"] }`.
+`hulladb = { version = "0.1.1", default-features = false, features = ["remote"] }`.
 
 ## Describe a native table
 

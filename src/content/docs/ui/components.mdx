@@ -109,6 +109,24 @@ The whole card is one native link. It supports standard attributes such as `targ
 | `spinner`            | Indeterminate progress, paired with a text label.                   |
 | `kbd`                | A keyboard shortcut.                                                |
 
+## Find the rest of the web registry
+
+The names below are install names in the 0.2.2 web registry. Run `hulla ui list calendar` in your project to check a family against your saved source. For a date field that opens a calendar, start with `date-picker`. For an always-visible month, choose `calendar`.
+
+| Task                                         | Families                                              |
+| -------------------------------------------- | ----------------------------------------------------- |
+| Label a field or collect a file              | `field`, `file-upload`, `tag-input`                   |
+| Pick one or several values                   | `select`, `combobox`, `radio`, `checkbox`             |
+| Change a setting                             | `switch`, `slider`, `toggle`                          |
+| Enter dates and times                        | `calendar`, `date-picker`, `time-picker`              |
+| Show a hint or related actions               | `tooltip`, `hover-card`, `popover`, `dropdown-menu`   |
+| Reveal or divide content                     | `accordion`, `drawer`, `backdrop`, `separator`        |
+| Move through a collection                    | `pagination`, `tree-view`                             |
+| Adjust a workspace                           | `draggable`, `resizable`                              |
+| Identify a person or report a change         | `avatar`, `toast`                                     |
+| Show loading, completion or a measured value | `skeleton`, `progress`, `meter`                       |
+| Highlight code                               | `code-highlighter-shiki`, `code-highlighter-tanstack` |
+
 > [!TIP] Prefer the control that owns the behavior
 > Dialogs need focus management, tabs need keyboard navigation, and command menus need selection behavior. Start with the shared component rather than a styled container and a growing list of event handlers.
 

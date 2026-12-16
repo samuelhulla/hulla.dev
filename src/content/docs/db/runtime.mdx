@@ -11,14 +11,14 @@ This page configures the service created in [Build a live task list](/guides/db/
 
 ## Choose a command
 
-| Command    | Effect                                                                     |
-| ---------- | -------------------------------------------------------------------------- |
-| `generate` | Creates typed entrypoints and service artifacts without opening a database |
-| `init`     | Creates fresh storage or verifies an existing schema                       |
-| `dev`      | Watches source, migrates its owned local database and reloads the service  |
-| `migrate`  | Applies supported schema changes; `--check` previews without changing data |
+| Command          | Effect                                                                     |
+| ---------------- | -------------------------------------------------------------------------- |
+| `generate`       | Creates typed entrypoints and service artifacts without opening a database |
+| `init`           | Creates fresh storage or verifies an existing schema                       |
+| `dev`            | Watches source, migrates its owned local database and reloads the service  |
+| `migrate`        | Applies supported schema changes; `--check` previews without changing data |
 | `hulla-db-serve` | Verifies storage and runs prepared artifacts without a watcher             |
-| `studio`   | Opens the optional local schema and data workbench                         |
+| `studio`         | Opens the optional local schema and data workbench                         |
 
 With the [database CLI and Bun](/docs/db/installation#local-development-requirements),
 start local development from your app directory:

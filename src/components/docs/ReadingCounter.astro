@@ -1,0 +1,48 @@
+---
+import Button from '@/components/button/button.astro'
+import Card from '@/components/card/card.astro'
+import CardHeader from '@/components/card/card-header.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import CardDescription from '@/components/card/card-description.astro'
+import CardContent from '@/components/card/card-content.astro'
+import { BookOpen } from '@lucide/astro'
+---
+
+<div
+  class="docs-example grid place-items-center rounded-lg border border-border bg-background p-5 sm:p-10"
+  data-component-boundary>
+  <Card variant="elevated" class="w-full max-w-sm">
+    <CardHeader>
+      <BookOpen class="mb-3 text-primary-text" size={23} aria-hidden="true" />
+      <CardTitle aria-level={2}>Reading session</CardTitle>
+      <CardDescription>Reset when you start a new chapter.</CardDescription>
+    </CardHeader>
+    <CardContent>
+      <p
+        role="status"
+        class="mb-4 flex items-center justify-between border-y border-border py-3 text-sm">
+        Pages read{' '}
+        <span id="page-count" class="font-mono text-lg">
+          0
+        </span>
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <Button id="read-page">Read a page</Button>
+        <Button id="reset-count" variant="outline">
+          Reset
+        </Button>
+      </div>
+    </CardContent>
+  </Card>
+</div>
+<script>
+  const count = document.querySelector<HTMLSpanElement>('#page-count')!
+  let pages = 0
+  document.querySelector('#read-page')!.addEventListener('click', () => {
+    count.textContent = String(++pages)
+  })
+  document.querySelector('#reset-count')!.addEventListener('click', () => {
+    pages = 0
+    count.textContent = String(pages)
+  })
+</script>

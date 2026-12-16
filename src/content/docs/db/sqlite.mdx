@@ -46,7 +46,7 @@ In a long-running application, create one instance at startup. Calls wait for it
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Node or Bun | Pass a persistent `filename` to `@hulla/db-sqlite`. The adapter selects the runtime's built-in SQLite driver.                   |
 | Browser     | Provide a dedicated SQLite WASM connection. Set up your WASM runtime and its storage, such as OPFS, in the context it requires. |
-| Expo        | Pass a persistent `filename` to `@hulla/db-sqlite/expo`.                                                |
+| Expo        | Pass a persistent `filename` to `@hulla/db-sqlite/expo`.                                                                        |
 
 For a browser using the SQLite WASM OO1 API, the example assumes your app already initialized `sqlite3` in an OPFS-capable worker. The adapter does not install the WASM runtime.
 

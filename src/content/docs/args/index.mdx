@@ -7,11 +7,9 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 import DocsGuideLinks from '@/components/docs/DocsGuideLinks.astro'
 
-`@hulla/args` turns command-line input into typed values. Declare the options and commands your CLI accepts, then parse the arguments with Zod validation.
+Try `--port 8080`, then replace the number with `nope`. The [schema](/docs/args/validation) decides which values are valid. Your command still decides what to do when someone leaves the option out.
 
-Your code decides what to do with the result, including printing help and reporting errors.
-
-Using a coding agent? [Install the args skill](/guides/args/quick-start#optional-agent-skill) for package-specific guidance.
+Start with [a greeting command](/guides/args/quick-start) to see how to read a positional argument and an option together.
 
 <PackageDemoFrame kind="args" class="my-8" />
 

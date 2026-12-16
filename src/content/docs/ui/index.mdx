@@ -5,46 +5,27 @@ description: 'Build your own interface from editable components with shared desi
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-import ComponentPreview from '@/components/docs/ComponentPreview.astro'
+import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
-`@hulla/ui` gives you building blocks for Astro, React, Solid, and React Native. Install the source into your app and adapt the layout, theme, or components to the experience you're building. Start with the shared visual defaults and keep the keyboard, focus, and accessibility behavior you rely on.
+Add a Button with the [`hulla` CLI](/guides/cli/quick-start) and open the file in your editor. The markup, variants and focus styles live in your app. The npm package named `@hulla/ui` builds registries. You only need it if you publish your own component library.
 
-Using a coding agent? Add the [`ui` skill](/guides/ui/quick-start#optional-agent-skill) to the application so agents can use it for new screens, redesigns, and component changes.
+Try adding a task below. The Solid input keeps focus after you submit, so you can type the next task straight away.
 
 <PackageDemoFrame kind="ui" class="my-8" />
 
-Build a [reading counter](/guides/ui/quick-start) for a first web example, set up [React Native components](/docs/ui/native), or [find a component](/docs/ui/components) for your next screen.
+[Choose a component](/docs/ui/components) for your page, or follow the [React Native setup](/docs/ui/native) for a mobile app.
 
 ## Shared design defaults
 
 The Astro, React, and Solid targets share web tokens and public variants. React Native uses the same semantic colors and visual language through native style objects. Touch targets, modal presentation, and available parts follow the native platform; matching component names do not promise identical props or dimensions.
 
-<ComponentPreview />
-
-The example uses the default card and button styles. Its surrounding page only controls layout.
-
 ## Compose an example
 
-With the components installed under `src/components`, an Astro composition looks like this:
+Here's the [reading counter](/guides/ui/quick-start) built with Astro. Try adding a page with the keyboard. The count changes without a page reload.
 
-```astro filename="Example.astro"
----
-import Button from '@/components/button/button.astro'
-import Card from '@/components/card/card.astro'
-import CardHeader from '@/components/card/card-header.astro'
-import CardTitle from '@/components/card/card-title.astro'
-import CardContent from '@/components/card/card-content.astro'
----
+<ReadingCounter />
 
-<Card>
-  <CardHeader>
-    <CardTitle>Your next project</CardTitle>
-  </CardHeader>
-  <CardContent>
-    <Button>Get started</Button>
-  </CardContent>
-</Card>
-```
+The Card groups the count and actions. Button supplies keyboard activation. A short script [updates the count](/guides/ui/quick-start#3-make-the-buttons-work). To change which action stands out, [choose a Button variant](/docs/ui/composition#2-choose-a-variant-before-adding-css).
 
 ## Keep the shared styles together
 
@@ -57,16 +38,6 @@ For web targets, component source and the shared stylesheets are a pair. Keep bo
 | Page layout  | Placement, available width, and spacing between examples |
 | Markdown     | Headings, paragraphs, lists, and links in the document   |
 
-## Markdown and components
-
-Write explanations in Markdown and use components for richer examples. This documentation maps Markdown elements to explicit renderers: inline code and tables use shared components, and fenced code uses the same code-block composition as other examples.
-
-> Prose styles should belong to the prose elements. A paragraph inside a card should keep the card component's typography.
-
-The preview below is nested in a Markdown blockquote to exercise that boundary:
-
-> <ComponentPreview />
-
 ## Color themes
 
-Use the theme control in the header to switch between light and dark. Components use the shared theme tokens in both modes.
+Switch themes in the header and try the counter again. The buttons use the same semantic colors as the rest of the page, so the script never has to check which theme is active. For a project-wide change, [set the theme once](/docs/ui/composition#3-keep-the-theme-in-one-place).

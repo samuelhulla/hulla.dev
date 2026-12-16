@@ -55,12 +55,12 @@ The `branch` option accepts branch names, lightweight or annotated tag names, an
 ```ts filename="download.ts"
 const snapshot = await gittar({
   url: 'hulladev/gittar',
-  branch: 'v0.0.6',
+  branch: 'v0.0.7',
   outDir: resolve('downloaded-source'),
 })
 ```
 
-A branch takes precedence when a branch and tag share a name. Use `refs/tags/v0.0.6` to select the tag explicitly. The archive is downloaded by the resolved commit SHA, while `snapshot.branch` retains the requested ref name. A full SHA identifies its commit directly.
+A branch takes precedence when a branch and tag share a name. Use `refs/tags/v0.0.7` to select the tag explicitly. The archive is downloaded by the resolved commit SHA, while `snapshot.branch` retains the requested ref name. A full SHA identifies its commit directly.
 
 ## Keep refs in separate caches
 
