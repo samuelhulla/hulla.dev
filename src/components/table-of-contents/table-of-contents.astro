@@ -5,11 +5,14 @@ type Props = HTMLAttributes<'nav'> & {
   for: string
   /** Top viewport inset in pixels. Match the sections' scroll-margin-top. */
   offset?: number
+  /** Track a heading until the next one passes the offset, or compare visible section areas. */
+  tracking?: 'heading' | 'section'
 }
 const {
   class: className,
   for: target,
   offset = 96,
+  tracking,
   ...props
 } = Astro.props as Props
 ---
@@ -21,6 +24,7 @@ const {
     data-slot="table-of-contents"
     data-toc-for={target}
     data-toc-offset={offset}
+    data-toc-tracking={tracking}
     class={cn('grid gap-3 text-sm text-foreground', className)}>
     <slot />
     <ol

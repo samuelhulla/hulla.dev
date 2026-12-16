@@ -1,0 +1,155 @@
+---
+import { CircleAlert, CircleCheck, CircleX, TriangleAlert } from '@lucide/astro'
+import Alert from '@/components/alert/alert.astro'
+import AlertDescription from '@/components/alert/alert-description.astro'
+import AlertIcon from '@/components/alert/alert-icon.astro'
+import AlertTitle from '@/components/alert/alert-title.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const alertVariants = [
+  {
+    body: 'Additional context that helps the reader understand the surrounding content.',
+    icon: null,
+    label: 'Note',
+    variant: 'note',
+  },
+  {
+    body: 'Release checks passed. This version is ready to move to production.',
+    icon: CircleCheck,
+    label: 'Success',
+    variant: 'success',
+  },
+  {
+    body: 'This migration changes the public import path. Update consumers before publishing.',
+    icon: CircleAlert,
+    label: 'Important',
+    variant: 'important',
+  },
+  {
+    body: 'The current token will expire in 24 hours. Rotate it to avoid interrupted builds.',
+    icon: TriangleAlert,
+    label: 'Warning',
+    variant: 'warning',
+  },
+  {
+    body: 'This action removes production data and cannot be undone.',
+    icon: CircleX,
+    label: 'Danger',
+    variant: 'danger',
+  },
+] as const
+---
+
+<ComponentPreview
+  component="Alert"
+  hint="Static note role"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-3.5">
+    {alertVariants.map(({ body, icon: Icon, label, variant }) => (
+      <Alert variant={variant}>
+        {Icon && (
+          <AlertIcon>
+            <Icon />
+          </AlertIcon>
+        )}
+        <AlertTitle>{label}</AlertTitle>
+        <AlertDescription>{body}</AlertDescription>
+      </Alert>
+    ))}
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Variant</span>
+        <select aria-label="Alert variant" data-alert-prop-variant>
+          {alertVariants.map(({ label, variant }) => (
+            <option value={variant}>{label}</option>
+          ))}
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Role</span>
+        <select aria-label="Alert role" data-alert-prop-role>
+          <option value="note">note</option>
+          <option value="status">status</option>
+          <option value="alert">alert</option>
+        </select>
+      </label>
+
+      <label class="prop-control prop-control--wide">
+        <span class="label">Message</span>
+        <input
+          type="text"
+          value="Additional context for the reader."
+          maxlength="80"
+          data-alert-prop-content
+        />
+      </label>
+    </div>
+
+    <div class="playground-stage playground-stage--alert">
+      {alertVariants.map(({ label, variant }) => (
+        <Alert
+          variant={variant}
+          data-playground-alert
+          data-variant={variant}
+          hidden={variant !== 'note'}>
+          <strong>{label}</strong>
+          <p data-alert-prop-message>Additional context for the reader.</p>
+        </Alert>
+      ))}
+    </div>
+
+    <code class="prop-readout" data-alert-prop-readout aria-live="polite">
+      &lt;Alert variant="note" role="note"&gt;…&lt;/Alert&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncAlertPlayground = (preview: HTMLElement) => {
+    const variant =
+      preview.querySelector<HTMLSelectElement>('[data-alert-prop-variant]')
+        ?.value ?? 'note'
+    const role =
+      preview.querySelector<HTMLSelectElement>('[data-alert-prop-role]')
+        ?.value ?? 'note'
+    const message =
+      preview
+        .querySelector<HTMLInputElement>('[data-alert-prop-content]')
+        ?.value.trim() || 'Alert message'
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-playground-alert]')
+      .forEach((alert) => {
+        alert.hidden = alert.dataset.variant !== variant
+        alert.setAttribute('role', role)
+        const title = alert.querySelector('strong')
+        const body = alert.querySelector<HTMLElement>(
+          '[data-alert-prop-message]'
+        )
+        if (title) title.textContent = variant
+        if (body) body.textContent = message
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-alert-prop-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<Alert variant="${variant}" role="${role}">${message}</Alert>`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-alert-prop-variant], [data-alert-prop-role], [data-alert-prop-content]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="alert-preview"]'
+    )
+    if (preview) syncAlertPlayground(preview)
+  })
+</script>

@@ -9,3 +9,5 @@ output/playwright/results/
 public/pagefind/
 tmp/
 src/data/generated/
+
+/catalog/

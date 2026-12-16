@@ -9,6 +9,7 @@ export default tseslint.config(
   {
     ignores: [
       '.astro/**',
+      'catalog/**',
       '.hulla/.cache/**',
       'dist/**',
       'node_modules/**',

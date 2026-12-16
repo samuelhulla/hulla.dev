@@ -1,0 +1,312 @@
+---
+import Switch from '@/components/switch/switch.astro'
+import { Check, Copy, FileCode, Info } from '@lucide/astro'
+import { tsx } from '@tanstack/highlight/languages/tsx'
+import Button from '@/components/button/button.astro'
+import Code from '@/components/code/code.astro'
+import CodeBlock from '@/components/code/code-block.astro'
+import CodeBlockActions from '@/components/code/code-block-actions.astro'
+import CodeBlockBody from '@/components/code/code-block-body.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import CodeBlockDescription from '@/components/code/code-block-description.astro'
+import CodeBlockFooter from '@/components/code/code-block-footer.astro'
+import CodeBlockHeader from '@/components/code/code-block-header.astro'
+import CodeBlockPath from '@/components/code/code-block-path.astro'
+import CodeBlockTitle from '@/components/code/code-block-title.astro'
+import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
+import { createTanStackCodeHighlighter } from '@/components/code-highlighter-tanstack/code-highlighter-tanstack'
+import TabsContent from '@/components/tabs/tabs-content.astro'
+import TabsList from '@/components/tabs/tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+import Tabs from '@/components/tabs/tabs.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const astroSource = `---
+import Button from "@/components/button/button.astro"
+
+const release = "v1.4"
+---
+
+<Button variant="primary">
+  Ship {release}
+</Button>`
+
+const reactSource = `import { Button } from "@/components/button"
+
+export function ReleaseButton() {
+  const release = "v1.4"
+
+  return (
+    <Button variant="primary">
+      Ship {release}
+    </Button>
+  )
+}`
+
+const shellSource = `bunx hulla ui add code code-highlighter-shiki
+bunx hulla ui add tabs button`
+const diffSource = `-const featureEnabled = false
++const featureEnabled = true`
+
+const shiki = await createShikiCodeHighlighter({ languages: ['astro', 'ts'] })
+const tanstack = createTanStackCodeHighlighter({
+  fallbackLanguage: 'tsx',
+  languages: [tsx],
+})
+
+const highlightedAstro = shiki.highlight(astroSource, { language: 'astro' })
+const highlightedDiff = shiki.highlightDiff(diffSource, { language: 'ts' })
+const highlightedReact = tanstack.highlight(reactSource, { language: 'tsx' })
+const highlightedShell = {
+  code: shellSource,
+  language: 'shell',
+  lines: shellSource
+    .split('\n')
+    .map((line) => ({ tokens: [{ content: line }] })),
+}
+---
+
+<ComponentPreview
+  component="Code"
+  hint="Scrollable · selectable"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-6">
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <Switch variant="subtle" data-code-reveal-actions />
+        <span>Reveal copy on hover</span>
+      </label>
+    </div>
+    <div class="prose">
+      <p>
+        Install the primitives with <Code>bunx hulla ui add code</Code>, then
+        choose either highlighting adapter—or both.
+      </p>
+    </div>
+    <div class="prose">
+      <p data-code-prose>
+        Use <Code>contains</Code>, <Code>startsWith</Code>, or{' '}
+        <Code>endsWith</Code> for literal text. Pass
+        <Code>{'{ caseSensitive: false }'}</Code> to ignore case, as in
+        <Code>
+          {".where('title', 'contains', 'guide', { caseSensitive: false })"}
+        </Code>
+        . SQL patterns use <Code>like</Code> or <Code>ilike</Code> instead.
+      </p>
+    </div>
+
+    <Tabs defaultValue="astro" data-code-tabs>
+      <CodeBlock>
+        <CodeBlockHeader>
+          <TabsList aria-label="Implementation file">
+            <TabsTrigger value="astro">
+              <FileCode aria-hidden="true" class="size-3.5" />
+              release-button.astro
+            </TabsTrigger>
+            <TabsTrigger value="react">
+              <FileCode aria-hidden="true" class="size-3.5" />
+              release-button.tsx
+            </TabsTrigger>
+          </TabsList>
+        </CodeBlockHeader>
+
+        <CodeBlockPath>
+          <span class="min-w-0 truncate" data-code-path>
+            src/components/release-button.astro
+          </span>
+          <span class="ml-auto shrink-0 text-foreground/60">hulla/ui</span>
+        </CodeBlockPath>
+
+        <CodeBlockBody>
+          <TabsContent value="astro">
+            <CodeBlockContent
+              highlighted={highlightedAstro}
+              lineNumbers
+              highlightedLines={[4]}
+            />
+          </TabsContent>
+          <TabsContent value="react">
+            <CodeBlockContent
+              highlighted={highlightedReact}
+              lineNumbers
+              highlightedLines={[4]}
+            />
+          </TabsContent>
+
+          <CodeBlockActions revealOnHover={false}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Copy active code"
+              title="Copy active code"
+              data-copy-code>
+              <span data-slot="code-copy-feedback" aria-hidden="true">
+                <Copy data-copy-icon />
+                <Check data-copied-icon />
+              </span>
+            </Button>
+          </CodeBlockActions>
+        </CodeBlockBody>
+
+        <CodeBlockFooter>
+          <span class="inline-flex items-center gap-1.5">
+            <Info aria-hidden="true" class="size-3.5" />
+            Astro uses Shiki · React uses TanStack Highlight
+          </span>
+          <span class="ml-auto font-mono text-[0.6875rem]">UTF-8 · LF</span>
+        </CodeBlockFooter>
+      </CodeBlock>
+    </Tabs>
+
+    <CodeBlock data-code-diff>
+      <CodeBlockHeader>
+        <CodeBlockTitle>feature.ts</CodeBlockTitle>
+      </CodeBlockHeader>
+      <CodeBlockBody>
+        <CodeBlockContent highlighted={highlightedDiff} />
+      </CodeBlockBody>
+      <CodeBlockFooter>
+        Diff rows keep their TypeScript syntax colors.
+      </CodeBlockFooter>
+    </CodeBlock>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <input type="checkbox" checked data-code-line-numbers />
+        <span>Line numbers</span>
+      </label>
+      <label class="prop-disabled">
+        <input type="checkbox" data-code-wrap />
+        <span>Wrap long lines</span>
+      </label>
+    </div>
+
+    <div class="playground-stage playground-stage--wide">
+      <CodeBlock class="w-full">
+        <CodeBlockHeader>
+          <div class="min-w-0">
+            <CodeBlockTitle>install.sh</CodeBlockTitle>
+            <CodeBlockDescription>
+              Choose only the integrations this project needs.
+            </CodeBlockDescription>
+          </div>
+        </CodeBlockHeader>
+        <CodeBlockPath>
+          <span class="min-w-0 truncate">scripts/install.sh</span>
+          <span class="ml-auto shrink-0">Shell</span>
+        </CodeBlockPath>
+        <CodeBlockBody>
+          {[false, true].flatMap((lineNumbers) =>
+            [false, true].map((wrap) => (
+              <CodeBlockContent
+                highlighted={highlightedShell}
+                lineNumbers={lineNumbers}
+                wrap={wrap}
+                data-code-playground
+                data-example-line-numbers={String(lineNumbers)}
+                data-example-wrap={String(wrap)}
+                hidden={!lineNumbers || wrap}
+              />
+            ))
+          )}
+        </CodeBlockBody>
+        <CodeBlockFooter>
+          <span>2 commands</span>
+          <span class="ml-auto">Shell</span>
+        </CodeBlockFooter>
+      </CodeBlock>
+    </div>
+
+    <code class="prop-readout" data-code-prop-readout aria-live="polite">
+      &lt;CodeBlockContent lineNumbers /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const copyResetTimers = new WeakMap<HTMLButtonElement, number>()
+
+  document.addEventListener('click', async (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+      '[data-copy-code]'
+    )
+    const tabs = button?.closest<HTMLElement>('[data-code-tabs]')
+    if (!button || !tabs) return
+
+    const panel = tabs.querySelector<HTMLElement>(
+      '[data-slot="tabs-content"]:not([hidden])'
+    )
+    const code = panel?.querySelector<HTMLElement>(
+      '[data-slot="code-block-code"]'
+    )?.textContent
+    if (!code) return
+
+    await navigator.clipboard.writeText(code)
+    window.clearTimeout(copyResetTimers.get(button))
+    button.setAttribute('data-copied', '')
+    button.setAttribute('aria-label', 'Copied')
+    copyResetTimers.set(
+      button,
+      window.setTimeout(() => {
+        button.removeAttribute('data-copied')
+        button.setAttribute('aria-label', 'Copy active code')
+        copyResetTimers.delete(button)
+      }, 1400)
+    )
+  })
+
+  const syncCodePlayground = (preview: HTMLElement) => {
+    const lineNumbers =
+      preview.querySelector<HTMLInputElement>('[data-code-line-numbers]')
+        ?.checked ?? true
+    const wrap =
+      preview.querySelector<HTMLInputElement>('[data-code-wrap]')?.checked ??
+      false
+    preview
+      .querySelectorAll<HTMLElement>('[data-code-playground]')
+      .forEach((content) => {
+        content.hidden =
+          content.dataset.exampleLineNumbers !== String(lineNumbers) ||
+          content.dataset.exampleWrap !== String(wrap)
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-code-prop-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<CodeBlockContent${lineNumbers ? ' lineNumbers' : ''}${wrap ? ' wrap' : ''} />`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const reveal = (event.target as HTMLElement).closest<HTMLInputElement>(
+      '[data-code-reveal-actions]'
+    )
+    if (reveal) {
+      const actions = reveal
+        .closest('[data-preview-component="code-preview"]')
+        ?.querySelector('[data-slot="code-block-actions"]')
+      actions?.toggleAttribute('data-reveal-on-hover', reveal.checked)
+    }
+    const control = (event.target as HTMLElement).closest(
+      '[data-code-line-numbers], [data-code-wrap]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="code-preview"]'
+    )
+    if (preview) syncCodePlayground(preview)
+  })
+
+  document.addEventListener('hulla-tabs-value-change', (event) => {
+    const tabs = event.target as HTMLElement
+    if (!tabs.matches('[data-code-tabs]')) return
+
+    const value = (event as CustomEvent<{ value: string }>).detail.value
+    const path = tabs.querySelector<HTMLElement>('[data-code-path]')
+    if (path)
+      path.textContent = `src/components/release-button.${value === 'react' ? 'tsx' : 'astro'}`
+  })
+</script>

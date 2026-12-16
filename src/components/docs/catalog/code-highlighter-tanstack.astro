@@ -1,0 +1,14 @@
+---
+import CodeBlock from '@/components/code/code-block.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import { createTanStackCodeHighlighter } from '@/components/code-highlighter-tanstack/code-highlighter-tanstack'
+import { tsx } from '@tanstack/highlight/languages/tsx'
+const highlighter = createTanStackCodeHighlighter({ languages: [tsx] })
+const highlighted = highlighter.highlight('<Button size="sm">Save</Button>', {
+  language: 'tsx',
+})
+---
+
+<CodeBlock>
+  <CodeBlockContent {highlighted} />
+</CodeBlock>

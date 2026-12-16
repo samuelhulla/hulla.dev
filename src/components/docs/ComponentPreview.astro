@@ -1,0 +1,55 @@
+---
+import Tabs from '@/components/tabs/tabs.astro'
+import List from '@/components/tabs/tabs-list.astro'
+import Trigger from '@/components/tabs/tabs-trigger.astro'
+import Panel from '@/components/tabs/tabs-content.astro'
+import '@/styles/catalog.css'
+type Props = {
+  component: string
+  hint?: string
+  requirePropsView?: boolean
+  propsLabel?: string
+  variantsLabel?: string
+}
+const { component } = Astro.props
+const hasProps = Astro.slots.has('props')
+const id = component.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-') + '-preview'
+---
+
+<div
+  data-component-preview
+  data-preview-component={id}
+  class="catalog-screen"
+  data-component-boundary>
+  {hasProps ? (
+    <Tabs defaultValue="variants" data-example-tabs>
+      <List aria-label={component + ' examples'}>
+        <Trigger value="variants">Examples</Trigger>
+        <Trigger value="props">Try props</Trigger>
+      </List>
+      <Panel value="variants" data-preview-panel="variants">
+        <slot name="variants" />
+      </Panel>
+      <Panel value="props" data-preview-panel="props">
+        <slot name="props" />
+      </Panel>
+    </Tabs>
+  ) : (
+    <slot name="variants" />
+  )}
+  <slot />
+</div>
+<script>
+  for (const tabs of document.querySelectorAll('[data-example-tabs]')) {
+    tabs.addEventListener('hulla-tabs-value-change', (event) => {
+      if (event.target !== tabs) return
+      const mode = (event as CustomEvent).detail.value
+      tabs.dispatchEvent(
+        new CustomEvent('previewmodechange', {
+          bubbles: true,
+          detail: { mode },
+        })
+      )
+    })
+  }
+</script>

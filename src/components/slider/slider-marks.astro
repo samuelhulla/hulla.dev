@@ -1,0 +1,17 @@
+---
+import { cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'div'>
+const { class: className, ...props } = Astro.props as Props
+---
+
+<div
+  {...props}
+  data-slot="slider-marks"
+  class={cn(
+    'flex justify-between font-mono text-[0.625rem] tabular-nums text-muted-foreground',
+    className
+  )}>
+  <slot />
+</div>

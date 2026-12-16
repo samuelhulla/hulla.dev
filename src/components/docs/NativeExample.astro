@@ -1,0 +1,27 @@
+---
+type Props = { name: string }
+---
+
+<div class="my-5" data-component-boundary>
+  <div class="text-sm text-muted-foreground mb-3">React Native Web</div>
+  <div
+    data-native-demo={Astro.props.name}
+    class="max-h-[32rem] min-h-32 overflow-auto rounded-xl border border-border bg-surface"></div>
+</div>
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return
+    observer.disconnect()
+    const script = document.createElement('script')
+    script.type = 'module'
+    script.src = '/examples/native.js'
+    script.onerror = () => {
+      for (const root of document.querySelectorAll('[data-native-demo]'))
+        root.textContent =
+          'The native preview couldn’t load. Reload to try again.'
+    }
+    document.head.append(script)
+  })
+  for (const demo of document.querySelectorAll('[data-native-demo]'))
+    observer.observe(demo)
+</script>

@@ -1,0 +1,317 @@
+---
+import FieldContent from '@/components/field/field-content.astro'
+import SliderMarks from '@/components/slider/slider-marks.astro'
+import FieldOutput from '@/components/field/field-output.astro'
+import FieldHeader from '@/components/field/field-header.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import RangeSliderMax from '@/components/slider/range-slider-max.astro'
+import RangeSliderMin from '@/components/slider/range-slider-min.astro'
+import RangeSlider from '@/components/slider/range-slider.astro'
+import Slider from '@/components/slider/slider.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const mixControls = [
+  {
+    description: 'Preserve transient detail without sharp peaks.',
+    id: 'mix-dynamics',
+    label: 'Dynamics',
+    value: 72,
+  },
+  {
+    description: 'Keep the center image focused and stable.',
+    id: 'mix-width',
+    label: 'Stereo width',
+    value: 58,
+  },
+  {
+    description: 'Lift quiet details above the room noise.',
+    id: 'mix-presence',
+    label: 'Presence',
+    value: 41,
+  },
+] as const
+---
+
+<ComponentPreview
+  component="Slider"
+  hint="← → · PgUp PgDn"
+  requirePropsView={true}>
+  <div slot="variants" class="grid w-full max-w-xl gap-6">
+    <div
+      class="grid gap-5 rounded-xl border border-border bg-surface-raised p-5 shadow-xs max-[480px]:p-4"
+      aria-label="Mastering controls">
+      <div class="flex items-baseline justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold text-foreground">Mastering profile</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">
+            Quiet detail, controlled peaks
+          </p>
+        </div>
+        <span class="font-mono text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
+          Studio
+        </span>
+      </div>
+
+      {mixControls.map(({ description, id, label, value }) => (
+        <Field>
+          <FieldHeader>
+            <FieldLabel for={id}>{label}</FieldLabel>
+            <FieldOutput for={id} data-slider-output={id}>
+              {value}%
+            </FieldOutput>
+          </FieldHeader>
+          <Slider
+            id={id}
+            name={id}
+            min="0"
+            max="100"
+            value={value}
+            aria-describedby={`${id}-description`}
+            data-slider-live
+          />
+          <FieldDescription id={`${id}-description`}>
+            {description}
+          </FieldDescription>
+        </Field>
+      ))}
+    </div>
+
+    <Field>
+      <FieldHeader>
+        <FieldContent>
+          <FieldLabel for="release-min">Release window</FieldLabel>
+          <FieldDescription>
+            Select the minimum and maximum tail.
+          </FieldDescription>
+        </FieldContent>
+        <FieldOutput for="release-min release-max" data-range-slider-output>
+          {' '}
+          28–74 ms{' '}
+        </FieldOutput>
+      </FieldHeader>
+      <RangeSlider
+        aria-label="Release window"
+        aria-describedby="release-description"
+        data-range-slider-live>
+        <RangeSliderMin
+          id="release-min"
+          name="releaseMin"
+          min="0"
+          max="120"
+          value="28"
+          aria-label="Minimum release"
+        />
+        <RangeSliderMax
+          id="release-max"
+          name="releaseMax"
+          min="0"
+          max="120"
+          value="74"
+          aria-label="Maximum release"
+        />
+      </RangeSlider>
+      <SliderMarks aria-hidden="true">
+        <span>0 ms</span>
+        <span>60</span>
+        <span>120 ms</span>
+      </SliderMarks>
+      <FieldDescription id="release-description">
+        Each thumb remains an independent native range input.
+      </FieldDescription>
+    </Field>
+
+    <div
+      class="grid grid-cols-3 gap-3 border-t border-border pt-5 max-[560px]:grid-cols-1"
+      aria-label="Slider states">
+      <Field class="min-w-0">
+        <FieldLabel for="slider-default">Default</FieldLabel>
+        <Slider id="slider-default" value="36" aria-label="Default slider" />
+      </Field>
+      <Field class="min-w-0">
+        <FieldLabel for="slider-disabled">Disabled</FieldLabel>
+        <Slider
+          id="slider-disabled"
+          value="64"
+          disabled
+          aria-label="Disabled slider"
+        />
+      </Field>
+      <Field class="min-w-0">
+        <FieldLabel for="slider-invalid">Invalid</FieldLabel>
+        <Slider
+          id="slider-invalid"
+          value="82"
+          aria-invalid="true"
+          aria-label="Invalid slider"
+        />
+      </Field>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Bounds</span>
+        <select aria-label="Slider bounds" data-slider-bounds>
+          <option value="0,100" selected>
+            0–100
+          </option>
+          <option value="0,10">0–10</option>
+          <option value="-50,50">−50–50</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Step</span>
+        <select aria-label="Slider step" data-slider-step>
+          <option value="1" selected>
+            1
+          </option>
+          <option value="5">5</option>
+          <option value="10">10</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Availability</span>
+        <select aria-label="Slider availability" data-slider-disabled>
+          <option value="false" selected>
+            Enabled
+          </option>
+          <option value="true">Disabled</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      <Field class="w-full max-w-md">
+        <FieldHeader>
+          <FieldLabel for="playground-slider">Output level</FieldLabel>
+          <FieldOutput for="playground-slider" data-playground-slider-output>
+            {' '}
+            64{' '}
+          </FieldOutput>
+        </FieldHeader>
+        <Slider
+          id="playground-slider"
+          name="outputLevel"
+          min="0"
+          max="100"
+          step="1"
+          value="64"
+          data-playground-slider
+        />
+      </Field>
+    </div>
+
+    <code class="prop-readout" data-slider-readout aria-live="polite">
+      &lt;Slider min="0" max="100" step="1" defaultValue="64" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document.addEventListener('input', (event) => {
+    const target = event.target as HTMLElement
+    const slider = target.closest<HTMLInputElement>('[data-slider-live]')
+    if (slider) {
+      const output = document.querySelector<HTMLOutputElement>(
+        `[data-slider-output="${slider.id}"]`
+      )
+      if (output) output.value = `${slider.value}%`
+    }
+
+    const rangeSlider = target.closest<HTMLElement>('[data-range-slider-live]')
+    if (!rangeSlider) return
+
+    const minimum = rangeSlider.querySelector<HTMLInputElement>(
+      "[data-slot='range-slider-min']"
+    )
+    const maximum = rangeSlider.querySelector<HTMLInputElement>(
+      "[data-slot='range-slider-max']"
+    )
+    const output = rangeSlider.parentElement?.querySelector<HTMLOutputElement>(
+      '[data-range-slider-output]'
+    )
+    if (minimum && maximum && output)
+      output.value = `${minimum.value}–${maximum.value} ms`
+  })
+</script>
+
+<script>
+  const syncSliderPlayground = (preview: HTMLElement) => {
+    const slider = preview.querySelector<HTMLInputElement>(
+      '[data-playground-slider]'
+    )
+    const boundsSelect = preview.querySelector<HTMLSelectElement>(
+      '[data-slider-bounds]'
+    )
+    const stepSelect =
+      preview.querySelector<HTMLSelectElement>('[data-slider-step]')
+    const disabledSelect = preview.querySelector<HTMLSelectElement>(
+      '[data-slider-disabled]'
+    )
+    if (!slider || !boundsSelect || !stepSelect || !disabledSelect) return
+
+    const [min = '0', max = '100'] = boundsSelect.value.split(',')
+    slider.min = min
+    slider.max = max
+    slider.step = stepSelect.value
+    slider.disabled = disabledSelect.value === 'true'
+
+    const numericMin = Number(min)
+    const numericMax = Number(max)
+    if (
+      slider.valueAsNumber < numericMin ||
+      slider.valueAsNumber > numericMax
+    ) {
+      slider.valueAsNumber = numericMin + (numericMax - numericMin) / 2
+    }
+    slider.value = String(slider.valueAsNumber)
+
+    const output = preview.querySelector<HTMLOutputElement>(
+      '[data-playground-slider-output]'
+    )
+    if (output) output.value = slider.value
+
+    const readout = preview.querySelector<HTMLElement>('[data-slider-readout]')
+    if (readout) {
+      const props = [
+        `min="${min}"`,
+        `max="${max}"`,
+        `step="${slider.step}"`,
+        `defaultValue="${slider.value}"`,
+        slider.disabled ? 'disabled' : '',
+      ].filter(Boolean)
+      readout.textContent = `<Slider ${props.join(' ')} />`
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLElement
+    const preview = target.closest<HTMLElement>(
+      '[data-preview-component="slider-preview"]'
+    )
+    if (!preview) return
+
+    if (
+      target.matches(
+        '[data-slider-bounds], [data-slider-step], [data-slider-disabled]'
+      )
+    ) {
+      syncSliderPlayground(preview)
+    }
+  })
+
+  document.addEventListener('input', (event) => {
+    const target = event.target as HTMLElement
+    const preview = target.closest<HTMLElement>(
+      '[data-preview-component="slider-preview"]'
+    )
+    if (!preview || !target.matches('[data-playground-slider]')) return
+    syncSliderPlayground(preview)
+  })
+</script>

@@ -1,0 +1,135 @@
+---
+import Badge from '@/components/badge/badge.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const badgeSizes = ['sm', 'md', 'lg'] as const
+const badgeVariants = [
+  { label: 'Neutral', sample: 'Draft', variant: 'neutral' },
+  { label: 'Primary', sample: 'Pro', variant: 'primary' },
+  { label: 'Success', sample: 'Operational', variant: 'success' },
+  { label: 'Warning', sample: 'Needs review', variant: 'warning' },
+  { label: 'Danger', sample: 'Failed', variant: 'danger' },
+] as const
+---
+
+<ComponentPreview
+  component="Badge"
+  hint="Solid light · tonal dark"
+  requirePropsView={true}>
+  <div
+    slot="variants"
+    class="grid overflow-hidden rounded-md border border-border bg-surface-raised shadow-xs">
+    {badgeVariants.map(({ label, sample, variant }) => (
+      <div class="flex flex-wrap items-start gap-x-4 gap-y-3 border-t border-border p-3 first:border-t-0">
+        <span class="w-full font-mono text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          {label}
+        </span>
+        {badgeSizes.map((size) => (
+          <span class="inline-flex flex-col items-start gap-2">
+            <span class="font-mono text-[0.625rem] text-muted-foreground uppercase">
+              {size === 'sm' ? 'Small' : size === 'md' ? 'Medium' : 'Large'}
+            </span>
+            <Badge size={size} variant={variant}>
+              {sample}
+            </Badge>
+          </span>
+        ))}
+      </div>
+    ))}
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Variant</span>
+        <select aria-label="Badge variant" data-badge-prop-variant>
+          {badgeVariants.map(({ label, variant }) => (
+            <option value={variant}>{label}</option>
+          ))}
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Size</span>
+        <select aria-label="Badge size" data-badge-prop-size>
+          {badgeSizes.map((size) => (
+            <option value={size} selected={size === 'md'}>
+              {size}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label class="prop-control prop-control--wide">
+        <span class="label">Content</span>
+        <input
+          type="text"
+          value="Draft"
+          maxlength="28"
+          data-badge-prop-content
+        />
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      {badgeVariants.map(({ variant }) =>
+        badgeSizes.map((size) => (
+          <Badge
+            variant={variant}
+            size={size}
+            data-playground-badge
+            data-variant={variant}
+            data-size={size}
+            hidden={variant !== 'neutral' || size !== 'md'}>
+            Draft
+          </Badge>
+        ))
+      )}
+    </div>
+
+    <code class="prop-readout" data-badge-prop-readout aria-live="polite">
+      &lt;Badge variant="neutral" size="md"&gt;Draft&lt;/Badge&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncBadgePlayground = (preview: HTMLElement) => {
+    const variant =
+      preview.querySelector<HTMLSelectElement>('[data-badge-prop-variant]')
+        ?.value ?? 'neutral'
+    const size =
+      preview.querySelector<HTMLSelectElement>('[data-badge-prop-size]')
+        ?.value ?? 'md'
+    const content =
+      preview
+        .querySelector<HTMLInputElement>('[data-badge-prop-content]')
+        ?.value.trim() || 'Badge'
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-playground-badge]')
+      .forEach((badge) => {
+        badge.hidden =
+          badge.dataset.variant !== variant || badge.dataset.size !== size
+        badge.textContent = content
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-badge-prop-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<Badge variant="${variant}" size="${size}">${content}</Badge>`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-badge-prop-variant], [data-badge-prop-size], [data-badge-prop-content]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="badge-preview"]'
+    )
+    if (preview) syncBadgePlayground(preview)
+  })
+</script>
