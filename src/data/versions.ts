@@ -2,7 +2,7 @@ import type { DocPackage } from './docs'
 
 export const versions = {
   api: '2.0.2',
-  ui: '0.2.2',
+  ui: '0.2.3',
   cli: '0.5.2',
   control: '0.1.1',
   style: '1.1.0',

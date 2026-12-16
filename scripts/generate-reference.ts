@@ -360,7 +360,7 @@ async function registry() {
   const bytes = Buffer.from(await res.arrayBuffer())
   if (
     createHash('sha256').update(bytes).digest('hex') !==
-    'b9f6279e215d874e7c3008c97bb1c6017bed217ee8d7a52173bb8a6f36b1d98d'
+    '1b49776a3033a7cad21fce792cbfcf6d4f884f61c8a9e022de22c8d4bb0794fd'
   )
     throw Error('Check the tagged UI manifest before updating its digest')
   const { files, library } = JSON.parse(bytes.toString())

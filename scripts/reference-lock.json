@@ -60,6 +60,6 @@
     "@hulla/gittar": "sha512-L8wZ4jQHkfzdOvdGbrZD/NuenCqIpDdnCi+NcVTwfvsAf8IDGYHYuN11S1SbBTVog+1ytyiCVtEtm2vLQj2daw=="
   },
   "ui": {
-    "@hulla/ui": "sha512-oR/5lPaZj5DgrMuMvCjmoK72nC4M2MhAuW2iI5LR5dl+OT6cd+vINI2YQgWvZehVIlOPbjcurg5gqHL70HrtsQ=="
+    "@hulla/ui": "sha512-kXf4LnelBEXH1cp6bu2N8ErG342kzAph7+K6C42toiD1s4669/9tdwX5azWrd8LaW12M7wUmE80WSxu8BBvzdg=="
   }
 }
