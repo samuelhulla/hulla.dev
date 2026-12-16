@@ -1,0 +1,60 @@
+---
+title: 'Stage a template update for review'
+description: 'Compare a pinned snapshot with a local file and protect edits when importing it.'
+tutorial:
+  outcome: 'A repeatable staging script that never overwrites an existing destination file.'
+  prerequisites:
+    - title: 'Bun, Git and the template downloader prerequisites.'
+      href: /guides/gittar/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+Your team edited the README that came with a starter. A fresh copy of the whole template could overwrite those edits. Stage the upstream version somewhere disposable, compare one file and import only on an explicit request.
+
+<PackageDemoFrame kind="gittar" compact class="my-7" />
+
+## 1. Separate the cache from the review
+
+```ts filename="review.ts"
+import gittar from '@hulla/gittar'
+import { mkdtemp, copyFile, constants, lstat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const ref = 'v0.0.7'
+const stage = await mkdtemp(join(tmpdir(), 'starter-review-'))
+const snapshot = await gittar({
+  url: 'hulladev/gittar',
+  branch: ref,
+  cacheDir: resolve('.cache/gittar', ref),
+  outDir: stage,
+})
+console.log('Review directory:', stage)
+console.log('Snapshot:', snapshot.commit ?? ref)
+```
+
+Each review gets an empty directory. The [download cache](/docs/gittar/caching) survives between reviews. Use a reviewed source and pin an immutable commit when the exact bytes matter.
+
+## 2. Copy one approved file
+
+```ts filename="review.ts"
+const source = join(stage, 'README.md')
+const target = resolve('starter-notes.md')
+if (!(await lstat(source)).isFile())
+  throw new Error('Expected a regular README')
+if (process.argv.includes('--import')) {
+  await copyFile(source, target, constants.COPYFILE_EXCL)
+  console.log('Created', target)
+} else {
+  console.log('Compare this file:', source)
+}
+```
+
+Run `bun review.ts`. Open the printed README. Compare it with your own notes using your editor or `git diff --no-index` with the two filenames. Git exits with status 1 when the files differ.
+
+## 3. Prove a local edit survives
+
+In an empty project, run `bun review.ts --import`. Add a sentence to `starter-notes.md` and run the import again. Expect `EEXIST`. Your sentence should still be there.
+
+The exclusive copy checks for an existing destination at write time. It also protects against a second process creating the file while you review it. For subsequent updates, merge selected changes by hand. Delete the temporary review directories once you finish comparing them. Nothing in this workflow runs scripts from the downloaded project.

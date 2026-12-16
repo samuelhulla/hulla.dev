@@ -1,11 +1,11 @@
 ---
-title: Choose a database architecture
+title: 'Where should the data live?'
 description: Decide who owns each row, where handlers execute, and what the application can do without a network connection.
 ---
 
-Start with PostgreSQL for the main application database. A team task goes through the server, which checks who can change it and commits the edit. A draft can stay in SQLite on the device that created it. An app can use either layout on its own or put different records in each.
+Picture a technician checking off jobs in a basement. Does the list need to open without a signal? Can two people change it? Those answers determine where the rows belong and whether you need a service.
 
-A Cloudflare Worker can use its [D1 binding](/docs/db/d1) for request-scoped reads, atomic batches and authorized EventSource streams. Choose PostgreSQL or embedded SQLite if a transaction needs to read a value and branch in JavaScript before writing.
+A **connection** lets your code read a database. A **subscription** keeps a screen current while connected. A **replica** keeps selected rows on a device even when the network drops.
 
 ## Run only on the server
 

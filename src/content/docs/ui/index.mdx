@@ -1,23 +1,22 @@
 ---
 title: Components & styling
-description: 'Build your own interface from editable components with shared design defaults and accessible interactions.'
+description: 'Install the component source you need and make it your own in Astro, React, Solid or React Native.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
+import PathPicker from '@/components/docs/PathPicker.astro'
 import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
-Add a Button with the [`hulla` CLI](/guides/cli/quick-start) and open the file in your editor. The markup, variants and focus styles live in your app. The npm package named `@hulla/ui` builds registries. You only need it if you publish your own component library.
+Open the Button file after [installing it with the CLI](/guides/cli/quick-start). Its markup, variants and focus styles are part of your app. You can review changes in Git just like a component you wrote yourself.
 
-Try adding a task below. The Solid input keeps focus after you submit, so you can type the next task straight away.
+Finish the middle book with Enter. Follow the focus ring as the list gets shorter.
 
 <PackageDemoFrame kind="ui" class="my-8" />
 
-[Choose a component](/docs/ui/components) for your page, or follow the [React Native setup](/docs/ui/native) for a mobile app.
+## Choose a target
 
-## Shared design defaults
-
-The Astro, React, and Solid targets share web tokens and public variants. React Native uses the same semantic colors and visual language through native style objects. Touch targets, modal presentation, and available parts follow the native platform; matching component names do not promise identical props or dimensions.
+<PathPicker kind="ui" />
 
 ## Compose an example
 
@@ -31,13 +30,8 @@ The Card groups the count and actions. Button supplies keyboard activation. A sh
 
 For web targets, component source and the shared stylesheets are a pair. Keep both from the same registry revision. The stylesheets include the fonts, theme tokens, and supporting rules used by the generated source. Native components use installed theme helpers and tokens instead of CSS; their [provider setup](/docs/ui/native#configure-the-app-theme) lives at the app boundary.
 
-| Layer        | Responsibility                                           |
-| ------------ | -------------------------------------------------------- |
-| Shared theme | Fonts, colors, radii, shadows, and shared states         |
-| Components   | Appearance and behavior of each public part              |
-| Page layout  | Placement, available width, and spacing between examples |
-| Markdown     | Headings, paragraphs, lists, and links in the document   |
-
 ## Color themes
 
 Switch themes in the header and try the counter again. The buttons use the same semantic colors as the rest of the page, so the script never has to check which theme is active. For a project-wide change, [set the theme once](/docs/ui/composition#3-keep-the-theme-in-one-place).
+
+Building a registry for other teams? The [`@hulla/ui` npm exports](/docs/ui/exports) are for generating component source. Apps that consume the registry can use their local files directly.

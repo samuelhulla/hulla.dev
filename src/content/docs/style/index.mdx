@@ -1,17 +1,13 @@
 ---
 title: '@hulla/style'
-description: 'Define class variants once and infer the component props from their keys, in any framework.'
-usefulFor:
-  - You want one small API for conditional classes and named variants.
-  - Your components run in more than one framework or styling system.
-  - You need to decide whether class composition should deduplicate or merge utilities.
+description: 'Keep the choices a component accepts in sync with the classes it renders.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A button can be small, quiet, or both. Give each choice a name with `vn()`, then use `cn()` to put the selected classes together. The [button guide](/guides/style/quick-start) starts with plain CSS.
+A day pass and a weekend pass have different layouts. Name the choices with `vn()`, then combine the selected classes with `cn()`. The ticket below also uses [Tailwind merging](/docs/style/custom-merging) to resolve conflicting spacing rules.
 
-In the editor, change a class in one recipe and check which previews use it. The output shows the final class list after merging.
+Change the ticket type, then override the padding. Look for the responsive class that survives the change.
 
 <PackageDemoFrame kind="style" class="my-8" />
 
@@ -30,7 +26,7 @@ cn('button', { active: isActive }) // 'button active'
 
 Use [`vn()`](/docs/style/variants) to map names to classes. For Tailwind conflict resolution, [configure a custom composer](/docs/style/custom-merging).
 
-## Which page should I read first?
+## Choose the next step
 
 | If you need to…                                            | Start here                                   |
 | ---------------------------------------------------------- | -------------------------------------------- |
@@ -38,7 +34,5 @@ Use [`vn()`](/docs/style/variants) to map names to classes. For Tailwind conflic
 | Type a component prop from a finite set of styles          | [Variants](/docs/style/variants)             |
 | Combine shared classes, variants, and caller classes       | [Composition](/docs/style/composition)       |
 | Choose exact-token deduplication or Tailwind-aware merging | [Custom merging](/docs/style/custom-merging) |
-
-For accepted inputs, signatures, and serializer behavior, see the [API reference](/docs/style/reference).
 
 For React Native, pair [`@hulla/style-native` with `@hulla/style`](/docs/style/native) at 1.1.0. If you only need opacity or color mixing, import `@hulla/style-native/color` on its own.

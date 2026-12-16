@@ -1,9 +1,9 @@
 ---
-title: API reference
-description: Look up supported class inputs, variant types, defaults, and customization signatures in @hulla/style.
+title: 'Serialization and composition'
+description: 'See which values become class names and when a custom composer changes the result.'
 ---
 
-Look up the inputs accepted by `cn()`, the types inferred by `vn()`, and the options for `style()`. For a worked example, follow [Style a button](/guides/style/quick-start).
+A call to `cn()` has two stages. First the serializer converts each input separately. Then the composer receives the outputs in argument order. For all overloads, including [native helpers](/docs/style/exports), see the generated declarations.
 
 ## Create the helpers
 
@@ -96,11 +96,9 @@ A custom composer receives those strings in order and decides how to combine the
 
 `VariantsDefinition` describes a variant map, `Variant<V>` types its callable function and `.infer`, and `StyleConfig` holds the two hooks. See [Custom merging](/docs/style/custom-merging) for a Tailwind example.
 
-The class-string API exports `style(config?: StyleConfig)`, `defaultSerializer(input: ClassName): string`, `defaultComposer(...strings: string[]): string`, and the public types `ClassName`, `Serializer`, `Composer`, `VariantsDefinition`, `StyleConfig`, and `Variant`. The `Variant<V>` shape is `((prop: keyof V) => string) & { infer: keyof V }`.
-
 ## Compose values other than class strings
 
-Generic hook types are available from `@hulla/style` 0.5.0. Supply both
+Supply both
 `serializer` and `composer` when changing the pipeline's input, intermediate, or
 output type. The same core pipeline creates `cn` and `vn`; no additional
 configuration property is needed. See [React Native styles](/docs/style/native)

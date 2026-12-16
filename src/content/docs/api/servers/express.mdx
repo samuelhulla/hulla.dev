@@ -3,9 +3,13 @@ title: 'Express'
 description: 'Add your API routes to an Express app or Router.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your contract's routes to an Express app or `Router` with `@hulla/api-express`. Register your body parsers and middleware before mounting the routes.
+Rename a user with `PATCH /api/users/:id`. Express matches the route and parses the JSON. The adapter hands the validated name to the handler.
 
 ## Install the adapter
 
@@ -98,6 +102,15 @@ The response has status `200`, an `application/json` content type, and this body
 ```
 
 The request crossed Express's native router. It was not a direct call to the implementation.
+
+<Collapsible>
+<CollapsibleTrigger>Why is the body missing?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check that `express.json()` runs before you mount the routes and that the caller sends `Content-Type: application/json`. A parser registered later in the stack never sees this request.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Keep middleware in execution order
 

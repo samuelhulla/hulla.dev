@@ -3,14 +3,12 @@ title: Read and write data
 description: Use typed PostgreSQL builders in server code and inside query or mutation handlers.
 ---
 
-For SQLite, start with [local CRUD and supported queries](/docs/db/sqlite). The examples below use the PostgreSQL service workflow.
+Start with the first 20 unfinished tasks, sorted by title. Each step narrows what PostgreSQL needs to send back.
 
-Import the generated `db` in a server route, action, job or script. A query
-handler uses the same read builders through `ctx.db`; a mutation can also write.
-The examples extend the `tasks` table from the [quick start](/guides/db/quick-start).
+Use the [PostgreSQL connection](/docs/db/postgres) in a server route or job. Inside a [query or mutation](/docs/db/functions), use `ctx.db`. The [SQLite page](/docs/db/sqlite) covers the builders supported on a device.
 
 ```ts filename="server/tasks.ts"
-import { db } from '../db/_generated/server'
+import { db } from '../db/server'
 
 const tasks = await db
   .select('tasks')
@@ -54,7 +52,7 @@ Text matching is case-sensitive by default. Use `{ caseSensitive: false }` with 
 
 Equality with `null` becomes `IS NULL`; inequality becomes `IS NOT NULL`. Undefined filter values throw instead of silently dropping a condition.
 
-Use generated references when you want table-based field access:
+If you [generate from a schema file](/docs/db/code-generation#which-files-should-i-expect), you can also refer to columns through the generated tables module. In the adapter setup, keep using string field names.
 
 ```ts
 import { tasks } from '../db/_generated/tables'

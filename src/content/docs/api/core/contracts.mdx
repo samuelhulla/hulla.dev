@@ -3,24 +3,24 @@ title: 'API contracts'
 description: 'Define the routes, inputs, and responses that your server and client share.'
 ---
 
-A [contract](/docs/api/mental-model) lists your API's routes and describes what each accepts and returns. The server uses it to check requests. The client uses it to type your calls.
+Give the client and the server one small file they can agree on. For each route, write down the HTTP method, the path, the input and each response a caller should expect.
 
-Keep the contract in a shared file so both can import it. The handlers live separately on the server.
+Keep database access and other [handler code](/docs/api/core/servers) on the server. The client can then import this file safely.
 
 ## Declare a small API
 
-This contract has a health check, a project read, and a project rename:
+This contract has a health check, a user lookup and a rename:
 
 ```ts filename="src/api/contract.ts"
 import { defineContract, request, response, route, router } from '@hulla/api'
 import { z } from 'zod'
 
-const project = z.object({
+const user = z.object({
   id: z.string(),
   name: z.string(),
 })
 
-const projectParams = z.object({ id: z.string() })
+const userParams = z.object({ id: z.string() })
 const notFound = response.json(z.object({ message: z.string() }))
 
 export const contract = defineContract({
@@ -29,20 +29,20 @@ export const contract = defineContract({
     health: route.get('/health', {
       responses: { 200: response.text(z.literal('ok')) },
     }),
-    projects: router('/projects', {
+    users: router('/users', {
       routes: {
         byId: route.get('/:id', {
-          params: projectParams,
+          params: userParams,
           responses: {
-            200: response.json(project),
+            200: response.json(user),
             404: notFound,
           },
         }),
         rename: route.patch('/:id', {
-          params: projectParams,
+          params: userParams,
           body: request.json(z.object({ name: z.string().min(1) })),
           responses: {
-            200: response.json(project),
+            200: response.json(user),
             404: notFound,
           },
         }),
@@ -52,19 +52,19 @@ export const contract = defineContract({
 })
 ```
 
-Nothing is listening yet. `defineContract()` records an immutable boundary that later clients, servers, adapters, and tooling can select.
+Importing this file doesn’t start a server. It gives [handlers](/docs/api/core/servers) and [callers](/docs/api/core/clients) the same map of routes.
 
-## Keys name code; paths name HTTP
+## How route names become URLs
 
 The object tree becomes the typed client and handler tree. The path pieces become the URL.
 
-| Contract key      | HTTP endpoint             |
-| ----------------- | ------------------------- |
-| `health`          | `GET /api/health`         |
-| `projects.byId`   | `GET /api/projects/:id`   |
-| `projects.rename` | `PATCH /api/projects/:id` |
+| Contract key   | HTTP endpoint          |
+| -------------- | ---------------------- |
+| `health`       | `GET /api/health`      |
+| `users.byId`   | `GET /api/users/:id`   |
+| `users.rename` | `PATCH /api/users/:id` |
 
-Renaming `byId` changes `api.projects.byId(...)`; it does not change the URL. Changing `/:id` changes the URL; it does not choose the TypeScript property name.
+Renaming `byId` changes `api.users.byId(...)`; it does not change the URL. Changing `/:id` changes the URL; it does not choose the TypeScript property name.
 
 Every `:param` needs a matching key in an object-shaped `params` schema. Router parameters flow into child routes, and a route may add its own.
 
@@ -72,15 +72,7 @@ Every `:param` needs a matching key in an object-shaped `params` schema. Router 
 
 ## Request fields are opt-in
 
-A route accepts only what it declares:
-
-```ts filename="src/api/contract.ts"
-rename: route.patch('/:id', {
-  params: z.object({ id: z.string() }),
-  body: request.json(z.object({ name: z.string().min(1) })),
-  responses: {/* ... */},
-})
-```
+Look at `rename`. The user ID belongs to the URL and the new name belongs to the JSON body. A caller supplies them separately.
 
 Use `params`, `query`, and `headers` for those HTTP fields. A body declaration also chooses its representation:
 
@@ -93,22 +85,13 @@ Use `params`, `query`, and `headers` for those HTTP fields. A body declaration a
 
 ## Responses are concrete outcomes
 
-List every status the handler may intentionally return. A status is never inferred from the body.
+For `byId`, both `200` and `404` are normal replies. Check the status before you read the body. TypeScript knows that only the second response has a `message`.
 
-```ts filename="src/api/contract.ts"
-responses: {
-  200: response.json(project),
-  404: response.json(z.object({ message: z.string() })),
-}
-```
-
-That declaration becomes a discriminated client result:
-
-```ts filename="src/features/project-page.ts"
-const result = await api.projects.byId({ params: { id } })
+```ts filename="src/features/user-page.ts"
+const result = await api.users.byId({ params: { id } })
 
 if (result.status === 200) {
-  renderProject(result.body)
+  renderUser(result.body)
 } else {
   showNotFound(result.body.message)
 }
@@ -118,15 +101,15 @@ The `200` body and `404` body cannot be mixed accidentally. Reusable named appli
 
 ## Choose how much happens at runtime
 
-You make this choice for each declared value—not once for the whole API.
+Choose the level of checking for each field or response. One contract can mix all three.
 
 ### Type-only: trust the producer
 
 ```ts
-response.json<Project>()
+response.json<User>()
 ```
 
-This gives both sides a TypeScript type and uses native JSON conversion. It does not check that an application value matches `Project` at runtime.
+This gives both sides a TypeScript type and uses native JSON conversion. It does not check that an application value matches `User` at runtime.
 
 Use it for data already guaranteed by a trusted internal boundary, or when another layer owns validation.
 
@@ -157,9 +140,4 @@ Read [Validation and serialization](/docs/api/core/value-round-trips) for comple
 
 ## Implement or call the contract
 
-The contract is now ready for two independent jobs:
-
-- [Implementing the server](/docs/api/core/servers) binds exhaustive handlers and mounts them in a host.
-- [Calling the API](/docs/api/core/clients) selects routes and crosses a client connection.
-
-Both import the contract. Neither needs to import the other.
+Write a [handler for each route](/docs/api/core/servers) or [call one from a client](/docs/api/core/clients). Teams can work on these two files independently as long as they agree on the contract.

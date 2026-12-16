@@ -1,9 +1,11 @@
 ---
 title: Custom merging
-description: 'Resolve conflicting Tailwind classes with a custom composer.'
+description: 'Decide whether a caller can replace a default Tailwind utility.'
 ---
 
-By default, `cn('px-2', 'px-4')` keeps both classes. To make the later Tailwind utility replace the earlier one, configure `tailwind-merge` as the composer.
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+A component sets `px-2` and its caller asks for `px-4`. The default composer keeps both tokens, so the stylesheet decides the padding. If the caller should always win, give `style()` a composer that understands Tailwind.
 
 ## Configure Tailwind-aware merging
 
@@ -34,3 +36,9 @@ Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. The same composer is us
 Only the composer changes in this setup; `@hulla/style` still serializes objects and arrays before passing strings to it. `tailwind-merge` is an optional dependency that applies its own Tailwind conflict rules. It does not generate styles, and the default configuration of `@hulla/style` does not perform Tailwind-aware merging.
 
 You can also provide your own `composer` or `serializer` through `style({ composer, serializer })`. A custom composer receives serialized strings in argument order. A custom serializer receives every input, including strings, so use it only when you need to change how inputs are converted. See [Composition](/docs/style/composition) for class inputs and [Variants](/docs/style/variants) for how variant output enters the same composition path.
+
+## Can a caller override a default?
+
+<PackageDemoFrame kind="style" compact class="my-7" />
+
+[Let a caller change one spacing rule](/guides/style/overrides). Resolve conflicting padding while preserving responsive rules, state and variant types.

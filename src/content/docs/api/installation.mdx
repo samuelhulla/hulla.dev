@@ -1,9 +1,6 @@
 ---
 title: Installation
 description: 'Install the core package and the integration for your server.'
-usefulFor:
-  - You are starting a new TypeScript API.
-  - You need to know which adapter or transport package belongs in each application.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
@@ -21,7 +18,7 @@ import StepperItem from '@/components/stepper/stepper-item.astro'
 import StepperPanel from '@/components/stepper/stepper-panel.astro'
 import { Lightbulb } from '@lucide/astro'
 
-Install `@hulla/api` to define a contract and create a client or server. Add an adapter package if you're serving the API through a framework or platform listed below.
+For the first local call, install the core package and a validator. Fetch and in-process calls are included. Add a framework adapter only where the app receives requests.
 
 <Stepper variant="ordered" aria-label="Install @hulla/api">
   <StepperItem>
@@ -46,28 +43,11 @@ Install `@hulla/api` to define a contract and create a client or server. Add an 
         }}
       />
 
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install [api](https://github.com/hulladev/skills/tree/main/skills/api) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on shared contracts, server/client boundaries, and adapters. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill api',
->     npm: 'npx skills add hulladev/skills --skill api',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill api',
->     yarn: 'yarn dlx skills add hulladev/skills --skill api',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
-
       <Alert variant="important">
         <AlertIcon>
           <Lightbulb />
         </AlertIcon>
-        <AlertTitle>Tip: bring your preferred validator</AlertTitle>
+        <AlertTitle>Already using a validator?</AlertTitle>
         <AlertDescription>
           <code>@hulla/api</code> accepts any{' '}
           <a href="https://standardschema.dev/">Standard Schema</a>-compatible

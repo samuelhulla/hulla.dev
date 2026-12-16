@@ -1,17 +1,20 @@
 ---
 title: '@hulla/gittar'
-description: 'Copy a repository folder into a starter project, with a separate cache and an explicit refresh policy.'
+description: 'Create an editable copy of a repository or folder without its Git history.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-When someone creates a project from a starter, their edits should stay out of the next copy. Keep the downloaded snapshot in a cache and give each project its own destination. The copy contains files from one revision, without Git history.
+Imagine handing the same starter to three teammates. Store one download in the cache and copy it into a fresh `outDir` for each person. Now changing one project leaves the next starter intact.
 
-In this local simulation, edit the first copy and choose a different destination for the second. For a real download, run the [Bun script](/guides/gittar/quick-start).
+The [review script](/guides/gittar/review) adds an exclusive file copy after downloading. Try editing and importing twice in this local simulation.
 
 <PackageDemoFrame kind="gittar" class="my-8" />
 
 ## Start with a working copy
+
+> [!NOTE] Bun is required
+> Extraction and copying use Bun APIs and system commands. Run these scripts with Bun in an environment with `tar`, `cp`, and `mkdir`. The default commit check also uses Git.
 
 [Build a template downloader](/guides/gittar/quick-start) that copies a repository to a local folder, then run it again to observe the cache.
 
@@ -20,7 +23,7 @@ import gittar from '@hulla/gittar'
 
 const snapshot = await gittar({
   url: 'hulladev/gittar',
-  branch: 'master',
+  branch: 'refs/tags/v0.0.7',
   outDir: './downloaded-template',
 })
 
@@ -28,9 +31,6 @@ console.log(snapshot.files.length, snapshot.fromCache)
 ```
 
 The full repository goes into the cache. A separate `outDir` receives a copy. Add a [`subpath`](/docs/gittar/caching#copy-a-folder) when you only need one directory.
-
-> [!NOTE] Bun is required
-> Extraction and copying use Bun APIs and system commands. Run these scripts with Bun in an environment with `tar`, `cp`, and `mkdir`. The default commit check also uses Git.
 
 ## Choose a cache policy
 

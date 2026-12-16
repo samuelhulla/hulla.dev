@@ -3,7 +3,7 @@ title: Framework bindings and SSR
 description: 'Keep React, Vue, Svelte, and Solid components up to date with live queries.'
 ---
 
-Use a framework binding to subscribe to a query from a component. The component receives updated results when the database changes, and the binding cleans up the subscription when the component unmounts.
+Let a component own its subscription. When a screen opens, the binding reads the latest result. As the input changes or the screen closes, the binding manages the old subscription for you.
 
 | Package            | Query result                                      | Mutation state                                   |
 | ------------------ | ------------------------------------------------- | ------------------------------------------------ |
@@ -34,7 +34,7 @@ mapper; the binding owns all loaded page subscriptions and combines their rows:
 
 ```tsx
 import { usePaginatedQuery } from '@hulla/db-react'
-import { api } from './db/client'
+import { api } from './db'
 
 function Tasks() {
   const tasks = usePaginatedQuery(api.pages, (cursor) => ({
@@ -86,7 +86,7 @@ Use the same helpers for declarations, generated callables and optimistic wrappe
 
 ```ts
 import type { Input, Output } from '@hulla/db'
-import { api } from './db/client'
+import { api } from './db'
 
 type ListInput = Input<typeof api.list>
 type Tasks = Output<typeof api.list>
@@ -114,7 +114,7 @@ database helper if needed to keep the two read paths aligned.
 'use client'
 import type { Output } from '@hulla/db'
 import { useQuery } from '@hulla/db-react'
-import { api } from './db/client'
+import { api } from './db'
 
 export function Tasks({
   initialTasks,

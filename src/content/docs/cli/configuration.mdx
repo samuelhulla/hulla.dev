@@ -1,9 +1,9 @@
 ---
 title: Configuration
-description: Understand the project settings and UI install records that the hulla CLI reads and writes.
+description: 'Find the active project file, registry and component paths before changing an install.'
 ---
 
-The `hulla` CLI stores project-level defaults in `.hulla/hulla.json` and UI registry/install choices in `.hulla/ui.json`. Keeping these files in version control makes component paths and package-manager commands reproducible across your team.
+If a component lands in the wrong directory, first check which app the CLI selected. Its `.hulla/hulla.json` points to the UI settings, usually `.hulla/ui.json`. That second file records the registry, framework and destinations.
 
 ## Set up once and locate the saved settings
 
@@ -17,7 +17,7 @@ hulla ui add button
 
 Review and commit the generated configuration. Later adds reuse it; use setup flags for scripted initialization or deliberate configuration changes.
 
-To find the active files:
+To trace a command from a workspace root, follow the paths in this order.
 
 1. Start from the app selected by `--cwd '<app-path>'`, or the invoking directory.
 2. Open `.hulla/hulla.json`, or the file explicitly selected by `--project-config`.

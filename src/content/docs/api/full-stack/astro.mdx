@@ -3,9 +3,13 @@ title: 'Astro'
 description: 'Add an API endpoint to Astro and call it from a page or browser island.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from an Astro endpoint, then call it from the browser or an Astro component. The example adds a route at `/api` and checks it with an HTTP request.
+Render a user profile on the server, then refresh it from a browser island. An Astro endpoint gives both the island and other applications a URL they can call.
 
 This is useful when other apps also need your API. For a form or operation used only by your Astro site, [Astro Actions](https://docs.astro.build/en/guides/actions/) may be all you need.
 
@@ -112,6 +116,15 @@ For a contract `GET` operation, Astro `HEAD` dispatches through that `GET` opera
 status and headers without a body. The adapter's dispatch request is `GET`, while the native
 `astroContext.request` remains `HEAD`. An unmatched path returns `404`; a known path with an
 unsupported method returns `405` with an `Allow` header.
+
+<Collapsible>
+<CollapsibleTrigger>Why does a profile stay frozen after a build?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check whether Astro prerendered the page or endpoint. Request-time work needs a deployment adapter and an on-demand route. A browser island can still request fresh data after hydration.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Choose the caller boundary
 

@@ -1,9 +1,9 @@
 ---
-title: 'Request and response data'
+title: 'From HTTP to handler input'
 description: 'Turn URL parameters, headers, and request bodies into values your handlers can use.'
 ---
 
-A query such as `?page=2` arrives as text, even if your handler needs a number. Request schemas describe how to turn that input into the value the handler receives.
+A URL can carry `?page=2`, but the characters after the equals sign are text. Let the request schema parse them before the handler tries to add one.
 
 Use a [codec](/docs/api/core/value-round-trips) when the client also needs to convert a value before sending it.
 

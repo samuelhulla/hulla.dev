@@ -3,9 +3,13 @@ title: 'H3'
 description: 'Add your API routes to an H3 v2 app.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your contract's routes to an H3 v2 app with `@hulla/api-h3`. The routes use H3's middleware and event context.
+Keep your H3 v2 router and middleware. Add one user rename route, then use the H3 event to bring request-specific data into the handler.
 
 For Nuxt, use [`@hulla/api-nuxt`](/docs/api/full-stack/nuxt), which supports Nuxt's H3 v1 integration.
 
@@ -123,6 +127,15 @@ serve(app)
 
 Other H3 runtime adapters can consume `app.fetch` or the app itself. `@hulla/api-h3` does not choose a deployment
 target or start a server.
+
+<Collapsible>
+<CollapsibleTrigger>Where should event data go?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Read the event when you build context for this request. Return just the values your handlers need. That keeps the handler independent of H3’s event type.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Keep H3 routing and middleware
 

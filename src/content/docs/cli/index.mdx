@@ -1,19 +1,15 @@
 ---
 title: hulla CLI
-description: 'Install editable UI components and check package setup across your application workspaces.'
-usefulFor:
-  - You want to install @hulla/ui components as application source.
-  - You need repeatable component updates across local development and CI.
-  - You need local integration checks across application workspaces.
+description: 'Copy components into an app, install packages and check the setup of a workspace.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 import DocsConceptFlow from '@/components/docs/DocsConceptFlow.astro'
 
-Run [`hulla ui add button`](/guides/cli/quick-start) and you get a Button file in your app. You can open it, change a variant and commit the edit. The CLI runs on Bun. The copied source builds with your application.
+Setting up a new app? [Install your first component](/guides/cli/quick-start) to see how a registry becomes ordinary source files. Joining an existing project? Run `hulla doctor` from its root before changing configuration.
 
-The preview shows the files an install would add. For an existing workspace, start with [`hulla doctor`](/docs/cli/reference#check-installed-integrations) to see which integrations are already configured.
+Preview a refresh with and without a local edit. The comparison models a [review outside your working tree](/guides/cli/component-review).
 
 <PackageDemoFrame kind="cli" class="my-8" />
 

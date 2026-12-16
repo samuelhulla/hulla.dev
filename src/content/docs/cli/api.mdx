@@ -1,9 +1,9 @@
 ---
-title: API commands
-description: 'Look up API generation commands for projects using the legacy API.'
+title: 'Legacy API generator'
+description: 'Identify projects that still need the old API generator before you change their build.'
 ---
 
-The `hulla api` commands generate code for the legacy API. They are incompatible with `@hulla/api` 2.0. For a new API, follow [Build a task API](/guides/api/quick-start).
+Using `@hulla/api` 2.x? [Define a contract](/docs/api/core/contracts) and import it directly. You can skip the generator. The commands below apply to older projects built around `createApi`.
 
 If your app already has an `api.config.ts`, check whether it uses `createApi` and the old generator before running these commands. Keep hand-written files outside the generated directory.
 
@@ -15,6 +15,6 @@ The generate and dev commands load an `api.config.ts` that carries the `hulla.ap
 
 ## Existing legacy projects
 
-If you maintain a project built against the older generator, confirm its exact `@hulla/api` version and generated output contract before invoking the CLI. The current docs do not prescribe a compatible version pin, and no automatic migration from `createApi` or generated clients is provided here.
+Before you regenerate, check the lockfile for the version that last produced a working client. Keep hand-written changes outside the output directory so you can compare the generated diff.
 
-For a 2.0 migration, use the current API documentation for [contracts](/docs/api/core/contracts), [servers](/docs/api/core/servers), and [clients](/docs/api/core/clients). Keep generated legacy files separate from new hand-authored 2.0 modules until the migration is complete.
+To move off the generator, [migrate one procedure](/docs/api/start/migration) and keep the old client available until its callers have switched.

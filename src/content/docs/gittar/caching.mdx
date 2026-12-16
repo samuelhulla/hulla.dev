@@ -1,9 +1,11 @@
 ---
 title: Caching and copying
-description: Pick a freshness policy, copy a subdirectory, and keep snapshots separate.
+description: 'Select a revision, reuse a download and copy only the folder your project needs.'
 ---
 
-A download has two destinations: the cache stores the whole repository; `outDir` receives the files you want to use. Keep them separate when a user will edit the copied files.
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+Think of `cacheDir` as the original and `outDir` as the copy you hand to a user. The cache holds the whole repository even when the user only needs one folder.
 
 Start with the script from the [template downloader tutorial](/guides/gittar/quick-start). Each example below changes its configuration.
 
@@ -33,7 +35,9 @@ If you omit `outDir`, the returned paths point into the cache. Editing those fil
 | `always` | Skips local cache reads and downloads again.                                              | Downloads the requested revision. |
 | `never`  | Reuses a snapshot identified as the requested revision, without a remote freshness check. | Downloads the requested revision. |
 
-With `commit`, a failed remote lookup can reuse cached files only when their metadata identifies the requested revision. A cache for a different ref, or one without revision metadata, is not a fallback. A successful cached call still does not prove the remote was reachable.
+Suppose you cached `main` yesterday and lose your connection today. With `commit`, a failed lookup can reuse yesterday’s files if the metadata identifies the same revision. Switching to `release` while offline fails because the cache describes a different ref.
+
+A cache hit alone tells you nothing about network availability.
 
 To require a download on every call, set `update: 'always'`:
 
@@ -91,3 +95,9 @@ try {
 ```
 
 The function copies files. It doesn't install packages, merge edits, or clean obsolete files. Build those decisions into your tool after reviewing the returned snapshot.
+
+## What if the starter changes?
+
+<PackageDemoFrame kind="gittar" compact class="my-7" />
+
+[Stage a template update for review](/guides/gittar/review). Compare a pinned snapshot with a local file and protect edits when importing it.

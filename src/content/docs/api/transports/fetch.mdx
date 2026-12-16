@@ -1,12 +1,9 @@
 ---
 title: HTTP calls with Fetch
 description: 'Send API calls over HTTP and handle them with Fetch APIs.'
-usefulFor:
-  - Your runtime or framework already exposes a Fetch-compatible request handler.
-  - A browser or remote service should call the contract over HTTP.
 ---
 
-Use `fetchTransport()` to send client calls over HTTP. On the server, `fetchAdapter().mount()` accepts those requests and runs your implementation.
+A Fetch client turns a typed call into an HTTP request. On the other side, the mounted handler accepts that `Request` and returns a `Response`. You can try the two halves separately.
 
 The examples use the contract and implementation from [Build a task API](/guides/api/quick-start).
 

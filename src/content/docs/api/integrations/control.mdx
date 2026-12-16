@@ -5,7 +5,7 @@ description: 'Handle client responses as Ok and Err values from @hulla/control.'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-control` makes client calls return a [Result](/docs/control/results). Successful responses become `Ok`; failures become `Err`, so you can handle both without a `try/catch` around each call.
+Some callers need one place to deal with a declared error and a rejected promise. Wrap the client with `@hulla/api-control` to get a [Result](/docs/control/results), then inspect the failure before deciding whether to retry.
 
 ## Install the integration
 

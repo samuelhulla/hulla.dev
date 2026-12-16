@@ -3,9 +3,13 @@ title: 'Hono'
 description: 'Add your API routes to a Hono app.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your contract's routes to a Hono app with `@hulla/api-hono`. Register them after the middleware they need so handlers can use its variables and bindings.
+Add a rename route to a Hono app. Put it after the middleware that populates request state, then read that state from server context.
 
 ## Install the adapter
 
@@ -110,6 +114,15 @@ console.log(await result.json())
 The request enters Hono's router, runs the host middleware and mounted contract handler, and returns a standard Web
 `Response`. For deployment, export `app`, `app.fetch`, or the entry point required by your Hono runtime. The
 adapter does not start a server.
+
+<Collapsible>
+<CollapsibleTrigger>How can I check middleware order?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Set a request ID in middleware and read it in the handler’s context. If it’s missing, check both registration order and whether the middleware path matches `/api/users/:id`.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Place routes in Hono's middleware flow
 

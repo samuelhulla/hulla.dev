@@ -3,15 +3,9 @@ title: 'Choosing a query cache'
 description: 'Add caching and loading states to your API client with TanStack Query or SWR.'
 ---
 
-Your API client fetches data. Add a query library when several components need to share that data, show loading states, or refresh it after a change.
+Two components display the same user. When someone changes the name, both screens should agree without a second manual refresh. That’s a reason to share a cache.
 
-Use the client directly when a framework loader or ordinary function already does what you need.
-
-| You use                              | Add                                                                  | The helper gives you                      |
-| ------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------- |
-| TanStack Query v5                    | [`@hulla/api-tanstack-query`](/docs/api/integrations/tanstack-query) | Query keys and query/mutation options     |
-| SWR 2                                | [`@hulla/api-swr`](/docs/api/integrations/swr)                       | Keys and fetchers for reads and mutations |
-| A framework loader or plain function | Nothing extra                                                        | Call the client directly                  |
+Already using [TanStack Query](/docs/api/integrations/tanstack-query)? Generate options for its query client. With [SWR](/docs/api/integrations/swr), use keys and fetchers. If a single loader owns the data and handles refreshes, [call the client directly](/docs/api/core/clients).
 
 ## The shared mental model
 

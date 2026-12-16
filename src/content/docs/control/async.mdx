@@ -1,9 +1,9 @@
 ---
 title: Async result lifecycles
-description: 'Return results from async functions or keep a promise inside a result.'
+description: 'Decide whether you need to wait for the outcome or just for its payload.'
 ---
 
-An async function usually returns `Promise<Result<T, E>>`: await it, then check whether it succeeded. A `Result<Promise<T>, E>` means something different: the result is already known, but its value is still loading.
+When a file is still loading, you usually have no idea whether the read will succeed. Return `Promise<Result<T, E>>`. With `Result<Promise<T>, E>`, you have already chosen the branch and only the value is pending.
 
 ## Return a result when the operation finishes
 
@@ -27,7 +27,7 @@ if (outcome.isOk()) console.log(outcome.value)
 else console.error(outcome.error.message)
 ```
 
-The await happens before branch inspection because `readTitle()` returns a promise of a result. An async function that returns `Err` is still resolving normally; its `Err` does not reject the promise.
+A resolved `Err` is a normal return value. A `catch` around `await readTitle()` will only see a rejection.
 
 ## Keep a promise as a result payload
 

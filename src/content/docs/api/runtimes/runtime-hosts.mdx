@@ -3,7 +3,7 @@ title: 'Choose a web runtime'
 description: 'Connect a Fetch handler to Bun, Deno, or Vercel.'
 ---
 
-Bun, Deno, and Vercel can all run a handler that accepts a `Request` and returns a `Response`. Create that handler with `fetchAdapter().mount(implementation)`, then connect it to your host using the examples below.
+Already have a function that accepts `Request` and returns `Response`? Reuse it across Bun, Deno and Vercel. Only the code that hands the function to the host needs to change.
 
 ## Choose the host boundary
 

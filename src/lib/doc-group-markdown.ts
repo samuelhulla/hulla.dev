@@ -31,9 +31,5 @@ export function renderDocGroupMarkdown(
 
 | ${group.chooserColumnTitle ?? 'Option'} | Choose it when | The application owns |
 | --- | --- | --- |
-${rows}
-
-## Documentation
-
-${guides}`
+${rows}`
 }

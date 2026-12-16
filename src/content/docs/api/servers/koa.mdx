@@ -3,9 +3,13 @@ title: 'Koa'
 description: 'Serve your API inside a Koa middleware stack.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your contract's routes as Koa middleware with `@hulla/api-koa`. The example adds `GET /greeting`, checks the response, and passes Koa state to the handler.
+Start with `GET /greeting`. Mount it as Koa middleware and pass a value from `ctx.state` to the handler. That gives you a small test of middleware order.
 
 ## Before you start
 
@@ -86,6 +90,15 @@ Hello from Koa
 
 The HTTP request crosses the Koa boundary, matches the contract route, runs `greeting`, and serializes its declared
 text response.
+
+<Collapsible>
+<CollapsibleTrigger>Why doesn’t the greeting run?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check whether an earlier middleware returns before calling `await next()`. Put a log immediately before the adapter to distinguish a short circuit from a route mismatch.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Add typed Koa state to server context
 

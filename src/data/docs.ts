@@ -62,7 +62,7 @@ export const apiDocs: readonly DocGroup[] = [
           'Install the core package and the integration for your server.',
       },
       {
-        title: 'Mental model',
+        title: 'How a request works',
         href: '/docs/api/mental-model',
         description:
           'Follow a request from the typed client to its server handler and back.',
@@ -93,16 +93,16 @@ export const apiDocs: readonly DocGroup[] = [
           'Write handlers for your contract and call the finished server.',
       },
       {
-        title: 'Server context & middleware',
-        href: '/docs/api/core/server-context',
+        title: 'Calling the API',
+        href: '/docs/api/core/clients',
         description:
-          'Share request data between handlers and add checks with middleware.',
+          'Call your API with typed input and handle the response by status.',
       },
       {
-        title: 'Organizing server code',
-        href: '/docs/api/core/server-composition',
+        title: 'Error handling',
+        href: '/docs/api/core/errors',
         description:
-          'Split a large API into smaller handler files or separately mounted fragments.',
+          'Handle expected API errors and diagnose unexpected failures.',
       },
       {
         title: 'Request and response data',
@@ -117,16 +117,16 @@ export const apiDocs: readonly DocGroup[] = [
           'Choose how values such as dates and URLs travel between your client and server.',
       },
       {
-        title: 'Error handling',
-        href: '/docs/api/core/errors',
+        title: 'Server context & middleware',
+        href: '/docs/api/core/server-context',
         description:
-          'Handle expected API errors and diagnose unexpected failures.',
+          'Share request data between handlers and add checks with middleware.',
       },
       {
-        title: 'Calling the API',
-        href: '/docs/api/core/clients',
+        title: 'Organizing server code',
+        href: '/docs/api/core/server-composition',
         description:
-          'Call your API with typed input and handle the response by status.',
+          'Split a large API into smaller handler files or separately mounted fragments.',
       },
     ],
   },
@@ -244,7 +244,7 @@ export const apiDocs: readonly DocGroup[] = [
     ],
   },
   {
-    title: 'Serverless',
+    title: 'Runtime hosts',
     href: '/docs/api/runtimes',
     description:
       'Run your API on a serverless platform or a host with Fetch support.',
@@ -423,6 +423,12 @@ export const apiDocs: readonly DocGroup[] = [
       'Look up imports, inspect routes, and compare adapter behavior.',
     entries: [
       {
+        title: 'TypeScript exports',
+        href: '/docs/api/exports',
+        description:
+          'Search the published declarations by import path or symbol.',
+      },
+      {
         title: 'Contract internals',
         href: '/docs/api/reference/architecture',
         description: 'Inspect a contract as a flat list of routes.',
@@ -440,7 +446,7 @@ export const apiDocs: readonly DocGroup[] = [
           'Compare routing, body parsing, errors, and cancellation across server adapters.',
       },
       {
-        title: 'Package exports',
+        title: 'Which import do I need?',
         href: '/docs/api/reference/exports',
         description:
           'Find the import path for a core API or integration package.',
@@ -507,10 +513,9 @@ export const apiPackage: DocPackage = {
 
 export const dbGuides: readonly DocGroup[] = [
   {
-    title: 'Get started',
     href: '/docs/db/guides',
-    description:
-      'Choose a server, device, or replicated database and install its adapter.',
+    title: 'Start here',
+    description: 'Decide who owns the data and install the matching adapter.',
     entries: [
       {
         title: 'Introduction',
@@ -519,42 +524,24 @@ export const dbGuides: readonly DocGroup[] = [
           'Choose between PostgreSQL, Cloudflare D1 and embedded SQLite.',
       },
       {
-        title: 'Installation',
-        href: '/docs/db/installation',
-        description:
-          'Choose the database package and prepare the tools needed to run it locally.',
-      },
-      {
         title: 'Choose a database architecture',
         href: '/docs/db/mental-model',
         description:
           'Compare server-only storage, local device tables, live views, and offline replicas.',
       },
+      {
+        title: 'Installation',
+        href: '/docs/db/installation',
+        description:
+          'Choose the database package and prepare the tools needed to run it locally.',
+      },
     ],
   },
   {
-    title: 'Database',
     href: '/docs/db/database-guides',
-    description:
-      'Define storage rules, read rows and expose the database functions your UI needs.',
+    title: 'Data model',
+    description: 'Describe tables, values and constraints.',
     entries: [
-      {
-        title: 'Run a SQLite database',
-        href: '/docs/db/sqlite',
-        description: 'Save local rows on Node, Bun, the web, or Expo.',
-      },
-      {
-        title: 'Cloudflare D1',
-        href: '/docs/db/d1',
-        description:
-          'Read and write a Worker binding, retry imports and stream a live query.',
-      },
-      {
-        title: 'Replicas and offline edits',
-        href: '/docs/db/replication',
-        description:
-          'Download authorized rows and resolve queued writes after reconnecting.',
-      },
       {
         title: 'Schemas and constraints',
         href: '/docs/db/schemas',
@@ -566,6 +553,19 @@ export const dbGuides: readonly DocGroup[] = [
         href: '/docs/db/data-types',
         description:
           'Choose application representations for PostgreSQL values without losing precision or hiding conversions.',
+      },
+    ],
+  },
+  {
+    href: '/docs/db/server',
+    title: 'PostgreSQL',
+    description:
+      'Connect to PostgreSQL, read and write rows, then expose selected operations to a browser.',
+    entries: [
+      {
+        title: 'Connect to PostgreSQL',
+        href: '/docs/db/postgres',
+        description: 'Run a server job against a provisioned database.',
       },
       {
         title: 'Read and write data',
@@ -580,10 +580,79 @@ export const dbGuides: readonly DocGroup[] = [
           'Declare browser-callable reads and atomic writes, with typed input and server-side validation.',
       },
       {
+        title: 'Code generation',
+        href: '/docs/db/code-generation',
+        description:
+          'Generate typed database imports and browser functions from your schema.',
+      },
+      {
+        title: 'Database service',
+        href: '/docs/db/runtime',
+        description:
+          'Start the supplied query service, connect browser functions and configure the limits your app needs.',
+      },
+    ],
+  },
+  {
+    href: '/docs/db/storage',
+    title: 'SQLite and D1',
+    description: 'Store data on a device or use a Worker binding.',
+    entries: [
+      {
+        title: 'Run a SQLite database',
+        href: '/docs/db/sqlite',
+        description: 'Save local rows on Node, Bun, the web, or Expo.',
+      },
+      {
+        title: 'Replicas and offline edits',
+        href: '/docs/db/replication',
+        description:
+          'Download authorized rows and resolve queued writes after reconnecting.',
+      },
+      {
+        title: 'Cloudflare D1',
+        href: '/docs/db/d1',
+        description:
+          'Read and write a Worker binding, retry imports and stream a live query.',
+      },
+    ],
+  },
+  {
+    href: '/docs/db/access',
+    title: 'Access control',
+    description:
+      'Verify the session and limit which rows a caller can read or change.',
+    entries: [
+      {
+        title: 'Authentication',
+        href: '/docs/db/authentication',
+        description:
+          'Verify credentials with your auth provider and scope every browser database operation to the caller.',
+      },
+      {
+        title: 'Better Auth storage',
+        href: '/docs/db/better-auth',
+        description:
+          'Store Better Auth users and sessions in the same PostgreSQL database as your application.',
+      },
+    ],
+  },
+  {
+    href: '/docs/db/browser',
+    title: 'Live views',
+    description: 'Keep a view current and handle pending edits.',
+    entries: [
+      {
         title: 'Live queries and pagination',
         href: '/docs/db/live-queries',
         description:
           'Observe server query results and load more pages without shifting the rows you already loaded.',
+      },
+      {
+        title: 'Frameworks & SSR',
+        href: '/docs/db/framework-bindings',
+        description:
+          'Keep React, Vue, Svelte, and Solid components up to date with live queries.',
       },
       {
         title: 'Optimistic updates',
@@ -591,26 +660,14 @@ export const dbGuides: readonly DocGroup[] = [
         description:
           'Show a predicted change while a mutation runs, then let the server result settle the view.',
       },
-      {
-        title: 'Code generation',
-        href: '/docs/db/code-generation',
-        description:
-          'Generate typed database imports and browser functions from your schema.',
-      },
     ],
   },
   {
-    title: 'Integrations',
     href: '/docs/db/integrations',
+    title: 'Server rendering',
     description:
-      'Load database results in your framework and connect your login system.',
+      'Render the first rows on the server and keep them live in a browser.',
     entries: [
-      {
-        title: 'Frameworks & SSR',
-        href: '/docs/db/framework-bindings',
-        description:
-          'Keep React, Vue, Svelte, and Solid components up to date with live queries.',
-      },
       {
         title: 'Full-stack recipes',
         href: '/docs/db/meta-frameworks',
@@ -647,31 +704,13 @@ export const dbGuides: readonly DocGroup[] = [
         description:
           'Render request-time rows and hydrate an island for live database updates.',
       },
-      {
-        title: 'Authentication',
-        href: '/docs/db/authentication',
-        description:
-          'Verify credentials with your auth provider and scope every browser database operation to the caller.',
-      },
-      {
-        title: 'Better Auth storage',
-        href: '/docs/db/better-auth',
-        description:
-          'Store Better Auth users and sessions in the same PostgreSQL database as your application.',
-      },
     ],
   },
   {
-    title: 'Run and deploy',
     href: '/docs/db/operations',
-    description: 'Configure the query service and prepare it for deployment.',
+    title: 'Operations',
+    description: 'Inspect a database and roll out a service.',
     entries: [
-      {
-        title: 'Database service',
-        href: '/docs/db/runtime',
-        description:
-          'Start the supplied query service, connect browser functions and configure the limits your app needs.',
-      },
       {
         title: 'Database Studio',
         href: '/docs/db/studio',
@@ -708,16 +747,16 @@ const packageGuides: readonly DocGroup[] = [
           'Create success and error branches, narrow their payloads, and choose error values that fit the caller.',
       },
       {
-        title: 'Chaining operations',
-        href: '/docs/control/chaining',
-        description:
-          'Transform success and error payloads with map and mapErr while preserving the selected result branch.',
-      },
-      {
         title: 'Catching exceptions',
         href: '/docs/control/attempts',
         description:
           'Turn thrown exceptions and rejected promises into Result values.',
+      },
+      {
+        title: 'Chaining operations',
+        href: '/docs/control/chaining',
+        description:
+          'Transform success and error payloads with map and mapErr while preserving the selected result branch.',
       },
       {
         title: 'Asynchronous results',
@@ -739,15 +778,15 @@ const packageGuides: readonly DocGroup[] = [
         description: 'Join class names and define typed style variants.',
       },
       {
+        title: 'Composition',
+        href: '/docs/style/composition',
+        description: 'Join class names and add conditional styles with cn().',
+      },
+      {
         title: 'Variants',
         href: '/docs/style/variants',
         description:
           'Define named style choices and infer their TypeScript types.',
-      },
-      {
-        title: 'Composition',
-        href: '/docs/style/composition',
-        description: 'Join class names and add conditional styles with cn().',
       },
       {
         title: 'Custom merging',
@@ -789,12 +828,6 @@ const packageGuides: readonly DocGroup[] = [
           'Configure a UI registry, copy editable component files into your application, and review updates safely.',
       },
       {
-        title: 'API generation',
-        href: '/docs/cli/api',
-        description:
-          'Look up API generation commands for projects using the legacy API.',
-      },
-      {
         title: 'CI and troubleshooting',
         href: '/docs/cli/automation',
         description:
@@ -805,6 +838,12 @@ const packageGuides: readonly DocGroup[] = [
         href: '/docs/cli/agent-skills',
         description:
           'Install package-specific architecture and usage guidance for your coding agent.',
+      },
+      {
+        title: 'API generation',
+        href: '/docs/cli/api',
+        description:
+          'Look up API generation commands for projects using the legacy API.',
       },
     ],
   },
@@ -827,10 +866,10 @@ const packageGuides: readonly DocGroup[] = [
           'Match the shape of user input with flags, options, positional values, or sequences.',
       },
       {
-        title: 'Parser options',
-        href: '/docs/args/options',
+        title: 'Validation',
+        href: '/docs/args/validation',
         description:
-          'Control which argv entries are read and how names, aliases, and command arguments are matched.',
+          'Validate command-line values with Zod and handle missing input.',
       },
       {
         title: 'Commands',
@@ -839,10 +878,10 @@ const packageGuides: readonly DocGroup[] = [
           'Give each CLI command its own arguments, including nested commands.',
       },
       {
-        title: 'Validation',
-        href: '/docs/args/validation',
+        title: 'Parser options',
+        href: '/docs/args/options',
         description:
-          'Validate command-line values with Zod and handle missing input.',
+          'Control which argv entries are read and how names, aliases, and command arguments are matched.',
       },
     ],
   },
@@ -857,7 +896,13 @@ const packageReferences: readonly DocGroup[] = [
       'Look up result constructors, methods, types, and callback behavior.',
     entries: [
       {
-        title: 'API reference',
+        title: 'TypeScript exports',
+        href: '/docs/control/exports',
+        description:
+          'Search the published declarations by import path or symbol.',
+      },
+      {
+        title: 'Result behavior',
         href: '/docs/control/reference',
         description:
           'Look up the constructors, result types, methods, tags, and callback signatures exported by @hulla/control.',
@@ -872,7 +917,13 @@ const packageReferences: readonly DocGroup[] = [
       'Look up class inputs, variant types, and customization hooks.',
     entries: [
       {
-        title: 'API reference',
+        title: 'TypeScript exports',
+        href: '/docs/style/exports',
+        description:
+          'Search the published declarations by import path or symbol.',
+      },
+      {
+        title: 'Serialization and composition',
         href: '/docs/style/reference',
         description:
           'Look up supported class inputs, variant types, defaults, and customization signatures in @hulla/style.',
@@ -887,7 +938,13 @@ const packageReferences: readonly DocGroup[] = [
       'Look up Rust and TypeScript entrypoints, database operations, and runtime options.',
     entries: [
       {
-        title: 'API reference',
+        title: 'TypeScript exports',
+        href: '/docs/db/exports',
+        description:
+          'Search the published declarations by import path or symbol.',
+      },
+      {
+        title: 'Options and limits',
         href: '/docs/db/reference',
         description:
           'Look up the entrypoints, result states, configuration defaults and execution limits used by the TypeScript SDK.',
@@ -908,7 +965,12 @@ const packageReferences: readonly DocGroup[] = [
       'Look up implemented commands, aliases, flags, and configuration fields.',
     entries: [
       {
-        title: 'Command reference',
+        title: 'Command help',
+        href: '/docs/cli/exports',
+        description: 'Search commands and flags from the released CLI help.',
+      },
+      {
+        title: 'Flags and diagnostics',
         href: '/docs/cli/reference',
         description:
           'Look up implemented hulla CLI commands, flags, config fields, and their exact defaults.',
@@ -923,7 +985,13 @@ const packageReferences: readonly DocGroup[] = [
       'Look up argument declarations, parser settings, output records, and errors.',
     entries: [
       {
-        title: 'API reference',
+        title: 'TypeScript exports',
+        href: '/docs/args/exports',
+        description:
+          'Search the published declarations by import path or symbol.',
+      },
+      {
+        title: 'Parsed values and errors',
         href: '/docs/args/reference',
         description:
           'Look up argument constructors, parsed result fields, parser settings, and error metadata.',
@@ -973,6 +1041,11 @@ const packageDefinitions: readonly DocPackage[] = [
         description: 'Find a component for the page you are building.',
         entries: [
           {
+            title: 'Registry exports',
+            href: '/docs/ui/exports',
+            description: 'Look up the tools for building a registry.',
+          },
+          {
             title: 'Choose a component',
             href: '/docs/ui/components',
             description:
@@ -1016,7 +1089,13 @@ const packageDefinitions: readonly DocPackage[] = [
         description: 'Download options, metadata, URL forms, and errors.',
         entries: [
           {
-            title: 'API reference',
+            title: 'TypeScript exports',
+            href: '/docs/gittar/exports',
+            description:
+              'Search the published declarations by import path or symbol.',
+          },
+          {
+            title: 'Repository URLs and snapshots',
             href: '/docs/gittar/reference',
             description:
               'Look up download options, cache metadata, supported URL forms, and errors.',

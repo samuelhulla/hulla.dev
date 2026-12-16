@@ -1,15 +1,11 @@
 ---
 title: '@hulla/control'
-description: 'Return typed success or failure values so callers can handle expected errors before transforming the result.'
-usefulFor:
-  - You want callers to handle expected failures without relying on exceptions.
-  - Success and error values should stay distinct even when their payload types overlap.
-  - You need to compose transformations across synchronous or asynchronous values.
+description: 'Return a value or an explanation that callers can act on.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-A missing page might mean “show a fallback” in a browser and “exit with an error” in a script. Return the lookup result to the caller so each can make that choice.
+A missing book title might be fine in a draft catalog but should stop a print run. Let the lookup report what happened. Each caller can choose how to respond.
 
 ```ts
 import { err, ok, type Result } from '@hulla/control'
@@ -21,7 +17,7 @@ function findTitle(id: string): Result<string, Error> {
 
 Call `findTitle('missing').match(title => title, () => 'Untitled')` in the browser. The [command-line version](/guides/control/quick-start) can report the missing ID instead.
 
-In this deployment example, try malformed JSON and then a valid object with a bad port. Both produce errors, but only the first one comes from a thrown exception. Build a [config checker](/guides/control/config-checker) to handle both cases.
+Now apply that idea to a whole file. Fix the JSON on the second line. The first book stays on the shelf even if the other two fail.
 
 <PackageDemoFrame kind="control" class="my-8" />
 
@@ -35,4 +31,4 @@ In this deployment example, try malformed JSON and then a valid object with a ba
 
 When a library throws or returns a rejected promise, [wrap that call with `tcf()`](/docs/control/attempts). Await an asynchronous call before checking the result.
 
-The result branch carries its own tag (`'ok'` or `'error'` by default), so `Result<string, string>` remains unambiguous. Continue with the [quick start](/guides/control/quick-start) to install `@hulla/control` and call a function that returns both outcomes.
+When two steps can fail for different reasons, [translate an error with `mapErr()`](/docs/control/chaining) before passing it on.

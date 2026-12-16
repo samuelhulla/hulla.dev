@@ -1,0 +1,72 @@
+---
+title: 'Let a caller change one spacing rule'
+description: 'Resolve conflicting padding while preserving responsive rules, state and variant types.'
+tutorial:
+  outcome: 'A ticket style with predictable caller overrides and a regression check.'
+  prerequisites:
+    - title: 'The Bun project from the style quick start.'
+      href: /guides/style/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
+
+A ticket fits the desktop layout. On a narrow receipt roll it needs less padding. You could add another size to every component, or let this one caller override the spacing. First decide what “override” means.
+
+<PackageDemoFrame kind="style" compact class="my-7" />
+
+## 1. Reproduce the collision
+
+```ts filename="ticket.ts"
+import { style } from '@hulla/style'
+import { strict as assert } from 'node:assert'
+
+const plain = style()
+console.log(plain.cn('px-6 sm:px-8', 'px-2'))
+```
+
+Run `bun ticket.ts`. Both `px-6` and `px-2` survive. They’re different strings, and the order of tokens in a class attribute doesn’t settle CSS precedence.
+
+## 2. Apply the rule at the last join
+
+Install a Tailwind-aware composer alongside the existing package.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add tailwind-merge',
+    npm: 'npm install tailwind-merge',
+    pnpm: 'pnpm add tailwind-merge',
+    yarn: 'yarn add tailwind-merge',
+  }}
+/>
+
+```ts filename="ticket.ts"
+import { twMerge } from 'tailwind-merge'
+
+const { cn, vn } = style({ composer: twMerge })
+const spacing = vn({
+  day: 'px-6 sm:px-8',
+  weekend: 'px-4 sm:px-6',
+})
+
+function ticket(pass: typeof spacing.infer, extra?: string) {
+  return cn('rounded', spacing(pass), 'hover:underline', extra)
+}
+```
+
+The caller’s class has to reach the same `cn` call as the defaults. Merging inside `spacing` and concatenating `extra` later would leave the conflict intact.
+
+## 3. Keep the promises separate
+
+```ts filename="ticket.ts"
+const small = ticket('day', 'px-2')
+console.log(small)
+assert.equal(small, 'rounded sm:px-8 hover:underline px-2')
+assert.equal(ticket('day', 'sm:px-2'), 'rounded px-6 hover:underline sm:px-2')
+assert.equal(ticket('weekend'), 'rounded px-4 sm:px-6 hover:underline')
+```
+
+Run `bun ticket.ts` again. Changing base padding leaves the breakpoint alone. Changing the breakpoint leaves the base alone. A caller that supplies nothing still gets the original weekend recipe.
+
+**Try a design change.** Move `extra` before `spacing(pass)` and run the checks. The defaults now win. That order is useful when the component must reserve space, but it changes the promise you made to the caller. Keep the test that describes your intended policy.

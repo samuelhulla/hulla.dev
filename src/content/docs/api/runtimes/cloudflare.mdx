@@ -3,9 +3,13 @@ title: 'Cloudflare Workers'
 description: 'Serve your API from a Cloudflare Worker and use its bindings.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-cloudflare` connects your API to a Worker's `fetch()` entrypoint. Mount the implementation there to handle HTTP requests and access bindings such as KV from your handlers.
+Wire a Worker’s `fetch` entry point to a profile lookup. Use request context to read the bindings Cloudflare supplies for that invocation.
 
 ## Install the adapter
 
@@ -94,6 +98,15 @@ console.log(await result.json())
 
 The call uses an ordinary Web `Request` and receives an ordinary Web `Response`. In production, Cloudflare supplies
 the real bindings and execution context to that same mounted function.
+
+<Collapsible>
+<CollapsibleTrigger>Can several requests share the same implementation?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Yes. Mount once, then read request-specific values when building context. Keep the current user and any per-request work out of module-level variables.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Follow the Worker request lifecycle
 

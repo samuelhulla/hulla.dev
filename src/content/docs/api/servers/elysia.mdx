@@ -3,9 +3,13 @@ title: 'Elysia'
 description: 'Add your API routes to an Elysia app.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your contract's routes to an existing Elysia app with `@hulla/api-elysia`. They run alongside your other routes and use the app's hooks and plugins.
+Add a rename endpoint to an Elysia app that already has hooks and plugins. Mount the implementation where the route should inherit those hooks.
 
 ## Install the adapter
 
@@ -100,6 +104,15 @@ console.log(await result.json())
 ```
 
 That request enters through Elysia's native router. It is not a direct call to the server implementation.
+
+<Collapsible>
+<CollapsibleTrigger>Where should a shared hook go?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Register it before mounting and check its Elysia scope. Try a native route and the contract route side by side to see which requests the hook receives.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Add Elysia values to server context
 

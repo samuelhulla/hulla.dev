@@ -3,11 +3,13 @@ title: 'Error handling'
 description: 'Handle expected API errors and diagnose unexpected failures.'
 ---
 
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
 import Alert from '@/components/alert/alert.astro'
 import AlertDescription from '@/components/alert/alert-description.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 
-A missing user and a broken connection need different handling. Declare expected failures, such as `NOT_FOUND`, in the contract so callers can handle them by name. Unexpected failures reject the call; use [`isAPIError()`](#inspect-operational-failures) to inspect errors reported by the API runtime.
+If a project is missing, offer to go back to the project list. If the connection dropped, offer to retry. Declare the first outcome in the contract so the caller can recognize it by status and code. Handle a rejected call separately.
 
 ## Declare expected application failures
 
@@ -189,3 +191,9 @@ export function toProblem(error: unknown) {
 ```
 
 Use that conversion at an application-owned protocol boundary. Do not turn every declared application error into an operational problem; they already have a typed contract representation.
+
+## What happens when two calls compete?
+
+<PackageDemoFrame kind="api" compact class="my-7" />
+
+[Handle a seat booked twice](/guides/api/reservations). Return a useful conflict to the second caller and verify the same behavior over HTTP.

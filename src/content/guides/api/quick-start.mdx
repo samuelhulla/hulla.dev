@@ -194,3 +194,7 @@ If you're ready to connect the route to an existing app, start with the part tha
 - Choose a [server adapter](/docs/api/servers) to serve the API with Express, Fastify, Hono, or another framework.
 - Read [Organizing server code](/docs/api/core/server-composition) when the contract grows beyond one module.
 - Read [Calling the API](/docs/api/core/clients) to handle responses and share client setup.
+
+## What happens when two calls compete?
+
+[Handle a seat booked twice](/guides/api/reservations). Return a useful conflict to the second caller and verify the same behavior over HTTP.

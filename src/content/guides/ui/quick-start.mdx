@@ -9,8 +9,6 @@ tutorial:
       href: /guides/cli/quick-start
 ---
 
-import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
-
 import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
 Try the finished counter here. Add two pages, then tab to **Reset** and press Enter. You'll build that interaction with two native button events and a status message.
@@ -114,19 +112,6 @@ Start your app with its usual development command, then open `/reading`:
 
 Continue with [Composition and themes](/docs/ui/composition) to change the page without overriding component states. Use the [component guide](/docs/ui/components) to choose the next primitive.
 
-### Optional agent skill
+## What if a focused button disappears?
 
-> [!TIP] Working with a coding agent?
->
-> Install the [`ui` skill](https://github.com/hulladev/skills/tree/main/skills/ui) in your application directory. It helps agents adapt the installed building blocks to your design and preserve behavior such as keyboard navigation and focus.
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill ui',
->     npm: 'npx skills add hulladev/skills --skill ui',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill ui',
->     yarn: 'yarn dlx skills add hulladev/skills --skill ui',
->   }}
-> />
->
-> Choose your agent in the installer and commit the installed skill with your project so other contributors can use it. See [skill compatibility](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
+[Keep keyboard focus in a reading queue](/guides/ui/reading-queue). Remove the current book, announce what changed and give focus a useful place to land.

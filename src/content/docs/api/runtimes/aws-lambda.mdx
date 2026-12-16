@@ -3,9 +3,13 @@ title: 'AWS Lambda'
 description: 'Serve your API through API Gateway HTTP API or a Lambda Function URL.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from AWS Lambda with `@hulla/api-aws-lambda`. It accepts API Gateway payload-v2 events or Function URL requests and returns the response format Lambda expects.
+Start with one profile lookup. Give the Lambda handler an API Gateway v2 event and inspect the response before trying a deployed URL.
 
 ## Install the adapter
 
@@ -97,6 +101,15 @@ console.log(JSON.parse(result.body ?? '{}'))
 
 The handler returns a structured Lambda result, not a Web `Response`. API Gateway or the Function URL converts its
 status, headers, cookies, body, and `isBase64Encoded` flag into the public HTTP response.
+
+<Collapsible>
+<CollapsibleTrigger>Which path did the contract see?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Inspect `rawPath` on the event. Compare it with the contract’s base path and profile route after any gateway mapping. Verify payload format 2.0 before adjusting the handler.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Follow the event-to-result lifecycle
 

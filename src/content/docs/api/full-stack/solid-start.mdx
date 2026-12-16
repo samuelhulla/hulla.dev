@@ -3,9 +3,13 @@ title: 'SolidStart'
 description: 'Add a SolidStart API route and call it from queries, actions, or the browser.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a SolidStart v2 API route, then call it with browser Fetch or a Solid Router query or action.
+Use a SolidStart 2 catch-all route for health checks and writes. Then decide whether a page should call that URL or run the operation inside a Solid Router query.
 
 The API route makes the contract available to other apps over HTTP. If an operation is used only by your SolidStart UI, you can use a server-only query with a [local client](/docs/api/transports/in-process) instead.
 
@@ -73,6 +77,15 @@ export const implementation = defineServer(contract).implement({
 ```
 
 The contract's `basePath` is `/api`, so the catch-all route must pass requests below `/api` to the adapter. See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete APIs.
+
+<Collapsible>
+<CollapsibleTrigger>Does a router query require HTTP?</CollapsibleTrigger>
+<CollapsibleContent>
+
+No. A server-only query can import the implementation and [call it locally](/docs/api/transports/in-process). Browser code needs a remote transport or a framework server function.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount the catch-all API route
 

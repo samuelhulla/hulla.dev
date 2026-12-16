@@ -1,15 +1,13 @@
 ---
-title: Deployment
+title: 'Deploy a PostgreSQL service'
 description: Deploy your application, persistent query service and PostgreSQL without choosing a specific cloud provider.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A server-only SQLite app needs a persistent file on its application host. A local-only device app needs its platform’s SQLite storage. Neither requires a subscription service. The supplied HTTP service for shared live views and device replicas currently runs on PostgreSQL. See [architecture choices](/docs/db/mental-model).
+Start with the process that needs to stay alive. For shared live queries, a persistent service holds subscriptions open even if the web app serves each request in a short-lived function.
 
-An application using that service has three parts: your app, the persistent
-query service from `@hulla/db-postgres` and PostgreSQL. Your framework deploys as usual. The service
-maintains subscriptions and runs declared database functions.
+For [SQLite](/docs/db/sqlite), plan where the file persists. For [D1](/docs/db/d1), provision the Worker binding. The rest of this page covers PostgreSQL.
 
 | Component                            | What its host needs                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------- |
@@ -21,10 +19,6 @@ maintains subscriptions and runs declared database functions.
 A container or VM can host the app and service together. Suitable function hosts
 can run direct server operations; keep the subscription service persistent.
 An edge isolate that forbids native processes cannot run the PostgreSQL adapter. A Cloudflare Worker can open [D1](/docs/db/d1) directly or call your application API.
-
-## Upgrade quota accounting
-
-Already using PostgreSQL row or stored-byte quotas? When upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
 
 ## Use self-hosted or managed PostgreSQL
 
@@ -105,6 +99,10 @@ To reverse a committed upgrade, restore the backup into a separate database,
 reapply grants, verify the data, and switch back to matching application artifacts.
 That restore returns to the backup point; the command does not generate destructive
 down migrations.
+
+## Upgrade quota accounting
+
+Already using PostgreSQL row or stored-byte quotas? When upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
 
 ## Serve the prepared release
 

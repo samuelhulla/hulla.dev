@@ -1,0 +1,79 @@
+---
+title: 'Keep the good rows in a broken import'
+description: 'Read a batch line by line and send the editor a repair list with the original line numbers.'
+tutorial:
+  outcome: 'A partial import that preserves valid records and reports each rejected row.'
+  prerequisites:
+    - title: 'Bun and @hulla/control 0.1.1.'
+      href: /guides/control/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+A volunteer sends a list of library titles, one JSON object per line. A broken quote on line two shouldn’t cost you the rest of the list. Keep the row number attached to each failure so the volunteer can fix just those lines.
+
+<PackageDemoFrame kind="control" compact class="my-7" />
+
+## 1. Give each failure a location
+
+```ts filename="import.ts"
+import { err, ok, tcf, type Result } from '@hulla/control'
+
+type Issue = { line: number; reason: string }
+
+function read(text: string, line: number): Result<string, Issue> {
+  const data = tcf({
+    try: (): unknown => JSON.parse(text),
+    catch: () => new Error('Broken JSON'),
+  })
+  if (data.isErr()) return err({ line, reason: data.error.message })
+
+  const row = data.value
+  if (
+    !row ||
+    typeof row !== 'object' ||
+    !('title' in row) ||
+    typeof row.title !== 'string' ||
+    !row.title.trim()
+  ) {
+    return err({ line, reason: 'Add a title' })
+  }
+  return ok(row.title.trim())
+}
+```
+
+Only the JSON parser throws here. A missing title is an ordinary decision. Keeping it outside `tcf` means a mistake in your validation code won’t be mislabeled as broken input.
+
+## 2. Preserve the editor’s line numbers
+
+```ts filename="import.ts"
+function review(source: string) {
+  const titles: string[] = []
+  const issues: Issue[] = []
+  source.split(/\r?\n/).forEach((text, index) => {
+    if (!text.trim()) return
+    const row = read(text, index + 1)
+    if (row.isErr()) issues.push(row.error)
+    else titles.push(row.value)
+  })
+  return { titles, issues }
+}
+```
+
+Skip blank lines **after** assigning an index. Filtering the array first would shift every later line number.
+
+## 3. Choose when to commit
+
+```ts filename="import.ts"
+const source = ['{"title":"Orbit"}', '{', '', '{}', '{"title":"Dune"}']
+const report = review(source.join('\n'))
+console.log('Ready:', report.titles.join(', '))
+for (const issue of report.issues) {
+  console.error('Line ' + issue.line + ': ' + issue.reason)
+}
+if (report.issues.length) process.exitCode = 1
+```
+
+Run `bun import.ts`. You should see Orbit and Dune, followed by issues on lines 2 and 4. Replace the broken rows with two titles and check the exit code again.
+
+This preview keeps good rows in memory. An automated importer could reject the whole batch when `issues.length` is positive. If you save the good rows immediately, give each record a stable ID before allowing a second import. Otherwise fixing one line may duplicate every valid book.

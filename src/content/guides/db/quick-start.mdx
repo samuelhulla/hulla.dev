@@ -257,3 +257,7 @@ Use [schemas](/docs/db/schemas) to add fields and constraints,
 For SSR and framework-specific entrypoints, choose a
 [full-stack recipe](/docs/db/meta-frameworks). If your app only needs server-side
 database access, start with [direct `db` operations](/docs/db/database) instead.
+
+## What if a second window writes to the file?
+
+[Keep two SQLite windows in sync](/guides/db/shared-file). Watch a second connection commit a change and prove that the first window saw it.

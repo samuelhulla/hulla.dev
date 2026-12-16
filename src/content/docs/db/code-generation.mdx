@@ -5,9 +5,7 @@ description: Generate the typed HTTP client and service artifacts from your Post
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Register your queries and mutations in `db/server.ts`, then generate the client.
-The generator reads the registered operation catalogue and produces the TypeScript
-imports the browser uses to call it. [Register a query and mutation](/guides/db/quick-start#declare-the-functions).
+The generator reads the file named by `schema` in `db.config.ts`. Check that path first if a copied import fails. Two projects with identical tables can produce different folders.
 
 Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requirements) in the build environment.
 
@@ -25,6 +23,14 @@ as allowed origins or an auth verifier. Point its `schema` setting at
 `./db/server.ts`. Either command writes `db/_generated/server/` and prints
 `Generated database entrypoints.` Storage opens separately when the app starts.
 [Service settings](/docs/db/runtime#set-the-listener-and-browser-origin).
+
+## Which files should I expect?
+
+**`./db/server.ts` exports the adapter.** The [task list](/guides/db/quick-start) registers `schema.query` and `schema.mutation` handlers on that instance. Import `db` from your own server file. In `src/db.ts`, import `createClient` from `../db/_generated/server/_client`. The browser calls `client.functions.list()`.
+
+**`./db/schema.ts` exports a schema by default.** The [framework recipes](/docs/db/meta-frameworks#set-up-the-shared-database-example) generate `_generated/server.ts`, `types.ts`, `tables.ts` and `functions.ts`. Import `query` and `mutation` from `./_generated/functions` in `db/tasks.ts`. Generate again to get browser imports from `_generated/client/tasks`.
+
+Use one layout throughout a project. The rest of this page uses the adapter.
 
 ## Import the generated surface for your code
 
@@ -47,17 +53,18 @@ callable references and type contracts. The service loads the compiled handlers.
 
 ## Choose how project tools ignore generated files
 
-Configure ignore behavior explicitly for the tools used by the project. From the directory containing `db.config.ts`, this setup command adds the generated output path to a selected gitignore-syntax ignore file:
+Keep authored code outside `_generated/`. To keep Prettier from reformatting the output, run this beside `db.config.ts`.
 
-```sh
-hulla-db setup --ignore-file '<ignore-file-path>'
-```
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun --bun hulla-db setup --ignore-file .prettierignore',
+    npm: 'npx hulla-db setup --ignore-file .prettierignore',
+    pnpm: 'pnpm exec hulla-db setup --ignore-file .prettierignore',
+    yarn: 'yarn exec hulla-db setup --ignore-file .prettierignore',
+  }}
+/>
 
-The ignore file resolves from the command's working directory. Setup reads the config to locate `_generated/`, preserves existing ignore content, and does not generate code or import the schema. It rejects JSON/JS/TS configuration files: update their tool-specific ignore settings manually. Generation never guesses a formatter or edits ignore files automatically.
-
-Use a file your formatter actually reads. Prettier and Oxfmt support `.prettierignore`; explicit ignore-path flags can change which defaults apply. For a Vite+ project, configure the generated path in the applicable `fmt.ignorePatterns`. Linting exclusions are separate. See the [generated-output guide](https://github.com/hulladev/db/blob/main/docs/generated-output.md) for examples and tool documentation.
-
-For Biome, extend `files.includes` in `biome.json` or `biome.jsonc`. Preserve existing positive patterns; this example starts with all files:
+The command adds the output path to the ignore file and preserves existing entries. For tools with structured configuration, edit their settings directly. For example, Biome can skip formatting and linting while keeping type information available.
 
 ```json
 {
@@ -66,22 +73,6 @@ For Biome, extend `files.includes` in `biome.json` or `biome.jsonc`. Preserve ex
   }
 }
 ```
-
-The generated directory is excluded from formatting and linting while remaining available for analysis. See [Biome's file selection reference](https://biomejs.dev/reference/configuration/#filesincludes).
-
-For Rome, add the directory to `files.ignore` in `rome.json`:
-
-```json
-{
-  "files": {
-    "ignore": ["**/_generated/**"]
-  }
-}
-```
-
-Merge these entries into the existing config; choose a narrower project-relative path if needed. See [Rome's configuration schema](https://github.com/rome/tools/blob/main/npm/rome/configuration_schema.json). The explicit setup command does not edit these JSON files.
-
-Generated TypeScript files separate their ownership header from imports so import sorting keeps the marker at the top. The generator still rejects authored files at its output paths; excluding `_generated/` from project formatting avoids unnecessary rewrites.
 
 ## Use the watcher during development
 
@@ -113,7 +104,7 @@ Use `db:generate` for builds and type checks that need generated bindings. To wo
   }}
 />
 
-Wait for the watcher to report readiness, then start your app in another terminal with its usual development command. Stop the watcher with Ctrl+C. Keep `db:dev` opt-in so the app's `dev` command and installation can run independently, and ignore managed local state under `.hulla/`.
+Wait for the watcher to report readiness, then start your app in another terminal with its usual development command. Stop the watcher with Ctrl+C. Keep `db:dev` opt-in so the app's `dev` command and installation can run independently, and ignore managed local state under `.hulla/postgres/`.
 
 ## Build once, serve prepared artifacts
 
@@ -122,8 +113,3 @@ server code, runtime dependencies and native assets. Start the service with
 `hulla-db-serve db/server.ts` or pass your service config. Provide the production
 PostgreSQL URL in the server environment. The service loads the prepared files
 and verifies existing storage before accepting calls.
-
-Run `hulla-db setup --ignore-file '<ignore-file-path>'` to add generated output to a gitignore-syntax file used by your tools.
-
-Keep authored modules outside the generated directory. The generator recognizes
-its own output by the ownership header and protects authored files.

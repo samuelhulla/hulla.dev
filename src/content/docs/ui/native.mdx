@@ -1,9 +1,9 @@
 ---
 title: React Native components
-description: Install native component source, configure app-wide appearance, and compose accessible controls.
+description: 'Use native views, explicit text parts and a shared theme in React Native or Expo.'
 ---
 
-Use the `react-native` registry target to install editable components into a React Native app. The components render native views, text, inputs, and modals with shared colors and visual variants.
+A web Button can render a string directly. A native Button needs a `ButtonText` child. That difference is a good reason to start with the `react-native` registry target even when your web app already uses the same component names.
 
 Start with an existing React Native or Expo app and a registry revision that lists `react-native` in `ui.config.ts`. Keep its React and React Native requirements aligned with your host app. The component sources do not require Expo or a CSS styling runtime.
 
@@ -97,4 +97,4 @@ Some native families present the same task differently from the web component:
 
 FileUpload does not upload files. Keep the actual picker and transfer logic in the app. Native-only families also include KeyboardAware, List, NumberField, and EmptyState. Web-only families such as Sidebar, NavigationMenu, and the syntax highlighters are not advertised as native implementations.
 
-The browser catalog's React Native previews show the actual native target through React Native Web. Check touch, device back behavior, text scaling, and screen-reader interaction on the devices your app supports as well.
+On a device, try larger system text, a screen reader and the on-screen keyboard. Check that the entire visual control responds to touch and that closing an overlay returns focus to its trigger.

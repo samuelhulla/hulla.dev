@@ -3,9 +3,13 @@ title: 'Netlify Functions'
 description: 'Serve your API from a Netlify web request function.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-netlify-functions` turns your implementation into a Netlify function. Export it from a function file, then configure the public path that serves your API.
+Send a profile request to a Netlify web function. First make sure Netlify forwards the path you expect, then let the adapter match the user ID.
 
 ## Install the adapter
 
@@ -111,6 +115,15 @@ content-type: application/json
 ```
 
 Port `8888` is Netlify Dev's default; use the port printed by the CLI when the project overrides it.
+
+<Collapsible>
+<CollapsibleTrigger>Which router returned the 404?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Log the incoming pathname at the function entry point. If the function never ran, check the Netlify route pattern. If it ran, compare that pathname with `/api/profiles/:id`.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Align Netlify routing with the contract
 

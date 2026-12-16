@@ -1,22 +1,24 @@
 ---
 title: Live queries and pagination
 description: Observe server query results and load more pages without shifting the rows you already loaded.
-usefulFor:
-  - A list should update when another user changes its data.
-  - A large result needs to load a few pages at a time.
-  - Your view needs clear loading, error, and disposal behavior.
 ---
 
-Subscribe to a query to keep a view up to date. When relevant rows change, the server reruns the query and sends its new result to the browser.
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+Await `api.list()` for a one-time answer. Subscribe when a list should change as other people add tasks. Each update gives the view a fresh query result, so you can replace the displayed rows in one step.
 
 Components can subscribe with a [framework binding](/docs/db/framework-bindings). The examples below use the plain JavaScript API.
 
 ## Keep a result current
 
+Pause the baker’s subscription. Add two orders while it’s paused, then resume. Notice that the board shows the current queue. A [query subscription](/guides/db/shared-file) can skip intermediate states.
+
+<PackageDemoFrame kind="db" compact class="my-7" />
+
 After [configuring the browser runtime](/docs/db/runtime), import the generated client query. This example assumes a `list` query with no input, declared as shown in [functions](/docs/db/functions). Put the subscription in the component or task that owns the view:
 
 ```ts
-import { api } from './db/client'
+import { api } from './db'
 
 const stop = api.list.subscribe((snapshot) => {
   if (snapshot.data) renderTasks(snapshot.data)
@@ -60,7 +62,7 @@ Add authorization checks and row filters for protected data. Return the database
 In the browser, the helper combines loaded pages into one readonly array:
 
 ```ts
-import { api } from './db/client'
+import { api } from './db'
 
 const tasks = api.pages.paginate((cursor) => ({ limit: 20, cursor }))
 const stop = tasks.subscribe((snapshot) => {

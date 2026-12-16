@@ -1,13 +1,13 @@
 ---
 title: Install agent skills
-description: Give your coding agent package-specific guidance for using @hulla/* in your application.
+description: 'Give your coding agent instructions that match the packages in your project.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Install the skills for the packages your application uses. Each skill gives a coding agent guidance on architecture, public APIs, and common mistakes, with links to focused documentation.
+A skill helps an agent decide how to use a package in your app. A published declaration tells you which functions and options that version actually accepts. If they disagree, trust the version installed in your project.
 
-The skills live in [hulladev/skills](https://github.com/hulladev/skills), a small repository containing instructions and references. Installing them does not require downloading the package source repositories.
+The [skills repository](https://github.com/hulladev/skills) contains instructions and references. Installing one leaves your application dependencies alone.
 
 ## Install into your application
 

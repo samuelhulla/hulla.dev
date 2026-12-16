@@ -3,9 +3,9 @@ title: 'Implementing the server'
 description: 'Write handlers for your contract and call the finished server.'
 ---
 
-`defineServer(contract).implement(...)` connects your [contract](/docs/api/core/contracts) to the code that handles each route. The contract checks the handler inputs and the responses you return.
+Implement the [user contract](/docs/api/core/contracts) by following its keys. TypeScript checks that you covered every route and returned a status and body that belong together.
 
-Here, you'll implement the contract's three routes in `src/api/server.ts`, then call one to check the response.
+Start with `src/api/server.ts`. You can try the handler with a `Request` before connecting a web framework.
 
 ## Connect the selected routes
 

@@ -1,15 +1,17 @@
 ---
 title: Choose a component
-description: Find a shared primitive for content, navigation, forms, overlays, and feedback.
+description: 'Find the install name and the pieces you need for a web interaction.'
 ---
 
-Install components by registry name with [`hulla ui add`](/docs/cli/ui). Choose the framework your app uses; this page shows web compositions. [React Native components](/docs/ui/native) use native props, explicit text parts, and an app-wide theme provider.
+import FamilyFinder from '@/components/docs/FamilyFinder'
 
-```sh
-hulla ui add --framework astro alert card stepper
-```
+Start with what the user needs to do. To switch between equivalent views, choose Tabs. To follow an ordered process, choose Stepper. Install each family by its registry name, then import the parts you use. For mobile apps, use the [native catalog](/docs/ui/native#choose-a-native-interaction).
 
-A component family can contain several parts. For example, installing `card` gives you Card, CardHeader, CardTitle, CardDescription, CardContent, and CardFooter. Import the parts you need from their installed files.
+## Look up a family
+
+Select a framework and a family to see its command and source files in the [v0.2.2 registry](https://github.com/hulladev/ui/tree/v0.2.2/generated). Your project may also need support files or other families. Check the [install plan](/docs/cli/ui) before copying.
+
+<FamilyFinder client:visible />
 
 ## Explain and organize content
 
@@ -73,7 +75,7 @@ The stylesheet owns paragraph, heading, list, link, and inline-code defaults usi
 | `tabs`              | Equivalent views of one task.                  |
 | `command`           | Searchable actions or destinations.            |
 
-Keep required tutorial steps visible in order. Tabs suit equivalent install commands; they make poor hiding places for step two.
+For example, package managers belong in tabs because the reader chooses one. Setup and verification belong in a sequence because the reader needs both.
 
 ### Link to a guide
 
@@ -111,23 +113,6 @@ The whole card is one native link. It supports standard attributes such as `targ
 
 ## Find the rest of the web registry
 
-The names below are install names in the 0.2.2 web registry. Run `hulla ui list calendar` in your project to check a family against your saved source. For a date field that opens a calendar, start with `date-picker`. For an always-visible month, choose `calendar`.
-
-| Task                                         | Families                                              |
-| -------------------------------------------- | ----------------------------------------------------- |
-| Label a field or collect a file              | `field`, `file-upload`, `tag-input`                   |
-| Pick one or several values                   | `select`, `combobox`, `radio`, `checkbox`             |
-| Change a setting                             | `switch`, `slider`, `toggle`                          |
-| Enter dates and times                        | `calendar`, `date-picker`, `time-picker`              |
-| Show a hint or related actions               | `tooltip`, `hover-card`, `popover`, `dropdown-menu`   |
-| Reveal or divide content                     | `accordion`, `drawer`, `backdrop`, `separator`        |
-| Move through a collection                    | `pagination`, `tree-view`                             |
-| Adjust a workspace                           | `draggable`, `resizable`                              |
-| Identify a person or report a change         | `avatar`, `toast`                                     |
-| Show loading, completion or a measured value | `skeleton`, `progress`, `meter`                       |
-| Highlight code                               | `code-highlighter-shiki`, `code-highlighter-tanstack` |
-
-> [!TIP] Prefer the control that owns the behavior
-> Dialogs need focus management, tabs need keyboard navigation, and command menus need selection behavior. Start with the shared component rather than a styled container and a growing list of event handlers.
+[Search the registry above](#look-up-a-family), or run `hulla ui list calendar` to check your project’s own source. For a date field that opens a calendar, choose `date-picker`. For a month that stays visible, choose `calendar`.
 
 For a complete page, follow [Build a reading counter](/guides/ui/quick-start). For shared styling rules, read [Composition and themes](/docs/ui/composition).

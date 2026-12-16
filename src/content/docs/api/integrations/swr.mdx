@@ -5,7 +5,7 @@ description: 'Load API data with SWR and refresh it after a mutation.'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-swr` turns your client routes into keys and fetchers for SWR 2. Use them with `useSWR` to load a user, then refresh the cached result after changing their name.
+Let SWR decide when a view needs fresh data. Use `@hulla/api-swr` to derive a key and fetcher from the route, then refresh the matching read after a write.
 
 <DocsPackageManagerCommand
   commands={{

@@ -142,19 +142,6 @@ Open the local URL printed in the terminal. The button should have a blue backgr
 
 Compare your recipe to the [Button variants in an Astro app](/docs/ui/composition#2-choose-a-variant-before-adding-css). The [Variants guide](/docs/style/variants) explains inferred prop types. [Composition](/docs/style/composition) adds caller-provided classes, and [Custom merging](/docs/style/custom-merging) covers Tailwind conflict resolution.
 
-### Optional agent skill
+## Can a caller override a default?
 
-> [!TIP] Working with a coding agent?
->
-> Install [style](https://github.com/hulladev/skills/tree/main/skills/style) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on shared helpers, variants, and web/native composition. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill style',
->     npm: 'npx skills add hulladev/skills --skill style',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill style',
->     yarn: 'yarn dlx skills add hulladev/skills --skill style',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
+[Let a caller change one spacing rule](/guides/style/overrides). Resolve conflicting padding while preserving responsive rules, state and variant types.

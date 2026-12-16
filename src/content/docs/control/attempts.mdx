@@ -1,29 +1,15 @@
 ---
 title: Catching exceptions with tcf
-description: 'Turn thrown exceptions and rejected promises into Result values.'
-usefulFor:
-  - You call APIs that communicate failure by throwing or rejecting.
-  - You want a typed Result around synchronous or asynchronous work.
+description: 'Catch a thrown exception or a rejected promise at the point where it enters your application.'
 ---
 
-`JSON.parse()` and many other APIs throw when they fail. Wrap that work in `tcf()` when you want the caller to receive an `Err` instead of catching an exception.
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+A broken JSON string throws. A valid JSON object with no title parses just fine. A settings reader needs to handle both, but only the first needs `tcf()`.
 
 ## Convert a synchronous throw
 
-For parsing a string in application code, the callback remains synchronous and `tcf()` returns a `Result` immediately. Catch input is `unknown` by default because JavaScript allows throwing any value.
-
-```ts
-import { tcf } from '@hulla/control'
-
-const parsed = tcf({
-  try: () => JSON.parse('{"name":"Sam"}') as { name: string },
-  catch: (cause) => new Error(`Invalid JSON: ${String(cause)}`),
-})
-
-console.log(parsed.isOk()) // true
-```
-
-The cast above describes the expected shape to TypeScript; it does not validate JSON fields at runtime. `tcf()` catches thrown exceptions, but it is not a schema validator. Separate parsing from shape checks when reading untrusted JSON. This function returns a `Result` for malformed JSON and for a valid JSON value with the wrong shape:
+Put `JSON.parse` in `try` and turn its exception into an `Error` in `catch`. JavaScript can throw any value, so the cause starts as `unknown`. Keep the parsed value `unknown` too until you check its fields.
 
 ```ts
 import { err, ok, tcf, type Result } from '@hulla/control'
@@ -82,15 +68,17 @@ downloaded.match(
 )
 ```
 
-The awaited output is a `Result<string, Error>`. When every callback is synchronous, `tcf()` returns immediately. If `try`, `catch`, or `finally` returns a promise, await the call before narrowing.
+Check `isErr()` on the awaited value. A rejected request reaches `catch`, while an HTTP error response still needs an explicit status check.
 
 Cleanup runs once after success or a converted error. A synchronous throw from `catch` still runs cleanup, then propagates.
 
 > [!WARNING] Cleanup can replace the earlier outcome
 > If `finally` throws or rejects, that failure propagates instead of the earlier result. Keep cleanup small, and handle its expected failures inside the callback.
 
-For expected domain failures, return `err()` directly. Read [Results](/docs/control/results) to handle the branch.
+For a missing or invalid field, [return `err()` directly](/docs/control/results). For a function that already returns a promise, [choose when to await it](/docs/control/async).
 
-JavaScript can throw any value, so `cause` is `unknown`. Check it before reading properties such as `.message`. The `catch` callback must return an `Error` or a promise of one; that becomes the result's error value.
+## What if only one row fails?
 
-You can set `tagOk` and `tagError` just as you would on `ok()` and `err()`. See [Async results](/docs/control/async) for promise handling, or [Reference](/docs/control/reference) for the exact types.
+<PackageDemoFrame kind="control" compact class="my-7" />
+
+[Keep the good rows in a broken import](/guides/control/import-lines). Read a batch line by line and send the editor a repair list with the original line numbers.

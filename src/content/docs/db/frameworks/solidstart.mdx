@@ -3,26 +3,13 @@ title: SolidStart
 description: Hand server-function results to live Solid query components.
 ---
 
-Load tasks in a SolidStart server function, then keep the list live with `@hulla/db-solid` in the browser.
+Read tasks in a server function. A Solid resource can render the first rows while the browser establishes a subscription. Keep the resource and live query in the same reactive scope.
 
 ## Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses SolidStart 2, Solid 1.9, and Solid Router’s `createAsync`.
 
-Set `database.client` in `db.config.ts` before generating the application:
-
-```ts
-// Inside defineConfig({ ... })
-database: {
-  server: { url: process.env.DATABASE_URL! },
-  client: { url: process.env.PUBLIC_DATABASE_SERVICE_URL!, credentials: 'include' },
-},
-```
-
-Generation copies only these public client settings into browser bindings. Importing
-callables requires no setup call and opens no network connection. Use a root-relative
-URL such as `/db` when your application proxies the service on the same origin.
-The URL is selected at generation time; regenerate when changing environments.
+Use the public endpoint from the shared setup. Regenerate after changing its URL.
 
 For authenticated views, call generated `setAuth` from the provider's browser-only
 session listener. Never put a request's identity in a shared server module. Component

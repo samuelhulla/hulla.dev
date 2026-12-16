@@ -5,7 +5,7 @@ description: 'Load API data with TanStack Query and invalidate it after a mutati
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-tanstack-query` creates query keys and options from your API client. Pass them to TanStack Query v5 to load data and invalidate the matching query after a write.
+Keep the query key next to the call it describes. `@hulla/api-tanstack-query` derives both from your typed client, so a mutation can point back to the exact read that needs refreshing.
 
 <DocsPackageManagerCommand
   commands={{

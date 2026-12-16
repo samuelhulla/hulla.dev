@@ -1,9 +1,11 @@
 ---
 title: Validate CLI input
-description: 'Validate command-line values with Zod and handle missing input.'
+description: 'Convert text with Zod and tell missing input apart from invalid input.'
 ---
 
-Give an option or positional argument a Zod schema to check the value a user supplies. The schema can also convert text, such as turning `--count 3` into a number.
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+A user who omits `--count` may be happy with a default. A user who types `--count many` needs to know what went wrong. Check `detected` for the first case and let the schema handle the second.
 
 ## Validate a supplied value
 
@@ -32,15 +34,11 @@ Try the command with three inputs:
 | `bun src/cli.ts`             | Prints the fallback, `3000`.                |
 | `bun src/cli.ts --port nope` | Throws a `ParserError` from Zod validation. |
 
-> [!WARNING] Equals-form values can lose their casing
-> With the default `caseSensitive: false`, `--label=Sam` becomes `sam` before validation. Space-separated values and positionals keep their spelling, and `raw` keeps the original token. Set `caseSensitive: true` to preserve equals-form values too; argument names will then be case-sensitive.
+If the option takes text, [check the casing rules](/docs/args/options#choose-matching-behavior). With the default settings, `--label=Sam` and `--label Sam` can produce different strings.
 
 ## Require a positional value
 
-> [!IMPORTANT] Schemas only check supplied input
-> An omitted option or positional has `detected: false` and `value: undefined`; its schema isn't called. Check `detected` to require it. Flags always validate a boolean, including `false` when absent.
-
-Use `detected` to require that the user supplied a positional. A schema such as `.min(1)` validates a present string, but it cannot reject an omitted positional because the schema is skipped in that case.
+A schema only sees a positional value that the user supplied. Check `detected` to catch a missing title, then use `.min(1)` to reject an empty one.
 
 ```ts
 import { ParserError, parser, positional } from '@hulla/args'
@@ -78,4 +76,10 @@ try {
 
 When a title is absent, the CLI's explicit check reports `A title is required`. An empty title is present, so Zod rejects it with `Enter a title`. Catch parser errors at the CLI boundary to choose the message and exit policy; `@hulla/args` does not print help or set the process exit code.
 
-Zod validates values during parsing; it does not execute command handlers. See [arguments](/docs/args/arguments) for the available input shapes, and [commands](/docs/args/commands) to route a validated result.
+After validation, [dispatch to a command](/docs/args/commands) or [save the result in a notes file](/guides/args/recipes).
+
+## Which default should win?
+
+<PackageDemoFrame kind="args" compact class="my-7" />
+
+[Plan a label print run](/guides/args/labels). Combine flags, an environment variable and a default without hiding a bad quantity.

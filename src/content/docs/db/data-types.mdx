@@ -1,5 +1,5 @@
 ---
-title: Data types and codecs
+title: 'Values and codecs'
 description: Choose application representations for PostgreSQL values without losing precision or hiding conversions.
 ---
 
@@ -7,7 +7,7 @@ import Collapsible from '@/components/collapsible/collapsible.astro'
 import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
 import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
-Choose how PostgreSQL values appear in your application. A timestamp can be a `Date`, for example, while a large integer can stay exact as a `bigint`.
+Start with the value your code needs to read back. A parcel’s weight might fit in a number. Its 20-digit tracking ID needs to survive a round trip without losing a digit or a leading zero. Store that ID as text.
 
 Each validator has a default representation. Use a mode or codec below when you need a different one.
 

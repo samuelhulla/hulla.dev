@@ -3,9 +3,13 @@ title: 'Google Cloud Run functions'
 description: 'Register your API as a Google Cloud HTTP function.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-google-cloud-functions` serves your API through the Node.js Functions Framework. Register the mounted implementation as an HTTP function in your Cloud Run functions project.
+Register one HTTP function with the Node.js Functions Framework. Use a profile lookup to check the URL that reaches the function after any upstream routing.
 
 ## Install the adapter
 
@@ -111,6 +115,15 @@ content-type: application/json
 Google's [local functions guide](https://cloud.google.com/run/docs/local-dev-functions) covers target selection and
 the Functions Framework development server. Because `handler` is exported, another server-side module can also invoke
 the same adapter boundary directly.
+
+<Collapsible>
+<CollapsibleTrigger>Why does the public URL work differently from a local call?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Compare the function’s request URL and original URL with the path declared in the contract. A gateway or function name can change how much of the public URL reaches the adapter.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Follow the request-to-response lifecycle
 

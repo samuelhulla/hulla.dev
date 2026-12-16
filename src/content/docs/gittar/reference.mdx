@@ -1,9 +1,9 @@
 ---
-title: API reference
-description: Look up download options, cache metadata, supported URL forms, and errors.
+title: 'Repository URLs and snapshots'
+description: 'Check a repository identifier, interpret a snapshot and diagnose download failures.'
 ---
 
-`gittar()` returns the downloaded files and cache metadata. Find its options, supported repository URLs, and error messages below. For a runnable script, follow [Build a template downloader](/guides/gittar/quick-start).
+For exact type definitions and imports, see the [generated exports](/docs/gittar/exports). For a new source, call [`parseRepository()`](#parse-repository-identity-without-downloading) before starting a download.
 
 ## Download a snapshot
 
@@ -60,7 +60,7 @@ Recognized hosts include GitHub, GitLab, Bitbucket, Codeberg, Gitea, and Forgejo
 
 ## Parse repository identity without downloading
 
-Available in `@hulla/gittar@0.0.7` and later, `parseRepository(input)` uses the downloader's parser and returns `RepositorySource` or `null` for invalid input:
+`parseRepository(input)` uses the downloader's parser and returns `RepositorySource` or `null` for invalid input:
 
 ```ts
 import { parseRepository } from '@hulla/gittar'

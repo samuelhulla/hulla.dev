@@ -1,9 +1,9 @@
 ---
-title: 'Contract internals'
+title: 'Inspect compiled routes'
 description: 'Inspect a contract as a flat list of routes.'
 ---
 
-`compileContract()` returns a flat list of routes with their keys, methods, and paths. Use it when building a tool or integration that needs to inspect a contract.
+Building a route inventory for a test or a documentation tool? `compileContract()` turns the nested contract into a list. Each entry keeps the original keys alongside the final HTTP path.
 
 Clients and server adapters compile contracts for you. You don't need this API to make or handle a request.
 

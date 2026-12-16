@@ -3,11 +3,9 @@ title: Queries and mutations
 description: Declare browser-callable reads and atomic writes, with typed input and server-side validation.
 ---
 
-A query reads a consistent database snapshot. A mutation writes in one
-transaction. In the PostgreSQL service workflow shown here, both run on the service and the browser imports generated callables. With an adapter instance, declare functions on the schema and register them where they should execute. See [local execution](/docs/db/sqlite#run-functions-against-this-instance) and [replica queries](/docs/db/replication#decide-what-the-server-may-send).
+The browser can ask to create a task without ever getting a database connection. Give it two operations. A **query** reads a consistent snapshot. A **mutation** commits its writes together or rolls them all back.
 
-Import the schema to declare operations. Register the module in your server or
-device entrypoint. The examples use the quickstart's `tasks` table.
+These examples use the [task schema](/docs/db/schemas) and register operations on the [PostgreSQL adapter](/docs/db/postgres). The same declarations can [run on a device](/docs/db/sqlite#run-functions-against-this-instance).
 
 ## Start with a read
 
@@ -31,7 +29,6 @@ Use an options object when a query accepts input. Both queries and mutations
 support the same declaration shape:
 
 ```ts filename="db/tasks.ts"
-import { schema } from './schema'
 import { z } from 'zod'
 
 export const unfinished = schema.query({
@@ -66,6 +63,20 @@ Mutations use serializable OCC with up to three conflict retries after the first
 attempt. Each retry follows a confirmed rollback and reruns the handler against
 current data. Application failures and uncertain commits are not replayed. Keep
 handlers free of external effects and await their database operations.
+
+## Register the operations
+
+Replace the connection from the [server-only example](/docs/db/postgres) with this one. The namespace import brings `list`, `unfinished` and `create` together.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+import * as operations from './tasks'
+
+export const db = postgres({ schema, functions: operations })
+```
+
+The adapter reads `DATABASE_URL` when you supply it. [Generate the client](/docs/db/code-generation), then [start the service](/docs/db/runtime) to make the three calls available to a browser. Protect any private records before exposing the service.
 
 ## Add shared authorization with an extension
 

@@ -1,25 +1,23 @@
 ---
-title: Package exports
+title: 'Which import do I need?'
 description: 'Find the import path for a core API or integration package.'
 ---
 
-Import contract helpers such as `route()` from `@hulla/api`. Import client and server APIs from their separate entrypoints below. Each integration package is listed with its purpose and documentation.
+Start with the file you’re editing. A browser module needs a client and a transport. A host entry point needs an implementation and an adapter. Both can import the contract.
 
-| Entrypoint                                                | Primary exports                                                                                          |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@hulla/api/client`                                       | `createClient`, `clientMiddleware`, `clientRouteIntegration`, client/transport/result types              |
-| `@hulla/api/server`                                       | `defineServer`, `createServerAdapter`, `serverContextAdapterId`, server middleware/context/handler types |
-| `@hulla/api/fetch`                                        | `fetchTransport`, `fetchAdapter`, `createFetchHandler`, Fetch boundary types                             |
-| `@hulla/api/in-process`                                   | `inProcessTransport`, `inProcessAdapter`                                                                 |
-| `@hulla/api/stream`                                       | `ndjson`, `sseJson`, stream format and response helpers                                                  |
-| `@hulla/api/errors`                                       | `isAPIError`, `toAPIProblem`, `annotateAPIErrorIssues`, operational error types                          |
-| `@hulla/api/validation`                                   | `codec`, schema execution helpers, Standard Schema-related types                                         |
-| [`@hulla/api/compiler`](/docs/api/reference/architecture) | `compileContract`, `freezeCompiledRoutes`, compiled manifest types                                       |
-| `@hulla/api/adapters`                                     | Advanced route executor, representation readers/writers, adapter response types                          |
+[Search every exported symbol](/docs/api/exports) for the exact declaration, overloads and import path.
 
-Every host integration is a separate package so client bundles do not retain framework or Node dependencies. Packages with distinct runtime surfaces use explicit subpaths: `@hulla/api-next/client` and `/server`, `@hulla/api-nuxt/client` and `/server`, `@hulla/api-sveltekit/server` and `/remote`, `@hulla/api-cloudflare/pages`, and `@hulla/api-node/http`.
+## Shared contract
 
-Use the relevant integration guide for its mounting function and native context types. Application code should prefer the smallest public entrypoint that owns the capability it needs; consult the package declarations for the complete symbol inventory.
+Define routes with `@hulla/api`. Add `@hulla/api/validation` for [codecs](/docs/api/core/value-round-trips) or `@hulla/api/stream` for streaming formats.
+
+## Caller
+
+Import `createClient` from `@hulla/api/client`. Use `@hulla/api/fetch` across HTTP or `@hulla/api/in-process` when the [implementation can stay on the server](/docs/api/transports/in-process).
+
+## Server
+
+Import `defineServer` from `@hulla/api/server`. [Choose a host](/docs/api/servers) to connect its request type. For low-level tooling, see [compiled routes](/docs/api/reference/architecture) and [adapter requirements](/docs/api/reference/adapter-conformance).
 
 ## Result-returning clients
 

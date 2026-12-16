@@ -1,11 +1,11 @@
 ---
-title: Validation and serialization
+title: 'Dates and other rich values'
 description: 'Choose how values such as dates and URLs travel between your client and server.'
 ---
 
-JSON has no `Date` type. If a handler returns a date, the client normally receives a string. A codec lets you choose to receive a `Date` instead.
+A calendar wants to call `getTime()` on a date. JSON can carry an ISO string. Decide where that string should turn back into a `Date` before choosing a schema or codec.
 
-Start with ordinary JSON, then add validation or conversion when the values in your application need it. The examples below make that change one step at a time.
+**Only the handler needs a date?** Transform the incoming string in a [request schema](/docs/api/core/request-transport). **Both sides need dates?** [Share a codec](#share-rich-values-with-a-codec) so encoding and decoding travel with the contract.
 
 ## Start with native JSON
 
@@ -152,10 +152,4 @@ A codec is the right choice when the conversion belongs to the contract itself. 
 | Directional transform | `string`     | `Date`        | Yes           |
 | Codec                 | `Date`       | `Date`        | Yes           |
 
-A practical default is:
-
-1. Use a schema for untrusted input.
-2. Add a transform when only the server needs a richer value.
-3. Reach for a codec when both sides should share that richer value.
-
-Next, see where these declarations run in [Request and response data](/docs/api/core/request-transport), or continue to [Error handling](/docs/api/core/errors).
+See [how request fields are parsed](/docs/api/core/request-transport) or [how validation failures reach the caller](/docs/api/core/errors).

@@ -3,9 +3,13 @@ title: 'SvelteKit'
 description: 'Serve your API from a SvelteKit endpoint and call it from load.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a SvelteKit `+server.ts` endpoint. We'll make an HTTP request to check it, then call it from a page's `load` function.
+Check `/api/health` in the browser, then send a rename request. A single `+server.ts` file can serve both methods while `load` supplies the page data.
 
 Import endpoint helpers from `@hulla/api-sveltekit/server`. For operations used only by your SvelteKit app, you can also use [remote functions](/docs/api/full-stack/sveltekit-remote-functions); their helpers live in `@hulla/api-sveltekit/remote`.
 
@@ -65,6 +69,15 @@ export const implementation = defineServer(contract).implement({
 ```
 
 See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete APIs.
+
+<Collapsible>
+<CollapsibleTrigger>Why does the page load differently during SSR?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Use the `fetch` supplied to `load` for requests that need SvelteKit’s request context. Check the first server render as well as a client navigation.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount a catch-all endpoint
 

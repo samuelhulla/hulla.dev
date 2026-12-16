@@ -3,9 +3,13 @@ title: 'Azure Functions'
 description: 'Register your API as an Azure Functions v4 HTTP trigger.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-azure-functions` turns your implementation into an Azure HTTP handler. Register it with `app.http()` in an Azure Functions Node.js v4 project.
+Expose a profile lookup through an Azure HTTP trigger. Decide where the `/api` prefix comes from before registering the route with `app.http`.
 
 ## Install the adapter
 
@@ -103,6 +107,15 @@ console.log(result)
 
 The handler returns `HttpResponseInit | HttpResponse`, not a Web `Response`. Azure turns that native value into the
 public HTTP response.
+
+<Collapsible>
+<CollapsibleTrigger>Why does the URL contain /api twice?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check the host’s `routePrefix` and the trigger’s route template together. Compare the resulting request pathname with the contract before adding a second prefix.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Follow the request-to-response lifecycle
 

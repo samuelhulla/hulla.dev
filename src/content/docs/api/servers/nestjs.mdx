@@ -3,9 +3,13 @@ title: 'NestJS'
 description: 'Register your API routes as Nest controller methods.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-nestjs` registers contract routes as Nest controller methods. They can use your application's dependency injection and guards. The example adds `GET /items/:id` to an existing Nest app.
+A Nest controller can serve routes declared in a shared contract. Register a generated controller for `GET /items/:id`, then decide which Nest module should own it.
 
 ## Before you start
 
@@ -115,6 +119,15 @@ content-type: application/json; charset=utf-8
 
 Nest registers the exact contract method and path. A global prefix still applies, so
 `app.setGlobalPrefix('v1')` moves this endpoint to `/v1/items/42`.
+
+<Collapsible>
+<CollapsibleTrigger>Why do I get a 404 before the handler runs?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check that the application imports the module containing the controller. Include any global Nest prefix when constructing the request URL.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Choose `mount()` or `register()`
 

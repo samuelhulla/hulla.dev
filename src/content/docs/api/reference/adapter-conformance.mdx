@@ -3,9 +3,9 @@ title: 'Adapter requirements'
 description: 'Compare routing, body parsing, errors, and cancellation across server adapters.'
 ---
 
-Adapters connect your implementation to a server or framework. They all run contract validation and server middleware, but they differ in how they match routes, read request bodies, and handle cancellation.
+If the same handler behaves differently after you switch hosts, trace what happens before it runs. The router may rewrite a path, a parser may consume the body or a proxy may close the connection.
 
-Compare those differences below. For installation and a working route, follow the linked adapter page.
+Jump to [routing](#where-does-routing-come-from), [body limits](#who-reads-and-limits-request-bodies), [responses](#what-happens-to-responses-and-errors) or [cancellation](#how-does-cancellation-reach-your-code). Each adapter page has a working route.
 
 ## Choose an execution boundary
 

@@ -3,7 +3,7 @@ title: 'Server and browser calls'
 description: 'Set up a client for the browser and another for code that runs on the server.'
 ---
 
-A browser needs to send a request to call your API. Server code can call the implementation directly when it's already running in the same process.
+The first render runs beside the database. The next click runs on a laptop. Use one client on the server and another in the browser so the laptop never imports the implementation.
 
 Both clients use the same [contract](/docs/api/core/contracts). Here's how to set up each one to load a user.
 

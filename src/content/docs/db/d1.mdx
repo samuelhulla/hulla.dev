@@ -3,7 +3,7 @@ title: Cloudflare D1
 description: Import a book into D1 from a Worker, retry a write safely and stream an authorized query to a browser.
 ---
 
-A catalog import can finish even if the Worker loses the response. Give the import a stable ID so a retry can recover the original result. You'll also use the book's ISBN as its primary key so both attempts describe the same book.
+A Worker imports a catalog, commits the batch and loses the response. Should the caller retry? Give the import a stable ID so the second request can tell whether the first one finished.
 
 [Install the D1 packages](/docs/db/installation#cloudflare-d1-in-a-worker) in a Worker or Pages Functions project with a D1 binding named `DB`. This example uses the `D1Database` type from `@cloudflare/workers-types`. If your project generates Worker types, use its global `D1Database` and omit that import.
 

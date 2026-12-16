@@ -133,3 +133,7 @@ Open `notes.json` and confirm both entries exist. Run `list` again in a new term
 Then try `bun src/cli.ts add` and `bun src/cli.ts add 'Read docs' --priority urgent`. Each should report an error, exit with status `1`, and leave the saved notes unchanged.
 
 If two processes need to edit notes at once, [move the store to SQLite](/docs/db/sqlite) and keep the parser. For a smaller exercise, try adding a `done` command. Decide what identifies a note before writing the handler, then use [nested commands](/docs/args/commands) or the [reference](/docs/args/reference) when you need more parser options.
+
+## Which default should win?
+
+[Plan a label print run](/guides/args/labels). Combine flags, an environment variable and a default without hiding a bad quantity.

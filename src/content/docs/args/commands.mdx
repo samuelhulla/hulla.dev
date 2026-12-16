@@ -1,9 +1,9 @@
 ---
 title: Commands
-description: 'Give each CLI command its own arguments, including nested commands.'
+description: 'Route nested commands and aliases to the right handler.'
 ---
 
-Use `command()` for actions such as `notes add` and `notes list`. Each command declares its own arguments. After parsing, check which command was detected and run its code.
+In `notes add "Buy milk"`, the title belongs to `add`. A sibling command like `notes list` has no use for it. Give each action its own declarations, then dispatch on the command’s `detected` flag.
 
 ## Define a command and alias
 
@@ -30,7 +30,7 @@ if (result.commands.add.detected) {
 }
 ```
 
-Arguments defined on the root parser and on a command are parsed separately by default. Set `settings.mergeArgs: true` when the same argument declaration should be visible at both levels; root-only arguments do not automatically appear in command results.
+By default, the root parser and `add` each see their own declarations. If both need a shared flag, set `settings.mergeArgs: true`. Check the [parser settings](/docs/args/options) before relying on a global option inside a subcommand.
 
 ## Nest another command level
 

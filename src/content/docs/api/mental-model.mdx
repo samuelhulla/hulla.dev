@@ -1,15 +1,12 @@
 ---
 title: Mental model
 description: 'Follow a request from the typed client to its server handler and back.'
-usefulFor:
-  - You are deciding what belongs in shared, client, server, or host code.
-  - You need to choose a transport or understand the request lifecycle.
 ---
 
 import DocsApiArchitecture from '@/components/docs/DocsApiArchitecture.astro'
 import DocsConceptFlow from '@/components/docs/DocsConceptFlow.astro'
 
-Define a route once in a shared contract. The server adds a handler for it, and the client turns it into a typed function you can call.
+Follow a single request from a screen to its handler and back. The contract says what each side can send. The server decides what to do. The client gives the screen a typed function.
 
 A [transport](/docs/api/transports) connects the client to the server. Use HTTP for browser requests or another service, and a direct call when both run in the same process.
 
@@ -72,14 +69,7 @@ There is no generated client and no hidden global router. The client is a typed 
 
 ## Choose the middle boundary
 
-| Your application needs…                            | Choose                                                                                          | What stays in your application                                          |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Calls inside a trusted server runtime              | [In-process](/docs/api/transports/in-process)                                                   | Server rendering, jobs, and tests; validation and middleware still run. |
-| HTTP between browsers or services                  | [Fetch](/docs/api/transports/fetch)                                                             | Origin and deployment; the adapter matches Web requests.                |
-| An existing framework router                       | A [native adapter](/docs/api/servers)                                                           | Routing, hooks, parsed bodies, response writing, and request context.   |
-| A worker, desktop bridge, or persistent connection | [MessagePort](/docs/api/transports/message-port) or [WebSocket](/docs/api/transports/websocket) | The port or socket lifecycle. Client calls keep the same shape.         |
-
-**Keep in-process clients on the server.** They import the server implementation and must never enter browser code.
+The [transport](/docs/api/transports) carries a call. A [server adapter](/docs/api/servers) connects a host to the implementation. For a test you can run both ends [in memory](/docs/api/transports/in-process). A browser usually needs [Fetch](/docs/api/transports/fetch). Workers can use a [message port](/docs/api/transports/message-port).
 
 ## Validation follows direction
 

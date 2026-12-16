@@ -3,9 +3,13 @@ title: 'Deno'
 description: 'Run your API with deno serve or Deno.serve().'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Export a mounted Fetch handler to run your API with `deno serve`. The handler uses Deno's built-in `Request` and `Response` types, so no Deno-specific adapter is needed.
+Run a profile endpoint with `deno serve`. Export a Fetch handler and leave the listener to Deno, or use `Deno.serve()` when the application should start it.
 
 ## Install the packages
 
@@ -120,6 +124,15 @@ content-type: application/json
 
 {"id":"user-1","runtime":"deno"}
 ```
+
+<Collapsible>
+<CollapsibleTrigger>Why does startup try to bind twice?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Choose one entry point. An exported handler is enough for `deno serve`. A script that calls `Deno.serve()` starts its own listener.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Know which layer owns routing
 

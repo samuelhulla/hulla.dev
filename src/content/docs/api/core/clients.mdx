@@ -3,7 +3,7 @@ title: 'Calling the API'
 description: 'Call your API with typed input and handle the response by status.'
 ---
 
-`createClient()` turns a [contract](/docs/api/core/contracts) into functions you can call. Pass the route's input, await the response, and check its status before using the body.
+The [user contract](/docs/api/core/contracts) gives you `client.users.rename`. Supply the user ID and a new name, then read the status to find out which response body you received.
 
 ## Create a client and make a call
 
@@ -54,8 +54,7 @@ await client.users.rename(input, { signal: controller.signal })
 
 ## Consuming responses in an application
 
-Every route call returns a promise for the declared status-discriminated response union. Put that promise inside the
-consumer's native loader, resource, or query API and narrow `status` before reading the corresponding body and headers:
+Await the call inside your loader, resource or query function. Once you check `result.status`, TypeScript knows which fields are available on `result.body`.
 
 ```ts
 export async function getUser(id: string) {
@@ -67,9 +66,7 @@ export async function getUser(id: string) {
 }
 ```
 
-The client deliberately returns declared 4xx and 5xx responses instead of turning them into transport exceptions. This
-lets a UI distinguish an expected `404` from a rejected network request or invalid response. Abort a stale UI request
-by passing its `AbortSignal` through the request-scoped options.
+A declared `404` resolves normally. A failed connection can reject the promise. Keep “No such user” separate from “Try again” in your UI. See [error handling](/docs/api/core/errors).
 
 Use the framework's own data layer around this function: a route loader in TanStack Router, `query()` and
 `createAsync()` in Solid Router, a Server or Client Component data library in Next.js, or the application's existing
@@ -78,9 +75,9 @@ changing the underlying client.
 
 ## Context and middleware
 
-A context factory runs once per call with the encoded request and route metadata. Middleware runs in array order and wraps transport execution and response decoding:
+Replace the earlier `createClient` call with this version. The context factory takes a snapshot of the access token for this call. The middleware adds it to the request before passing control to the transport.
 
-```ts filename="src/api/client.ts"
+```ts
 const session = { accessToken: 'example-token' }
 
 export const client = createClient(contract, {
@@ -140,14 +137,9 @@ export const users = createClient(contract.routes.users, {
 export const client = { health, users }
 ```
 
-Selections retain inherited paths, parameter schemas, and declared errors through public `$contract` metadata. Each constructor owns its context factory and a snapshot of its middleware array. Construction never modifies another client.
+Selecting a route gives you a callable function. Selecting a router gives you its tree of functions. Both keep the parent path and parameters. Here the health check logs requests while user routes also add credentials.
 
-A selected route produces one callable function; a selected router produces a tree of functions. Clients can cover any subset of endpoints, while a server must implement every route in its selection.
-
-Selection does not split JavaScript bundles. Use separate modules for code splitting. Names such as `use`, `select`, and `compose` remain ordinary endpoint names; the client has no builder or recomposition operation.
-
-For framework-specific client placement, server-only import guards, and native server-function patterns, see
-[server and browser calls](/docs/api/full-stack/hybrid-rendering).
+This example imports the implementation, so keep it [in a server module](/docs/api/full-stack/hybrid-rendering). Selecting fewer routes doesn’t split a bundle.
 
 ## Transport boundary
 

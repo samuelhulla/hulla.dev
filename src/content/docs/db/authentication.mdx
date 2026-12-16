@@ -3,12 +3,9 @@ title: Authentication and authorization
 description: Verify credentials with your auth provider and scope every browser database operation to the caller.
 ---
 
-Keep your existing login and session system. The database service asks your auth
-provider to verify request credentials, then makes the verified identity available
-as `ctx.identity`. Your handlers decide which rows that caller can access.
+A valid session tells you who called `list`. It still leaves one question for the handler. Which tasks may that person see?
 
-Browser calls are anonymous by default. Protect account data by checking the
-verified identity and scoping each registered operation to its caller.
+The service verifies credentials and exposes the result as `ctx.identity`. Calls start out anonymous. Check the identity before reading protected rows and include the same ownership condition in every write.
 
 ## Verify credentials on the service
 

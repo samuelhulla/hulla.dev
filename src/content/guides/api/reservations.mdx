@@ -1,0 +1,99 @@
+---
+title: 'Handle a seat booked twice'
+description: 'Return a useful conflict to the second caller and verify the same behavior over HTTP.'
+tutorial:
+  outcome: 'A typed reservation endpoint with separate outcomes for success, conflict and invalid input.'
+  prerequisites:
+    - title: 'Bun, @hulla/api 2.0.2 and Zod.'
+      href: /guides/api/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+Two friends click the last seat at almost the same time. One needs a ticket. The other needs a chance to pick again. A generic retry would keep asking for a seat that’s already gone.
+
+<PackageDemoFrame kind="api" compact class="my-7" />
+
+## 1. Give the caller a choice
+
+Declare both outcomes so the UI can distinguish a ticket from a conflict. The input schema also rules out impossible seat numbers.
+
+```ts filename="seats.ts"
+import { defineContract, request, response, route } from '@hulla/api'
+import { defineServer } from '@hulla/api/server'
+import { createClient } from '@hulla/api/client'
+import { inProcessTransport } from '@hulla/api/in-process'
+import { fetchAdapter } from '@hulla/api/fetch'
+import { z } from 'zod'
+
+const seat = z.number().int().min(1).max(12)
+const contract = defineContract({
+  routes: {
+    reserve: route.post('/seats', {
+      body: request.json(z.object({ seat })),
+      responses: {
+        201: response.json(z.object({ ticket: z.string() })),
+        409: response.json(z.object({ taken: seat })),
+      },
+    }),
+  },
+})
+```
+
+## 2. Make one decision per seat
+
+This example runs in a single process. Keep the check and the write together with no `await` between them. Otherwise two requests could pass the check before either one writes.
+
+```ts filename="seats.ts"
+const sold = new Set<number>()
+const server = defineServer(contract).implement({
+  reserve({ body, response }) {
+    if (sold.has(body.seat)) return response(409, { taken: body.seat })
+    sold.add(body.seat)
+    return response(201, { ticket: 'A' + body.seat })
+  },
+})
+```
+
+Restarting the process forgets every booking. In a real box office, enforce [uniqueness](/docs/db/schemas#declare-uniqueness-and-indexes) on the show and seat together. Translate only that constraint violation to `409`. A database outage deserves a different message.
+
+## 3. Exercise both callers
+
+```ts filename="seats.ts"
+const client = createClient(contract, {
+  transport: inProcessTransport(server),
+})
+const book = () => client.reserve({ body: { seat: 7 } })
+const replies = await Promise.all([book(), book()])
+for (const reply of replies) {
+  console.log(
+    reply.status === 201
+      ? 'Ticket ' + reply.body.ticket
+      : 'Pick another seat. ' + reply.body.taken + ' is taken.'
+  )
+}
+```
+
+Narrow the status before reading `ticket`. TypeScript will flag an attempt to read it on the conflict branch. Neither caller needs a `catch` to handle the declared `409`.
+
+## 4. Test a caller that ignores your types
+
+Use a [Fetch handler](/docs/api/transports/fetch) to send raw JSON. This exercises the wire format without opening a listening port.
+
+```ts filename="seats.ts"
+const handle = fetchAdapter().mount(server)
+for (const seat of [7, 0, 8]) {
+  const reply = await handle(
+    new Request('https://venue.test/seats', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ seat }),
+    })
+  )
+  console.log(seat, reply.status)
+}
+```
+
+Run `bun seats.ts`. Seat 7 is still taken, seat 0 fails validation and seat 8 succeeds. Check that the invalid request never reaches `sold.add`.
+
+**One more case.** Suppose a ticket was issued but the reply got lost. The current second call reports a conflict even to the original buyer. To support safe retries, store a request ID alongside the booking and return the original ticket for a repeated request from that same buyer.

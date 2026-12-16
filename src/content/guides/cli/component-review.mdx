@@ -1,0 +1,65 @@
+---
+title: 'Review a component refresh in isolation'
+description: 'Separate a clean registry install from local edits and catch changes outside the component folder.'
+tutorial:
+  outcome: 'A reproducible comparison between your app and a fresh install at the pinned revision.'
+  prerequisites:
+    - title: 'Git, Bun and a committed Astro project with the CLI and UI settings from the quick start.'
+      href: /guides/cli/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+You fixed a focus issue in a copied Button three months ago. A teammate wants to refresh it from the registry. Running the installer in your working directory makes it hard to tell a local fix from an upstream change.
+
+<PackageDemoFrame kind="cli" compact class="my-7" />
+
+## 1. Start with a known baseline
+
+Run these commands from the root of a single-package app using a committed Bun lockfile. Start with a clean checkout. Check the registry source and output paths in `.hulla/ui.json`. This example uses the default `src/components` directory.
+
+```sh
+git status --short
+bun run hulla ui --check
+```
+
+If the status lists edits, finish reviewing those first. The comparison below uses the committed tree. The [integration check](/docs/cli/automation) catches missing setup. It can’t tell whether you intentionally changed a focus style.
+
+## 2. Reinstall in a disposable copy
+
+```sh
+review=$(mktemp -d)
+git archive HEAD | tar -x -C "$review"
+printf 'Review copy: %s\n' "$review"
+```
+
+The archive contains tracked files only. A workspace app may need its parent manifests and shared packages. In that case, archive the workspace root and run the next commands inside the copied app.
+
+```sh
+(
+  set -e
+  cd "$review"
+  bun install --frozen-lockfile
+  bun run hulla ui add --framework astro button --post-add-command none
+  bun run hulla ui --check
+  bun run build
+)
+```
+
+Read any overwrite prompt carefully. Approve only changes in the review copy. Disabling the post-add hook keeps an automatic formatter from obscuring the source diff. These flags can update the review copy’s saved settings. Leave your original hook in place unless you meant to change it. The subshell returns you to the original app even if the build fails.
+
+## 3. Read the changes in two passes
+
+```sh
+git diff --no-index -- src/components/button "$review/src/components/button"
+git diff --no-index -- .hulla "$review/.hulla"
+git diff --no-index -- package.json "$review/package.json"
+```
+
+Git returns 1 for a difference. First check whether the Button still has your focus fix. Then inspect the registry record, peer dependencies, lockfile, shared styles and any support files the installer reported. A clean component diff can still come with a changed dependency.
+
+## 4. Decide what to carry forward
+
+For a deliberate customization, move the app-specific behavior into a [wrapper](/docs/ui/composition) when possible. Apply the reviewed update in your app, rerun the check and build, and tab through the affected page. Keep the source and its matching registry record in the same commit.
+
+Remove the temporary directory after the review. For routine CI, run the read-only integration check and your normal build. Reserve a fresh install for a registry change or an investigation.

@@ -1,11 +1,11 @@
 ---
-title: Run the database service
+title: 'Run the query service'
 description: Start the supplied query service, connect browser functions and configure the limits your app needs.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The database service runs your queries and mutations and sends live results to the browser. Start it alongside your app and PostgreSQL when you use its remote functions. A [local SQLite database](/docs/db/sqlite) opens inside its application and needs no service.
+A browser keeps a task list current by subscribing to an HTTP service. The service runs the registered functions and holds the PostgreSQL connection. Only its HTTP address belongs in browser code.
 
 This page configures the service created in [Build a live task list](/guides/db/quick-start).
 
@@ -42,7 +42,7 @@ or the listener. Your app's development server runs separately.
 With no `database.server.url` or `DATABASE_URL`, `dev` downloads and verifies
 the managed PostgreSQL build on first use. It caches the archive, initializes
 local storage, generates bindings and starts the service. Local data persists
-in `.hulla/postgres`; add `.hulla/` to your application's `.gitignore`.
+in `.hulla/postgres`; add `.hulla/postgres/` to your application's `.gitignore`.
 
 Saving a supported schema change regenerates and validates the code, applies the
 database migration and restarts the service. Adding a defaulted field fills existing
@@ -103,8 +103,8 @@ Use `hulla-db studio --read-only` to inspect an already running database separat
 For a PostgreSQL adapter entrypoint, configure the generated client in one module
 that screens can import.
 
-```ts filename="db/client.ts"
-import { createClient } from './_generated/server/_client'
+```ts filename="src/db.ts"
+import { createClient } from '../db/_generated/server/_client'
 
 export const client = createClient({ url: '/db', credentials: 'include' })
 export const api = client.functions
@@ -119,28 +119,19 @@ For framework startup and SSR, choose a [recipe](/docs/db/meta-frameworks).
 
 ## Use direct database calls on the server
 
-Import `db` from `./db/_generated/server` in trusted application code. Authenticate
+Import `db` from `./db/server` in trusted application code. Authenticate
 and authorize the request there; it does not need browser runtime setup.
 See [read and write data](/docs/db/database) for builders and transactions.
 
 ## Set execution budgets
 
-Defaults keep an individual invocation bounded. Raise the budget around a real
-workload, rather than making every operation unbounded:
+If a report legitimately needs ten seconds, add a `limits` field beside `schema` in the existing `db.config.ts`. Keep the listener, allowed origins and authentication settings.
 
-```ts filename="db.config.ts"
-export default defineConfig({
-  database: {
-    server: { url: process.env.DATABASE_URL! },
-    client: { url: 'http://localhost:3001', credentials: 'include' },
-  },
-  limits: { executionMs: 10_000, outputBytes: 24 * 1024 * 1024 },
-})
+```ts
+limits: { executionMs: 10_000, outputBytes: 24 * 1024 * 1024 },
 ```
 
-Keep the `defineConfig` import from the earlier setup. A final query/mutation declaration can
-override individual limits too; extensions cannot. Omitted settings inherit the
-config, then the defaults in the [reference](/docs/db/reference#execution-limits).
+You can also override individual limits when you declare a query or mutation. Any settings you omit inherit the [service defaults](/docs/db/reference#execution-limits).
 
 The execution deadline covers server work, including lock waits and retries—not
 the browser's upload/download time. Near-limit development diagnostics report
@@ -149,8 +140,7 @@ and prevents a mutation commit.
 
 ## Match browser deadlines to longer work
 
-For a deliberately longer server operation, raise `database.client` deadlines
-in `db.config.ts` before regenerating:
+The browser can stop waiting before a long operation finishes. In the [schema-file recipes](/docs/db/meta-frameworks), change `database.client` in `db.config.ts` and regenerate the browser bindings. With the adapter setup, set the deadlines on the [client you create](#connect-browser-functions).
 
 ```ts
 // Inside database.client:

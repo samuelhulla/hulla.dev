@@ -3,9 +3,13 @@ title: 'Fastify'
 description: 'Register your API routes in a Fastify app.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your contract's routes to a Fastify app with `@hulla/api-fastify`. Register them in the plugin scope whose hooks and decorators you want the handlers to use.
+A greeting endpoint needs to see the same hooks as its neighbors. Register the adapter inside the Fastify plugin that owns those routes.
 
 ## Install the adapter
 
@@ -98,6 +102,15 @@ import { app } from './app'
 
 await app.listen({ host: '127.0.0.1', port: 3000 })
 ```
+
+<Collapsible>
+<CollapsibleTrigger>Why did my hook miss this call?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Follow the registration tree. A hook on a sibling plugin won’t run for this route. Move the shared hook into a common ancestor before registering the route.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount in the right plugin scope
 

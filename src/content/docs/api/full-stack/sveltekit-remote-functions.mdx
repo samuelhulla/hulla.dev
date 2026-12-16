@@ -3,9 +3,13 @@ title: 'SvelteKit remote functions'
 description: 'Call your API inside SvelteKit remote functions without an extra HTTP request.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A SvelteKit remote function lets browser code ask the server to do work. With `@hulla/api-sveltekit/remote`, a `query`, `form`, or `command` can call your API implementation directly on the server.
+Reuse a health check and a rename handler from SvelteKit remote functions. A query reads data, while a command performs a change. Each calls the implementation on the server.
 
 Use this to reuse handlers inside your SvelteKit app. If a mobile app or another service needs to call them, [add an HTTP endpoint](/docs/api/full-stack/sveltekit) too.
 
@@ -83,6 +87,15 @@ export const implementation = defineServer(contract).implement({
 ```
 
 The remote transport accepts a complete implementation or a server fragment. It does not require the `+server.ts` endpoint to be mounted first.
+
+<Collapsible>
+<CollapsibleTrigger>Can another app call the remote function as a normal API route?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Give external callers a [SvelteKit HTTP endpoint](/docs/api/full-stack/sveltekit). The remote function belongs to the SvelteKit app. Both can call the same implementation.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Create remote query and command functions
 

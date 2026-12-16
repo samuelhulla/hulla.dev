@@ -1,9 +1,9 @@
 ---
-title: Run a SQLite database
+title: 'SQLite'
 description: Provision storage, save a draft, and reopen it on Node, Bun, the web, or Expo.
 ---
 
-A drafts table belongs to the SQLite instance that opens it. Saving a draft can finish while the device is offline, including the first time the app runs. The same setup works for a Node or Bun server that owns a persistent file.
+A writer on a train should be able to save a draft in a tunnel and find it after reopening the app. A SQLite file on the device is enough. This example closes the connection between the write and the read to prove the draft survived.
 
 ## Save a draft and reopen the file
 
@@ -118,6 +118,10 @@ export const api = db.functions
 
 Import `api` in a screen and pass `api.listDrafts` to your framework's query binding. The callable is available as soon as the instance is created. Its execution waits for storage to open.
 
-Local mutations execute in a transaction. Local query subscriptions observe committed writes through this instance, including replica updates. Writes made by another SQLite connection do not trigger those subscriptions.
+Local mutations execute in a transaction. Local query subscriptions observe committed writes through this instance, including replica updates. For another connection to the same file, allow time for the next data-version check.
 
 SQLite supports scalar filters, ordering, CRUD, upserts, bulk writes, and ungrouped aggregates. It can store JSON, but querying inside JSON, grouped aggregates, pattern matching with `LIKE`, and pagination currently need another approach. For shared records, add [an authorized replica](/docs/db/replication) alongside your drafts.
+
+## What if a second window writes to the file?
+
+[Keep two SQLite windows in sync](/guides/db/shared-file). Watch a second connection commit a change and prove that the first window saw it.

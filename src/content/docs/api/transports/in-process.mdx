@@ -1,12 +1,9 @@
 ---
 title: Same-process calls
 description: 'Call your API directly when the client and server run in the same process.'
-usefulFor:
-  - Server-rendered code and handlers share one JavaScript process.
-  - Tests should exercise validation, middleware, statuses, and codecs without opening a socket.
 ---
 
-Use `inProcessTransport()` to call an implementation from the same JavaScript process. It runs validation, middleware, and the handler without making an HTTP request.
+A test can call the real handler without reserving a port. Use `inProcessTransport()` when the caller can import the implementation and you want validation and middleware to run too.
 
 The example calls the server from [Build a task API](/guides/api/quick-start). Keep this client in server code: it imports the implementation directly.
 

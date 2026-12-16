@@ -1,13 +1,13 @@
 ---
 title: Composition
-description: 'Join class names and add conditional styles with cn().'
+description: 'Combine a base class, independent variants and optional overrides in one call.'
 ---
 
-Use `cn()` to join class names into one string. Pass conditional values to add a class only when you need it, then combine the result with your component's [variants](/docs/style/variants).
+A green tag can be small or large. Keeping tone and size independent gives you four combinations from two small maps. Use `cn()` at the point where they meet.
 
 ## Compose base classes and variants
 
-The following example belongs in an existing React application with its CSS utilities configured. Import `cn` and `vn` from the shared module created in the [quick start](/guides/style/quick-start). Declare each choice separately when callers may combine them: here size and tone are independent.
+Start with the [shared helpers](/guides/style/quick-start) in a React app that already has these CSS utilities. Each map defines one prop.
 
 ```tsx filename="src/components/Tag.tsx"
 import type { ReactNode } from 'react'
@@ -20,7 +20,7 @@ const $tone = vn({
 const $size = vn({ small: 'px-2 py-1 text-xs', large: 'px-3 py-2 text-sm' })
 ```
 
-In the same file, use those inferred choices for the props and combine their selected classes when rendering. Caller classes are passed last:
+In the same file, let the caller set `className` last. Its position matters if you [resolve conflicting utilities](/docs/style/custom-merging).
 
 ```tsx filename="src/components/Tag.tsx"
 type TagProps = {

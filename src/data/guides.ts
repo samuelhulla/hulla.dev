@@ -89,6 +89,70 @@ export const guides: readonly Guide[] = [
       'Make two editable projects from a single cached repository snapshot.',
     href: '/guides/gittar/quick-start',
   },
+  {
+    id: 'db/shared-file',
+    packageKind: 'db',
+    title: 'Keep two SQLite windows in sync',
+    description:
+      'Watch a second connection commit a change and prove that the first window saw it.',
+    href: '/guides/db/shared-file',
+  },
+  {
+    id: 'api/reservations',
+    packageKind: 'api',
+    title: 'Handle a seat booked twice',
+    description:
+      'Return a useful conflict to the second caller and verify the same behavior over HTTP.',
+    href: '/guides/api/reservations',
+  },
+  {
+    id: 'control/import-lines',
+    packageKind: 'control',
+    title: 'Keep the good rows in a broken import',
+    description:
+      'Read a batch line by line and send the editor a repair list with the original line numbers.',
+    href: '/guides/control/import-lines',
+  },
+  {
+    id: 'args/labels',
+    packageKind: 'args',
+    title: 'Plan a label print run',
+    description:
+      'Combine flags, an environment variable and a default without hiding a bad quantity.',
+    href: '/guides/args/labels',
+  },
+  {
+    id: 'style/overrides',
+    packageKind: 'style',
+    title: 'Let a caller change one spacing rule',
+    description:
+      'Resolve conflicting padding while preserving responsive rules, state and variant types.',
+    href: '/guides/style/overrides',
+  },
+  {
+    id: 'ui/reading-queue',
+    packageKind: 'ui',
+    title: 'Keep keyboard focus in a reading queue',
+    description:
+      'Remove the current book, announce what changed and give focus a useful place to land.',
+    href: '/guides/ui/reading-queue',
+  },
+  {
+    id: 'gittar/review',
+    packageKind: 'gittar',
+    title: 'Stage a template update for review',
+    description:
+      'Compare a pinned snapshot with a local file and protect edits when importing it.',
+    href: '/guides/gittar/review',
+  },
+  {
+    id: 'cli/component-review',
+    packageKind: 'cli',
+    title: 'Review a component refresh in isolation',
+    description:
+      'Separate a clean registry install from local edits and catch changes outside the component folder.',
+    href: '/guides/cli/component-review',
+  },
 ]
 
 export const guideRedirects = Object.fromEntries(

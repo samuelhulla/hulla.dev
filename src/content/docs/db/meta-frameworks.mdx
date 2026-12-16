@@ -1,11 +1,9 @@
 ---
-title: Full-stack framework recipes
+title: 'Server rendering and live views'
 description: Render a database snapshot on the server, then keep the browser view live.
 ---
 
-Load the first rows on the server so the page can render immediately. Then subscribe in the browser to keep the view current as the database changes.
-
-Choose your framework below for the files and code to connect those two steps.
+The server can put tasks in the first HTML response. A browser subscription then takes over. The trick is to use the same read in both places so tasks stay in order as the page becomes interactive.
 
 | Framework               | UI package         | Recipe                                                                  |
 | ----------------------- | ------------------ | ----------------------------------------------------------------------- |
@@ -15,16 +13,24 @@ Choose your framework below for the files and code to connect those two steps.
 | SolidStart 2            | `@hulla/db-solid`  | [Server functions and Solid resources](/docs/db/frameworks/solidstart)  |
 | Astro with React        | `@hulla/db-react`  | [Request-time pages and live islands](/docs/db/frameworks/astro)        |
 
-Use the normal framework scaffold and install `@hulla/db` plus the matching
-UI package from npm. No separate Next, Nuxt, SvelteKit, SolidStart or Astro database package
-is required. For Astro, install its normal integration for the chosen UI framework.
-
 ## Set up the shared database example
 
-These recipes use the same **public** task table as the quickstart. Complete the [database setup](/guides/db/quick-start)
-and [persistent browser service setup](/docs/db/runtime) first. Put `db/` and
-`db.config.ts` at the project root, including when the framework uses `src/` or
-Nuxt's `app/` directory. Keep `DATABASE_URL` private.
+Start at the project root with `@hulla/db`, `@hulla/db-postgres`, `@hulla/db-cli`, `zod` and the binding above. Use the same public task shape as the quick start, with the [schema-file layout](/docs/db/code-generation#which-files-should-i-expect). Keep `db/` beside `db.config.ts` even when your app lives under `src/`.
+
+```ts filename="db.config.ts"
+import { defineConfig } from '@hulla/db/config'
+
+export default defineConfig({
+  schema: './db/schema.ts',
+  database: {
+    server: { url: process.env.DATABASE_URL! },
+    client: { url: 'http://localhost:3001', credentials: 'include' },
+  },
+  service: { origins: ['http://localhost:5173'] },
+})
+```
+
+Set `DATABASE_URL` only on the server. Replace `5173` with your app’s actual port. Generation copies `database.client` into browser code, so change the public URL and regenerate before deploying. A same-origin proxy can use `/db`.
 
 ```ts
 // db/schema.ts
@@ -38,8 +44,7 @@ export default defineSchema({
 })
 ```
 
-Generate once to create the schema-bound constructors. Then add a database helper
-that both the server page and the browser query can reuse:
+Run `hulla-db generate` once. The server page and browser query can now share this read.
 
 ```ts
 // db/task-data.ts

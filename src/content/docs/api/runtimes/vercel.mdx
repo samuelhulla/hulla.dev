@@ -3,9 +3,13 @@ title: 'Vercel Functions'
 description: 'Run your API as a standalone Vercel Function.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API as a standalone Vercel Function by exporting a Web `fetch` handler from the root `api/` directory. If you're using Next.js, follow the [App Router setup](/docs/api/full-stack/next) instead.
+Serve `GET /api/profile` from a standalone Vercel Function. Start with one file so it’s easy to compare the public URL with the route in the contract.
 
 ## Install the packages
 
@@ -84,6 +88,15 @@ export default {
 The file name supplies the host route: `api/profile.ts` is available at `/api/profile`. The adapter then matches that
 same pathname against the contract. This guide intentionally gives each endpoint its own Vercel entrypoint; Vercel
 routing is not part of `fetchAdapter()`.
+
+<Collapsible>
+<CollapsibleTrigger>Does adding a contract route create a Function?</CollapsibleTrigger>
+<CollapsibleContent>
+
+No. Vercel chooses a Function from your files and routing configuration first. Make sure a new URL reaches this handler before adding it to the contract.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Run and verify locally
 

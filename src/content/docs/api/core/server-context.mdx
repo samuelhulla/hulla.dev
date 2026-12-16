@@ -3,7 +3,7 @@ title: 'Server context and middleware'
 description: 'Share request data between handlers and add checks with middleware.'
 ---
 
-Create context when several handlers need the same request data, such as the current user or a request ID. Add middleware for work that runs before or after a handler, such as checking access or logging a response.
+Give each request an ID once and make it available to every handler. That value belongs in **context**. Logging how long a handler took belongs in **middleware**, which can run on both sides of the handler call.
 
 ## Create portable request context
 

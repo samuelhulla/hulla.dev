@@ -3,14 +3,14 @@ title: Optimistic updates
 description: Show a predicted change while a mutation runs, then let the server result settle the view.
 ---
 
-Show a task as completed as soon as the user clicks, while the mutation is still running. Use `.optimistic(...)` to predict that change in a loaded query result; the server's result settles the view afterward.
+Tick a checkbox on a slow connection. The checkmark should appear immediately, then follow the server’s decision if the write fails. A prediction describes how to draw that pending state.
 
 ## Declare the real write first
 
-Add this mutation beside the quickstart's `list` query:
+Add this mutation beside `list` in the [task list](/guides/db/quick-start). Keep the existing `schema` and `z` imports.
 
 ```ts filename="db/tasks.ts"
-export const setCompleted = mutation({
+export const setCompleted = schema.mutation({
   input: z.object({ id: z.string().uuid(), completed: z.boolean() }),
   handler: (ctx, input) =>
     ctx.db
@@ -30,7 +30,9 @@ Put a wrapper in a browser application module. It identifies the query result
 to change and returns an immutable replacement:
 
 ```ts filename="src/task-mutations.ts"
-import { list, setCompleted } from '../db/_generated/client/tasks'
+import { api } from './db'
+
+const { list, setCompleted } = api
 
 export const completeTask = setCompleted.optimistic({
   query: list,
@@ -87,10 +89,10 @@ per-call optimistic mode switch; export the wrapper where prediction is intended
 
 For a query that accepts input, map the mutation's input to the query input.
 For example, add a single-task query beside the quickstart declarations in
-`db/tasks.ts`, which already imports `query` and `z`:
+`db/tasks.ts`, which already imports `schema` and `z`:
 
 ```ts filename="db/tasks.ts"
-export const get = query({
+export const get = schema.query({
   input: z.object({ id: z.string().uuid() }),
   handler: (ctx, input) =>
     ctx.db.select('tasks').where({ id: input.id }).unique(),
@@ -100,7 +102,9 @@ export const get = query({
 After regenerating, wrap the mutation to update only that task's cached result:
 
 ```ts filename="src/task-detail-mutations.ts"
-import { get, setCompleted } from '../db/_generated/client/tasks'
+import { api } from './db'
+
+const { get, setCompleted } = api
 
 export const completeTaskDetail = setCompleted.optimistic({
   query: get,
@@ -120,7 +124,7 @@ Use `match` when several input variants should receive the same change. For
 example, different views can request different list sizes:
 
 ```ts filename="db/tasks.ts"
-export const listWithLimit = query({
+export const listWithLimit = schema.query({
   input: z.object({ limit: z.number().int().min(1).max(100) }),
   handler: (ctx, input) =>
     ctx.db.select('tasks').orderBy('title').limit(input.limit),
@@ -130,7 +134,9 @@ export const listWithLimit = query({
 Regenerate, then target every already-loaded variant without an input mapper:
 
 ```ts filename="src/task-list-mutations.ts"
-import { listWithLimit, setCompleted } from '../db/_generated/client/tasks'
+import { api } from './db'
+
+const { listWithLimit, setCompleted } = api
 
 export const completeTaskLists = setCompleted.optimistic({
   query: listWithLimit,

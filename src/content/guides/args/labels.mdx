@@ -1,0 +1,77 @@
+---
+title: 'Plan a label print run'
+description: 'Combine flags, an environment variable and a default without hiding a bad quantity.'
+tutorial:
+  outcome: 'A preview command that shows which quantity won and keeps mixed-case product codes intact.'
+  prerequisites:
+    - title: 'Bun, @hulla/args 0.0.6 and Zod 4.'
+      href: /guides/args/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+A shop normally prints six labels per batch. One laptop has a smaller printer and defaults to three. A cashier can still request a different count for a single product. How do you keep a typo from printing six extra labels?
+
+<PackageDemoFrame kind="args" compact class="my-7" />
+
+## 1. Parse only the cashier’s words
+
+```ts filename="labels.ts"
+import { option, parser } from '@hulla/args'
+import { z } from 'zod'
+
+const quantity = z
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number)
+  .pipe(z.number().max(48))
+const cli = parser({
+  name: 'labels',
+  settings: { caseSensitive: true },
+  arguments: [
+    option({ name: 'sku', schema: z.string().trim().min(1) }),
+    option({ name: 'count', schema: quantity }),
+  ],
+})
+```
+
+`Ab7` and `AB7` identify different products here. [Case-sensitive matching](/docs/args/options#choose-matching-behavior) preserves a code even in `--sku=Ab7`. The quantity accepts whole decimal numbers from 1 to 48.
+
+## 2. Resolve one source at a time
+
+```ts filename="labels.ts"
+function plan(words: string[], local?: string) {
+  const { sku, count } = cli.parse(words).arguments
+  if (!sku.detected) throw new Error('Supply --sku')
+  if (count.detected)
+    return { sku: sku.value, copies: count.value, source: 'flag' }
+  if (local !== undefined) {
+    return { sku: sku.value, copies: quantity.parse(local), source: 'printer' }
+  }
+  return { sku: sku.value, copies: 6, source: 'shop' }
+}
+```
+
+Only parse the printer setting when you need it. An explicit valid flag should work even if the laptop has a broken setting. An explicit invalid flag must stop the job.
+
+## 3. Preview before using paper
+
+```ts filename="labels.ts"
+try {
+  console.log(plan(process.argv.slice(2), process.env.LABEL_COUNT))
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 1
+}
+```
+
+Run these in a shell with `LABEL_COUNT` initially unset.
+
+```sh
+bun labels.ts --sku=Ab7
+LABEL_COUNT=3 bun labels.ts --sku=Ab7
+LABEL_COUNT=bad bun labels.ts --sku=Ab7 --count 2
+LABEL_COUNT=3 bun labels.ts --sku=Ab7 --count 0
+```
+
+Expect six from the shop, three from the printer and two from the flag. The last run should exit with an error. When you connect a real printer, send it only a plan that made it past validation. Keep the parser independent of the printer so the four cases stay cheap to check.

@@ -3,26 +3,13 @@ title: Nuxt
 description: Load rows through Nitro and keep Vue components live after hydration.
 ---
 
-Load tasks from a Nitro route with Nuxt’s `useFetch`, then subscribe with `@hulla/db-vue` to keep the list current in the browser.
+Use a Nitro route to keep the database connection on the server. Nuxt carries the first rows to the page in its payload, where Vue can start watching for changes.
 
 ## Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses Nuxt 4’s `app/` layout and Vue 3.5.
 
-Set `database.client` in `db.config.ts` before generating the application:
-
-```ts
-// Inside defineConfig({ ... })
-database: {
-  server: { url: process.env.DATABASE_URL! },
-  client: { url: process.env.PUBLIC_DATABASE_SERVICE_URL!, credentials: 'include' },
-},
-```
-
-Generation copies only these public client settings into browser bindings. Importing
-callables requires no setup call and opens no network connection. Use a root-relative
-URL such as `/db` when your application proxies the service on the same origin.
-The URL is selected at generation time; regenerate when changing environments.
+Use the public endpoint from the shared setup. Regenerate after changing its URL.
 
 For authenticated views, call generated `setAuth` from the provider's browser-only
 session listener. Never put a request's identity in a shared server module. Component

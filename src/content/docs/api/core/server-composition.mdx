@@ -3,14 +3,9 @@ title: 'Organizing server code'
 description: 'Split a large API into smaller handler files or separately mounted fragments.'
 ---
 
-As your API grows, move related handlers into separate files. You can assemble those files into one implementation, or create [fragments](#create-independently-mountable-fragments) that can be mounted separately.
+Move user handlers out of the health check’s file without changing their URLs. A separate file is enough if the routes still mount together. Use a [fragment](#create-independently-mountable-fragments) when one group needs its own mount point.
 
 The examples use the contract and server definition from [Server implementations](/docs/api/core/servers).
-
-| Need                                    | Use                                                |
-| --------------------------------------- | -------------------------------------------------- |
-| Keep related handlers in separate files | `ServerHandlersOf` and one root `implement()` call |
-| Mount part of the API on its own        | A fragment from `implement(node, handlers)`        |
 
 ## Assemble handler objects across modules
 

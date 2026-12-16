@@ -1,57 +1,22 @@
 ---
 title: '@hulla/args'
-description: 'Parse flags, positionals, and nested commands into typed values, with Zod validation and access to the raw input.'
+description: 'Turn command-line tokens into typed arguments and decide what to do when a value is missing.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-import DocsGuideLinks from '@/components/docs/DocsGuideLinks.astro'
+A label printer needs a number, but `--count 2` starts as text. Give the option a schema and your printer can receive a number it knows how to use.
 
-Try `--port 8080`, then replace the number with `nope`. The [schema](/docs/args/validation) decides which values are valid. Your command still decides what to do when someone leaves the option out.
-
-Start with [a greeting command](/guides/args/quick-start) to see how to read a positional argument and an option together.
+Clear the count option to try the printer default. An invalid count should stop the job even when a default is available.
 
 <PackageDemoFrame kind="args" class="my-8" />
 
-## Choose a guide
+## From input to action
 
-<DocsGuideLinks
-  label="Argument parser guides"
-  items={[
-    {
-      title: 'Quick start',
-      href: '/guides/args/quick-start',
-      description: 'Build and run a small greeting command.',
-    },
-    {
-      title: 'Arguments',
-      href: '/docs/args/arguments',
-      description: 'Flags, options, positionals, and sequences.',
-    },
-    {
-      title: 'Commands',
-      href: '/docs/args/commands',
-      description: 'Aliases and nested commands.',
-    },
-    {
-      title: 'Validation',
-      href: '/docs/args/validation',
-      description: 'Validate provided values with Zod schemas.',
-    },
-    {
-      title: 'Parser options',
-      href: '/docs/args/options',
-      description: 'Configure argv slicing and parsing behavior.',
-    },
-    {
-      title: 'Build a notes CLI',
-      href: '/guides/args/recipes',
-      description: 'Save and list notes with validation and error handling.',
-    },
-    {
-      title: 'Reference',
-      href: '/docs/args/reference',
-      description: 'Constructors, result fields, and error metadata.',
-    },
-  ]}
-/>
+1. [Declare the inputs](/docs/args/arguments) your command accepts. A switch such as `--watch` has no value after it. An option such as `--count` takes one.
+2. [Validate the value](/docs/args/validation) with Zod. Check `detected` separately to decide whether to require a count or supply a default.
+3. [Route a command](/docs/args/commands) to the function that should run. The parser returns data and leaves execution to you.
+
+Start with [a greeting command](/guides/args/quick-start) for a single action. The [notes CLI](/guides/args/recipes) shows how to share a file across two commands and keep invalid input out of it.
+
+If the parser reports your script path as an unexpected argument, [check where the input slice starts](/docs/args/options#slice-a-larger-argv-array).

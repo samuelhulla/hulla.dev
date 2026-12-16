@@ -5,7 +5,7 @@ description: 'Migrate a 1.x procedure to a working 2.0 API route.'
 
 import DocsCodeDiff from '@/components/docs/DocsCodeDiff.astro'
 
-Move one route at a time from the 1.x procedure API to a 2.0 contract, server handler, and client call. This example starts with the stable 1.2 API and ends with a working request.
+Pick a route with one predictable response, such as a health check. Save its URL, status and body. Then move the declaration, handler and caller to 2.x and compare the same request before migrating another route.
 
 If your app already uses `defineContract()`, `defineServer()`, and `createClient()`, it uses the current model.
 

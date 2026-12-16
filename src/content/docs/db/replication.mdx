@@ -3,7 +3,7 @@ title: Replicas and offline edits
 description: Download authorized rows to SQLite, read them offline, and decide how a queued edit should behave if the row changes on the server.
 ---
 
-Suppose Alice downloads her assigned tasks before a site visit. She can read their titles without a signal. If she renames one, the phone can remember the request. The team sees the new title only after the server accepts it. A private draft on the same phone never needs that round trip.
+Before Alice leaves for a site visit, her phone downloads the jobs assigned to her. In the basement she can still read them. If she renames one, the app needs a separate plan for submitting that change when she gets a signal.
 
 There are three independent choices. A server query decides **which rows and fields may leave the server**. A device table opts into **storing those results**. Each device mutation separately opts into **queuing a call**. You can ship read-only offline access without enabling offline writes.
 

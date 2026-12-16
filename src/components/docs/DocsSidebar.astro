@@ -244,7 +244,11 @@ const sectionIcons = {
             {documentationGroups.map((group) => (
               <SidebarGroup class="py-0.5">
                 <Collapsible
-                  open
+                  open={
+                    activePackage.kind !== 'db' ||
+                    group === documentationGroups[0] ||
+                    group.entries.some((entry) => pathname === entry.href)
+                  }
                   data-docs-sidebar-group={group.href}
                   data-docs-sidebar-package={activePackage.kind}
                   data-docs-sidebar-active={

@@ -102,3 +102,7 @@ bun src/main.ts '{"port":0}'
 The first command exits successfully. Each invalid input prints its message and exits with status `1`. No stack trace is needed to explain a missing port.
 
 Try `bun src/main.ts '{"port":"3000"}'`. The quotes turn the port into text, so this checker rejects it. A shell flag arrives as text too. If you want to accept `--port 3000`, [convert the string with an argument schema](/docs/args/validation) before calling the checker. Read [Results](/docs/control/results) for structured error payloads, or [Async results](/docs/control/async) before adding file or network reads.
+
+## What if only one row fails?
+
+[Keep the good rows in a broken import](/guides/control/import-lines). Read a batch line by line and send the editor a repair list with the original line numbers.

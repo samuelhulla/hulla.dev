@@ -1,12 +1,9 @@
 ---
 title: Results
-description: Create success and error branches, narrow their payloads, and choose error values that fit the caller.
-usefulFor:
-  - You need to decide between type guards, match, and tuple handling.
-  - Your errors carry domain data or custom branch tags.
+description: 'Represent an expected failure, then choose how to handle it at the call site.'
 ---
 
-A return type such as `string | Error` says which payloads may appear, but it does not say which one means success. `Result<T, E>` keeps the branch explicit, even when both payload types are the same.
+Both a page title and a validation message can be strings. Returning `Result<string, string>` lets the caller distinguish the two even if the strings happen to be identical.
 
 ## Create the branch where the outcome is known
 
@@ -36,7 +33,7 @@ const wrapped = result(new Error('File unavailable'))
 console.log(wrapped.isErr()) // true
 ```
 
-For a different error representation, pass an `isError` type guard in the configuration. Prefer explicit `ok()` and `err()` when you already know the outcome, especially when an `Error` can be a valid success payload. `result()` inspects the value it receives; use [`tcf()`](/docs/control/attempts) to catch thrown exceptions.
+If only a particular subclass should count as a failure, pass an `isError` type guard. Use `ok()` and `err()` directly for plain objects or when a successful value might itself be an `Error`. If the function throws, [wrap the call in `tcf()`](/docs/control/attempts).
 
 ## Narrow when the branches need different work
 
@@ -52,7 +49,7 @@ if (parsed.isOk()) {
 }
 ```
 
-`isErr()` narrows in the opposite direction. For `Result<string, string>`, this branch information remains reliable because the tag and type guard—not the payload type—identify the outcome.
+`isErr()` exposes the error instead. This works even when both payloads have the same type.
 
 ## Match when both branches produce one value
 
@@ -68,6 +65,8 @@ const message = parseCount('twelve').match(
 `pair()` is another option when an integration expects a tuple: success produces `[value, undefined]`, and failure produces `[undefined, error]`. Prefer the type guards if a valid payload may itself be `undefined` or another falsy value; tuple contents alone cannot reliably identify the branch.
 
 `unwrap()` returns the active payload on either branch: the value for `Ok`, the error for `Err`. It does not throw an error payload. Narrow first when the caller needs only a successful value, or use `match()` when both outcomes should become one output.
+
+## Stop early on failure
 
 When a failure branch should stop the current operation, return it from the caller. That keeps the error type intact and makes every later caller responsible for choosing whether to display, retry, or translate it:
 
@@ -95,5 +94,3 @@ const name = validateName('Sam')
 ```
 
 The tags are string labels carried at runtime and in the inferred type. Keep ordinary `'ok'` and `'error'` tags when the branch alone answers the caller's question. Continue with [chaining](/docs/control/chaining) to transform the active payload without deciding the outcome yet.
-
-For every constructor, method, and public type, see the [API reference](/docs/control/reference).

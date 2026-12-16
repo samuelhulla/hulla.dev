@@ -1,9 +1,9 @@
 ---
 title: Arguments
-description: Match the shape of user input with flags, options, positional values, or sequences.
+description: 'Choose between a switch, a named value and a value whose position matters.'
 ---
 
-Choose an argument declaration from the way users should provide a value. `flag()` reads a boolean switch, `option()` reads a named value, and `positional()` reads a value by its place in the command line.
+Read `copy draft.txt --output final.txt --quiet` from left to right. The source is a positional value, `--output` names a destination, and `--quiet` switches off progress messages. Those three roles map to `positional()`, `option()` and `flag()`.
 
 ## Use switches and named values
 
@@ -65,7 +65,9 @@ const result = cli.parse(['notes.txt', 'draft.txt'])
 console.log(result.arguments.files.value) // ['notes.txt', 'draft.txt']
 ```
 
-For a fixed group, `sequence()` takes an `arguments` array of positional declarations and returns their individual results under the sequence's `.value`. The group is detected only when every member is present; incomplete input is left unconsumed and can produce an unhandled-argument error. Use separate positionals when you only need to read each value independently.
+If two values only make sense together, such as a pair of coordinates, put both positional declarations in the `arguments` array of a `sequence()`. Read each member under the sequence’s `.value`.
+
+With only one coordinate, the parser leaves the incomplete group unconsumed. That can lead to an unhandled argument. Use separate positionals if a user may legitimately omit the second value.
 
 ## Check whether optional input was supplied
 

@@ -3,9 +3,13 @@ title: 'Next.js'
 description: 'Serve your API from a Next.js App Router Route Handler.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The `@hulla/api-next/server` adapter lets a Next.js Route Handler serve your API. Add it to an App Router project to make the contract's routes available over HTTP.
+Read and rename users through an App Router Route Handler. Mount the implementation once, then export the HTTP methods that Next.js should route to it.
 
 We'll mount an API at `/api` and try a request. To cache server-side Fetch calls, see [Next.js data and caching](/docs/api/full-stack/next-data).
 
@@ -82,6 +86,15 @@ export const implementation = server.implement({
 ```
 
 The contract and implementation are ordinary `@hulla/api` values. See [contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for their full APIs.
+
+<Collapsible>
+<CollapsibleTrigger>Why does reading work while a rename returns 405?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Look for a `PATCH` export next to `GET` in the route file. Next.js chooses a method export before the adapter can match a contract route.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount an App Router Route Handler
 

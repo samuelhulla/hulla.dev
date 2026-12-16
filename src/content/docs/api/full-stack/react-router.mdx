@@ -3,9 +3,13 @@ title: 'React Router'
 description: 'Expose your API through a React Router resource route.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your API to a React Router v7 Framework Mode app with `@hulla/api-react-router`. The adapter creates `loader` and `action` exports for a resource route, so clients can send HTTP requests to it.
+Give a React Router v7 resource route two jobs. Its loader handles reads and its action handles writes. Both dispatch to the same contract.
 
 If only your own pages need the data, a page loader or action can [call the implementation directly](/docs/api/transports/in-process). Expose a resource route when other apps need to call it too.
 
@@ -74,6 +78,15 @@ export const implementation = defineServer(contract).implement({
 The `basePath` is part of each compiled contract path. The host route in the next step must therefore pass `/api/health` and `/api/users` to the adapter without removing `/api`.
 
 See [contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete authoring APIs.
+
+<Collapsible>
+<CollapsibleTrigger>Should a page loader fetch the resource route?</CollapsibleTrigger>
+<CollapsibleContent>
+
+If the implementation already runs in the loader’s process, a [local call](/docs/api/transports/in-process) avoids another HTTP request. Keep the resource route for callers that need a URL.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount a resource route
 

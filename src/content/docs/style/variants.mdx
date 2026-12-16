@@ -1,17 +1,13 @@
 ---
 title: Variants
-description: 'Define named style choices and infer their TypeScript types.'
-usefulFor:
-  - Your component has named sizes, tones, or states.
-  - You want component props to stay in sync with their class map.
-  - You need to choose which variant props are required or have defaults.
+description: 'Derive a prop type from the keys of a style map.'
 ---
 
-Give a component choices such as `small` and `large` with `vn()`. Each choice maps to a class string, and TypeScript checks that callers use one of the names you defined.
+When you add a warning tone to a notice, you want callers to see it in autocomplete immediately. A `vn()` map keeps the class names and the available prop values together.
 
 ## Define and type a choice
 
-Create the map near the component that consumes it. This `tone` map belongs in a component module; it does not create CSS rules, it only returns the selected class string.
+Define the map alongside the component. The classes in it must already exist in your stylesheet.
 
 ```tsx filename="src/components/Notice.tsx"
 import type { ReactNode } from 'react'

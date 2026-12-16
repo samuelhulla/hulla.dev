@@ -3,9 +3,13 @@ title: 'TanStack Start'
 description: 'Serve your API from a TanStack Start server route.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a TanStack Start wildcard [server route](https://tanstack.com/start/latest/docs/framework/react/guide/server-routes). Browser code and other apps can then call the contract's routes over HTTP.
+Register a wildcard server route so a health check and a create request can reach the same implementation. Keep the contract importable by the browser and the handlers on the server.
 
 For an operation used only by your Start app, a [server function](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions) can call the implementation directly. We'll cover both approaches after mounting the API.
 
@@ -73,6 +77,15 @@ export const implementation = defineServer(contract).implement({
 ```
 
 The contract's `basePath` is `/api`, so the host route must pass requests beneath `/api` to the adapter. See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete authoring APIs.
+
+<Collapsible>
+<CollapsibleTrigger>Does a wildcard remove the matched prefix?</CollapsibleTrigger>
+<CollapsibleContent>
+
+The adapter still receives the request URL. Compare its full pathname with the contract before trimming a prefix or adding one in a rewrite.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount a wildcard server route
 

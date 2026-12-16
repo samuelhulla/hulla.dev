@@ -5,7 +5,7 @@ description: 'Send typed API calls and response streams over a WebSocket.'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-websocket` sends client calls and responses over a WebSocket connection. Connect it to your application's socket to make typed calls or read streamed responses.
+Send a line of text over a socket and wait for its echo. Your app opens the connection. The transport matches each response to the call that started it, even when several calls share the socket.
 
 ## Install the transport
 

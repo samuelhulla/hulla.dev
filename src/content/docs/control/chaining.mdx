@@ -1,12 +1,9 @@
 ---
 title: Chaining results
-description: Transform success and error payloads with map and mapErr while preserving the selected result branch.
-usefulFor:
-  - You want to prepare a value before a later caller handles the result.
-  - You need async transformations without losing the Result wrapper.
+description: 'Change one side of a result while leaving the other side alone.'
 ---
 
-Use `map()` to change a successful value without touching an error. Use `mapErr()` to change the error instead. Both return a result, so the caller still decides how to handle failure.
+A caller might want a trimmed username on success and a short message on failure. Chain `map()` and `mapErr()` so each callback only sees the value it knows how to transform.
 
 ## Transform the active payload
 
@@ -24,9 +21,7 @@ const displayName = loadUser()
   .mapErr((error) => `Could not load user: ${error.message}`)
 ```
 
-Only the callback for the active branch runs. If a mapper returns another `Result`, that value stays nested inside the outer branch.
-
-> [!IMPORTANT] map changes a payload, not the branch
+> [!IMPORTANT] When the next step can fail
 > There is no implicit flattening or `flatMap()`. When the next operation can fail, narrow the first result and return the second, as shown in the [config checker](/guides/control/config-checker).
 
 ## Keep asynchronous output inside the result

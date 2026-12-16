@@ -1,0 +1,52 @@
+---
+title: PostgreSQL
+description: Connect a server process to PostgreSQL and read the first rows without running a browser service.
+---
+
+A nightly job that reads unfinished tasks can talk to PostgreSQL directly. Start with the [server packages](/docs/db/installation#postgresql-on-a-server) and [task schema](/docs/db/schemas). Set `DATABASE_URL` in the process that runs the job.
+
+## Prepare a fresh database
+
+For a new, empty database, run this once with credentials that can create tables. Keep provisioning separate from request handling. For an existing installation, [review schema changes](/docs/db/deployment#apply-a-schema-change) first.
+
+```ts filename="scripts/initialize.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from '../db/schema'
+
+const db = postgres.initialize({ schema, url: process.env.DATABASE_URL })
+try {
+  await db.ready()
+} finally {
+  await db.close()
+}
+```
+
+## Open a connection
+
+Keep the connection in a server module. Its lifetime follows the process. A web server can share this handle across requests.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+
+export const db = postgres({ schema, url: process.env.DATABASE_URL })
+```
+
+## Run the job
+
+```ts filename="scripts/report.ts"
+import { db } from '../db/server'
+
+try {
+  const open = await db.select('tasks').where({ completed: false }).limit(20)
+  console.log(open.map((task) => task.title))
+} finally {
+  await db.close()
+}
+```
+
+An empty array is a successful first read. [Insert a task](/docs/db/database#insert-and-return-a-row) and run the job again. The new title should appear. Close the handle only when the process has finished using it.
+
+## When a browser needs those rows
+
+Keep the database URL private. A server route can check the session and return the rows itself. If the screen should update as other people edit tasks, [register queries and mutations](/docs/db/functions) and [run the service](/docs/db/runtime). The [React guide](/guides/db/quick-start) puts those pieces together.

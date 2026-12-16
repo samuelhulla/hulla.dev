@@ -3,9 +3,13 @@ title: 'Node.js HTTP'
 description: 'Run your API with Node’s built-in HTTP server.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Pass a mounted `@hulla/api-node/http` listener to Node's `createServer()` to serve your API without a framework.
+Serve a user rename endpoint with Node’s built-in HTTP server. The adapter gives you a listener to pass to `createServer()`. Your application chooses the port and handles shutdown.
 
 If your app already uses Express, Fastify, or Koa, use its [adapter](/docs/api/servers) to share the existing routes and middleware.
 
@@ -96,6 +100,15 @@ The response has status `200`, an `application/json` content type, and this body
 ```
 
 The request crossed Node's network server and the adapter boundary; it was not a direct call to the implementation.
+
+<Collapsible>
+<CollapsibleTrigger>Why does a test stay open after the request?</CollapsibleTrigger>
+<CollapsibleContent>
+
+A listening server keeps the process alive. Consume the response and close the test server in a `finally` block. For a test that only exercises handler logic, [call it in process](/docs/api/transports/in-process).
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Follow the native request lifecycle
 

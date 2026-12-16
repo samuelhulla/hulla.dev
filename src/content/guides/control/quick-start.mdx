@@ -89,19 +89,6 @@ The second command exits with status `1`. Move the error logging into `findTitle
 
 Next, [build a config checker](/guides/control/config-checker) that combines parsing, validation, and a useful CLI error. Read [Results](/docs/control/results) to compare guards with `match()`.
 
-### Optional agent skill
+## What if only one row fails?
 
-> [!TIP] Working with a coding agent?
->
-> Install [control](https://github.com/hulladev/skills/tree/main/skills/control) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on Result branches, exception boundaries, and async payloads. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill control',
->     npm: 'npx skills add hulladev/skills --skill control',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill control',
->     yarn: 'yarn dlx skills add hulladev/skills --skill control',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
+[Keep the good rows in a broken import](/guides/control/import-lines). Read a batch line by line and send the editor a repair list with the original line numbers.

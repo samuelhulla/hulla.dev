@@ -82,19 +82,6 @@ Now run `bun src/cli.ts --greeting Hi`. You should see `Hi, World!`. The option 
 
 Continue with [Build a notes CLI](/guides/args/recipes) for commands, persistence, validation, and exit codes. The [argument guide](/docs/args/arguments) explains the `value`, `raw`, `index`, and `detected` fields.
 
-### Optional agent skill
+## Which default should win?
 
-> [!TIP] Working with a coding agent?
->
-> Install [args](https://github.com/hulladev/skills/tree/main/skills/args) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on argv handling, validation, and omitted input. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill args',
->     npm: 'npx skills add hulladev/skills --skill args',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill args',
->     yarn: 'yarn dlx skills add hulladev/skills --skill args',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
+[Plan a label print run](/guides/args/labels). Combine flags, an environment variable and a default without hiding a bad quantity.

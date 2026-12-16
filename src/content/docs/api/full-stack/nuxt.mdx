@@ -3,9 +3,13 @@ title: 'Nuxt'
 description: 'Serve an API with Nitro and load its data in a Nuxt page.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a Nitro route and call it from a Nuxt page with `useAsyncData`. This lets your Nuxt app and other clients use the same API.
+Load a user from a Nuxt page with `useAsyncData`. A Nitro catch-all route serves the API, while the page can use a request-aware client during server rendering.
 
 Import the server adapter from `@hulla/api-nuxt/server` and the request-aware client transport from `@hulla/api-nuxt/client`.
 
@@ -93,6 +97,15 @@ export const implementation = defineServer(contract).implement({
 > The in-memory map keeps the example runnable. Replace it with your application's durable store before deploying across multiple processes or regions.
 
 See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete APIs.
+
+<Collapsible>
+<CollapsibleTrigger>Why does a signed-in browser get an anonymous first render?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Inspect the credentials on the server-side request. A new fetch from the server doesn’t automatically inherit the visitor’s cookies. Use the request-aware client for the intended internal origin.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Mount the catch-all Nitro route
 

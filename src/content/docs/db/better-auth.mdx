@@ -3,7 +3,9 @@ title: Better Auth storage
 description: Store Better Auth users and sessions in the same PostgreSQL database as your application.
 ---
 
-`@hulla/db-better-auth` stores Better Auth's users and sessions in your application's PostgreSQL database. Continue using Better Auth to handle login and cookies; the adapter connects it to storage.
+Storing a session and checking a request are separate jobs. First give Better Auth tables for users and sessions. Then use that same session to identify callers of the query service.
+
+This example uses the [schema-file setup](/docs/db/code-generation#which-files-should-i-expect), which generates a server database for Better Auth.
 
 ## Define the tables before generating your database
 
@@ -156,9 +158,12 @@ const source = generateAuthSchema(getAuthTables(authOptions))
 // Write source to db/auth-schema.ts, review it, then regenerate the database.
 ```
 
-Renamed models/fields, plugin tables, nullable values, Dates, JSON, arrays, enums,
-indexes and unique constraints are preserved. Better Auth owns generated opaque
-string IDs and function defaults. Numeric IDs, non-primary-key references,
-unsupported deletion policies and skipped schema management fail explicitly.
-Native Better Auth joins are unsupported; leave `advanced.database.joins` off to
-use its portable fallback. The database applies the offset after filtering and sorting. Only the requested page counts toward the result row and byte budgets. Bulk updates and deletes return the number of affected rows.
+### Review the generated tables
+
+The generator keeps renamed models and fields, plugin tables, nullability, dates, JSON, arrays, enums, indexes and unique constraints. Better Auth supplies opaque string IDs and runs function defaults.
+
+If generation fails, check for numeric IDs, references to non-primary keys, unsupported deletion policies or disabled schema management.
+
+### Read and update records
+
+Leave `advanced.database.joins` off so Better Auth uses its portable fallback. Filtering and sorting happen before the offset, and only the requested page counts toward row and byte limits. Bulk writes return the number of rows updated or deleted.

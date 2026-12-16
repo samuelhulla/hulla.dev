@@ -3,9 +3,13 @@ title: 'Cloudflare Pages Functions'
 description: 'Add your API to a Cloudflare Pages Functions project.'
 ---
 
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a file-routed Pages Function with `@hulla/api-cloudflare/pages`. The example adds a catch-all function to an existing Pages project.
+Let a Pages Functions catch-all file receive requests under `/api`. The adapter picks the profile route and passes the Pages context into your application.
 
 For a new project or Pages Advanced Mode, use the [Workers setup](/docs/api/runtimes/cloudflare).
 
@@ -99,6 +103,15 @@ console.log(await result.json())
 
 This calls the same `onRequest(context)` function that Pages invokes. It verifies contract matching and response
 encoding in process; use the project's Pages development command to verify Cloudflare's file routing and bindings.
+
+<Collapsible>
+<CollapsibleTrigger>Why am I getting HTML back?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check that Pages routed the URL to the Function before a static fallback handled it. Log the pathname at the Function entry point, then compare it with the contract path.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Separate Pages routing from contract routing
 

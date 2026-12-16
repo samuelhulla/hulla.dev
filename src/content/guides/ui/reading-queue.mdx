@@ -1,0 +1,91 @@
+---
+title: 'Keep keyboard focus in a reading queue'
+description: 'Remove the current book, announce what changed and give focus a useful place to land.'
+tutorial:
+  outcome: 'An Astro reading queue that works with a keyboard through the last item and reset.'
+  prerequisites:
+    - title: 'An Astro layout and the Button from the reading counter.'
+      href: /guides/ui/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+Tab to the first book and press Enter. If the button disappears along with the book, where does the next keystroke go? Build a short queue that answers that question even when you finish the last book.
+
+<PackageDemoFrame kind="ui" compact class="my-7" />
+
+## 1. Give each action a distinct name
+
+Reuse your layout’s theme and the installed Button. Keep the list in the document so reading order and tab order agree.
+
+```astro filename="src/pages/queue.astro"
+---
+import Layout from '../layouts/Layout.astro'
+import Button from '@/components/button/button.astro'
+
+const books = ['The Odyssey', 'The Time Machine', 'Frankenstein']
+---
+
+<Layout>
+  <main>
+    <h1>Reading queue</h1>
+    <ol id="books">
+      {books.map((title) => (
+        <li>
+          {title}
+          <Button data-book={title} aria-label={'Finish ' + title}>
+            Finish
+          </Button>
+        </li>
+      ))}
+    </ol>
+    <p id="update" role="status"></p>
+    <Button id="again" variant="outline">
+      Start again
+    </Button>
+  </main>
+</Layout>
+```
+
+The visible buttons all say **Finish**. The accessible name includes the title, so a reader navigating by button can tell them apart. The empty status region is already present before any announcements.
+
+## 2. Decide where focus goes
+
+Append this script to the page. Hide completed items so resetting the list doesn’t require rebuilding buttons or attaching new listeners.
+
+```astro filename="src/pages/queue.astro"
+<script>
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('#books [data-book]')
+  )
+  const status = document.querySelector('#update')!
+  const again = document.querySelector<HTMLButtonElement>('#again')!
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      button.closest('li')!.hidden = true
+      const left = buttons.filter((item) => !item.closest('li')!.hidden)
+      const next = left.find(
+        (item) => buttons.indexOf(item) > buttons.indexOf(button)
+      )
+      const target = next ?? left.at(-1) ?? again
+      target.focus()
+      status.textContent =
+        'Finished ' + button.dataset.book + '. ' + left.length + ' left.'
+    })
+  }
+  again.addEventListener('click', () => {
+    for (const button of buttons) button.closest('li')!.hidden = false
+    buttons[0]?.focus()
+    status.textContent = 'Queue restored.'
+  })
+</script>
+```
+
+The next unfinished book gets first choice. If you finished the bottom book, step back to the last remaining one. If the list is empty, the reset action is still visible.
+
+## 3. Try a less convenient order
+
+Open `/queue`. Finish the **middle** book with Space. The last book should receive focus. Press Enter to finish it and check that focus returns to the first book. Finish that one and press Enter again to restore the queue.
+
+Watch the focus ring as you go. If you add an animation, move focus before removing the active control from the document. For longer lists, keep a stable book ID so two copies of the same title remain distinguishable.

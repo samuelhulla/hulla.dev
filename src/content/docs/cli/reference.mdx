@@ -1,11 +1,11 @@
 ---
-title: hulla CLI reference
-description: Look up implemented hulla CLI commands, flags, config fields, and their exact defaults.
+title: 'Flags and diagnostics'
+description: 'Check aliases, configuration defaults, integration diagnostics and exit codes.'
 ---
 
-Look up commands, flags, and configuration defaults for the `hulla` CLI. The npm package is named `hulla`, and its executable requires Bun.
+The npm package and executable are both named `hulla`. The executable runs on Bun. Use the [generated command list](/docs/cli/exports) to look up a flag or example for a particular subcommand.
 
-Configure the app once with `hulla ui init`, then reuse its saved source, framework and paths. Start with [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs); the tables below explain individual command inputs.
+For a setting that should survive the next invocation, see the [configuration map](/docs/cli/configuration#config-values-and-cli-inputs).
 
 ## Commands and aliases
 
@@ -27,7 +27,7 @@ Bare `hulla`, `hulla ui`, and `hulla api` show help without initializing files. 
 
 ### Install packages and set up scripts
 
-With `hulla` 0.5.1 or later, `hulla install` accepts one or more `@hulla/*` packages and `hulla`, with optional versions or tags. The `i` and `add` aliases work the same way. Run from the target package or select it with `--cwd`. The CLI uses `cli.scripts.add` and `cli.scripts.addDev` if configured. Otherwise it detects the package manager.
+`hulla install` accepts one or more `@hulla/*` packages and `hulla`, with optional versions or tags. The `i` and `add` aliases work the same way. Run from the target package or select it with `--cwd`. The CLI uses `cli.scripts.add` and `cli.scripts.addDev` if configured. Otherwise it detects the package manager.
 
 ```sh
 hulla install @hulla/db @hulla/db-postgres --cwd apps/server --scripts
@@ -88,7 +88,7 @@ Shared options can appear before or after subcommands. Relative paths other than
 
 ```sh
 hulla --cwd '<app-path>' ui add button --yes
-hulla ui add button --cwd '<app-path>' --yes
+hulla ui add button --framework astro --cwd '<app-path>' --yes
 ```
 
 These commands target the same app. Use a distinct `--project-config` when an API command also needs `--config` for generation.
