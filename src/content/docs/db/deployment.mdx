@@ -20,8 +20,11 @@ maintains subscriptions and runs declared database functions.
 
 A container or VM can host the app and service together. Suitable function hosts
 can run direct server operations; keep the subscription service persistent.
-An edge isolate cannot run direct `db` if it forbids native processes, but it can
-serve the frontend or call an application API. Next.js does not require Vercel.
+An edge isolate that forbids native processes cannot run the PostgreSQL adapter. A Cloudflare Worker can open [D1](/docs/db/d1) directly or call your application API.
+
+## Upgrade quota accounting
+
+Already using PostgreSQL row or stored-byte quotas? When upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
 
 ## Use self-hosted or managed PostgreSQL
 

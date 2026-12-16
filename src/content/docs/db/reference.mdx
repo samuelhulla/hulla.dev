@@ -7,19 +7,20 @@ Look up package entrypoints, query states, configuration defaults, and runtime l
 
 ## Application entrypoints
 
-| Import                         | Exports you normally use                                         |
-| ------------------------------ | ---------------------------------------------------------------- |
-| `@hulla/db/schema`             | `defineSchema`, `defineTable`, `v`, `sql`                        |
-| `@hulla/db/config`             | `defineConfig`                                                   |
-| `@hulla/db`                    | `Input`, `Output`, `DatabaseError`                               |
-| `@hulla/db-react`              | `useQuery`, `usePaginatedQuery`, `useMutation`                   |
-| `@hulla/db-vue`                | `useQuery`, `usePaginatedQuery`, `useMutation`                   |
-| `@hulla/db-svelte`             | `createQuery`, `createPaginatedQuery`, `createMutation`          |
-| `@hulla/db-solid`              | `createQuery`, `createPaginatedQuery`, `createMutation`          |
-| `@hulla/db/zod`                | `createSelectSchema`, `createInsertSchema`, `createUpdateSchema` |
-| `@hulla/db-better-auth`        | `hullaAdapter`                                                   |
-| `@hulla/db-better-auth/schema` | `betterAuthTables`, `generateAuthSchema`                         |
-| `@hulla/db-studio`             | `startStudio` for an optional local operator workbench           |
+| Import                         | Exports you normally use                                             |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `@hulla/db/schema`             | `defineSchema`, `defineTable`, `v`, `sql`                            |
+| `@hulla/db/config`             | `defineConfig`                                                       |
+| `@hulla/db`                    | `Input`, `Output`, `DatabaseError`                                   |
+| `@hulla/db-d1`                 | [`d1`, `d1.initialize`, `d1.migration`, `liveResponse`](/docs/db/d1) |
+| `@hulla/db-react`              | `useQuery`, `usePaginatedQuery`, `useMutation`                       |
+| `@hulla/db-vue`                | `useQuery`, `usePaginatedQuery`, `useMutation`                       |
+| `@hulla/db-svelte`             | `createQuery`, `createPaginatedQuery`, `createMutation`              |
+| `@hulla/db-solid`              | `createQuery`, `createPaginatedQuery`, `createMutation`              |
+| `@hulla/db/zod`                | `createSelectSchema`, `createInsertSchema`, `createUpdateSchema`     |
+| `@hulla/db-better-auth`        | `hullaAdapter`                                                       |
+| `@hulla/db-better-auth/schema` | `betterAuthTables`, `generateAuthSchema`                             |
+| `@hulla/db-studio`             | `startStudio` for an optional local operator workbench               |
 
 In the config-based PostgreSQL workflow, schema-bound constructors, callables and the direct database come from your
 [generated modules](/docs/db/code-generation#import-the-generated-surface-for-your-code).

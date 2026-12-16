@@ -86,6 +86,18 @@ null and rejects multiple matches. `paginate({ limit, cursor })` returns a page.
 These are terminal alternatives; do not combine them. See
 [live pagination](/docs/db/live-queries) for browser lists and stable ranges.
 
+For a numbered page, supply a nonnegative safe integer as the offset. To read the third page of 20 unfinished tasks, skip the first 40 after filtering and sorting. Order by a unique field so tied values cannot shuffle between pages.
+
+```ts
+const thirdPage = await db
+  .select('tasks')
+  .where({ completed: false })
+  .orderBy('id')
+  .limit(20, { offset: 40 })
+```
+
+Rows inserted or removed between reads can shift page boundaries. Use a cursor when readers need to continue from a specific row.
+
 ## Insert and return a row
 
 ```ts
@@ -120,6 +132,15 @@ that leaves a stored row unchanged does not invent a changed-row result. Add `.e
 when a missing row should fail before commit. A synchronous predicate such as
 `.expectRows(count => count >= 1 && count <= 10)` checks a range. The expectation
 checks the write; it does not limit how many rows it attempts to change.
+
+When a caller only needs a count, use `affectedRows()` after the filter. PostgreSQL and SQLite can return the number without sending all the changed rows. You can still add `expectRows()` before `affectedRows()`.
+
+```ts
+const changed = await db
+  .update('tasks', { completed: true })
+  .where({ completed: false })
+  .affectedRows()
+```
 
 An explicit `.where(true)` permits a whole-table operation. Undefined patch values
 leave known fields unchanged; null requires a nullable field. Unknown properties

@@ -115,7 +115,8 @@ type Space = typeof $space.infer // 'roomy'`,
   },
   db: {
     purpose: 'PostgreSQL & live queries',
-    summary: 'Subscribe to live queries in a PostgreSQL or SQLite database.',
+    summary:
+      'Run live database queries on PostgreSQL, SQLite or Cloudflare D1.',
     headline: 'Watch a sale change the inventory',
     description:
       'A shared app can run queries on a PostgreSQL service. A device can also keep local data and authorized replicas in SQLite.',

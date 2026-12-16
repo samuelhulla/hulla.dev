@@ -37,7 +37,7 @@ export const versions = {
   cli: '0.5.2',
   control: '0.1.1',
   style: '1.1.0',
-  db: '0.4.0',
+  db: '0.5.0',
   args: '0.0.6',
   gittar: '0.0.7',
 } as const satisfies Record<DocPackage['kind'], string>
@@ -516,7 +516,7 @@ export const dbGuides: readonly DocGroup[] = [
         title: 'Introduction',
         href: '/docs/db',
         description:
-          'Choose where rows live and how readers receive changes with PostgreSQL and SQLite.',
+          'Choose between PostgreSQL, Cloudflare D1 and embedded SQLite.',
       },
       {
         title: 'Installation',
@@ -542,6 +542,12 @@ export const dbGuides: readonly DocGroup[] = [
         title: 'Run a SQLite database',
         href: '/docs/db/sqlite',
         description: 'Save local rows on Node, Bun, the web, or Expo.',
+      },
+      {
+        title: 'Cloudflare D1',
+        href: '/docs/db/d1',
+        description:
+          'Read and write a Worker binding, retry imports and stream a live query.',
       },
       {
         title: 'Replicas and offline edits',

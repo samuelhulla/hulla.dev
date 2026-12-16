@@ -5,16 +5,18 @@ description: Choose the adapter for each application and the storage its runtime
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Keep the SDK, adapters, framework bindings and CLI on **0.4.0** together. Upgrading from 0.3? Check [who supplies the primary key](/docs/db/schemas#who-supplies-the-primary-key) before running an import or seeding a database. Install `@hulla/db` where you author a schema. Install the storage adapter in the application that opens the database. Start with PostgreSQL for your main database. Web and mobile apps can use the generated HTTP client on its own. Add the SQLite adapter to an app that owns local data or stores offline replicas.
+Keep the SDK, adapters, framework bindings and CLI on **0.5.0** together. If you already enforce row or byte quotas on PostgreSQL, [seed the counters during maintenance](/docs/db/deployment#upgrade-quota-accounting).
+
+Upgrading from 0.3? Check [who supplies the primary key](/docs/db/schemas#who-supplies-the-primary-key) before running an import or seeding a database. Install `@hulla/db` where you author a schema. Install the storage adapter in the application that opens the database. Start with PostgreSQL for your main database. Web and mobile apps can use the generated HTTP client on its own. Add the SQLite adapter to an app that owns local data or stores offline replicas.
 
 ## PostgreSQL on a server
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/db@0.4.0 @hulla/db-postgres@0.4.0',
-    npm: 'npm install @hulla/db@0.4.0 @hulla/db-postgres@0.4.0',
-    pnpm: 'pnpm add @hulla/db@0.4.0 @hulla/db-postgres@0.4.0',
-    yarn: 'yarn add @hulla/db@0.4.0 @hulla/db-postgres@0.4.0',
+    bun: 'bun add @hulla/db@0.5.0 @hulla/db-postgres@0.5.0',
+    npm: 'npm install @hulla/db@0.5.0 @hulla/db-postgres@0.5.0',
+    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-postgres@0.5.0',
+    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-postgres@0.5.0',
   }}
 />
 
@@ -22,14 +24,29 @@ Install for the deployment target with optional dependencies enabled so the pack
 
 For a server route or job, `postgres({ schema, url })` opens existing storage. Use `postgres.initialize({ schema, url })` when provisioning a fresh database. If devices need shared rows, expose [authorized queries and mutations](/docs/db/replication) through the PostgreSQL service. Only the HTTP endpoint and public source declarations belong on the client.
 
+## Cloudflare D1 in a Worker
+
+Install the D1 adapter and both peers in the Worker project. The SQLite package supplies query generation. Cloudflare hosts the database.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    npm: 'npm install @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+  }}
+/>
+
+[Import a book and retry the same batch](/docs/db/d1) using a D1 binding.
+
 ## SQLite on a device or server
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/db@0.4.0 @hulla/db-sqlite@0.4.0',
-    npm: 'npm install @hulla/db@0.4.0 @hulla/db-sqlite@0.4.0',
-    pnpm: 'pnpm add @hulla/db@0.4.0 @hulla/db-sqlite@0.4.0',
-    yarn: 'yarn add @hulla/db@0.4.0 @hulla/db-sqlite@0.4.0',
+    bun: 'bun add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0',
+    npm: 'npm install @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0',
+    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0',
+    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0',
   }}
 />
 
@@ -41,10 +58,10 @@ Install Bun and `@hulla/db-cli` to generate bindings or run the development watc
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add -D @hulla/db-cli@0.4.0',
-    npm: 'npm install --save-dev @hulla/db-cli@0.4.0',
-    pnpm: 'pnpm add -D @hulla/db-cli@0.4.0',
-    yarn: 'yarn add -D @hulla/db-cli@0.4.0',
+    bun: 'bun add -D @hulla/db-cli@0.5.0',
+    npm: 'npm install --save-dev @hulla/db-cli@0.5.0',
+    pnpm: 'pnpm add -D @hulla/db-cli@0.5.0',
+    yarn: 'yarn add -D @hulla/db-cli@0.5.0',
   }}
 />
 
@@ -58,10 +75,10 @@ The [live task list quickstart](/guides/db/quick-start) uses the config-based Po
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/db@0.4.0 @hulla/db-react@0.4.0 zod',
-    npm: 'npm install @hulla/db@0.4.0 @hulla/db-react@0.4.0 zod',
-    pnpm: 'pnpm add @hulla/db@0.4.0 @hulla/db-react@0.4.0 zod',
-    yarn: 'yarn add @hulla/db@0.4.0 @hulla/db-react@0.4.0 zod',
+    bun: 'bun add @hulla/db@0.5.0 @hulla/db-react@0.5.0 zod',
+    npm: 'npm install @hulla/db@0.5.0 @hulla/db-react@0.5.0 zod',
+    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-react@0.5.0 zod',
+    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-react@0.5.0 zod',
   }}
 />
 

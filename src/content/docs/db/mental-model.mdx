@@ -5,6 +5,8 @@ description: Decide who owns each row, where handlers execute, and what the appl
 
 Start with PostgreSQL for the main application database. A team task goes through the server, which checks who can change it and commits the edit. A draft can stay in SQLite on the device that created it. An app can use either layout on its own or put different records in each.
 
+A Cloudflare Worker can use its [D1 binding](/docs/db/d1) for request-scoped reads, atomic batches and authorized EventSource streams. Choose PostgreSQL or embedded SQLite if a transaction needs to read a value and branch in JavaScript before writing.
+
 ## Run only on the server
 
 A server-rendered app or background job can use an adapter directly. For a shared backend serving several application processes, PostgreSQL gives them one database endpoint. Choose it also when you need the supplied HTTP/subscription service, managed migrations, or query features such as live pagination.

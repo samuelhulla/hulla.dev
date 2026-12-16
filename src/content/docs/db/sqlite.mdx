@@ -40,6 +40,14 @@ In a long-running application, create one instance at startup. Calls wait for it
 
 `sqlite.initialize(...)` provisions an empty database and verifies a matching existing one. Ordinary `sqlite(...)` expects provisioned storage and checks the schema. A schema mismatch fails on open. The SQLite adapter currently has no schema migration command. Plan how existing installations will retain their data before shipping a schema change.
 
+## Watch a file shared by two connections
+
+Keep a query subscribed in one window and save a draft from another connection to the same file. The first instance checks SQLite’s `PRAGMA data_version` every 500 ms while it has subscribers. An external commit refreshes all active queries because SQLite cannot identify the changed tables. A private in-memory instance skips this check.
+
+Within one connection, a named query tracks the tables it reads. A commit to an unrelated table usually leaves that query alone. Cascading changes count too. Replica updates and writes with unknown dependencies refresh all active queries. Read-only handlers use deferred transactions so readers can keep a stable snapshot during a write in WAL mode.
+
+For a database hosted by Cloudflare, see [D1 bindings and live streams](/docs/db/d1).
+
 ## Choose a device connection
 
 | Runtime     | How to open durable storage                                                                                                     |
