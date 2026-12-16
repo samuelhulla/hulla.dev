@@ -44,11 +44,14 @@ const astroComponents = [
   'table-of-contents',
   'backdrop',
   'stepper',
+  'tree-view',
   'toast',
   'progress',
   'tooltip',
 ]
 const solidComponents = [
+  'checkbox',
+  'progress',
   'code',
   'tabs',
   'command',

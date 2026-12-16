@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
@@ -26,18 +27,6 @@ const pages = {
     description:
       'Write handlers for your contract and call the finished server.',
   },
-  'server-context.md': {
-    destination: 'core/server-context.mdx',
-    title: 'Server context and middleware',
-    description:
-      'Share request data between handlers and add checks with middleware.',
-  },
-  'server-composition.md': {
-    destination: 'core/server-composition.mdx',
-    title: 'Server fragments and composition',
-    description:
-      'Split a large API into smaller handler files or separately mounted fragments.',
-  },
   'client-authoring.md': {
     destination: 'core/clients.mdx',
     title: 'Typed clients',
@@ -61,12 +50,6 @@ const pages = {
     title: 'Errors',
     description: 'Handle expected API errors and diagnose unexpected failures.',
   },
-  'control.md': {
-    destination: 'integrations/control.mdx',
-    title: 'Result-returning clients',
-    description:
-      'Handle client responses as Ok and Err values from @hulla/control.',
-  },
   'migration.md': {
     destination: 'reference/migration.mdx',
     title: '2.0 migration reference',
@@ -82,34 +65,11 @@ const pages = {
     description:
       'Add caching and loading states to your API client with TanStack Query or SWR.',
   },
-  'tanstack-query.md': {
-    destination: 'integrations/tanstack-query.mdx',
-    title: 'TanStack Query',
-    description:
-      'Load API data with TanStack Query and invalidate it after a mutation.',
-  },
-  'swr.md': {
-    destination: 'integrations/swr.mdx',
-    title: 'SWR',
-    description: 'Load API data with SWR and refresh it after a mutation.',
-  },
   'openapi.md': {
     destination: 'integrations/openapi.mdx',
     title: 'OpenAPI',
     description:
       'Export your contract to OpenAPI or generate a contract from an existing document.',
-  },
-  'openapi-export.md': {
-    destination: 'integrations/openapi/export.mdx',
-    title: 'Export a contract to OpenAPI',
-    description:
-      'Generate an OpenAPI document that other tools and teams can use.',
-  },
-  'openapi-import.md': {
-    destination: 'integrations/openapi/import.mdx',
-    title: 'Import an OpenAPI document',
-    description:
-      'Create a typed client contract from an existing OpenAPI document.',
   },
   'message-port.md': {
     destination: 'transports/message-port.mdx',
@@ -144,21 +104,6 @@ const pages = {
     destination: 'runtimes/runtime-hosts.mdx',
     title: 'Web-native runtimes',
     description: 'Connect a Fetch handler to Bun, Deno, or Vercel.',
-  },
-  'bun.md': {
-    destination: 'runtimes/bun.mdx',
-    title: 'Bun',
-    description: 'Run your API with Bun.serve().',
-  },
-  'deno.md': {
-    destination: 'runtimes/deno.mdx',
-    title: 'Deno',
-    description: 'Run your API with deno serve or Deno.serve().',
-  },
-  'vercel.md': {
-    destination: 'runtimes/vercel.mdx',
-    title: 'Vercel Functions',
-    description: 'Run your API as a standalone Vercel Function.',
   },
   'node-http.md': {
     destination: 'servers/node-http.mdx',
@@ -205,12 +150,6 @@ const pages = {
     title: 'Next.js',
     description: 'Serve your API from a Next.js App Router Route Handler.',
   },
-  'next-data.md': {
-    destination: 'full-stack/next-data.mdx',
-    title: 'Next.js data and caching',
-    description:
-      'Cache API requests on the Next.js server and refresh them after a write.',
-  },
   'tanstack-start.md': {
     destination: 'full-stack/tanstack-start.mdx',
     title: 'TanStack Start',
@@ -233,12 +172,6 @@ const pages = {
     description:
       'Serve your API from a SvelteKit endpoint and call it from load.',
   },
-  'sveltekit-remote-functions.md': {
-    destination: 'full-stack/sveltekit-remote-functions.mdx',
-    title: 'SvelteKit remote functions',
-    description:
-      'Call your API inside SvelteKit remote functions without an extra HTTP request.',
-  },
   'nuxt.md': {
     destination: 'full-stack/nuxt.mdx',
     title: 'Nuxt',
@@ -255,11 +188,6 @@ const pages = {
     title: 'Cloudflare Workers',
     description:
       'Serve your API from a Cloudflare Worker and use its bindings.',
-  },
-  'cloudflare-pages.md': {
-    destination: 'runtimes/cloudflare-pages.mdx',
-    title: 'Cloudflare Pages Functions',
-    description: 'Add your API to a Cloudflare Pages Functions project.',
   },
   'aws-lambda.md': {
     destination: 'runtimes/aws-lambda.mdx',
@@ -301,8 +229,28 @@ const guides = await Promise.all(
   }))
 )
 
+// The website splits several upstream topics into smaller, curated chapters.
+// Preserve editorial work when a package release leaves its guide untouched.
+const metadata = path.join(siteRoot, '.hulla/docs.json')
+const previous =
+  JSON.parse(
+    await readFile(metadata, 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return '{}'
+      throw error
+    })
+  ).api?.sources ?? {}
+const sources = {}
+let updated = 0
 for (const { source, page, raw } of guides) {
+  sources[source] = createHash('sha256').update(raw).digest('hex')
   const targetPath = path.join(docsRoot, page.destination)
+  if (sources[source] === previous[source]) {
+    const existing = await readFile(targetPath, 'utf8').catch((error) => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    if (existing) continue
+  }
+  updated++
   const body = transformMarkdown(raw, source)
   const frontmatter = [
     '---',
@@ -319,13 +267,13 @@ for (const { source, page, raw } of guides) {
 if (process.env.HULLA_API_RELEASE) {
   await mkdir(path.join(siteRoot, '.hulla'), { recursive: true })
   await writeFile(
-    path.join(siteRoot, '.hulla/docs.json'),
-    `${JSON.stringify({ api: { release: process.env.HULLA_API_RELEASE, commit: sourceRef } }, null, 2)}\n`
+    metadata,
+    `${JSON.stringify({ api: { release: process.env.HULLA_API_RELEASE, commit: sourceRef, sources } }, null, 2)}\n`
   )
 }
 
 console.log(
-  `Synced ${Object.keys(pages).length} @hulla/api guides from ${apiRoot}.`
+  `Updated ${updated} of ${guides.length} @hulla/api guides from ${apiRoot}.`
 )
 
 function transformMarkdown(markdown, source) {

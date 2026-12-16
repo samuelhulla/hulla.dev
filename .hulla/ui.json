@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "sources": ["../ui/generated"],
+  "sources": ["https://github.com/hulladev/ui/tree/v0.2.2/generated"],
   "installs": [
     {
-      "sourceUrl": "../ui/generated",
+      "sourceUrl": "https://github.com/hulladev/ui/tree/v0.2.2/generated",
       "libraryName": "@hulla/ui",
       "composer": "cn",
       "codeRoot": "src",
@@ -26,5 +26,12 @@
       ]
     }
   ],
-  "postAddUpdateStep": "prettier --write {files}"
+  "hooks": {
+    "post": [
+      {
+        "command": "prettier --write {files}",
+        "preview": true
+      }
+    ]
+  }
 }
