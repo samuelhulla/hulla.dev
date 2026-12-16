@@ -1,10 +1,9 @@
 import { defineContract, request, response, route } from '@hulla/api'
 import { defineServer } from '@hulla/api/server'
-import { createClient } from '@hulla/api/client'
-import { inProcessTransport } from '@hulla/api/in-process'
+import { fetchAdapter } from '@hulla/api/fetch'
 import { z } from 'zod'
 
-export function boxOffice(initial: number[]) {
+export function boxOffice() {
   const seat = z.number().int().min(1).max(12)
   const contract = defineContract({
     routes: {
@@ -17,13 +16,37 @@ export function boxOffice(initial: number[]) {
       }),
     },
   })
-  const sold = new Set(initial)
+  const sold = new Set([2, 5, 8, 11])
+  let calls = 0
   const server = defineServer(contract).implement({
     reserve({ body, response }) {
+      calls++
       if (sold.has(body.seat)) return response(409, { taken: body.seat })
       sold.add(body.seat)
       return response(201, { ticket: 'A' + body.seat })
     },
   })
-  return createClient(contract, { transport: inProcessTransport(server) })
+  const handle = fetchAdapter().mount(server)
+  return async (body: string) => {
+    const before = calls
+    const result = await handle(
+      new Request('https://venue.test/seats', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      })
+    )
+    const text = await result.text()
+    const content =
+      result.headers.get('content-type')?.includes('json') && text
+        ? JSON.parse(text)
+        : null
+    return {
+      status: result.status,
+      issue: content?.issues?.[0]?.message as string | undefined,
+      body: content ? JSON.stringify(content, null, 2) : text,
+      ran: calls !== before,
+      calls,
+    }
+  }
 }

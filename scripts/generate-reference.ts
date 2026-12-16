@@ -10,15 +10,20 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
-import { versions } from '../src/data/docs'
+import { versions } from '../src/data/versions'
 import packages from './reference-lock.json'
 
-type Entry = { name: string; kind: string; declaration: string; doc: string }
-type Section = { path: string; entries: Entry[] }
+import type {
+  ReferenceEntry as Entry,
+  ReferenceModule as Section,
+  ReferenceField,
+  ReferenceCall,
+} from '../src/lib/reference-types'
 const temp = mkdtempSync(join(tmpdir(), 'hulla-docs-'))
 const modules = join(temp, 'node_modules')
 const output = 'src/data/generated/reference.json'
 const sections: Record<string, Section[]> = {}
+const sources = new Map<string, string>()
 const targets = new Map<string, { section: Section; file: string }>()
 async function readPackage(name: string, version: string, integrity: string) {
   const slug = name.split('/').pop()
@@ -40,6 +45,7 @@ async function readPackage(name: string, version: string, integrity: string) {
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   if (pkg.name !== name || pkg.version !== version)
     throw Error(name + ' version mismatch')
+  sources.set(name, version)
   return pkg
 }
 
@@ -136,6 +142,136 @@ function generate() {
   const checker = program.getTypeChecker()
   const printer = ts.createPrinter({ removeComments: true })
   const display = ts.displayPartsToString
+  // Preserve type spelling from the published declarations. Using typeToString
+  // on an unresolved peer would silently replace its type with "any".
+  const print = (n: ts.Node) =>
+    printer.printNode(ts.EmitHint.Unspecified, n, n.getSourceFile())
+  const local = (node: ts.Node) =>
+    node.getSourceFile().fileName.includes('/node_modules/@hulla/')
+  // TypeScript treats an inline scoped package name as a JSDoc tag.
+  // Rejoin it with the sentence on symbols, signatures and properties.
+  function description(sym: ts.Signature | ts.Symbol) {
+    const tags = 'flags' in sym ? sym.getJsDocTags(checker) : sym.getJsDocTags()
+    const text = display(sym.getDocumentationComment(checker))
+    const scopes = tags.filter(
+      (t) => t.name === 'hulla' && display(t.text).startsWith('/')
+    )
+    return [text, ...scopes.map((t) => '@hulla' + display(t.text))]
+      .join(' ')
+      .trim()
+  }
+  function members(t: ts.Type): ReferenceField[] {
+    if (t.isUnion() || t.flags & ts.TypeFlags.TypeParameter) return []
+    return checker.getPropertiesOfType(t).flatMap((prop): ReferenceField[] => {
+      const d = prop.valueDeclaration ?? prop.declarations?.[0]
+      if (!d || !local(d) || prop.name.startsWith('__@')) return []
+      const flags = ts.getCombinedModifierFlags(d)
+      if (flags & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected))
+        return []
+      const name = prop.name
+      const readonly = Boolean(flags & ts.ModifierFlags.Readonly)
+      const optional = Boolean(prop.flags & ts.SymbolFlags.Optional)
+      const doc = description(prop)
+      let type = ''
+      if (ts.isPropertySignature(d) || ts.isPropertyDeclaration(d)) {
+        if (d.name && ts.isPrivateIdentifier(d.name)) return []
+        if (d.type) type = print(d.type)
+      } else if (ts.isMethodSignature(d) || ts.isMethodDeclaration(d)) {
+        type = (prop.declarations ?? [d])
+          .map((m) => print(m).replace(/;$/, ''))
+          .join('\n')
+      } else if (ts.isGetAccessorDeclaration(d) && d.type) type = print(d.type)
+      if (!type) return []
+      // A reference such as "typeof migration" points to an unexported
+      // function. Its call signature is the useful part for the reader.
+      if (type.startsWith('typeof ')) {
+        const signatures = checker.getSignaturesOfType(
+          checker.getTypeOfSymbolAtLocation(prop, d),
+          ts.SignatureKind.Call
+        )
+        if (signatures.length)
+          type = signatures
+            .map((s) =>
+              checker.signatureToString(
+                s,
+                d,
+                ts.TypeFormatFlags.NoTruncation |
+                  ts.TypeFormatFlags.WriteArrowStyleSignature
+              )
+            )
+            .join('\n')
+      }
+      return [{ name, type, doc, readonly, optional }]
+    })
+  }
+  function callInfo(signature: ts.Signature): ReferenceCall[] {
+    const s = signature.getDeclaration()
+    if (!s || !local(s)) return []
+    const parameters = s.parameters.map((p) => {
+      const sym = checker.getSymbolAtLocation(p.name)
+      return {
+        name: print(p.name),
+        optional: !!p.questionToken || !!p.initializer,
+        rest: !!p.dotDotDotToken,
+        type: p.type ? print(p.type) : '',
+        doc: sym ? description(sym) : '',
+        ...(p.type &&
+        ts.isTypeReferenceNode(p.type) &&
+        /^(options|config|init|settings)$/.test(print(p.name))
+          ? { properties: members(checker.getTypeAtLocation(p.type)) }
+          : {}),
+      }
+    })
+    return [
+      {
+        parameters,
+        generics: s.typeParameters?.map(print) ?? [],
+        doc: description(signature),
+        returns: s.type ? print(s.type) : '',
+      },
+    ]
+  }
+  function location(node: ts.Declaration) {
+    const fileName = node
+      .getSourceFile()
+      .fileName.split('/node_modules/')
+      .at(-1)!
+    const pkg = fileName.split('/').slice(0, 2).join('/')
+    const version = sources.get(pkg)
+    if (!version) throw Error('Missing source for ' + fileName)
+    const source =
+      'https://unpkg.com/' + pkg + '@' + version + fileName.slice(pkg.length)
+    const line =
+      node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line +
+      1
+    return { source, line }
+  }
+  // Resolve aliases using symbol identity, not text matches. Two adapters
+  // can both export "Options" without referring to the same declaration.
+  const exportsBySymbol = new Map<ts.Symbol, Entry[]>()
+  const pending = new Map<Entry, Map<string, ts.Symbol>>()
+  function references(declarations: readonly ts.Declaration[], sym: ts.Symbol) {
+    const refs = new Map<string, ts.Symbol>()
+    function visit(n: ts.Node) {
+      const name = ts.isTypeReferenceNode(n)
+        ? n.typeName
+        : ts.isTypeQueryNode(n)
+          ? n.exprName
+          : ts.isExpressionWithTypeArguments(n)
+            ? n.expression
+            : undefined
+      if (name && ts.isIdentifier(name)) {
+        const t = checker.getSymbolAtLocation(name)
+        const target =
+          t && t.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(t) : t
+        if (target && target !== sym && target.declarations?.some(local))
+          refs.set(name.text, target)
+      }
+      ts.forEachChild(n, visit)
+    }
+    declarations.forEach(visit)
+    return refs
+  }
   for (const [path, { section, file }] of targets) {
     const source = program.getSourceFile(file)
     const mod = source && checker.getSymbolAtLocation(source)
@@ -145,12 +281,13 @@ function generate() {
         exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp
       const declarations = sym.declarations ?? exp.declarations
       if (!declarations) throw Error(path + ' missing ' + exp.name)
-      const doc =
-        display(sym.getDocumentationComment(checker)) ||
-        display(exp.getDocumentationComment(checker))
+      const doc = description(sym) || description(exp)
       const tags = sym
         .getJsDocTags(checker)
-        .filter((t) => t.text)
+        .filter(
+          (t) =>
+            t.text && !(t.name === 'hulla' && display(t.text).startsWith('/'))
+        )
         .map((t) => '@' + t.name + ' ' + display(t.text))
       const kind =
         sym.flags & ts.SymbolFlags.Class
@@ -170,15 +307,47 @@ function generate() {
           )
         })
         .join('\n')
-      section.entries.push({
+      const node = declarations[0]!
+      const { source, line } = location(node)
+      const type =
+        kind === 'type' || kind === 'class'
+          ? checker.getDeclaredTypeOfSymbol(sym)
+          : checker.getTypeOfSymbolAtLocation(sym, node)
+      const fields = members(type)
+      const calls = (
+        kind === 'class'
+          ? checker
+              .getTypeOfSymbolAtLocation(sym, node)
+              .getConstructSignatures()
+          : type.getCallSignatures()
+      ).flatMap(callInfo)
+      const entry: Entry = {
+        source,
+        line,
+        ...(fields.length ? { fields } : {}),
+        ...(calls.length ? { calls } : {}),
         name: exp.name,
         kind,
         doc: [doc, ...tags].join('\n\n').trim(),
         declaration,
-      })
+      }
+      section.entries.push(entry)
+      const list = exportsBySymbol.get(sym) ?? []
+      list.push(entry)
+      exportsBySymbol.set(sym, list)
+      pending.set(entry, references(declarations, sym))
     }
     section.entries.sort((a, b) => a.name.localeCompare(b.name, 'en'))
     if (!section.entries.length) throw Error('Empty ' + path)
+  }
+  for (const [entry, refs] of pending) {
+    for (const [name, sym] of refs) {
+      const target = exportsBySymbol.get(sym)?.[0]
+      if (target) {
+        ;(entry.links ??= {})[name] =
+          target.source + '#' + target.line + '#' + target.name
+      }
+    }
   }
 }
 async function registry() {

@@ -1,320 +1,196 @@
-import { createSignal, Index, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, onMount, onCleanup, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
-import { Input } from '@/components/input'
-import {
-  commitInventory,
-  initialInventory,
-  type InventoryCommand,
-  type Product,
-} from '@/lib/demos/inventory'
+import type { kitchen } from '@/lib/demos/orders'
 
-type Snapshot = {
-  products: Product[]
-  revision: number
-  epoch: number
-  origin: 'database' | 'client'
-  description: string
-  requestId?: number
-  productId?: number
-}
-
+type Store = Awaited<ReturnType<typeof kitchen>>
+type Row = Awaited<ReturnType<Store['read']>>[number]
 export default function DatabasePlayground() {
-  const [database, setDatabase] = createSignal(initialInventory())
-  const [client, setClient] = createSignal(initialInventory())
-  const [revision, setRevision] = createSignal(0)
-  const [clientRevision, setClientRevision] = createSignal(0)
-  const [last, setLast] = createSignal<Snapshot>()
-  const [error, setError] = createSignal('')
-  const [pending, setPending] = createSignal(false)
-  const [drafts, setDrafts] = createSignal<Record<number, string>>({})
-  const nameRequests = new Map<number, number>()
-  let request = 0
-  let channel: MessageChannel | undefined
-  let transaction = 0
-  let epoch = 0
-  const commit = (
-    command: InventoryCommand,
-    origin: Snapshot['origin'],
-    requestId?: number
-  ) => {
-    const result = commitInventory(database(), command)
-    if (result.error) {
-      setError(result.error)
-      setPending(false)
-      return
+  const [rows, read] = createSignal<readonly Row[]>([])
+  const [live, show] = createSignal<readonly Row[]>([])
+  const [paused, pause] = createSignal(false)
+  const [busy, working] = createSignal(true)
+  const [message, tell] = createSignal('Opening SQLite in this tab…')
+  const [error, fail] = createSignal(false)
+  const [revision, tick] = createSignal(0)
+  let store: Store | undefined
+  let stop: (() => void) | undefined
+  let disposed = false
+  const watch = (db: Store) => {
+    pause(false)
+    stop = db.queue.subscribe((result) => {
+      if (result.status === 'error') {
+        tell('Couldn’t read the queue. Try subscribing again.')
+        return
+      }
+      if (result.status === 'success' && result.data) {
+        show(result.data)
+        tick((n) => n + 1)
+      }
+    })
+  }
+  async function start() {
+    working(true)
+    fail(false)
+    try {
+      const db = await (await import('@/lib/demos/orders')).kitchen()
+      if (disposed) {
+        await db.close()
+        return
+      }
+      store = db
+      read(await db.read())
+      if (disposed) return
+      watch(db)
+      tell(
+        'Bake a loaf to remove it from the live query. Its row stays in SQLite.'
+      )
+    } catch {
+      fail(true)
+      tell(
+        'SQLite couldn’t open. Check that WebAssembly is available and retry.'
+      )
+    } finally {
+      working(false)
     }
-    setError('')
-    setDatabase(result.products)
-    setRevision(++transaction)
-    channel?.port2.postMessage({
-      products: result.products,
-      revision: transaction,
-      epoch,
-      origin,
-      description: result.description,
-      requestId,
-      productId: command.id,
-    } satisfies Snapshot)
+  }
+  async function change(action: 'place' | 'bake' | 'rollback', row?: Row) {
+    const db = store
+    if (!db || busy()) return
+    working(true)
+    const number = 41 + rows().length
+    try {
+      const after = row
+        ? await db.bake(row.id)
+        : await db.place({
+            number,
+            item: ['Sourdough', 'Rye loaf', 'Brioche', 'Baguette'][
+              rows().length % 4
+            ]!,
+            cancel: action === 'rollback',
+          })
+      read(after)
+      tell(
+        (row
+          ? 'bake(' + row.number + ') set baked to true.'
+          : 'place(' + number + ') inserted a row.') +
+          (paused()
+            ? ' The last result stays on screen until you subscribe again.'
+            : '')
+      )
+    } catch (e) {
+      tell(
+        action === 'rollback' && String(e).includes('Cancel order')
+          ? 'The mutation threw after insert. SQLite rolled it back, so no order was added.'
+          : 'The write failed. Try again.'
+      )
+    } finally {
+      working(false)
+    }
   }
   onMount(() => {
-    channel = new MessageChannel()
-    // Separate state and an actual message boundary: browser -> server model.
-    channel.port2.onmessage = (
-      event: MessageEvent<{
-        command: InventoryCommand
-        requestId: number
-        epoch: number
-      }>
-    ) => {
-      if (event.data.epoch === epoch)
-        commit(event.data.command, 'client', event.data.requestId)
-    }
-    // Only a published server snapshot may update the client's subscribed view.
-    channel.port1.onmessage = (event: MessageEvent<Snapshot>) => {
-      if (event.data.epoch !== epoch || event.data.revision < clientRevision())
-        return
-      setClient(event.data.products)
-      setClientRevision(event.data.revision)
-      if (
-        event.data.productId !== undefined &&
-        event.data.requestId === nameRequests.get(event.data.productId)
-      ) {
-        const id = event.data.productId
-        nameRequests.delete(id)
-        setDrafts((values) => {
-          const next = { ...values }
-          delete next[id]
-          return next
-        })
-      }
-      setLast(event.data)
-      setPending(false)
-    }
+    void start()
   })
   onCleanup(() => {
-    channel?.port1.close()
-    channel?.port2.close()
+    disposed = true
+    stop?.()
+    void store?.close()
   })
-  const fromClient = (command: InventoryCommand) => {
-    if (!channel) return
-    setPending(true)
-    const requestId = ++request
-    if (command.kind === 'rename') {
-      nameRequests.set(command.id, requestId)
-      setDrafts((values) => ({ ...values, [command.id]: command.name }))
-    }
-    channel.port1.postMessage({ command, requestId, epoch })
-  }
   return (
-    <div class="demo-workspace" data-demo="db">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Edit the table or the app. Both writes go through the server model.
-        </p>
+    <div data-demo="db" class="bench-shell">
+      <div class="bench-rail">
+        <div class="flex flex-wrap items-center gap-2">
+          <Button disabled={busy() || error()} onClick={() => change('place')}>
+            + Add order
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy() || error()}
+            onClick={() => change('rollback')}>
+            Insert & roll back
+          </Button>
+        </div>
         <Button
-          size="md"
-          variant="ghost"
+          variant="secondary"
+          disabled={busy() || error()}
           onClick={() => {
-            const products = initialInventory()
-            epoch++
-            setPending(true)
-            setDatabase(products)
-            setDrafts({})
-            nameRequests.clear()
-            setRevision(++transaction)
-            setError('')
-            channel?.port2.postMessage({
-              products,
-              revision: transaction,
-              epoch,
-              origin: 'database',
-              description: 'Restored the initial inventory',
-            } satisfies Snapshot)
+            if (!store) return
+            if (paused()) {
+              watch(store)
+              tell('Subscribed again. The query reads the current orders.')
+            } else {
+              stop?.()
+              pause(true)
+              tell('Unsubscribed. Try adding an order now.')
+            }
           }}>
-          Reset
+          {paused() ? 'Resume query' : 'Pause query'}
         </Button>
       </div>
-      <div
-        class="demo-flow"
-        aria-label="Database, server and client relationship">
-        <div>
-          <strong>Database</strong>
-          <small>products table</small>
-        </div>
-        <span class="demo-flow-arrow" aria-hidden="true">
-          ⇄
-        </span>
-        <div>
-          <strong>Server</strong>
-          <small>validate · commit · publish</small>
-        </div>
-        <span class="demo-flow-arrow" aria-hidden="true">
-          ⇄
-        </span>
-        <div>
-          <strong>Client</strong>
-          <small>subscribed storefront</small>
-        </div>
-      </div>
-      <div class="demo-split" data-layout="equal">
-        <section class="demo-pane" aria-label="Database table">
-          <h4>products</h4>
-          <p class="demo-pane-label">Edit a name or stock level directly.</p>
-          <table class="w-full table-fixed border-collapse text-left text-sm">
-            <thead>
-              <tr class="border-border text-muted-foreground border-b">
-                <th class="pr-3 pb-3 font-medium">name</th>
-                <th class="w-24 pb-3 font-medium">stock</th>
-              </tr>
-            </thead>
-            <tbody>
-              <Index each={database()}>
-                {(product) => (
-                  <tr class="border-border border-b last:border-0">
-                    <td class="py-3 pr-3">
-                      <Input
-                        controlSize="md"
-                        variant="filled"
-                        aria-label={`Database name for product ${product().id}`}
-                        value={product().name}
-                        maxLength={60}
-                        onInput={(event) =>
-                          commit(
-                            {
-                              kind: 'rename',
-                              id: product().id,
-                              name: event.currentTarget.value,
-                            },
-                            'database'
-                          )
-                        }
-                      />
-                    </td>
-                    <td class="py-3">
-                      <Input
-                        controlSize="md"
-                        variant="filled"
-                        type="number"
-                        min="0"
-                        max="10000"
-                        step="1"
-                        aria-label={`Database stock for product ${product().id}`}
-                        value={product().stock}
-                        onInput={(event) => {
-                          const value = event.currentTarget.value
-                          if (!value.trim()) {
-                            setError('Enter a stock level before committing.')
-                            return
-                          }
-                          commit(
-                            {
-                              kind: 'stock',
-                              id: product().id,
-                              stock: Number(value),
-                            },
-                            'database'
-                          )
-                        }}
-                      />
-                    </td>
-                  </tr>
-                )}
-              </Index>
-            </tbody>
-          </table>
-          <p class="text-muted-foreground mt-4 text-sm">
-            Committed revision {revision()}
-          </p>
-        </section>
-        <section class="demo-pane" aria-label="Client storefront">
-          <h4>Storefront</h4>
-          <p class="demo-pane-label">
-            Rename a product, or buy one to change stock.
-          </p>
-          <div class="grid gap-5">
-            <Index each={client()}>
-              {(product) => (
-                <article class="border-border border-b pb-4 last:border-0 last:pb-0">
-                  <Input
-                    variant="underline"
-                    controlSize="md"
-                    aria-label={`Client name for product ${product().id}`}
-                    value={drafts()[product().id] ?? product().name}
-                    maxLength={60}
-                    onInput={(event) =>
-                      fromClient({
-                        kind: 'rename',
-                        id: product().id,
-                        name: event.currentTarget.value,
-                      })
-                    }
-                  />
-                  <div class="mt-3 flex items-center justify-between gap-3">
-                    <span
-                      class={
-                        product().stock > 0
-                          ? 'text-success text-sm'
-                          : 'text-muted-foreground text-sm'
-                      }>
-                      {product().stock > 0
-                        ? `${product().stock} available`
-                        : 'Sold out'}
-                    </span>
-                    <Button
-                      size="md"
-                      variant="outline"
-                      aria-label={`Buy ${product().name}`}
-                      disabled={pending() || product().stock === 0}
-                      onClick={() =>
-                        fromClient({ kind: 'buy', id: product().id })
-                      }>
-                      Buy one
-                    </Button>
-                  </div>
-                </article>
-              )}
-            </Index>
+      <div class="bench-pair">
+        <section>
+          <div class="bench-label">
+            <strong>SQLite</strong>
+            <span>{rows().length} rows</span>
           </div>
-          <p class="text-muted-foreground mt-4 text-sm">
-            Subscribed to products.list · revision {clientRevision()}
-          </p>
+          <div class="bench-line">db.select('orders')</div>
+          <div class="bench-scroll">
+            <For each={[...rows()].reverse()}>
+              {(row) => (
+                <div class="order-line">
+                  <span>#{row.number}</span>
+                  <strong>{row.item}</strong>
+                  <Show
+                    when={!row.baked}
+                    fallback={<span class="text-success">✓ Baked</span>}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy()}
+                      onClick={() => change('bake', row)}
+                      aria-label={'Bake order ' + row.number}>
+                      Bake
+                    </Button>
+                  </Show>
+                </div>
+              )}
+            </For>
+          </div>
+        </section>
+        <section>
+          <div class="bench-label">
+            <strong>Live query</strong>
+            <span classList={{ 'text-success': !paused() }}>
+              {paused() ? 'Paused' : '● Snapshot ' + revision()}
+            </span>
+          </div>
+          <div class="bench-line">.where({'{ baked: false }'})</div>
+          <div class="bench-scroll" aria-live="polite">
+            <For
+              each={[...live()].reverse()}
+              fallback={
+                <span class="text-sm">
+                  {busy() ? 'Loading…' : 'All caught up'}
+                </span>
+              }>
+              {(row) => (
+                <div class="order-line">
+                  <span>#{row.number}</span>
+                  <strong>{row.item}</strong>
+                  <span>Waiting</span>
+                </div>
+              )}
+            </For>
+          </div>
         </section>
       </div>
-      <Show when={error()}>
-        <p class="text-danger mt-4 text-sm" role="status">
-          Server rejected the edit: {error()}
-        </p>
-      </Show>
-      <div
-        class="border-border mt-5 border-t pt-4 text-sm leading-6"
-        role="status">
-        <Show
-          when={last()}
-          fallback={
-            <p class="text-muted-foreground">
-              Try setting the first row’s stock to 10, then buy one in the
-              storefront.
-            </p>
-          }>
-          {(change) => (
-            <>
-              <p class="demo-flow-message" data-origin={change().origin}>
-                {change().origin === 'client'
-                  ? 'Client → server → database → subscribed UI'
-                  : 'Database → server query → subscribed UI'}
-              </p>
-              <p>
-                {change().description} · committed and published at revision{' '}
-                {change().revision}.
-              </p>
-            </>
-          )}
+      <div class="bench-note" role="status">
+        {message()}{' '}
+        <Show when={error()}>
+          <Button size="sm" onClick={start}>
+            Retry
+          </Button>
         </Show>
       </div>
-      <p class="text-muted-foreground mt-4 text-sm leading-6">
-        Local model with separate client and database state connected by message
-        ports. No PostgreSQL connection.
-      </p>
     </div>
   )
 }

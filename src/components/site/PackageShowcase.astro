@@ -38,8 +38,10 @@ import { packagePreviews } from '@/data/package-previews'
               <h3>{preview.headline}</h3>
               <p>{preview.caption}</p>
             </div>
-            <a class="jump" href={guide.href}>
-              {guide.title}
+            <a
+              class="jump"
+              href={pkg.kind === 'ui' ? '/docs/ui/components' : guide.href}>
+              {pkg.kind === 'ui' ? 'Component catalog' : guide.title}
               <ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>

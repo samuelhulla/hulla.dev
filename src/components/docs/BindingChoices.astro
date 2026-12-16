@@ -1,0 +1,33 @@
+---
+import Tabs from '@/components/tabs/tabs.astro'
+import List from '@/components/tabs/tabs-list.astro'
+import Trigger from '@/components/tabs/tabs-trigger.astro'
+---
+
+<Tabs defaultValue="React" data-binding-choice>
+  <List aria-label="Component framework">
+    {['React', 'Vue', 'Svelte', 'Solid'].map((name) => (
+      <Trigger value={name}>{name}</Trigger>
+    ))}
+  </List>
+  <slot />
+</Tabs>
+<script>
+  import {
+    TABS_VALUE_CHANGE_EVENT,
+    type TabsValueChangeDetail,
+  } from '@/lib/tabs'
+  document.addEventListener(TABS_VALUE_CHANGE_EVENT, (event) => {
+    if (
+      !(event.target instanceof HTMLElement) ||
+      !event.target.matches('[data-binding-choice]')
+    )
+      return
+    const { value } = (event as CustomEvent<TabsValueChangeDetail>).detail
+    for (const tabs of document.querySelectorAll<
+      HTMLElement & { value: string }
+    >('[data-binding-choice]')) {
+      if (tabs.value !== value) tabs.value = value
+    }
+  })
+</script>

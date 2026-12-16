@@ -1,0 +1,236 @@
+---
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import TriggerDetails from '@/components/collapsible/collapsible-trigger.astro'
+import Content from '@/components/collapsible/collapsible-content.astro'
+import registry from '@/data/generated/registry.json'
+import dependencies from '@/data/generated/component-deps.json'
+import Tabs from '@/components/tabs/tabs.astro'
+import List from '@/components/tabs/tabs-list.astro'
+import Trigger from '@/components/tabs/tabs-trigger.astro'
+import Panel from '@/components/tabs/tabs-content.astro'
+import { FolderOpen, FileCode, Package, CornerDownRight } from '@lucide/astro'
+import Code from './DocsCodeBlock.astro'
+import { versions } from '@/data/docs'
+type Props = {
+  family: keyof typeof dependencies
+  extras?: string
+  nativeExtras?: string
+}
+const { family, extras = '', nativeExtras = '' } = Astro.props
+const labels = {
+  astro: 'Astro',
+  solid: 'Solid',
+  react: 'React',
+  'react-native': 'React Native',
+}
+const targets = (Object.keys(labels) as (keyof typeof labels)[]).filter(
+  (key) => family in registry[key]
+)
+const details = targets.map((target) => {
+  const files = (registry[target] as Record<string, string[]>)[family]!
+  const deps = (
+    dependencies[family] as Record<
+      string,
+      {
+        props: Record<string, string>
+        parts: string[]
+        helpers: string[]
+        packages: Record<string, string>
+      }
+    >
+  )[target]!
+  const url =
+    'https://github.com/hulladev/ui/blob/v' +
+    versions.ui +
+    '/generated/' +
+    target +
+    '/' +
+    family +
+    '/'
+  const others = (
+    target === 'astro' ? extras : target === 'react-native' ? nativeExtras : ''
+  )
+    .split(' ')
+    .filter((x) => x && !deps.parts.includes(x))
+  return { target, files, deps, others, url }
+})
+---
+
+<div data-component-boundary class="my-6">
+  <Tabs defaultValue={targets[0]}>
+    <List aria-label="Install for" class="flex-wrap">
+      {targets.map((target) => (
+        <Trigger value={target}>{labels[target]}</Trigger>
+      ))}
+    </List>
+    {details.map(({ target, files, deps, others, url }) => (
+      <Panel value={target}>
+        <Code
+          language="sh"
+          code={['hulla ui add --framework', target, family, ...others].join(
+            ' '
+          )}
+        />
+        <div class="install-tree">
+          <div>
+            <strong>
+              <FolderOpen size={16} aria-hidden="true" />
+              {family}/ <small>v{versions.ui}</small>
+            </strong>
+            <ul>
+              {files.map((file) => (
+                <li>
+                  <a href={url + file}>
+                    <FileCode size={14} aria-hidden="true" />
+                    {file}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            {deps.parts.length > 0 && (
+              <div>
+                <strong>
+                  <CornerDownRight size={16} aria-hidden="true" />
+                  Imports
+                </strong>
+                <ul>
+                  {deps.parts.map((name) => (
+                    <li>
+                      <a href={'/docs/ui/components/' + name}>{name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {deps.helpers.length > 0 && (
+              <div>
+                <strong>
+                  <FolderOpen size={16} aria-hidden="true" />
+                  Shared helpers
+                </strong>
+                <ul>
+                  {deps.helpers.map((name) => (
+                    <li>lib/{name}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {Object.keys(deps.packages).length > 0 && (
+              <div>
+                <strong>
+                  <Package size={16} aria-hidden="true" />
+                  Packages
+                </strong>
+                <ul>
+                  {Object.entries(deps.packages).map(([name, version]) => (
+                    <li>
+                      {name} {version}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {others.length > 0 && (
+              <div>
+                <strong>
+                  <CornerDownRight size={16} aria-hidden="true" />
+                  Also used in this example
+                </strong>
+                <ul>
+                  {others.map((name) => (
+                    <li>
+                      <a href={'/docs/ui/components/' + name}>{name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+        {Object.keys(deps.props).length > 0 && (
+          <div class="mt-4 border-t pt-2 border-border">
+            <Collapsible>
+              <TriggerDetails>Props for {labels[target]}</TriggerDetails>
+              <Content>
+                {Object.entries(deps.props).map(([file, declaration]) => (
+                  <div class="my-4">
+                    <a
+                      class="text-sm underline underline-offset-4"
+                      href={url + file}>
+                      {file}
+                    </a>
+                    <pre class="font-mono text-xs leading-6 my-2 whitespace-pre-wrap break-words">{declaration}</pre>
+                  </div>
+                ))}
+              </Content>
+            </Collapsible>
+          </div>
+        )}
+      </Panel>
+    ))}
+  </Tabs>
+</div>
+
+<style>
+  .install-tree {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1.2rem 2rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .install-tree strong,
+  .install-tree a {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .install-tree strong {
+    font-weight: 550;
+  }
+  .install-tree small {
+    color: var(--color-muted-foreground);
+    font-weight: 400;
+  }
+  .install-tree ul {
+    margin: 0.5rem 0 0 0.45rem;
+    border-left: 1px solid var(--color-border);
+    list-style: none;
+    padding: 0;
+  }
+  .install-tree li {
+    position: relative;
+    padding: 0.22rem 0 0.22rem 1rem;
+    font:
+      400 0.8rem/1.6 'IBM Plex Mono',
+      monospace;
+  }
+  .install-tree li:before {
+    content: '';
+    position: absolute;
+    top: 0.9rem;
+    left: 0;
+    width: 0.7rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .install-tree a {
+    width: fit-content;
+    max-width: 100%;
+    color: var(--color-primary-text);
+    text-decoration: underline;
+    text-underline-offset: 0.18rem;
+    text-decoration-color: var(--color-border);
+  }
+  .install-tree a:hover {
+    text-decoration-color: currentColor;
+  }
+  .install-tree :global(svg) {
+    flex: none;
+  }
+  .install-tree > div > div + div {
+    margin-top: 1rem;
+  }
+</style>

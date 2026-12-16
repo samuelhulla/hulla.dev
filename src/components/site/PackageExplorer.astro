@@ -65,7 +65,10 @@ const highlighter = await createShikiCodeHighlighter({
 
         <figure class="grid gap-2.5">
           {preview.demo ? (
-            <PackageDemoFrame kind={preview.demo} compact={compact} />
+            <PackageDemoFrame
+              kind={preview.demo}
+              compact={compact && pkg.kind !== 'api'}
+            />
           ) : (
             <CodeBlock>
               <CodeBlockContent

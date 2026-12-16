@@ -1,0 +1,160 @@
+---
+import TableOfContents from '@/components/table-of-contents/table-of-contents.astro'
+---
+
+<div class="docs-outline" data-doc-outline>
+  <TableOfContents for="docs-article" tracking="heading">
+    <slot />
+  </TableOfContents>
+</div>
+
+<script>
+  // The shared outline rebuilds its links when a tab reveals a new section.
+  // Decorate only our outlines, leaving the live component examples alone.
+  for (const outline of document.querySelectorAll<HTMLElement>(
+    '[data-doc-outline]'
+  )) {
+    const list = outline.querySelector<HTMLOListElement>('ol')!
+    const rail = outline.closest<HTMLElement>('.docs-toc-rail')
+    function decorate() {
+      for (const link of list.querySelectorAll('a')) {
+        const section = document.getElementById(
+          decodeURIComponent(link.hash.slice(1))
+        )
+        const step = section?.dataset.docStep
+        if (step) {
+          link.dataset.step = step
+          link.setAttribute(
+            'aria-label',
+            'Step ' + step + '. ' + link.textContent
+          )
+        }
+      }
+    }
+    function reveal() {
+      if (!rail || rail.matches(':hover, :focus-within') || !rail.clientHeight)
+        return
+      const link = list.querySelector<HTMLElement>('[aria-current=location]')
+      if (!link) return
+      const { top, bottom } = link.getBoundingClientRect()
+      const bounds = rail.getBoundingClientRect()
+      if (top < bounds.top + 28 || bottom > bounds.bottom - 12)
+        rail.scrollTop += top - bounds.top - rail.clientHeight * 0.35
+    }
+    decorate()
+    new MutationObserver((records) => {
+      if (records.some((r) => r.target === list)) decorate()
+      reveal()
+    }).observe(list, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-current'],
+    })
+  }
+</script>
+
+<style is:global>
+  .docs-outline {
+    min-width: 0;
+  }
+  .docs-outline [data-slot='table-of-contents-list'] {
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .docs-outline [data-slot='table-of-contents-item'] {
+    min-width: 0;
+  }
+  .docs-outline [data-slot='table-of-contents-link'] {
+    line-height: 1.38;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    padding-block: 0.36rem;
+  }
+  .docs-outline [data-slot='table-of-contents-link'][aria-current] {
+    color: var(--color-primary-text);
+  }
+  .docs-outline:has([data-step]) ol {
+    border: 0;
+    gap: 0;
+  }
+  .docs-outline:has([data-step]) a {
+    position: relative;
+    margin: 0;
+    padding: 0.48rem 0.3rem 0.48rem 2rem;
+    border: 0;
+  }
+  .docs-outline:has([data-step]) a::before {
+    content: '';
+    position: absolute;
+    top: 0.91rem;
+    left: 0.51rem;
+    width: 0.32rem;
+    height: 0.32rem;
+    border-radius: 50%;
+    background: var(--color-border);
+  }
+  .docs-outline a[data-step]::before,
+  .doc-step-number {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
+    background: var(--color-background);
+    font:
+      500 0.75rem/1 'IBM Plex Mono',
+      monospace;
+    letter-spacing: 0;
+  }
+  .docs-outline:has([data-step]) a[data-step]::before {
+    content: attr(data-step);
+    top: 0.42rem;
+    left: 0;
+    width: 1.35rem;
+    height: 1.35rem;
+    background: var(--color-background);
+    z-index: 1;
+  }
+  .docs-outline li:has(+ li [data-step]) [data-step]::after {
+    content: '';
+    position: absolute;
+    left: 0.64rem;
+    top: 1.55rem;
+    width: 1px;
+    height: calc(100% - 0.8rem);
+    background: var(--color-border);
+  }
+  .docs-outline:has([data-step]) a[aria-current]::before {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground, white);
+  }
+  [data-doc-step] h2 {
+    position: relative;
+    padding-left: 2.65rem;
+  }
+  [data-doc-step] .doc-step-number {
+    position: absolute;
+    left: 0;
+    top: 0.03em;
+    width: 1.95rem;
+    height: 1.95rem;
+    font-size: 1rem;
+    color: var(--color-primary-text);
+    border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  }
+  #docs-content > [data-slot='table-of-contents-section']:focus {
+    outline: none;
+  }
+  #docs-content > [data-slot='table-of-contents-section']:focus-visible h2 {
+    color: var(--color-primary-text);
+  }
+  .docs-toc-rail .eyebrow {
+    position: sticky;
+    top: 0;
+    background: var(--color-background);
+    z-index: 2;
+    padding-block: 0.4rem;
+  }
+</style>

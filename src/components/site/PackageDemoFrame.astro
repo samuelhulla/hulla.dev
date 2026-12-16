@@ -1,37 +1,62 @@
 ---
 import PackageDemo, { type DemoKind } from './PackageDemo'
 import StreetLab from './StreetLab'
-import Collapsible from '@/components/collapsible/collapsible.astro'
-import Trigger from '@/components/collapsible/collapsible-trigger.astro'
-import Content from '@/components/collapsible/collapsible-content.astro'
-type Props = { kind: DemoKind; class?: string; compact?: boolean }
-const { kind, class: className, compact = false } = Astro.props
+import Tabs from '@/components/tabs/tabs.astro'
+import List from '@/components/tabs/tabs-list.astro'
+import Trigger from '@/components/tabs/tabs-trigger.astro'
+import Panel from '@/components/tabs/tabs-content.astro'
+import ApiPlayground from './ApiPlayground'
+type Props = {
+  kind: DemoKind
+  class?: string
+  compact?: boolean
+  scene?: boolean
+}
+const { kind, class: className, compact = false, scene = false } = Astro.props
+const interactive = kind === 'args' || kind === 'style' || kind === 'control'
 const labels = {
-  api: 'Break a contract in the TypeScript editor',
-  db: 'Edit stock across two live views',
-  style: 'Edit the style module and compare classes',
-  args: 'Try a command with a port and a flag',
-  control: 'Debug a deployment config',
-  cli: 'Edit the install command',
-  gittar: 'Try another cache policy',
-  ui: 'Try a Solid form with keyboard controls',
+  args: 'Parse a command',
+  style: 'Edit TypeScript',
+  control: 'Handle a thrown error',
+  api: 'TypeScript · Rename a field',
+  cli: '',
+  db: '',
+  ui: '',
+  gittar: '',
 }
 ---
 
 <div
   class:list={['min-w-0 [overflow-wrap:anywhere]', className]}
   data-component-boundary>
-  <StreetLab {kind} client:visible />
-  {!compact && (
-    <div class="mt-5 border-t border-border pt-2">
-      <Collapsible>
-        <Trigger>{labels[kind]}</Trigger>
-        <Content>
-          <div class="py-4">
-            <PackageDemo {kind} client:visible />
-          </div>
-        </Content>
-      </Collapsible>
-    </div>
+  {scene ? (
+    <StreetLab {kind} client:visible />
+  ) : (interactive || kind === 'api') && !compact ? (
+    <Tabs defaultValue="example">
+      <List aria-label="Experiment" class="flex-wrap">
+        <Trigger value="example">
+          {kind === 'api' ? 'HTTP · Validate a booking' : 'Example'}
+        </Trigger>
+        <Trigger value="code">{labels[kind]}</Trigger>
+      </List>
+      <Panel value="example">
+        {interactive ? (
+          <StreetLab {kind} client:visible />
+        ) : (
+          <PackageDemo {kind} client:visible />
+        )}
+      </Panel>
+      <Panel value="code">
+        {kind === 'api' ? (
+          <ApiPlayground client:visible />
+        ) : (
+          <PackageDemo {kind} client:visible />
+        )}
+      </Panel>
+    </Tabs>
+  ) : interactive ? (
+    <StreetLab {kind} client:visible />
+  ) : (
+    <PackageDemo {kind} client:visible />
   )}
 </div>

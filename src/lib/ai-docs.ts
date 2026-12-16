@@ -1,3 +1,6 @@
+import { indexExamples } from './reference-examples'
+import { referencePages } from './reference'
+import { referenceMarkdown } from './reference-markdown'
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { versions, docGroups, docPackages, findDocPackage } from '@/data/docs'
 import { paths, findGuide } from '@/data/guides'
@@ -53,14 +56,26 @@ export async function loadAiDocs(): Promise<AiDoc[]> {
     }
   }
 
+  const guides = await getCollection('guides')
+  const examples = indexExamples([...entries, ...guides])
+  for (const page of referencePages) {
+    ordered.push({
+      pathname: page.href,
+      markdownPathname: `${page.href}.md`,
+      title: page.title,
+      description: page.description,
+      section: (findDocPackage(page.href)?.title ?? page.kind) + ' reference',
+      includeInCorpus: true,
+      markdown: referenceMarkdown(page, versions[page.kind], examples),
+    })
+  }
   const remaining = [...contentDocs.values()]
     .filter((doc) => !used.has(doc.pathname))
     .sort((left, right) => left.pathname.localeCompare(right.pathname))
   ordered.push(...remaining)
 
   ordered.push(guidesLanding())
-  for (const entry of await getCollection('guides'))
-    ordered.push(contentDoc(entry))
+  for (const entry of guides) ordered.push(contentDoc(entry))
   return ordered
 }
 

@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { apiProject } from '../src/lib/demos/api-project'
 import { evaluateStyle } from '../src/lib/demos/evaluate-style'
 import { styleSource } from '../src/lib/demos/style-project'
-import { commitInventory, initialInventory } from '../src/lib/demos/inventory'
+import { kitchen } from '../src/lib/demos/orders'
+import { boxOffice } from '../src/lib/demos/seats'
 import {
   installPlan,
   templateOptions,
@@ -89,35 +90,36 @@ describe('package benefit demonstrations', () => {
     expect(() => evaluateStyle('export const preview = {}')).toThrow()
   })
 
-  test('server commits validate writes and purchases against the current database', () => {
-    const original = initialInventory()
-    const stock = commitInventory(original, { kind: 'stock', id: 1, stock: 10 })
-    expect(stock.products[0]!.stock).toBe(10)
-    expect(original[0]!.stock).toBe(5)
-    const bought = commitInventory(stock.products, { kind: 'buy', id: 1 })
-    expect(bought.products[0]!.stock).toBe(9)
-    expect(commitInventory(original, { kind: 'buy', id: 3 }).error).toContain(
-      'sold out'
-    )
-    for (const value of [-1, 1.5, 10001, NaN]) {
-      const rejected = commitInventory(original, {
-        kind: 'stock',
-        id: 1,
-        stock: value,
-      })
-      expect(rejected.error).toBeTruthy()
-      expect(rejected.products).toEqual(original)
+  test('a rejected request never reaches the booking handler', async () => {
+    const send = boxOffice()
+    expect(await send('{"seat":"7"}')).toMatchObject({ status: 400, calls: 0 })
+    expect(await send('{"seat":7}')).toMatchObject({ status: 201, calls: 1 })
+    expect(await send('{"seat":7}')).toMatchObject({ status: 409, calls: 2 })
+  })
+  test('a committed order leaves the queue without a second read racing the live query', async () => {
+    const db = await kitchen()
+    const rows = await db.read()
+    const ready = Promise.withResolvers<void>()
+    const changed = Promise.withResolvers<void>()
+    const stop = db.queue.subscribe((result) => {
+      if (!result.data) return
+      if (result.data.length === 2) ready.resolve()
+      if (result.data.length === 1 && result.data[0]?.id === rows[1]?.id)
+        changed.resolve()
+    })
+    try {
+      await ready.promise
+      const saved = await db.bake(rows[0]!.id)
+      expect(saved[0]!.baked).toBe(true)
+      await changed.promise
+      await expect(
+        Promise.resolve(db.place({ item: 'Rye', number: 43, cancel: true }))
+      ).rejects.toThrow('Cancel order')
+      expect(await db.read()).toHaveLength(2)
+    } finally {
+      stop()
+      await db.close()
     }
-    expect(
-      commitInventory(original, { kind: 'rename', id: 1, name: '' }).error
-    ).toBeTruthy()
-    expect(
-      commitInventory(original, {
-        kind: 'rename',
-        id: 1,
-        name: 'Wireless headphones',
-      }).products[0]!.name
-    ).toBe('Wireless headphones')
   })
 
   test('editable install and download options validate the modeled workflows', () => {

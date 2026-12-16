@@ -1,31 +1,20 @@
 ---
+import { reference, referenceTitle } from '@/lib/reference'
 import { guidePath, findGuide } from '@/data/guides'
-import { apiDocNavigation, docPackages, findDocPackage } from '@/data/docs'
+import { docPackages, findDocPackage } from '@/data/docs'
 import Sidebar from '@/components/sidebar/sidebar.astro'
 import SidebarHeader from '@/components/sidebar/sidebar-header.astro'
 import SidebarContent from '@/components/sidebar/sidebar-content.astro'
-import SidebarGroup from '@/components/sidebar/sidebar-group.astro'
-import SidebarGroupTrigger from '@/components/sidebar/sidebar-group-trigger.astro'
+import ChapterTree from './ChapterTree.astro'
 import SidebarMenu from '@/components/sidebar/sidebar-menu.astro'
 import SidebarMenuItem from '@/components/sidebar/sidebar-menu-item.astro'
 import SidebarMenuLink from '@/components/sidebar/sidebar-menu-link.astro'
-import SidebarMenuTrigger from '@/components/sidebar/sidebar-menu-trigger.astro'
-import Collapsible from '@/components/collapsible/collapsible.astro'
-import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 import SidebarTabs from '@/components/sidebar/sidebar-tabs.astro'
 import SidebarTabsList from '@/components/sidebar/sidebar-tabs-list.astro'
 import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
 import TabsContent from '@/components/tabs/tabs-content.astro'
 import PackageChooserTrigger from './PackageChooserTrigger.astro'
-import {
-  BookOpen,
-  Braces,
-  Cable,
-  Layers,
-  PlugZap,
-  Server,
-  SquareTerminal,
-} from '@lucide/astro'
+import { BookOpen } from '@lucide/astro'
 
 type Props = { pathname: string }
 const { pathname } = Astro.props
@@ -39,12 +28,6 @@ const path = guidePath(activePackage.kind)
 const documentationGroups = activePackage.groups.filter(
   (group) => group.area !== 'reference'
 )
-const documentationSections = apiDocNavigation
-  .map((section) => ({
-    ...section,
-    groups: section.groups.filter((group) => group.area !== 'reference'),
-  }))
-  .filter((section) => section.groups.length > 0)
 const activeArea = guide
   ? 'guides'
   : activePackage.groups.some(
@@ -70,19 +53,22 @@ const areas = [
   },
 ].filter((area) => area.entries.length > 0)
 
-const sectionIcons = {
-  'Start here': BookOpen,
-  Fundamentals: Layers,
-  Server,
-  Client: Cable,
-  Integrations: PlugZap,
-  'OpenAPI tooling': Braces,
-  Reference: SquareTerminal,
-} as const
+const chapters = documentationGroups.map((g) => ({
+  title: g.title,
+  href: g.href,
+  entries: g.alternatives
+    ? [{ title: 'Compare options', href: g.href }, ...g.entries]
+    : g.entries,
+}))
+const topics = reference(activePackage.kind).groups.map(({ group, pages }) => ({
+  title: group,
+  href: pages[0]!.href,
+  entries: pages,
+}))
 ---
 
 <Sidebar
-  class="min-[96rem]:bg-transparent"
+  class="w-full min-[96rem]:bg-transparent"
   aria-label="Package documentation navigation">
   <SidebarHeader class="p-0">
     <PackageChooserTrigger {activePackage} />
@@ -98,194 +84,27 @@ const sectionIcons = {
 
     <SidebarContent class="p-3">
       <TabsContent value="documentation" tabindex={0}>
-        {activePackage.kind === 'api' && (
-          <div class="grid gap-1">
-            {documentationSections.map((section) => {
-              const isCategory =
-                section.groups.length > 1 ||
-                section.groups[0]?.title !== section.title
-              const isSectionActive = section.groups.some(
-                (group) =>
-                  pathname === group.href ||
-                  group.entries.some((entry) => pathname === entry.href)
-              )
-              const SectionIcon =
-                sectionIcons[section.title as keyof typeof sectionIcons]
-
-              if (isCategory) {
-                return (
-                  <SidebarGroup class="py-0.5">
-                    <Collapsible
-                      open={isSectionActive}
-                      data-docs-sidebar-group={`section:${section.title.toLowerCase()}`}
-                      data-docs-sidebar-package={activePackage.kind}
-                      data-docs-sidebar-active={
-                        isSectionActive ? 'true' : undefined
-                      }>
-                      <SidebarGroupTrigger>
-                        <SectionIcon
-                          size={15}
-                          stroke-width={1.7}
-                          aria-hidden="true"
-                        />
-                        <span>{section.title}</span>
-                      </SidebarGroupTrigger>
-                      <CollapsibleContent>
-                        <SidebarMenu class="mt-0.5" lines="all">
-                          {section.groups.map((group) => {
-                            const isGroupActive =
-                              pathname === group.href ||
-                              group.entries.some(
-                                (entry) => pathname === entry.href
-                              )
-
-                            return (
-                              <SidebarMenuItem>
-                                <Collapsible
-                                  open={isGroupActive}
-                                  data-docs-sidebar-group={group.href}
-                                  data-docs-sidebar-package={activePackage.kind}
-                                  data-docs-sidebar-active={
-                                    isGroupActive ? 'true' : undefined
-                                  }>
-                                  <SidebarMenuTrigger>
-                                    {group.title}
-                                  </SidebarMenuTrigger>
-                                  <CollapsibleContent>
-                                    <SidebarMenu>
-                                      <SidebarMenuItem>
-                                        <SidebarMenuLink
-                                          href={group.href}
-                                          aria-current={
-                                            pathname === group.href
-                                              ? 'page'
-                                              : undefined
-                                          }>
-                                          Overview
-                                        </SidebarMenuLink>
-                                      </SidebarMenuItem>
-                                      {group.entries.map((entry) => (
-                                        <SidebarMenuItem>
-                                          <SidebarMenuLink
-                                            href={entry.href}
-                                            aria-current={
-                                              pathname === entry.href
-                                                ? 'page'
-                                                : undefined
-                                            }>
-                                            {entry.title}
-                                          </SidebarMenuLink>
-                                        </SidebarMenuItem>
-                                      ))}
-                                    </SidebarMenu>
-                                  </CollapsibleContent>
-                                </Collapsible>
-                              </SidebarMenuItem>
-                            )
-                          })}
-                        </SidebarMenu>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  </SidebarGroup>
-                )
-              }
-
-              const group = section.groups[0]!
-              return (
-                <SidebarGroup class="py-0.5">
-                  <Collapsible
-                    open={isSectionActive}
-                    data-docs-sidebar-group={group.href}
-                    data-docs-sidebar-package={activePackage.kind}
-                    data-docs-sidebar-active={
-                      isSectionActive ? 'true' : undefined
-                    }>
-                    <SidebarGroupTrigger>
-                      <SectionIcon
-                        size={15}
-                        stroke-width={1.7}
-                        aria-hidden="true"
-                      />
-                      <span>{group.title}</span>
-                    </SidebarGroupTrigger>
-                    <CollapsibleContent>
-                      <SidebarMenu class="mt-0.5">
-                        <SidebarMenuItem>
-                          <SidebarMenuLink
-                            href={group.href}
-                            aria-current={
-                              pathname === group.href ? 'page' : undefined
-                            }>
-                            Overview
-                          </SidebarMenuLink>
-                        </SidebarMenuItem>
-                        {group.entries.map((entry) => (
-                          <SidebarMenuItem>
-                            <SidebarMenuLink
-                              href={entry.href}
-                              aria-current={
-                                pathname === entry.href ? 'page' : undefined
-                              }>
-                              {entry.title}
-                            </SidebarMenuLink>
-                          </SidebarMenuItem>
-                        ))}
-                      </SidebarMenu>
-                    </CollapsibleContent>
-                  </Collapsible>
-                </SidebarGroup>
-              )
-            })}
-          </div>
-        )}
-
-        {activePackage.kind !== 'api' && (
-          <div class="grid gap-1">
-            {documentationGroups.map((group) => (
-              <SidebarGroup class="py-0.5">
-                <Collapsible
-                  open={
-                    activePackage.kind !== 'db' ||
-                    group === documentationGroups[0] ||
-                    group.entries.some((entry) => pathname === entry.href)
-                  }
-                  data-docs-sidebar-group={group.href}
-                  data-docs-sidebar-package={activePackage.kind}
-                  data-docs-sidebar-active={
-                    group.entries.some((entry) => pathname === entry.href)
-                      ? 'true'
-                      : undefined
-                  }>
-                  <SidebarGroupTrigger>
-                    <BookOpen size={15} aria-hidden="true" />
-                    <span>{group.title}</span>
-                  </SidebarGroupTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenu>
-                      {group.entries.map((entry) => (
-                        <SidebarMenuItem>
-                          <SidebarMenuLink
-                            href={entry.href}
-                            aria-current={
-                              pathname === entry.href ? 'page' : undefined
-                            }>
-                            {entry.title}
-                          </SidebarMenuLink>
-                        </SidebarMenuItem>
-                      ))}
-                    </SidebarMenu>
-                  </CollapsibleContent>
-                </Collapsible>
-              </SidebarGroup>
-            ))}
-          </div>
-        )}
+        <ChapterTree
+          {pathname}
+          scope={activePackage.kind + '/docs'}
+          {chapters}
+        />
       </TabsContent>
 
       {areas.map((area) => (
         <TabsContent value={area.value} tabindex={0}>
-          <SidebarMenu>
-            {area.value === 'guides' && (
+          {area.value === 'reference' ? (
+            <ChapterTree
+              {pathname}
+              scope={activePackage.kind + '/reference'}
+              chapters={topics}
+              index={{
+                href: `/docs/${activePackage.kind}/exports`,
+                title: referenceTitle(activePackage.kind),
+              }}
+            />
+          ) : (
+            <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuLink href="/guides">
                   <BookOpen aria-hidden="true" />
@@ -293,25 +112,23 @@ const sectionIcons = {
                 </SidebarMenuLink>
                 <p class="eyebrow mx-2.5 mt-5 mb-2">{path.title}</p>
               </SidebarMenuItem>
-            )}
-            {area.entries.map((entry) => (
-              <SidebarMenuItem>
-                <SidebarMenuLink
-                  href={entry.href}
-                  aria-current={entry.href === pathname ? 'page' : undefined}>
-                  {'packageKind' in entry && (
+              {path.items.map((entry) => (
+                <SidebarMenuItem>
+                  <SidebarMenuLink
+                    href={entry.href}
+                    aria-current={entry.href === pathname ? 'page' : undefined}>
                     <img
                       src={`/packages/${entry.packageKind}.svg`}
                       alt=""
                       width="20"
                       height="20"
                     />
-                  )}
-                  {entry.title}
-                </SidebarMenuLink>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+                    {entry.title}
+                  </SidebarMenuLink>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          )}
         </TabsContent>
       ))}
     </SidebarContent>

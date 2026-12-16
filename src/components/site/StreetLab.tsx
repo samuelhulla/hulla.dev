@@ -1,12 +1,4 @@
-import {
-  createSignal,
-  createMemo,
-  For,
-  Index,
-  Show,
-  onMount,
-  onCleanup,
-} from 'solid-js'
+import { createSignal, createMemo, For, Index, Show, onMount } from 'solid-js'
 import { Button } from '@/components/button'
 import { Input } from '@/components/input'
 import { option, parser } from '@hulla/args'
@@ -18,154 +10,6 @@ import type { DemoKind } from './PackageDemo'
 import { installPlan } from '@/lib/demos/workflow-models'
 import '@/styles/street.css'
 
-function Cinema() {
-  const [sold, update] = createSignal<number[]>([2, 5, 8, 11])
-  const [seat, pick] = createSignal(7)
-  const [busy, setBusy] = createSignal(false)
-  const [status, setStatus] = createSignal('POST /seats · choose a seat')
-  let session:
-    ReturnType<typeof import('@/lib/demos/seats').boxOffice> | undefined
-  const reserve = async () => {
-    setBusy(true)
-    try {
-      session ??= (await import('@/lib/demos/seats')).boxOffice(sold())
-      const reply = await session.reserve({ body: { seat: seat() } })
-      if (reply.status === 201) {
-        update([...sold(), seat()])
-        setStatus('201 Created · Ticket ' + reply.body.ticket)
-      } else setStatus('409 Conflict · Seat ' + reply.body.taken + ' is taken')
-    } catch {
-      setStatus('Couldn’t load the local API. Try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <>
-      <div class="art">
-        <div class="screen">KINO · A{seat()}</div>
-        <div class="seats">
-          <For each={Array.from({ length: 12 }, (_, i) => i + 1)}>
-            {(i) => (
-              <Button
-                variant="ghost"
-                size="sm"
-                class="h-full w-full p-0"
-                disabled={busy()}
-                aria-pressed={seat() === i}
-                aria-label={
-                  'Seat A' +
-                  i +
-                  (sold().includes(i) ? ', taken' : ', available')
-                }
-                onClick={() => {
-                  pick(i)
-                  setStatus('POST /seats · A' + i)
-                }}>
-                <span
-                  classList={{
-                    booked: sold().includes(i),
-                    selected: seat() === i,
-                  }}>
-                  {i}
-                </span>
-              </Button>
-            )}
-          </For>
-        </div>
-      </div>
-      <div class="desk">
-        <strong>Row A · {12 - sold().length} seats left</strong>
-        <p>
-          Pick a red seat or try one that’s already taken. A 201 gives you a
-          ticket. A 409 lets you pick again.
-        </p>
-        <div class="actions">
-          <Button disabled={busy()} onClick={reserve}>
-            Reserve A{seat()}
-          </Button>
-          <Button
-            disabled={busy()}
-            variant="outline"
-            onClick={() => {
-              pick((seat() % 12) + 1)
-              setStatus('POST /seats · A' + seat())
-            }}>
-            Next seat
-          </Button>
-          <Button
-            disabled={busy()}
-            variant="ghost"
-            onClick={() => {
-              session = undefined
-              update([2, 5, 8, 11])
-              pick(7)
-              setStatus('POST /seats · choose a seat')
-            }}>
-            Reset
-          </Button>
-        </div>
-        <output>{status()}</output>
-      </div>
-    </>
-  )
-}
-function Bakery() {
-  const [count, order] = createSignal(2)
-  const [board, show] = createSignal(2)
-  const [watch, toggle] = createSignal(true)
-  let timer: ReturnType<typeof setTimeout>
-  function sync() {
-    clearTimeout(timer)
-    if (watch()) timer = setTimeout(() => show(count()), 500)
-  }
-  onCleanup(() => clearTimeout(timer))
-  return (
-    <>
-      <div class="art">
-        <div class="bakery">
-          <For each={Array.from({ length: 6 }, (_, i) => i)}>
-            {(i) => <i class="loaf" classList={{ waiting: i >= board() }} />}
-          </For>
-        </div>
-      </div>
-      <div class="desk">
-        <strong>
-          Cashier {count()} · Baker {board()}
-        </strong>
-        <p>
-          Pause the baker’s subscription, take an order, then resume. This model
-          shows the latest queue on refresh.
-        </p>
-        <div class="actions">
-          <Button
-            onClick={() => {
-              order(count() === 6 ? 0 : count() + 1)
-              sync()
-            }}>
-            {count() === 6 ? 'Serve all' : 'Add order'}
-          </Button>
-          <Button
-            variant="outline"
-            aria-pressed={!watch()}
-            onClick={() => {
-              toggle(!watch())
-              sync()
-            }}>
-            {watch() ? 'Pause updates' : 'Resume updates'}
-          </Button>
-        </div>
-        <output>
-          {!watch()
-            ? 'Paused · showing the last result'
-            : count() === board()
-              ? 'Live · both views agree'
-              : 'Committed · waiting for refresh'}
-        </output>
-      </div>
-    </>
-  )
-}
 function Books() {
   const books = ['The Odyssey', 'The Time Machine', 'Frankenstein']
   const [finished, set] = createSignal<string[]>([])
@@ -331,6 +175,7 @@ function Labels() {
     try {
       const arg = cli.parse(input().trim() ? input().trim().split(/\s+/) : [])
         .arguments.count
+      if (arg.detected && arg.value === undefined) return undefined
       return arg.detected
         ? { count: arg.value, by: 'flag' }
         : printer()
@@ -356,7 +201,8 @@ function Labels() {
       <div class="desk">
         <strong>Label printer · Ab7</strong>
         <p>
-          Clear the flag to use the printer setting. Try zero to stop the job.
+          Clear the flag to use the printer setting. Try --count= or zero to
+          stop the job.
         </p>
         <Input
           aria-label="Count flag"
@@ -520,8 +366,6 @@ function Post() {
   )
 }
 const demos = {
-  api: Cinema,
-  db: Bakery,
   style: Tram,
   ui: Books,
   control: Library,
@@ -530,7 +374,8 @@ const demos = {
   gittar: Post,
 }
 export default function StreetLab(props: { kind: DemoKind }) {
-  const Demo = () => demos[props.kind]()
+  const Demo = () =>
+    props.kind === 'api' || props.kind === 'db' ? null : demos[props.kind]()
   const [ready, set] = createSignal(false)
   onMount(() => set(true))
   return (

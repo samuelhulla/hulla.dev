@@ -1,3 +1,5 @@
+import { examples } from '../data/worked-examples'
+import { componentGroups } from '../data/component-groups'
 import registry from '@/data/generated/registry.json'
 import { reference, type ReferenceKind } from '@/lib/reference'
 import { paths as setupPaths } from '@/data/paths'
@@ -195,42 +197,79 @@ function renderFlowComponent(node: LooseNode): LooseNode[] {
       return contractPath()
     case 'DocsProjectBoundary':
       return projectBoundary()
-    case 'DocsApiArchitecture':
-      return apiArchitecture()
+    case 'CatalogExample':
+    case 'NativeExample':
+      return []
+    case 'ComponentFiles': {
+      const id = String(componentProp(node, 'family'))
+      const extra = componentProp(node, 'extras')
+      const native = componentProp(node, 'nativeExtras')
+      return Object.entries(registry).flatMap(
+        ([target, families]): LooseNode[] =>
+          id in families
+            ? [
+                {
+                  type: 'code',
+                  lang: 'sh',
+                  value: [
+                    'hulla ui add --framework',
+                    target,
+                    id,
+                    target === 'astro'
+                      ? extra
+                      : target === 'react-native'
+                        ? native
+                        : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                },
+              ]
+            : []
+      )
+    }
     case 'FamilyFinder':
-      return Object.entries(registry).flatMap(([framework, families]) => [
-        heading(3, framework),
-        paragraph([
-          text(
-            'Install with hulla ui add --framework ' +
-              framework +
-              ' followed by a family name.'
-          ),
-        ]),
-        unorderedList(
-          Object.entries(families).map(([name, files]) => [
-            name,
-            files.join(', '),
+      return componentGroups.flatMap((group) => [
+        heading(3, group.title),
+        ...group.entries.map((item) =>
+          paragraph([
+            {
+              type: 'link',
+              url: markdownDocsUrl(item.href),
+              children: [text(item.title)],
+            },
+            text(' — ' + item.description),
           ])
         ),
       ])
     case 'ExportIndex':
-      return reference(componentProp(node, 'kind') as ReferenceKind).flatMap(
-        ({ path, entries }): LooseNode[] => [
-          heading(2, path),
-          ...entries.flatMap((entry): LooseNode[] => [
-            heading(3, entry.name),
-            ...(entry.doc ? [paragraph([text(entry.doc)])] : []),
+      return reference(
+        componentProp(node, 'kind') as ReferenceKind
+      ).groups.flatMap(({ group, pages }): LooseNode[] => [
+        heading(2, group),
+        ...pages.map((page) =>
+          paragraph([
             {
-              type: 'code',
-              lang: entry.example ? 'ts' : 'text',
-              value: [entry.example, entry.declaration]
-                .filter(Boolean)
-                .join('\n\n'),
+              type: 'link',
+              url: markdownDocsUrl(page.href),
+              children: [text(page.title)],
             },
-          ]),
-        ]
-      )
+            text(' — ' + page.description),
+          ])
+        ),
+      ])
+    case 'Illustration':
+      return [
+        paragraph([strong([text(String(componentProp(node, 'title')))])]),
+        paragraph([text(String(componentProp(node, 'summary')))]),
+      ]
+    case 'WorkedExample':
+      return examples[
+        componentProp(node, 'kind') as keyof typeof examples
+      ].flatMap(({ input, output, note }): LooseNode[] => [
+        { type: 'code', lang: 'text', value: input + '\n' + output },
+        paragraph([text(note)]),
+      ])
     case 'PathPicker':
       return setupPaths[String(componentProp(node, 'kind'))]!.flatMap(
         ({ title, reason, steps, links }) => [
@@ -249,6 +288,13 @@ function renderFlowComponent(node: LooseNode): LooseNode[] {
       )
     case 'PackageDemoFrame':
       return packageDemo(node)
+    case 'TabsContent':
+      return [
+        heading(3, String(componentProp(node, 'aria-label'))),
+        ...transformChildren(node.children ?? []),
+      ]
+    case 'BindingChoices':
+    case 'DatabaseChoices':
     case 'Stepper':
     case 'StepperItem':
     case 'StepperPanel':
@@ -288,11 +334,24 @@ function packageDemo(node: LooseNode): LooseNode[] {
   if (typeof kind !== 'string' || !Object.hasOwn(packagePreviews, kind))
     throw new Error('PackageDemoFrame requires a known package kind.')
   const preview = packagePreviews[kind as keyof typeof packagePreviews]
+  if (componentProp(node, 'scene') !== undefined) {
+    const scenes: Record<string, string> = {
+      ui: 'Remove a book and follow keyboard focus to the next action.',
+      cli: 'Compare the local Button file with a clean copy.',
+      gittar:
+        'Try copying the same file twice without overwriting local edits.',
+    }
+    return [paragraph([text(scenes[kind] ?? preview.caption)])]
+  }
   if (componentProp(node, 'compact') !== undefined) {
     return [
       paragraph([
         strong([text('Interactive example: ')]),
-        text(preview.caption),
+        text(
+          kind === 'api'
+            ? 'Send seat 0, then book seat 7 twice. Compare 400, 201 and 409.'
+            : preview.caption
+        ),
       ]),
     ]
   }
@@ -300,17 +359,17 @@ function packageDemo(node: LooseNode): LooseNode[] {
     ? [{ type: 'code', lang: preview.language, value: preview.code }]
     : []
   const boundaries: Record<string, string> = {
-    api: 'The cinema runs an in-process handler. The optional code editor runs a real TypeScript compiler against a checked-in snapshot of @hulla/api declarations. It makes no network request to an API; the repair is a preset edit, not a live AI agent.',
-    db: 'The bakery models a paused subscription. The optional inventory example models an editable database table, server write validation, and a separate subscribed client connected by message ports. Both sides can edit; it does not connect to PostgreSQL.',
+    api: 'The Fetch handler checks the request in this tab. It makes no network request to an API. A separate profile example uses a real TypeScript compiler. Both shortcuts replace the editor contents.',
+    db: 'Mutations run against in-memory SQLite. A subscription returns unbaked orders after each change. This demo does not connect to PostgreSQL.',
     style:
       'The ticket uses a Tailwind-aware composer. The optional editor executes the editable TypeScript style module in a disposable worker using installed @hulla/style helpers and cn. Failed edits retain the last working preview. Its 10,000-composition timing is a local measurement, not a comparison benchmark.',
-    ui: 'The reading queue moves focus as each book disappears. The optional form uses installed Solid components and their shipped keyboard, focus, and disabled behavior.',
+    ui: 'The RSVP form combines Button, Dialog, Input and Checkbox from the Solid registry.',
     control:
       'The import reports failure per line. The optional editor runs @hulla/control to convert a JSON exception and invalid deployment config into explicit failure results. Nothing is deployed.',
     args: 'The label printer checks flags before local defaults. The terminal runs @hulla/args and Zod on whitespace-separated tokens. Invalid input and omitted options remain distinct. No shell command or preview server runs.',
     gittar:
-      'The first demo models exclusive copying after extraction. A local filesystem model shows separate editable project copies and an unchanged cached template. No repository is downloaded or files written.',
-    cli: 'The review simulates a local change. An install-plan preview shows framework-specific commands and component source paths. No CLI command is executed or files written.',
+      'A local filesystem model shows separate editable project copies and an unchanged cached template. No repository is downloaded or files written.',
+    cli: 'An install-plan preview shows framework-specific commands and component source paths. No CLI command is executed or files written.',
   }
   const boundary = boundaries[kind]!
   return [
@@ -552,30 +611,6 @@ function projectBoundary(): LooseNode[] {
   ]
 }
 
-function apiArchitecture(): LooseNode[] {
-  return [
-    heading(3, '@hulla/api architecture'),
-    orderedList([
-      [
-        'Typed client',
-        'Builds a call from the shared contract and narrows the returned status.',
-      ],
-      [
-        'Transport',
-        'Carries one invocation over Fetch, in process, MessagePort, or WebSocket.',
-      ],
-      [
-        'Adapter',
-        'Connects the portable call to host routing, context, request reads, and response writes.',
-      ],
-      [
-        'Implementation',
-        'Runs server middleware and the exhaustive route handler.',
-      ],
-    ]),
-  ]
-}
-
 function stepperContent(node: LooseNode): LooseNode[] {
   const descriptionNode = findComponent(node, 'StepperDescription')
   const description = descriptionNode
@@ -685,6 +720,9 @@ function staticExpression(expression: Record<string, unknown>): unknown {
 }
 
 function markdownDocsUrl(url: string): string {
+  // Symbol IDs distinguish identically named exports from different entrypoints.
+  // Markdown headings alone can't reproduce those DOM IDs.
+  if (/^\/docs\/[^/]+\/exports#hulla-/.test(url)) return DOCS_ORIGIN + url
   const match = url.match(/^(\/(?:docs|guides))(\/[^#?]*)?([#?].*)?$/)
   if (!match || match[2]?.endsWith('.md')) return url
   return `${DOCS_ORIGIN}${match[1]}${match[2] ?? ''}.md${match[3] ?? ''}`

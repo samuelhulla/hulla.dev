@@ -127,6 +127,10 @@ for (const width of [1280, 390]) {
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value
       }, theme)
+      await page
+        .locator('main')
+        .getByRole('tab', { name: /TypeScript · Rename/ })
+        .click()
       const docs = page.locator('main [data-demo="api"]')
       await expect(
         docs.getByRole('textbox', { name: 'Edit contract.ts', exact: true })
@@ -164,6 +168,7 @@ for (const width of [1280, 390]) {
         name: 'Package preview',
         exact: true,
       })
+      await preview.getByRole('tab', { name: /TypeScript · Rename/ }).click()
       const editor = preview.locator('[data-demo="api"]')
       await expect(
         editor.getByRole('textbox', { name: 'Edit contract.ts', exact: true })

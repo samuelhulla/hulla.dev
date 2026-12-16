@@ -114,3 +114,110 @@
     align-items: stretch;
   }
 }
+.bench-shell {
+  container-type: inline-size;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 1rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+.bench-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bench-pair > section {
+  min-width: 0;
+  padding: clamp(1rem, 3.8cqi, 2rem);
+}
+.bench-pair > section + section {
+  border-left: 1px solid var(--color-border);
+  background: color-mix(in oklab, var(--color-foreground) 2%, transparent);
+}
+.bench-rail,
+.bench-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+.bench-label strong {
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+.bench-label span,
+.order-line span {
+  font: 500 0.78rem var(--font-mono);
+}
+.bench-line {
+  font: 500 0.84rem/1.65 var(--font-mono);
+  color: var(--color-primary-text);
+}
+.bench-rail,
+.bench-note {
+  padding: 1rem clamp(1rem, 3.8cqi, 2rem);
+}
+.bench-rail {
+  border-bottom: 1px solid var(--color-border);
+}
+.bench-note {
+  border-top: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+}
+.bench-scroll {
+  margin-top: 1rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+.order-line {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.3rem 1fr auto;
+  gap: 0.5rem;
+  border-top: 1px dashed var(--color-border);
+  min-height: 3.25rem;
+}
+.order-line strong {
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .order-line {
+    animation: order-in 0.36s ease-out;
+  }
+}
+@keyframes order-in {
+  from {
+    transform: translateY(-5px);
+    background: color-mix(in oklab, var(--color-primary) 16%, transparent);
+  }
+}
+.event-stage {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(var(--color-border) 1px, transparent 1px) 0 0/14px
+    14px;
+}
+.event-poster {
+  width: min(100%, 21rem);
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-raised);
+}
+.event-view {
+  height: 7.3rem;
+  background: #302a49 url(/prague-night.png) center 56% / cover;
+}
+@container (max-width: 39rem) {
+  .bench-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bench-pair > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+}

@@ -14,7 +14,7 @@ import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.ast
 import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 import Breadcrumbs from '@/components/breadcrumbs/breadcrumbs.astro'
 import BreadcrumbItem from '@/components/breadcrumbs/breadcrumb-item.astro'
-import TableOfContents from '@/components/table-of-contents/table-of-contents.astro'
+import DocsOutline from '@/components/docs/DocsOutline.astro'
 import TableOfContentsSection from '@/components/table-of-contents/table-of-contents-section.astro'
 import GitHubIcon from '@/components/site/GitHubIcon.astro'
 import { SquarePen, FileText, ArrowRight } from '@lucide/astro'
@@ -62,11 +62,19 @@ const contentPath = guide
     : groupPage
       ? 'src/data/docs.ts'
       : `src/content/docs/${pathname.slice('/docs/'.length)}.mdx`
+const generated = group?.area === 'reference'
+const referenceHome = `/docs/${packageMeta.kind}/exports`
 const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentPath}`
 ---
 
 <BaseLayout
-  title={frontmatter.title}
+  title={
+    generated && current && pathname !== referenceHome
+      ? `${frontmatter.title} · ${group.title} · ${packageMeta.title}`
+      : frontmatter.title.includes(packageMeta.title)
+        ? frontmatter.title
+        : `${frontmatter.title} · ${packageMeta.title}`
+  }
   description={stripInlineCode(frontmatter.description)}
   markdownUrl={`${pathname}.md`}>
   <SiteHeader>
@@ -86,29 +94,26 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
               </a>
             </BreadcrumbItem>
             <BreadcrumbItem>
-              <a
-                href={
-                  guide
-                    ? `/guides#${series?.items[0]?.packageKind}`
-                    : packageMeta.href
-                }>
+              <a href={packageMeta.href}>
                 {series?.title ?? packageMeta.title}
               </a>
             </BreadcrumbItem>
             {group && (
               <BreadcrumbItem>
-                <a href={group.href}>{group.title}</a>
+                <a href={generated ? referenceHome : group.href}>
+                  {group.title}
+                </a>
               </BreadcrumbItem>
             )}
-            {(current || guide) && pathname !== packageMeta.href && (
-              <BreadcrumbItem aria-current="page">
-                {guide?.title ?? current?.title}
-              </BreadcrumbItem>
-            )}
+            {(current || guide) &&
+              pathname !== packageMeta.href &&
+              pathname !== referenceHome && (
+                <BreadcrumbItem aria-current="page">
+                  {guide?.title ?? current?.title}
+                </BreadcrumbItem>
+              )}
           </Breadcrumbs>
-          <TableOfContentsSection
-            id="docs-page-title"
-            label={frontmatter.title}>
+          <TableOfContentsSection id="docs-page-title" label="Overview">
             <header class="docs-page-heading">
               <div class="page-meta">
                 <img
@@ -174,7 +179,7 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
             <Collapsible>
               <CollapsibleTrigger>On this page</CollapsibleTrigger>
               <CollapsibleContent class="px-2 py-3">
-                <TableOfContents for="docs-article" />
+                <DocsOutline />
               </CollapsibleContent>
             </Collapsible>
           </div>
@@ -189,16 +194,9 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
           </div>
           {series && !next && (
             <div class="mt-12 border-t border-border pt-6">
-              <p class="eyebrow mb-2">
-                {series.items[position + 1]
-                  ? 'Continue the series'
-                  : 'More projects'}
-              </p>
-              <a
-                class="jump"
-                href={series.items[position + 1]?.href ?? '/guides'}>
-                {series.items[position + 1]?.title ?? 'Browse all guides'}{' '}
-                <ArrowRight size={16} aria-hidden="true" />
+              <p class="eyebrow mb-2">More projects</p>
+              <a class="jump" href="/guides">
+                Browse all guides <ArrowRight size={16} aria-hidden="true" />
               </a>
             </div>
           )}
@@ -222,28 +220,30 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
           )}
         </article>
         <aside class="docs-toc-rail">
-          <TableOfContents for="docs-article">
+          <DocsOutline>
             <p class="eyebrow">On this page</p>
-          </TableOfContents>
+          </DocsOutline>
           <a href={`${pathname}.md`} class="markdown-link">
             <FileText size={15} aria-hidden="true" />
             View Markdown
           </a>
-          <a
-            class="docs-edit-link"
-            href={editUrl}
-            target="_blank"
-            rel="noreferrer">
-            <span class="docs-edit-icon">
-              <SquarePen size={15} aria-hidden="true" />
-            </span>
-            <span>
-              <strong>Edit this page</strong>
-              <small>
-                on GitHub <GitHubIcon size={12} />
-              </small>
-            </span>
-          </a>
+          {!generated && (
+            <a
+              class="docs-edit-link"
+              href={editUrl}
+              target="_blank"
+              rel="noreferrer">
+              <span class="docs-edit-icon">
+                <SquarePen size={15} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Edit this page</strong>
+                <small>
+                  on GitHub <GitHubIcon size={12} />
+                </small>
+              </span>
+            </a>
+          )}
         </aside>
       </div>
     </main>

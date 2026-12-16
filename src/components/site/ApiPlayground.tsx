@@ -74,17 +74,18 @@ export default function ApiPlayground() {
       aria-label="Live TypeScript project">
       <div class="demo-toolbar">
         <p class="text-muted-foreground text-sm">
-          Edit any file. TypeScript checks all three together.
+          Change <code>name</code> to <code>displayName</code> in the profile
+          response. Select an error to jump to the line that needs to change.
         </p>
         <div
           class="flex flex-wrap gap-1"
           aria-label="Example shortcuts"
           role="group">
           <Button size="md" variant="ghost" onClick={() => load(true)}>
-            Break the contract
+            Rename in contract
           </Button>
           <Button size="md" variant="ghost" onClick={() => load(false)}>
-            Load repaired example
+            Update all three files
           </Button>
         </div>
       </div>
@@ -148,8 +149,8 @@ export default function ApiPlayground() {
         </CodeBlock>
       </Tabs>
       <p class="text-muted-foreground mt-3 text-xs leading-6">
-        Real TypeScript and @hulla/api declarations. Code is type-checked
-        locally; no API request or AI agent runs.
+        The editor type-checks your changes locally. Both shortcuts replace the
+        three files with a fresh example.
       </p>
     </div>
   )

@@ -10,7 +10,7 @@ export const paths: Record<string, Path[]> = {
       title: 'PostgreSQL',
       steps: ['Browser', 'Service', 'PostgreSQL'],
       reason:
-        'Sharing a task list? Let a service publish changes to everyone watching. A server job can skip the first two steps and connect directly.',
+        'Use PostgreSQL when several people share the same data. The query service delivers updates to browsers. A server job can connect directly.',
       links: [
         ['Connect a server', '/docs/db/postgres'],
         ['Build a live list', '/guides/db/quick-start'],
@@ -20,7 +20,7 @@ export const paths: Record<string, Path[]> = {
       title: 'SQLite',
       steps: ['Device', 'Local file'],
       reason:
-        'Keep a notebook available in airplane mode. If part of the notebook belongs to a team, choose which rows to sync separately.',
+        'SQLite stores data in a file on the device. The app can read and write it offline, even after a restart.',
       links: [
         ['Save a draft', '/docs/db/sqlite'],
         ['Add offline edits', '/docs/db/replication'],
@@ -30,8 +30,8 @@ export const paths: Record<string, Path[]> = {
       title: 'D1',
       steps: ['Request', 'Worker', 'D1 binding'],
       reason:
-        'A Worker gets a binding for the duration of a request. Use it to import a catalog in one batch, even when the caller might retry.',
-      links: [['Import a catalog', '/docs/db/d1']],
+        'Use D1 when your Cloudflare Worker needs a managed SQL database. The adapter connects through the Worker’s database binding.',
+      links: [['Connect a Worker', '/docs/db/d1']],
     },
   ],
   api: [

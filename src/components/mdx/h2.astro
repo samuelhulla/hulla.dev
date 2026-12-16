@@ -3,8 +3,15 @@ import type { HTMLAttributes } from 'astro/types'
 import Section from '@/components/table-of-contents/table-of-contents-section.astro'
 import DocsCopyLink from '@/components/docs/DocsCopyLink.astro'
 type Props = HTMLAttributes<'h2'>
-const { id, ...props } = Astro.props
-const label = (await Astro.slots.render('default'))
+const { id: slug, ...props } = Astro.props
+const rendered = await Astro.slots.render('default')
+// "Step 1. …" preserves the original fragment when a task is numbered.
+// Existing guides already use "1. …" and have numbered permalinks.
+const prefix = rendered.match(/^(Step )?(\d+)\.\s+/)
+const step = prefix?.[2]
+const id = prefix?.[1] ? slug?.replace(/^step-\d+-/, '') : slug
+const content = rendered.slice(prefix?.[0].length ?? 0)
+const label = content
   .replace(/<[^>]*>/g, '')
   .replace(/&amp;/g, '&')
   .replace(/&lt;/g, '<')
@@ -14,18 +21,24 @@ const label = (await Astro.slots.render('default'))
 ---
 
 {id ? (
-  <Section id={id} label={label}>
+  <Section id={id} label={label} data-doc-step={step}>
     <h2 {...props} class:list={['md-h2 group/docs-heading', props.class]}>
       <a
         href={`#${id}`}
         class="text-inherit no-underline hover:underline hover:decoration-primary-text hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
-        <slot />
+        {step && (
+          <span class="doc-step-number">
+            <span class="sr-only">Step </span>
+            {step}
+          </span>
+        )}
+        <Fragment set:html={content} />
       </a>
       <DocsCopyLink target={id} />
     </h2>
   </Section>
 ) : (
   <h2 {...props} class:list={['md-h2', props.class]}>
-    <slot />
+    <Fragment set:html={rendered} />
   </h2>
 )}

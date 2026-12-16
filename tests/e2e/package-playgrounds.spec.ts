@@ -6,6 +6,10 @@ test('arbitrary API edits are type-checked across all project files', async ({
   page,
 }) => {
   await page.goto('/docs/api')
+  await page
+    .locator('main')
+    .getByRole('tab', { name: /TypeScript · Rename/ })
+    .click()
   const app = page.locator('main [data-demo="api"]')
   const project = apiProject('name', 'name')
   project['/contract.ts'] = project['/contract.ts'].replace(
@@ -46,6 +50,10 @@ test('style source runs custom edits, preserves the last good preview, and recov
   page,
 }) => {
   await page.goto('/docs/style')
+  await page
+    .locator('main')
+    .getByRole('tab', { name: 'Edit TypeScript' })
+    .click()
   const app = page.locator('main [data-demo="style"]')
   const editor = app.getByRole('textbox', {
     name: 'Edit style code',
@@ -77,6 +85,10 @@ test('a runaway style edit is stopped without freezing the interface', async ({
   page,
 }) => {
   await page.goto('/docs/style')
+  await page
+    .locator('main')
+    .getByRole('tab', { name: 'Edit TypeScript' })
+    .click()
   const app = page.locator('main [data-demo="style"]')
   await app
     .getByRole('textbox', { name: 'Edit style code', exact: true })
@@ -88,64 +100,15 @@ test('a runaway style edit is stopped without freezing the interface', async ({
   await expect(app.getByText('Up to date', { exact: true })).toBeVisible()
 })
 
-test('table and client edits cross the server boundary in both directions', async ({
-  page,
-}) => {
-  await page.goto('/docs/db')
-  const app = page.locator('main [data-demo="db"]')
-  await app.scrollIntoViewIfNeeded()
-  await app
-    .getByRole('spinbutton', {
-      name: 'Database stock for product 1',
-      exact: true,
-    })
-    .fill('10')
-  const store = app.getByRole('region', {
-    name: 'Client storefront',
-    exact: true,
-  })
-  await expect(store.getByText('10 available', { exact: true })).toBeVisible()
-  await store
-    .getByRole('button', { name: 'Buy Studio headphones', exact: true })
-    .click()
-  await expect(
-    app.getByRole('spinbutton', {
-      name: 'Database stock for product 1',
-      exact: true,
-    })
-  ).toHaveValue('9')
-  await expect(store.getByText('9 available', { exact: true })).toBeVisible()
-  await expect(
-    app.getByText('Client → server → database → subscribed UI', { exact: true })
-  ).toBeVisible()
-  const name = store.getByRole('textbox', {
-    name: 'Client name for product 1',
-    exact: true,
-  })
-  await name.fill('')
-  await name.pressSequentially('Wireless headphones')
-  await expect(
-    app.getByRole('textbox', {
-      name: 'Database name for product 1',
-      exact: true,
-    })
-  ).toHaveValue('Wireless headphones')
-  await expect(name).toHaveValue('Wireless headphones')
-  await app
-    .getByRole('spinbutton', {
-      name: 'Database stock for product 1',
-      exact: true,
-    })
-    .fill('-1')
-  await expect(app.getByText(/Server rejected the edit/)).toBeVisible()
-  await expect(store.getByText('9 available', { exact: true })).toBeVisible()
-})
-
 test('the mobile editor stays readable and keyboard focus can leave it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/docs/api')
+  await page
+    .locator('main')
+    .getByRole('tab', { name: /TypeScript · Rename/ })
+    .click()
   const editor = page
     .locator('main')
     .getByRole('textbox', { name: 'Edit contract.ts', exact: true })
@@ -161,9 +124,13 @@ test('API problems open the affected file and file tabs support keyboard navigat
   page,
 }) => {
   await page.goto('/docs/api')
+  await page
+    .locator('main')
+    .getByRole('tab', { name: /TypeScript · Rename/ })
+    .click()
   const app = page.locator('main [data-demo="api"]')
   await app
-    .getByRole('button', { name: 'Break the contract', exact: true })
+    .getByRole('button', { name: 'Rename in contract', exact: true })
     .click()
   const problems = app.getByRole('region', { name: 'TypeScript diagnostics' })
   await expect(problems.getByRole('status')).toHaveText(
@@ -193,7 +160,7 @@ test('API problems open the affected file and file tabs support keyboard navigat
     app.getByRole('textbox', { name: 'Edit server.ts', exact: true })
   ).toBeVisible()
   await app
-    .getByRole('button', { name: 'Load repaired example', exact: true })
+    .getByRole('button', { name: 'Update all three files', exact: true })
     .click()
   await expect(problems.getByRole('status')).toHaveText('TypeScript · 0 errors')
   await expect(problems.getByRole('button')).toHaveCount(0)
@@ -203,6 +170,10 @@ test('editable and static code share their theme and typography', async ({
   page,
 }) => {
   await page.goto('/docs/api')
+  await page
+    .locator('main')
+    .getByRole('tab', { name: /TypeScript · Rename/ })
+    .click()
   const app = page.locator('main [data-demo="api"]')
   await expect(app.locator('.cm-editor').first()).toBeVisible()
   for (const theme of ['light', 'dark']) {

@@ -2,12 +2,24 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content'
 import DocsLayout from '@/layouts/DocsLayout.astro'
 import { components } from '@/components/mdx/components'
-import { docGroups, type DocGroup } from '@/data/docs'
+import ExportIndex from '@/components/docs/ExportIndex.astro'
+import { docGroups, findDocPackage, type DocGroup } from '@/data/docs'
 import { ArrowRight } from '@lucide/astro'
+import { referencePages, type ReferencePage } from '@/lib/reference'
+import { indexExamples, type Examples } from '@/lib/reference-examples'
+import ReferenceTopic from '@/components/docs/ReferenceTopic.astro'
 import Heading from '@/components/mdx/h2.astro'
 export async function getStaticPaths() {
   const entries = await getCollection('docs')
+  const examples = indexExamples([
+    ...entries,
+    ...(await getCollection('guides')),
+  ])
   return [
+    ...referencePages.map((page) => ({
+      params: { slug: page.href.slice('/docs/'.length) },
+      props: { page, examples },
+    })),
     ...entries.map((entry) => ({
       params: { slug: entry.id.replace(/\/index$/, '') },
       props: { entry },
@@ -18,48 +30,56 @@ export async function getStaticPaths() {
     })),
   ]
 }
-type Props = { entry?: CollectionEntry<'docs'>; group?: DocGroup }
-const { entry, group } = Astro.props
+type Props = {
+  entry?: CollectionEntry<'docs'>
+  group?: DocGroup
+  page?: ReferencePage
+  examples?: Examples
+}
+const { entry, group, page } = Astro.props
 const rendered = entry ? await render(entry) : undefined
 const Content = rendered?.Content
-const frontmatter = entry?.data ?? {
-  title: group!.title,
-  description: group!.description,
-}
+const frontmatter = entry?.data ??
+  page ?? {
+    title: group!.title,
+    description: group!.description,
+  }
 const hasDecisionGuide =
   group?.chooserTitle !== undefined &&
   group.entries.every(
-    (item) =>
-      item.chooseWhen !== undefined && item.applicationOwns !== undefined
+    (item) => item.chooseWhen !== undefined && item.tip !== undefined
   )
 ---
 
 <DocsLayout {frontmatter}>
-  {Content ? (
+  {page ? (
+    <ReferenceTopic page={page} examples={Astro.props.examples!} />
+  ) : group?.area === 'reference' ? (
+    <ExportIndex kind={findDocPackage(group.href)!.kind} />
+  ) : Content ? (
     <Content components={components} />
   ) : (
     <section aria-labelledby="guides">
       <Heading id="guides">
         {hasDecisionGuide
           ? group!.chooserTitle
-          : group!.area === 'reference'
-            ? 'Reference pages'
+          : group!.alternatives
+            ? 'Choose the setup that fits your app'
             : 'Documentation'}
       </Heading>
-      <nav class="chapter" aria-label={group!.title} data-component-boundary>
+      <nav
+        class:list={['chapter', { choices: group!.alternatives }]}
+        aria-label={group!.title}
+        data-component-boundary>
         {group!.entries.map((item, i) => (
           <a href={item.href}>
-            <span class="index">{String(i + 1).padStart(2, '0')}</span>
+            {!group!.alternatives && (
+              <span class="index">{String(i + 1).padStart(2, '0')}</span>
+            )}
             <span class="flex flex-col gap-1">
               <strong>{item.title}</strong>
               <span>{item.chooseWhen ?? item.description}</span>
-              {item.applicationOwns && (
-                <span>
-                  Your app handles{' '}
-                  {item.applicationOwns.charAt(0).toLowerCase() +
-                    item.applicationOwns.slice(1)}
-                </span>
-              )}
+              {item.tip && <span>{item.tip}</span>}
             </span>
             <ArrowRight size={17} aria-hidden="true" />
           </a>
@@ -80,6 +100,10 @@ const hasDecisionGuide =
     border-top: 1px solid var(--color-border);
     padding: 1.2rem 0;
     text-decoration: none;
+  }
+  .choices a {
+    grid-template-columns: minmax(0, 1fr) 1.3rem;
+    align-items: center;
   }
   .index {
     font:

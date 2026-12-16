@@ -16,20 +16,21 @@ export const packagePreviews: Record<DocPackage['kind'], PackagePreview> = {
   api: {
     purpose: 'HTTP contracts',
     summary: 'Define a route once and type-check both the server and client.',
-    headline: 'Can two people book A7?',
+    headline: 'Which requests reach the handler?',
     description:
-      'A typed response lets a ticket office distinguish a booking from a conflict.',
+      'The booking route checks seat numbers before it looks up a reservation.',
     useCase: 'APIs shared by web apps, services, and desktop processes.',
     caption:
-      'Reserve the same seat twice. Both replies come from a real in-process handler.',
+      'Send a string instead of a number. Then try the TypeScript editor to see what breaks when a field changes.',
     demo: 'api',
     language: 'ts',
     code: `import { defineContract, request, response, route } from '@hulla/api'
+import { z } from 'zod'
 
 export const contract = defineContract({
   routes: {
     reserve: route.post('/seats', {
-      body: request.json<{ seat: number }>(),
+      body: request.json(z.object({seat:z.number().int().min(1).max(12)})),
       responses: {
         201: response.json<{ ticket: string }>(),
         409: response.json<{ taken: number }>(),
@@ -42,12 +43,12 @@ export const contract = defineContract({
     purpose: 'Interface components',
     summary:
       'Copy editable components into Astro, React, Solid or React Native.',
-    headline: 'Where does focus go next?',
+    headline: 'Build an RSVP dialog',
     description:
-      'Removing a book also removes its button. Keep the keyboard in the queue.',
+      'Edit the Button props and try the same controls in a working form.',
     useCase: 'Product teams sharing a design system across different apps.',
     caption:
-      'Finish the middle book with Enter. Follow the focus ring through the last book and back to the start.',
+      'Change the button size or variant. Open the RSVP form and try navigating with Tab and Escape.',
     demo: 'ui',
     language: 'ts',
     code: '',
@@ -57,12 +58,12 @@ export const contract = defineContract({
     purpose: 'Repository downloads',
     summary:
       'Download a repository or a single folder and reuse the cached files.',
-    headline: 'Protect an edited starter',
+    headline: 'How many downloads do two projects need?',
     description:
-      'Stage an upstream file before copying it into an existing project.',
+      'Each project gets its own files from the same cached starter.',
     useCase: 'Starter generators, template catalogs, and build scripts.',
     caption:
-      'Edit your copy and try a second import. This browser model uses the guide’s overwrite protection.',
+      'Copy the starter, edit its title and choose another folder. Watch the download count in this simulation.',
     language: 'ts',
     code: `import gittar from '@hulla/gittar'
 
@@ -78,7 +79,7 @@ const snapshot = await gittar({
     demo: 'control',
     purpose: 'Typed results',
     summary: 'Handle expected errors as typed return values in TypeScript.',
-    headline: 'Save a broken book import',
+    headline: 'Handle errors during an import',
     description:
       'An import can keep valid titles while sending just the broken rows back for repair.',
     useCase:
@@ -101,7 +102,7 @@ for (const row of rows) {
   style: {
     purpose: 'Class composition',
     summary: 'Give components typed variants for size, color and state.',
-    headline: 'A tram pass for a narrow roll',
+    headline: 'Override a ticket’s padding',
     description:
       'A variant sets padding. A caller can override the base size while preserving the breakpoint.',
     useCase: 'Typed size, tone, and state props in any component framework.',
@@ -117,34 +118,34 @@ const spacing = vn({ day: 'px-6 sm:px-8', weekend: 'px-4 sm:px-6' })
 cn(spacing('day'), 'px-2') // 'sm:px-8 px-2'`,
   },
   db: {
-    purpose: 'PostgreSQL & live queries',
+    purpose: 'Databases & live queries',
     summary:
       'Run live database queries on PostgreSQL, SQLite or Cloudflare D1.',
-    headline: 'The bakery has two windows',
+    headline: 'What changes after a mutation?',
     description:
-      'A live query keeps the baker’s queue in step with orders from the till.',
+      'The table keeps every order. The baker subscribes to the ones still waiting.',
     useCase:
       'Local tools, live dashboards, and field apps with offline access.',
     caption:
-      'Pause updates and take another order. Resume to see the latest queue in this browser simulation.',
+      'Pause the query, add an order and resume. Try rolling back the next insert. SQLite runs in this tab.',
     demo: 'db',
     language: 'ts',
     code: `import { defineSchema, defineTable, v } from '@hulla/db'
-const schema = defineSchema({ tickets: defineTable({ order: v.string() }) })
-export const list = schema.query(({ db }) => db.select('tickets'))`,
+const schema = defineSchema({ orders: defineTable({ item: v.string(), baked: v.boolean() }) })
+export const queue = schema.query(({ db }) => db.select('orders').where({ baked: false }))`,
   },
   cli: {
     demo: 'cli',
     purpose: 'Project tooling',
     summary:
       'Install UI source, run database commands and check project setup.',
-    headline: 'What changed in Button?',
+    headline: 'What will the CLI install?',
     description:
-      'A fresh install gives you a baseline for reviewing changes in copied source.',
+      'Inspect the component files for your framework before installing.',
     useCase:
       'Installing @hulla/ui and repeating component workflows across projects.',
     caption:
-      'Compare a local edit with a fresh install and switch frameworks. This model writes nothing to disk.',
+      'Edit the command to preview the files from the registry. This example leaves your project untouched.',
     language: 'sh',
     code: `# Record your project settings
 hulla init
@@ -173,6 +174,7 @@ const cli = parser({
   arguments: [option({ name: 'count', schema: z.coerce.number().int().min(1).max(48) })],
 })
 const count = cli.parse(['--count', '2']).arguments.count
-console.log(count.detected ? count.value : 6)`,
+if (count.detected && count.value === undefined) throw new Error('Empty count')
+console.log(count.value ?? 6)`,
   },
 }

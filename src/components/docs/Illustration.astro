@@ -1,0 +1,91 @@
+---
+import {
+  Conflict,
+  Service,
+  Live,
+  Ranges,
+  Prediction,
+  Offline,
+} from './figures/Database'
+import {
+  QueryKey,
+  Paths,
+  ResponseType,
+  Contract,
+  Caller,
+  Seats,
+  Dates,
+} from './figures/Requests'
+import { Classes, Variants, Registry, Theming } from './figures/Design'
+import { Arguments, Branch, Cache, Port } from './figures/Values'
+import { MousePointerClick, Link2 } from '@lucide/astro'
+import '@/styles/figures.css'
+type Props = {
+  kind:
+    | 'conflict'
+    | 'query'
+    | 'swr'
+    | 'service'
+    | 'paths'
+    | 'response'
+    | 'live'
+    | 'ranges'
+    | 'prediction'
+    | 'offline'
+    | 'contract'
+    | 'caller'
+    | 'seats'
+    | 'dates'
+    | 'classes'
+    | 'variants'
+    | 'registry'
+    | 'theming'
+    | 'arguments'
+    | 'branch'
+    | 'cache'
+    | 'port'
+  title: string
+  summary: string
+}
+const { kind, title, summary } = Astro.props
+---
+
+<figure
+  id={`try-${kind}`}
+  class="lesson-figure"
+  data-component-boundary
+  data-figure={kind}>
+  <figcaption>
+    <MousePointerClick size={16} aria-hidden="true" />
+    {title}
+    <a href={`#try-${kind}`} aria-label={`Link to ${title}`}>
+      <Link2 size={16} aria-hidden="true" />
+    </a>
+  </figcaption>
+  {kind === 'conflict' && <Conflict client:visible />}
+  {kind === 'live' && <Live client:visible />}
+  {kind === 'ranges' && <Ranges client:visible />}
+  {kind === 'prediction' && <Prediction client:visible />}
+  {kind === 'offline' && <Offline client:visible />}
+  {kind === 'contract' && <Contract client:visible />}
+  {kind === 'caller' && <Caller client:visible />}
+  {kind === 'seats' && <Seats client:visible />}
+  {kind === 'dates' && <Dates client:visible />}
+  {kind === 'classes' && <Classes client:visible />}
+  {kind === 'variants' && <Variants client:visible />}
+  {kind === 'registry' && <Registry client:visible />}
+  {kind === 'theming' && <Theming client:visible />}
+  {kind === 'arguments' && <Arguments client:visible />}
+  {kind === 'branch' && <Branch client:visible />}
+  {kind === 'cache' && <Cache client:visible />}
+  {kind === 'port' && <Port client:visible />}
+  {kind === 'service' && <Service client:visible />}
+  {kind === 'paths' && <Paths client:visible />}
+  {kind === 'response' && <ResponseType client:visible />}
+  {(kind === 'swr' || kind === 'query') && (
+    <QueryKey library={kind} client:visible />
+  )}
+  <noscript>
+    <p class="fig-note">{summary}</p>
+  </noscript>
+</figure>

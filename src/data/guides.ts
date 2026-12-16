@@ -14,7 +14,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'api',
     title: 'Build a task API',
     description:
-      'Write a POST route, validate its input with Zod and call it from TypeScript.',
+      'A typed API lets a form and its server agree on what a valid submission looks like. This guide builds a task endpoint with @hulla/api and Zod.',
     href: '/guides/api/quick-start',
   },
   {
@@ -22,7 +22,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'args',
     title: 'Build a greeting command',
     description:
-      'Read a name and a greeting from the terminal, then choose a default for each.',
+      'A command-line parser turns the words after a command into named values. This guide uses @hulla/args to build a greeting command.',
     href: '/guides/args/quick-start',
   },
   {
@@ -30,7 +30,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'args',
     title: 'Build a notes CLI',
     description:
-      'Add and list notes in a JSON file. Reject bad input before it reaches disk.',
+      'Subcommands let a command-line tool perform several related actions. This guide builds a notes app with separate commands to add and list notes.',
     href: '/guides/args/recipes',
   },
   {
@@ -38,7 +38,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'cli',
     title: 'Install your first component',
     description:
-      'Pin a UI registry and import your first Button into an Astro page.',
+      'Installing a component with the hulla CLI adds its source to your app. This guide sets up the registry in an Astro project and renders a Button.',
     href: '/guides/cli/quick-start',
   },
   {
@@ -46,7 +46,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'control',
     title: 'Handle a missing title',
     description:
-      'Let the caller decide what to print when a page ID is missing.',
+      'A Result lets a function return a specific error that its caller can handle. This guide uses @hulla/control to look up a page title by ID.',
     href: '/guides/control/quick-start',
   },
   {
@@ -54,7 +54,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'control',
     title: 'Build a config checker',
     description:
-      'Turn JSON into a server URL or explain which setting needs fixing.',
+      'A configuration file can contain invalid JSON or a value the app can’t use. This guide shows how to report those errors separately with @hulla/control.',
     href: '/guides/control/config-checker',
   },
   {
@@ -62,7 +62,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'db',
     title: 'Build a live task list',
     description:
-      'Save a task to PostgreSQL and watch a second React tab update.',
+      'A live query keeps a React component up to date when another user changes the database. This guide builds a shared task list with @hulla/db and PostgreSQL.',
     href: '/guides/db/quick-start',
   },
   {
@@ -70,7 +70,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'style',
     title: 'Style a button',
     description:
-      'Switch between two button styles with typed class names and plain CSS.',
+      'A styling variant gives a component a named choice, such as a button’s tone. This guide defines two button styles with @hulla/style and plain CSS.',
     href: '/guides/style/quick-start',
   },
   {
@@ -78,7 +78,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'ui',
     title: 'Build a reading counter',
     description:
-      'Wire up an Astro Card and two Buttons to track pages as you read.',
+      'Astro can add interactivity to a page with a small browser script. This guide uses a Card and two Buttons from @hulla/ui to build a reading counter.',
     href: '/guides/ui/quick-start',
   },
   {
@@ -86,7 +86,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'gittar',
     title: 'Build a template downloader',
     description:
-      'Make two editable projects from a single cached repository snapshot.',
+      'A project generator can reuse one downloaded template to create several independent projects. This guide builds a Bun script with @hulla/gittar.',
     href: '/guides/gittar/quick-start',
   },
   {
@@ -94,7 +94,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'db',
     title: 'Keep two SQLite windows in sync',
     description:
-      'Watch a second connection commit a change and prove that the first window saw it.',
+      'Two windows can share a SQLite file while each keeps its own database connection. A live query can update one window when the other saves a change.',
     href: '/guides/db/shared-file',
   },
   {
@@ -102,7 +102,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'api',
     title: 'Handle a seat booked twice',
     description:
-      'Return a useful conflict to the second caller and verify the same behavior over HTTP.',
+      'An API can tell a caller that a request was valid but a resource is no longer available. A booking system uses HTTP 409 for this kind of conflict.',
     href: '/guides/api/reservations',
   },
   {
@@ -110,7 +110,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'control',
     title: 'Keep the good rows in a broken import',
     description:
-      'Read a batch line by line and send the editor a repair list with the original line numbers.',
+      'A batch import can keep valid records even if some lines fail. This guide uses a separate Result for each line of a JSON file.',
     href: '/guides/control/import-lines',
   },
   {
@@ -118,7 +118,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'args',
     title: 'Plan a label print run',
     description:
-      'Combine flags, an environment variable and a default without hiding a bad quantity.',
+      'Command-line tools often accept a setting from several places. This guide shows how to give an explicit option priority over an environment variable or a default.',
     href: '/guides/args/labels',
   },
   {
@@ -126,7 +126,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'style',
     title: 'Let a caller change one spacing rule',
     description:
-      'Resolve conflicting padding while preserving responsive rules, state and variant types.',
+      'Tailwind utilities can conflict when a caller adds a class that changes a component’s default spacing. This guide configures @hulla/style to resolve those conflicts.',
     href: '/guides/style/overrides',
   },
   {
@@ -134,7 +134,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'ui',
     title: 'Keep keyboard focus in a reading queue',
     description:
-      'Remove the current book, announce what changed and give focus a useful place to land.',
+      'Removing a focused button from a page can leave keyboard users without a clear place to continue. This guide shows how to move focus after deleting a list item.',
     href: '/guides/ui/reading-queue',
   },
   {
@@ -142,7 +142,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'gittar',
     title: 'Stage a template update for review',
     description:
-      'Compare a pinned snapshot with a local file and protect edits when importing it.',
+      'Updating a project from a starter template can replace files you’ve edited. This guide shows how to review a specific revision before copying files into your project.',
     href: '/guides/gittar/review',
   },
   {
@@ -150,7 +150,7 @@ export const guides: readonly Guide[] = [
     packageKind: 'cli',
     title: 'Review a component refresh in isolation',
     description:
-      'Separate a clean registry install from local edits and catch changes outside the component folder.',
+      'Updating a component you’ve customized can overwrite local changes. This guide uses a separate install to review what would change before you update the app.',
     href: '/guides/cli/component-review',
   },
 ]
@@ -185,5 +185,8 @@ export const paths = [
 }))
 
 export function guidePath(kind: DocPackage['kind']) {
-  return paths.find((path) => path.items.some((g) => g.packageKind === kind))!
+  return {
+    title: kind === 'cli' ? 'hulla CLI' : `@hulla/${kind}`,
+    items: guides.filter((g) => g.packageKind === kind),
+  }
 }

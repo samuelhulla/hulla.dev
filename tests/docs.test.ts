@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { guideFiles } from '../src/lib/guide-files'
 import {
   adjacentDocs,
+  findDocGroup,
   docPackages,
   findDocPackage,
   type DocGroup,
@@ -14,7 +15,12 @@ import {
 } from '../src/lib/docs-markdown'
 import { renderDocGroupMarkdown } from '../src/lib/doc-group-markdown'
 import { stripInlineCode, tokenizeInlineCode } from '../src/lib/inline-code'
-import { guides, findGuide, adjacentGuides } from '../src/data/guides'
+import {
+  guides,
+  findGuide,
+  adjacentGuides,
+  guidePath,
+} from '../src/data/guides'
 describe('documentation transforms and navigation', () => {
   test('project files combine named snippets in order and omit experiments and patches', () => {
     const source = [
@@ -76,6 +82,27 @@ describe('documentation transforms and navigation', () => {
       for (const page of [adjacent.previous, adjacent.next]) {
         if (page) expect(page.packageKind).toBe(guide.packageKind)
       }
+    }
+  })
+  test('adapter pages branch from a choice and return to shared lessons', () => {
+    expect(adjacentDocs('/docs/db/installation').next?.href).toBe(
+      '/docs/db/storage'
+    )
+    for (const adapter of ['sqlite', 'postgres', 'd1']) {
+      const { previous, next } = adjacentDocs('/docs/db/' + adapter)
+      expect(previous?.href).toBe('/docs/db/storage')
+      expect(next?.href).toBe('/docs/db/schemas')
+    }
+    expect(findDocGroup('/docs/db/functions')).toBe(
+      findDocGroup('/docs/db/database')
+    )
+    expect(adjacentDocs('/docs/api/servers/express').next?.href).toBe(
+      '/docs/api/core/clients'
+    )
+    for (const pkg of docPackages) {
+      expect(guidePath(pkg.kind).items).toEqual(
+        guides.filter((g) => g.packageKind === pkg.kind)
+      )
     }
   })
   test('callouts preserve content and leave ordinary blockquotes alone', () => {
@@ -263,7 +290,7 @@ Read the [guide](/guides/api/quick-start).
     expect(api).toContain('makes no network request to an API')
     expect(api).toContain('real TypeScript compiler')
     expect(api).toContain('response.json')
-    expect(api).toContain('preset edit, not a live AI agent')
+    expect(db).toContain('SQLite')
     expect(api).toContain('https://hulla.dev/guides/api/quick-start.md')
     expect(db).toContain('does not connect to PostgreSQL')
     expect(db).toContain('https://hulla.dev/guides/db/quick-start.md')
@@ -366,7 +393,7 @@ Read the [guide](/guides/api/quick-start).
           href: '/docs/example/http',
           description: 'Send requests.',
           chooseWhen: 'Crossing a network.',
-          applicationOwns: 'The HTTP server.',
+          tip: 'The HTTP server.',
         },
       ],
     }
