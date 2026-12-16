@@ -215,7 +215,9 @@ function renderFlowComponent(node: LooseNode): LooseNode[] {
       const children = transformChildren(node.children ?? [])
       return children.length ? [paragraph(children as PhrasingContent[])] : []
     }
-    case 'ComponentPreview':
+    case 'TableOfContentsSection':
+      return transformChildren(node.children ?? [])
+    case 'ReadingCounter':
       return []
     default:
       if (/^[A-Z]/.test(name)) {

@@ -1,5 +1,5 @@
 ---
-import { guides, findGuide } from '@/data/guides'
+import { guidePath, findGuide } from '@/data/guides'
 import { apiDocNavigation, docPackages, findDocPackage } from '@/data/docs'
 import Sidebar from '@/components/sidebar/sidebar.astro'
 import SidebarHeader from '@/components/sidebar/sidebar-header.astro'
@@ -35,6 +35,7 @@ const guide = findGuide(pathname)
 const activePackage =
   findDocPackage(guide ? `/docs/${guide.packageKind}` : pathname) ??
   packages[0]!
+const path = guidePath(activePackage.kind)
 const documentationGroups = activePackage.groups.filter(
   (group) => group.area !== 'reference'
 )
@@ -58,7 +59,7 @@ const areas = [
   {
     value: 'guides',
     label: 'Guides',
-    entries: guides.filter((item) => item.packageKind === activePackage.kind),
+    entries: path.items,
   },
   {
     value: 'reference',
@@ -282,7 +283,11 @@ const sectionIcons = {
           <SidebarMenu>
             {area.value === 'guides' && (
               <SidebarMenuItem>
-                <SidebarMenuLink href="/guides">All guides</SidebarMenuLink>
+                <SidebarMenuLink href="/guides">
+                  <BookOpen aria-hidden="true" />
+                  All guides
+                </SidebarMenuLink>
+                <p class="eyebrow mx-2.5 mt-5 mb-2">{path.title}</p>
               </SidebarMenuItem>
             )}
             {area.entries.map((entry) => (
@@ -290,6 +295,14 @@ const sectionIcons = {
                 <SidebarMenuLink
                   href={entry.href}
                   aria-current={entry.href === pathname ? 'page' : undefined}>
+                  {'packageKind' in entry && (
+                    <img
+                      src={`/packages/${entry.packageKind}.svg`}
+                      alt=""
+                      width="20"
+                      height="20"
+                    />
+                  )}
                   {entry.title}
                 </SidebarMenuLink>
               </SidebarMenuItem>

@@ -55,7 +55,7 @@ export default function SearchCommand(props: Props) {
     untrack(() => props.fallback.slice(0, 8))
   )
   const [loading, setLoading] = createSignal(false)
-  const [message, setMessage] = createSignal('Search all API documentation')
+  const [message, setMessage] = createSignal('Search all packages and guides')
   let triggerElement: HTMLButtonElement | undefined
   let pagefind: Pagefind | undefined
   let debounce: ReturnType<typeof setTimeout> | undefined
@@ -85,6 +85,9 @@ export default function SearchCommand(props: Props) {
   }
 
   const closeSearch = () => {
+    ++run
+    if (debounce) clearTimeout(debounce)
+    setLoading(false)
     setOpen(false)
     setQuery('')
     setResults(props.fallback.slice(0, 8))
@@ -99,8 +102,9 @@ export default function SearchCommand(props: Props) {
     debounce = setTimeout(async () => {
       const normalized = value.trim().toLowerCase()
       if (!normalized) {
+        setLoading(false)
         setResults(props.fallback.slice(0, 8))
-        setMessage('Search all API documentation')
+        setMessage('Search all packages and guides')
         return
       }
 
@@ -167,11 +171,11 @@ export default function SearchCommand(props: Props) {
         }}
         size="md"
         variant="secondary"
-        class="site-search-trigger sm:min-w-36 sm:justify-start"
+        class="site-search-trigger md:min-w-44 md:justify-start"
         aria-label="Search documentation"
         onClick={openSearch}>
         <SearchIcon class="size-4" aria-hidden="true" />
-        <span class="hidden sm:inline">Search docs</span>
+        <span class="hidden md:inline">Search docs</span>
         <span class="ml-auto hidden lg:inline">
           <Kbd>⌘K</Kbd>
         </span>
@@ -179,12 +183,12 @@ export default function SearchCommand(props: Props) {
       <Portal>
         <Dialog
           hidden={!open()}
-          aria-label="Search API documentation"
+          aria-label="Search documentation"
           onDismiss={closeSearch}>
           <DialogHeader class="sr-only">
             <DialogTitle>Search documentation</DialogTitle>
             <DialogDescription>
-              Search every page in the @hulla/api documentation.
+              Search the documentation and tutorials for all packages.
             </DialogDescription>
           </DialogHeader>
           <Command filter={false} onSelect={select}>

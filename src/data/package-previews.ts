@@ -15,14 +15,13 @@ type PackagePreview = {
 export const packagePreviews: Record<DocPackage['kind'], PackagePreview> = {
   api: {
     purpose: 'HTTP contracts',
-    summary:
-      'Type-check HTTP requests, handlers, and clients against one shared contract, across the hosts and transports your app uses.',
-    headline: 'Catch broken API calls when you change the contract.',
+    summary: 'Define a route once and type-check both the server and client.',
+    headline: 'What breaks if you rename a field?',
     description:
-      'Declare methods, inputs, and response statuses in a shared contract. TypeScript checks the handlers and callers against it, whether you use Fetch, Express, Hono, or an in-process call.',
+      'Share request and response types between a handler and its callers. A change to the contract shows up in your editor before you start the server.',
     useCase: 'APIs shared by web apps, services, and desktop processes.',
     caption:
-      'Edit the contract, server, or caller in the code editor. A real TypeScript worker checks every change; shortcuts can load a breaking or repaired project.',
+      'Use Break the contract to rename name to displayName. Open either TypeScript error to find the code still reading the old field.',
     demo: 'api',
     language: 'ts',
     code: `import { defineContract, route, response } from '@hulla/api'
@@ -38,13 +37,13 @@ export const contract = defineContract({
   ui: {
     purpose: 'Interface components',
     summary:
-      'Editable components for Astro, React, and Solid, with the same tokens, variants, and interaction rules.',
-    headline: 'Keep your design system when your framework changes.',
+      'Copy editable components into Astro, React, Solid or React Native.',
+    headline: 'Build a checklist with Solid components',
     description:
-      'Keep one set of design tokens, component variants, and interaction rules across three frameworks. Install the source into your app, then change it alongside your own code.',
+      'Install the component source, adjust its styles and keep the keyboard behavior. This checklist uses the same Button and Input files as the rest of the site.',
     useCase: 'Product teams sharing a design system across different apps.',
     caption:
-      'Use the shipped form. Add tasks, complete them, and try keyboard focus and disabled states.',
+      'Add a task with Enter, then check it off. Each Checkbox updates the same Progress bar.',
     demo: 'ui',
     language: 'ts',
     code: '',
@@ -53,13 +52,13 @@ export const contract = defineContract({
     demo: 'gittar',
     purpose: 'Repository downloads',
     summary:
-      'Copy a repository folder into a starter project, with a separate cache and an explicit refresh policy.',
-    headline: 'One template repository. As many editable starters as you need.',
+      'Download a repository or a single folder and reuse the cached files.',
+    headline: 'Make two projects from one template',
     description:
-      'Download a repository snapshot and copy just the folder your tool needs. Keep the cache separate from editable files, and choose when to reuse it or check the remote.',
+      'Download one revision with Bun, cache the snapshot and give each project its own editable copy. Choose how often to check for changes.',
     useCase: 'Starter generators, template catalogs, and build scripts.',
     caption:
-      'Edit the download options, copy a starter, and customize it. Use another destination to copy from the untouched template cache.',
+      'Edit the first copy and choose another destination. The local simulation keeps the cached starter separate from both projects.',
     language: 'ts',
     code: `import gittar from '@hulla/gittar'
 
@@ -74,15 +73,14 @@ const snapshot = await gittar({
   control: {
     demo: 'control',
     purpose: 'Typed results',
-    summary:
-      'Return typed success or failure values so callers can handle expected errors before transforming the result.',
-    headline: 'Catch a bad deployment config before the next step runs.',
+    summary: 'Handle expected errors as typed return values in TypeScript.',
+    headline: 'Find the first error in a config file',
     description:
-      'Return ok(data) or err(problem) for expected failures. Narrow the branch, transform its payload, or match both outcomes; the success and error types stay visible to the caller.',
+      'Return success or failure as a value. Callers can narrow the result and change one branch while preserving the other.',
     useCase:
       'Missing records, invalid input, and recoverable application errors.',
     caption:
-      'Break the JSON or supply an invalid replica count. Both become typed failures; later work stays unreached.',
+      'Break the JSON, then try zero replicas. Notice which checks run before the command stops.',
     language: 'ts',
     code: `import { tcf, err, ok } from '@hulla/control'
 
@@ -96,14 +94,13 @@ if (parsed.isErr()) return parsed
   },
   style: {
     purpose: 'Class composition',
-    summary:
-      'Define class variants once and infer the component props from their keys, in any framework.',
-    headline: 'One styling pipeline. Every variant and override follows it.',
+    summary: 'Give components typed variants for size, color and state.',
+    headline: 'Which class wins?',
     description:
-      'An override should follow the same rules inside a variant and at the component boundary. Create cn() and vn() from one processor, compose independent variants, and infer props from their keys. One policy across your codebase.',
+      'Name a set of classes with vn() and combine the result with a caller’s overrides using cn(). A shared composer decides how conflicting utilities merge.',
     useCase: 'Typed size, tone, and state props in any component framework.',
     caption:
-      'Edit the actual style module. Preview three consumers, inspect composition output, and measure 10,000 calls to your compose() function.',
+      'Change the padding in the compact recipe. Compare the three previews with the final class lists produced by the composer.',
     demo: 'style',
     language: 'ts',
     code: `import { style } from '@hulla/style'
@@ -117,16 +114,15 @@ cn($space('roomy'), 'px-6') // 'px-6'
 type Space = typeof $space.infer // 'roomy'`,
   },
   db: {
-    purpose: 'PostgreSQL & SQLite',
-    summary:
-      'Use typed tables with PostgreSQL or SQLite, from a local notebook to a shared app with offline edits.',
-    headline: 'Keep a draft on the device or share a task across a team.',
+    purpose: 'PostgreSQL & live queries',
+    summary: 'Subscribe to live queries in a PostgreSQL or SQLite database.',
+    headline: 'Watch a sale change the inventory',
     description:
-      'Store private drafts in SQLite. Serve shared tasks from PostgreSQL and choose which rows a device can download and which edits it can queue offline.',
+      'A shared app can run queries on a PostgreSQL service. A device can also keep local data and authorized replicas in SQLite.',
     useCase:
       'Local tools, live dashboards, and field apps with offline access.',
     caption:
-      'Edit the database table or the client storefront. Writes pass through a server model, commit, and publish to a separate subscribed view.',
+      'Set the stock to 10, then buy one item. This browser simulation shows how a committed write updates a subscribed view.',
     demo: 'db',
     language: 'ts',
     code: `import { query } from './_generated/functions'
@@ -141,14 +137,14 @@ export const list = query((ctx) =>
     demo: 'cli',
     purpose: 'Project tooling',
     summary:
-      'Copy UI components into your project as editable source, then review updates through the same CLI.',
-    headline: 'Need to change the component? Open the source in your app.',
+      'Install UI source, run database commands and check project setup.',
+    headline: 'Preview a component install',
     description:
-      'Choose a registry and a framework, then copy the component and its support files into your app. Review the diff, customize the source, and manage later updates from the same CLI.',
+      'The hulla CLI saves paths and registry choices in your project. Later installs use those settings to copy new source files.',
     useCase:
       'Installing @hulla/ui and repeating component workflows across projects.',
     caption:
-      'Edit the install command and see the source files in its install plan. The preview supports Astro, React, and Solid button and dialog components.',
+      'Switch from Astro to React and compare the file paths. This preview writes nothing to disk.',
     language: 'sh',
     code: `# Record your project settings
 hulla init
@@ -160,15 +156,14 @@ hulla ui add --framework astro button`,
   args: {
     demo: 'args',
     purpose: 'Argument parsing',
-    summary:
-      'Parse flags, positionals, and nested commands into typed values, with Zod validation and access to the raw input.',
-    headline: 'Reject --port nope before starting your preview server.',
+    summary: 'Parse command-line options and validate their values with Zod.',
+    headline: 'What happens if you omit the port?',
     description:
-      'Declare flags, options, positionals, and nested commands. Parse their values with Zod validation while keeping raw input and detection metadata available for your own error messages.',
+      'Describe positional arguments, flags and subcommands. Your code can inspect the original input and decide when to apply defaults.',
     useCase:
       'Developer tools that need validated input and control over their output.',
     caption:
-      'Type a bad port, omit it, or add a flag. Real parsing distinguishes invalid input from absence before your handler runs.',
+      'Compare an omitted port with an invalid one. The parser runs in this page, so no server starts.',
     language: 'ts',
     code: `import { parser, option } from '@hulla/args'
 import { z } from 'zod'

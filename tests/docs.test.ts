@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { guideFiles } from '../src/lib/guide-files'
 import {
   adjacentDocs,
   docPackages,
@@ -15,6 +16,33 @@ import { renderDocGroupMarkdown } from '../src/lib/doc-group-markdown'
 import { stripInlineCode, tokenizeInlineCode } from '../src/lib/inline-code'
 import { guides, findGuide, adjacentGuides } from '../src/data/guides'
 describe('documentation transforms and navigation', () => {
+  test('project files combine named snippets in order and omit experiments and patches', () => {
+    const source = [
+      '```ts filename="app.ts"',
+      'import { run } from "./run"',
+      '```',
+      '```sh',
+      'bun app.ts',
+      '```',
+      '```ts filename="run.ts"',
+      'export function run() {}',
+      '```',
+      '```diff filename="app.ts"',
+      '+run()',
+      '```',
+      '```ts filename="app.ts"',
+      'run()',
+      '```',
+    ].join('\n')
+    expect(guideFiles(source)).toEqual([
+      {
+        filename: 'app.ts',
+        language: 'ts',
+        code: 'import { run } from "./run"\n\nrun()',
+      },
+      { filename: 'run.ts', language: 'ts', code: 'export function run() {}' },
+    ])
+  })
   test('metadata strips Markdown while descriptions retain code semantics', () => {
     const source = 'Use the `hulla` CLI.'
     expect(stripInlineCode(source)).toBe('Use the hulla CLI.')

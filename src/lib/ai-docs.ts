@@ -1,6 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
-import { docGroups, docPackages, findDocPackage } from '@/data/docs'
-import { guides } from '@/data/guides'
+import { versions, docGroups, docPackages, findDocPackage } from '@/data/docs'
+import { paths, findGuide } from '@/data/guides'
 import { renderDocGroupMarkdown } from '@/lib/doc-group-markdown'
 import { renderMarkdownDocument } from '@/lib/docs-markdown'
 
@@ -130,6 +130,9 @@ function contentDoc(
   entry: CollectionEntry<'docs'> | CollectionEntry<'guides'>
 ): AiDoc {
   const pathname = pathnameForEntry(entry)
+  const kind =
+    findGuide(pathname)?.packageKind ?? findDocPackage(pathname)?.kind
+  const pkg = docPackages.find((p) => p.kind === kind)
   const section =
     entry.collection === 'guides'
       ? 'Guides'
@@ -144,7 +147,9 @@ function contentDoc(
     includeInCorpus: true,
     markdown: renderMarkdownDocument({
       ...entry.data,
-      body: entry.body ?? '',
+      body:
+        (pkg ? `**${pkg.title} · v${versions[pkg.kind]}**\n\n` : '') +
+        (entry.body ?? ''),
     }),
   }
 }
@@ -184,12 +189,20 @@ function docsLanding(entries: readonly CollectionEntry<'docs'>[]): AiDoc {
 }
 
 function guidesLanding(): AiDoc {
-  const body = guides
+  const body = paths
     .map(
-      (guide) =>
-        `- [${guide.title}](${SITE_ORIGIN}${guide.href}.md): ${guide.description}`
+      (path) =>
+        '## ' +
+        path.title +
+        '\n\n' +
+        path.items
+          .map(
+            (guide) =>
+              `- [${guide.title}](${SITE_ORIGIN}${guide.href}.md): ${guide.description}`
+          )
+          .join('\n')
     )
-    .join('\n')
+    .join('\n\n')
   return {
     pathname: '/guides',
     markdownPathname: '/guides.md',
