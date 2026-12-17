@@ -106,7 +106,7 @@ export default function CodeMirrorSurface(props: {
               padding: '0 20px 0 18px',
             },
             '.cm-cursor': { borderLeftColor: 'var(--color-foreground)' },
-            '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
+            '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
               {
                 backgroundColor:
                   'color-mix(in srgb,var(--lesson-blue) 30%,transparent)',

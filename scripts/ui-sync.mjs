@@ -79,6 +79,8 @@ const astroComponents = [
   'typography',
 ]
 const solidComponents = [
+  'card',
+  'badge',
   'checkbox',
   'progress',
   'code',

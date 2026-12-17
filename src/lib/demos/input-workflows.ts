@@ -14,23 +14,19 @@ export function deploymentConfig(source: string): {
   })
   if (parsed.isErr()) return { result: parsed, steps }
   steps.push('Validate config')
-  const value = parsed.value
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    !('replicas' in value) ||
-    typeof value.replicas !== 'number' ||
-    !Number.isInteger(value.replicas) ||
-    value.replicas < 1 ||
-    value.replicas > 10
-  ) {
+  const config = z
+    .object({
+      replicas: z.number().int().min(1).max(10),
+    })
+    .safeParse(parsed.value)
+  if (!config.success) {
     return {
       result: err(new Error('replicas must be an integer from 1 to 10.')),
       steps,
     }
   }
   steps.push('Build deployment plan')
-  const replicas = value.replicas
+  const replicas = config.data.replicas
   const result = ok(
     `${replicas} replica${replicas === 1 ? '' : 's'} ready for deployment`
   )
@@ -72,7 +68,7 @@ export function previewArguments(source: string) {
       },
       metadata: {
         portDetected: port.detected,
-        rawPort: port.raw ?? '(omitted)',
+        rawPort: port.raw,
       },
     }
   } catch (error) {

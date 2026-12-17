@@ -13,8 +13,7 @@ import { Button } from '@/components/button'
 import { Input } from '@/components/input'
 import { deploymentConfig, previewArguments } from '@/lib/demos/input-workflows'
 import {
-  installPlan,
-  installSource,
+  templateCall,
   templateOptions,
   templateSource,
 } from '@/lib/demos/workflow-models'
@@ -30,12 +29,6 @@ const commands = {
   Omitted: 'storefront',
   Invalid: 'storefront --port nope',
   Empty: 'storefront --port=',
-}
-const installs = {
-  Astro: installSource,
-  React: 'hulla ui add --framework react button dialog',
-  Solid: 'hulla ui add --framework solid button dialog',
-  'React Native': 'hulla ui add --framework react-native button',
 }
 function Samples(props: {
   label: string
@@ -87,18 +80,16 @@ function ControlDemo() {
             filename="parse.ts"
             readOnly
             label="Capture a JSON error"
+            height={320}
             value={workflow
-              .slice(
-                workflow.indexOf('const parsed = tcf'),
-                workflow.indexOf("  steps.push('Validate")
-              )
-              .trim()
-              .replaceAll('\n  ', '\n')}
+              .slice(0, workflow.indexOf('const cli = parser'))
+              .replace(/^import .* from '@hulla\/args'\n/m, '')
+              .trim()}
           />
         </div>
         <section class="demo-output" aria-label="Deployment result">
           <div class="demo-output-heading">
-            <h4>Deployment pipeline</h4>
+            <h4>Which checks ran?</h4>
           </div>
           <ol class="m-0 grid list-none gap-3 p-0 text-sm">
             <For
@@ -132,6 +123,21 @@ function ControlDemo() {
               (error) => error.message
             )}
           </p>
+          <DemoEditor
+            compact
+            readOnly
+            filename="caller.ts"
+            label="Handle the result"
+            value={`const { result: plan } = deploymentConfig(source)
+plan.match(
+  message => showPlan(message),
+  error => showProblem(error.message)
+)
+// ${outcome().result.match(
+              (v) => 'showPlan(' + JSON.stringify(v) + ')',
+              (e) => 'showProblem(' + JSON.stringify(e.message) + ')'
+            )}`}
+          />
         </section>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
@@ -158,7 +164,9 @@ function ArgsDemo() {
         choose={setSource}
       />
       <label class="grid gap-2 text-sm">
-        preview{' '}
+        <span>
+          Arguments after <code>preview</code>
+        </span>
         <Input
           controlSize="md"
           class="font-mono"
@@ -174,12 +182,19 @@ function ArgsDemo() {
           filename="preview.ts"
           label="Argument definitions"
           readOnly
-          value={workflow
-            .slice(
-              workflow.indexOf('const cli = parser'),
-              workflow.indexOf('export function previewArguments')
-            )
-            .trim()}
+          height={410}
+          value={
+            workflow
+              .slice(0, workflow.indexOf('export function deploymentConfig'))
+              .replace(/^import .* from '@hulla\/control'\n/m, '') +
+            workflow
+              .slice(
+                workflow.indexOf('const cli = parser'),
+                workflow.indexOf('export function previewArguments')
+              )
+              .trim() +
+            `\n\nconst { port, open, project } = cli.parse(\n  ${JSON.stringify(source().trim() ? source().trim().split(/\s+/) : [])}\n).arguments`
+          }
         />
         <div role="status">
           <Show
@@ -204,10 +219,16 @@ function ArgsDemo() {
                   compact
                   filename="Parsed arguments"
                   label="Parsed arguments"
-                  language="json"
                   readOnly
-                  value={JSON.stringify(values(), null, 2)}
-                  height={150}
+                  value={`project.value  // ${JSON.stringify(values().project)}
+open.value     // ${String(values().open)}
+port.raw       // ${JSON.stringify(outcome().metadata?.rawPort)}
+port.detected  // ${String(outcome().metadata?.portDetected)}
+port.value     // ${outcome().metadata?.portDetected ? values().port : 'undefined'}
+
+const listenOn = port.value ?? 3000
+// ${values().port}`}
+                  height={240}
                 />
                 <p class="text-muted-foreground mt-4 text-sm leading-6">
                   {outcome().metadata?.portDetected
@@ -238,12 +259,17 @@ function GittarDemo() {
   const [decision, report] = createSignal('The cache is empty.')
   const current = createMemo(() => {
     try {
-      return templateOptions(source())
-    } catch {
-      return undefined
+      return { options: templateOptions(source()) }
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : 'Check the options.' }
     }
   })
   const [error, setError] = createSignal('')
+  const newFolder = () => {
+    let n = projects().length + 1
+    while (projects().some((p) => p.directory === './project-' + n)) n++
+    return './project-' + n
+  }
   const copy = () => {
     try {
       const options = templateOptions(source())
@@ -295,60 +321,60 @@ function GittarDemo() {
         <Presets
           label="update"
           values={['never', 'commit', 'always']}
-          value={current()?.update}
-          choose={(update) => {
-            setSource(
-              JSON.stringify(
-                { ...(current() ?? JSON.parse(templateSource)), update },
-                null,
-                2
-              )
-            )
-            setError('')
-          }}
+          value={current().options?.update}
+          disabled={!current().options}
+          choose={(update) =>
+            setSource(templateCall({ ...current().options!, update }))
+          }
         />
         <Button
           size="md"
           variant="outline"
-          onClick={() => {
-            try {
-              setSource(
-                JSON.stringify(
-                  {
-                    ...templateOptions(source()),
-                    outDir: `./project-${projects().length + 1}`,
-                  },
-                  null,
-                  2
-                )
-              )
-            } catch {
-              setSource(templateSource)
-            }
-          }}>
+          disabled={!current().options}
+          onClick={() =>
+            setSource(
+              templateCall({ ...current().options!, outDir: newFolder() })
+            )
+          }>
           Use a new destination
+        </Button>
+        <Button
+          size="md"
+          variant="ghost"
+          onClick={() => {
+            setSource(templateSource)
+            setProjects([])
+            advance(1)
+            cache(0)
+            setDownloads(0)
+            setError('')
+            report('The cache is empty.')
+          }}>
+          Reset
         </Button>
       </div>
       <div class="demo-split" data-layout="equal">
         <div class="grid content-start gap-2">
           <DemoEditor
             compact
-            filename="download.options.json"
-            label="Edit template options"
-            language="json"
+            filename="copy.ts"
+            label="Edit the gittar call"
             value={source()}
             onChange={setSource}
-            height={170}
+            height={300}
           />
-          <DemoEditor
-            compact
-            readOnly
-            filename="copy.ts"
-            label="Copy the template"
-            value={
-              "import gittar from '@hulla/gittar'\nimport options from './download.options.json'\n\nawait gittar({\n  url: 'acme/starters',\n  ...options,\n})"
-            }
-          />
+          <Show when={current().error}>
+            {(message) => (
+              <span role="alert" class="lab-error">
+                {message()}
+              </span>
+            )}
+          </Show>
+          <div class="text-muted-foreground text-sm">
+            The starter has two folders. Set <code>subpath</code> to{' '}
+            <code>web</code> or <code>api</code>. Both use the same cached
+            archive.
+          </div>
         </div>
         <div>
           <div class="revision-line">
@@ -357,7 +383,7 @@ function GittarDemo() {
             <strong>Cache · {cached() ? 'r' + cached() : 'empty'}</strong>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <Button size="md" onClick={copy}>
+            <Button size="md" disabled={!current().options} onClick={copy}>
               Copy starter
             </Button>
             <Button
@@ -418,69 +444,8 @@ function GittarDemo() {
   )
 }
 
-function CliDemo() {
-  const [source, setSource] = createSignal(installSource)
-  const plan = createMemo(() => {
-    try {
-      return { files: installPlan(source()) }
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) }
-    }
-  })
-  return (
-    <div class="demo-workspace" data-demo="cli">
-      <Hint>
-        Edit the component names or choose a framework. The preview reads the
-        registry file list without writing to your project.
-      </Hint>
-      <Samples
-        label="Framework"
-        options={installs}
-        source={source()}
-        choose={setSource}
-      />
-      <div class="demo-split" data-layout="equal">
-        <DemoEditor
-          compact
-          filename="Terminal"
-          label="Edit install command"
-          language="text"
-          value={source()}
-          onChange={setSource}
-          height={90}
-        />
-        <div>
-          <Show
-            when={plan().files}
-            fallback={
-              <p class="text-danger text-sm leading-6" role="status">
-                {plan().error}
-              </p>
-            }>
-            {(files) => (
-              <DemoEditor
-                compact
-                filename="Files to install"
-                label="Files to install"
-                language="text"
-                value={files().join('\n')}
-                readOnly
-                height={200}
-              />
-            )}
-          </Show>
-        </div>
-      </div>
-      <p class="text-muted-foreground mt-5 text-sm leading-6">
-        This preview lists the selected families at their default paths. The CLI
-        may also install dependencies and support files. No command runs here.
-      </p>
-    </div>
-  )
-}
-
 export default function PackageWorkflowDemo(props: {
-  kind: 'control' | 'args' | 'gittar' | 'cli'
+  kind: 'control' | 'args' | 'gittar'
 }) {
   return (
     <Switch>
@@ -492,9 +457,6 @@ export default function PackageWorkflowDemo(props: {
       </Match>
       <Match when={props.kind === 'gittar'}>
         <GittarDemo />
-      </Match>
-      <Match when={props.kind === 'cli'}>
-        <CliDemo />
       </Match>
     </Switch>
   )

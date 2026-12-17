@@ -202,16 +202,13 @@
     14px;
 }
 .event-poster {
-  width: min(100%, 21rem);
-  overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  box-shadow: var(--shadow-raised);
+  width: min(100%, 22rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.event-view {
-  height: 7.3rem;
-  background: #302a49 url(/prague-night.png) center 56% / cover;
+.invite-lab .event-stage {
+  border-radius: 1rem 0 0 0;
+  min-height: 20rem;
 }
 @container (max-width: 39rem) {
   .bench-pair {
@@ -615,4 +612,29 @@
 }
 .bench-shell:has(.bakery) {
   overflow: hidden;
+}
+@container (min-width:39.01rem) {
+  .invite-lab .bench-pair {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  }
+  .invite-lab .bench-pair > section {
+    padding: clamp(0.85rem, 2cqi, 1.8rem);
+  }
+}
+.invite-file {
+  padding: 0 1.15rem 1rem;
+  display: grid;
+  min-width: 0;
+  gap: 0.8rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.invite-file > button {
+  justify-self: start;
+}
+.invite-file p {
+  font-size: 0.875rem;
+}
+.invite-file a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

@@ -599,3 +599,15 @@
 [data-demo-editor] [data-slot='code-block-title'] {
   min-width: 0;
 }
+
+.docs-example .code-symbol-link {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 48%, transparent);
+  text-underline-offset: 0.25em;
+}
+.docs-example .code-symbol-link:is(:hover, :focus-visible) {
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+  background: color-mix(in srgb, var(--lesson-blue) 17%, transparent);
+}

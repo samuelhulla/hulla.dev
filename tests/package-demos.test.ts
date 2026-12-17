@@ -1,3 +1,5 @@
+import { parseInvite, invitation } from '../src/lib/demos/invite'
+import { emptyProject, execute, filesFor } from '../src/lib/demos/terminal'
 import { compareErrors } from '../src/lib/demos/error-modes'
 import { profileKeys } from '../src/lib/demos/query-keys'
 import { componentImports } from '../src/lib/component-imports'
@@ -11,7 +13,6 @@ import { styleSource } from '../src/lib/demos/style-project'
 import { kitchen } from '../src/lib/demos/orders'
 import { boxOffice } from '../src/lib/demos/seats'
 import {
-  installPlan,
   templateOptions,
   templateSource,
 } from '../src/lib/demos/workflow-models'
@@ -182,24 +183,72 @@ describe('package benefit demonstrations', () => {
     }
   })
 
-  test('editable install and download options validate the modeled workflows', () => {
+  test('the invitation accepts composition and validates JSX before previewing it', () => {
+    const source = invitation
+      .replace('"elevated"', '"outline"')
+      .replace(
+        '<CardHeader>',
+        '<CardContent>See you there</CardContent><CardHeader>'
+      )
+    const { root, parts } = parseInvite(source)
+    expect(root.props.variant).toBe('outline')
+    expect(parts[2]).toMatchObject({
+      name: 'CardContent',
+      body: ['See you there'],
+    })
+    expect(parts.find((p) => p.name === 'Button')?.props.onClick).toBe(true)
+    for (const invalid of [
+      invitation.replace('"primary"', '"huge"'),
+      invitation.replace('{openForm}', '{alert(1)}'),
+      invitation.replace('/prague-night.png', 'https://example.com/image.png'),
+      invitation.replace('</CardTitle>', '</Badge>'),
+      invitation + '; run()',
+    ])
+      expect(() => parseInvite(invalid)).toThrow()
+  })
+
+  test('the terminal previews commands against a private component tree', () => {
+    const project = emptyProject()
+    const manual = { 'hulla ui add': 'Usage: hulla ui add' }
+    const run = (cmd: string) => execute(cmd, project, manual)
+    expect(run('hulla ui add --help').output).toBe(manual['hulla ui add'])
+    expect(run('hulla ui add').choices?.names).toContain('card')
+    expect(run('hulla ui list card').choices?.names).toContain('card')
+    const installed = run('hulla ui --framework astro add date-picker').project
+    expect(installed).toEqual(
+      run('hulla ui add date-picker --framework astro').project
+    )
+    expect(installed.installed).toEqual(
+      expect.arrayContaining(['input', 'time-picker', 'button'])
+    )
+    expect(filesFor(installed)).toContain('src/components/input/input.astro')
+    const failure = execute('hulla ui add missing', installed, manual)
+    expect(failure.failed).toBe(true)
+    expect(failure.project).toBe(installed)
+    const removal = execute('hulla ui remove input', installed, manual)
+    expect(removal.project.installed).not.toContain('input')
+    expect(removal.output).toContain('time-picker')
+    expect(run('hulla ui add --framework unknown button').failed).toBe(true)
+    expect(
+      filesFor(run('hulla ui add --framework solid button dialog').project)
+    ).toContain('src/components/dialog/dialog.tsx')
+    expect(project.installed).toEqual([])
+  })
+
+  test('only literal options for the simulated template are accepted', () => {
     expect(templateOptions(templateSource)).toMatchObject({
       subpath: 'web',
       update: 'never',
     })
-    expect(() => templateOptions('{"subpath":"missing"}')).toThrow()
-    expect(
-      installPlan('hulla ui add --framework solid button dialog')
-    ).toContain('src/components/dialog/dialog.tsx')
-    expect(installPlan('hulla ui add button --framework astro')).toEqual(
-      installPlan('hulla ui add --framework astro button')
-    )
-    expect(installPlan('hulla ui add --framework astro button')).toContain(
-      'src/components/button/button.astro'
-    )
     expect(() =>
-      installPlan('hulla ui add --framework unknown button')
+      templateOptions(templateSource.replace('"web"', '"missing"'))
     ).toThrow()
+    expect(() =>
+      templateOptions(templateSource.replace('"web"', 'choosePath()'))
+    ).toThrow()
+    expect(
+      templateOptions(templateSource.replace('"web"', '"api"')).subpath
+    ).toBe('api')
   })
 
   test('syntax and domain failures stop later deployment work', () => {
@@ -236,7 +285,7 @@ describe('package benefit demonstrations', () => {
     })
     expect(previewArguments('storefront')).toMatchObject({
       values: { project: 'storefront', port: 3000, open: false },
-      metadata: { portDetected: false },
+      metadata: { portDetected: false, rawPort: undefined },
     })
     for (const args of [
       '',

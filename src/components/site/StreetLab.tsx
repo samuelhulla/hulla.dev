@@ -9,13 +9,14 @@ import { style } from '@hulla/style'
 import { twMerge } from 'tailwind-merge'
 import { z } from 'zod'
 import type { DemoKind } from './PackageDemo'
-import { installPlan } from '@/lib/demos/workflow-models'
+import { filesFor } from '@/lib/demos/terminal'
 import '@/styles/street.css'
 
 function Books() {
   const books = ['The Odyssey', 'The Time Machine', 'Frankenstein']
   const [finished, set] = createSignal<string[]>([])
   const refs: HTMLButtonElement[] = []
+  const [focused, track] = createSignal(-1)
   let again!: HTMLButtonElement
   const [status, announce] = createSignal('3 books left')
   const finish = (i: number) => {
@@ -30,30 +31,41 @@ function Books() {
   }
   return (
     <>
-      <div class="art">
-        <div class="volumes">
-          <For each={books}>
-            {(title) => (
-              <span classList={{ gone: finished().includes(title) }} />
+      <div class="desk">
+        <Hint>
+          Finish the middle book. Press Enter twice more and watch where focus
+          moves after each removal.
+        </Hint>
+        <strong>Keyboard focus</strong>
+        <div class="focus-path">
+          <For each={books.concat('Start again')}>
+            {(title, i) => (
+              <span
+                classList={{
+                  'focus-current': focused() === i(),
+                  'focus-done': finished().includes(title),
+                }}>
+                {focused() === i()
+                  ? '→ '
+                  : finished().includes(title)
+                    ? '✓ '
+                    : ''}
+                {title}
+              </span>
             )}
           </For>
         </div>
-      </div>
-      <div class="desk">
-        <Hint>
-          Use Tab and Enter to finish a book. When its button disappears, focus
-          moves to another book or to Start again.
-        </Hint>
         <DemoEditor
           compact
           readOnly
-          label="Focus after removing a book"
-          filename="queue.tsx"
-          value={`const target = next === undefined
-  ? again
-  : refs[next]
-target?.focus()`}
+          label="Choose the next focus target"
+          filename="queue.ts"
+          value={`const target =
+  next ?? left.at(-1) ?? again
+target.focus()`}
         />
+      </div>
+      <div class="desk" onFocusOut={() => track(-1)}>
         <strong>Reading queue</strong>
         <For each={books}>
           {(title, i) => (
@@ -66,6 +78,7 @@ target?.focus()`}
                 size="sm"
                 variant="outline"
                 aria-label={'Finish ' + title}
+                onFocus={() => track(i())}
                 onClick={() => finish(i())}>
                 Finish
               </Button>
@@ -78,6 +91,7 @@ target?.focus()`}
               again = el
             }}
             variant="secondary"
+            onFocus={() => track(books.length)}
             onClick={() => {
               set([])
               refs[0]?.focus()
@@ -339,15 +353,45 @@ cn(spacing('${pass()}'), ${roll()} && 'px-2')
 function Workshop() {
   const [astro, switchTo] = createSignal(true)
   const [local, custom] = createSignal(true)
-  const framework = () => (astro() ? 'astro' : 'react')
+  const framework = (): 'astro' | 'react' => (astro() ? 'astro' : 'react')
   const folder = () =>
-    installPlan(
-      'hulla ui add --framework ' + (astro() ? 'astro' : 'react') + ' button'
-    ).find((file) => file.includes('/button.'))
+    filesFor({ target: framework(), installed: ['button'] }).find((file) =>
+      file.includes('/button.')
+    )
   return (
     <>
-      <div class="art">
-        <div class="monitor">{astro() ? '.astro' : '.tsx'}</div>
+      <div class="desk">
+        <strong>Keyboard focus</strong>
+        <div class="ring-review">
+          <For each={['Your app', 'Fresh install']}>
+            {(label, i) => (
+              <div>
+                <span>{label}</span>
+                <span
+                  class="sample-focus"
+                  style={{
+                    '--sample-width': i() === 0 && local() ? '4px' : '2px',
+                  }}>
+                  <Button size="sm" tabIndex={-1} inert>
+                    Save
+                  </Button>
+                </span>
+                <code>ring-{i() === 0 && local() ? 4 : 2}</code>
+              </div>
+            )}
+          </For>
+        </div>
+        <Presets
+          label="Local copy"
+          values={['Unchanged', 'Focus edit']}
+          value={local() ? 'Focus edit' : 'Unchanged'}
+          choose={(v) => custom(v === 'Focus edit')}
+        />
+        <Hint>
+          These sample styles show the effect of replacing a local focus ring
+          with a narrower one. Git reports a difference even when both files
+          compile.
+        </Hint>
       </div>
       <div class="desk">
         <Presets
@@ -362,30 +406,20 @@ function Workshop() {
           language="text"
           label="Compare the Button files"
           filename="Terminal"
-          value={`# Install in the temporary copy
+          value={`# After preparing the copy below
 (cd "$review" && hulla ui add --framework ${framework()} button)
-# Compare from the original project
-git diff --no-index -- ${folder()} "$review/${folder()}"`}
-        />
-        <Hint>
-          A clean install in a separate directory lets you spot a local change
-          before replacing Button. This diff uses sample styles.
-        </Hint>
-        <Presets
-          label="Local copy"
-          values={['Unchanged', 'Focus edit']}
-          value={local() ? 'Focus edit' : 'Unchanged'}
-          choose={(v) => custom(v === 'Focus edit')}
+file=${folder()}
+git diff --no-index -- "$file" "$review/$file"`}
         />
         <output>
           {local() ? (
             <>
-              <span class="block">App · focus-visible:ring-4</span>
-              <span class="block">Clean · focus-visible:ring-2</span>
-              git diff → 1 (files differ)
+              <span class="block">− focus-visible:ring-4</span>
+              <span class="block">+ focus-visible:ring-2</span>
+              Exit 1 · review before replacing
             </>
           ) : (
-            'git diff → 0 (files match)'
+            'Exit 0 · files match'
           )}
         </output>
       </div>

@@ -1,133 +1,215 @@
-import { Presets } from './ExampleControls'
-import DemoEditor from './DemoEditor'
-import { createSignal, createUniqueId, For, Show } from 'solid-js'
-import { Portal } from 'solid-js/web'
-import { Button } from '@/components/button'
-import { Input } from '@/components/input'
-import { Checkbox } from '@/components/checkbox'
 import {
-  Dialog,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/dialog'
+  createSignal,
+  createComponent,
+  For,
+  Show,
+  type Component,
+  type JSX,
+} from 'solid-js'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardDescription,
+  CardFooter,
+} from '@/components/card'
+import { Badge } from '@/components/badge'
+import { Button } from '@/components/button'
+import { InviteDialog } from './InviteDialog'
+import formSource from './InviteDialog.tsx?raw'
+import { parseInvite, invitation, type InvitePart } from '@/lib/demos/invite'
+import { ExampleError } from '@/lib/demos/source'
+import DemoEditor from './DemoEditor'
+import { Hint } from './ExampleControls'
 
-const variants = ['primary', 'inverted', 'outline', 'secondary'] as const
-const sizes = ['sm', 'md', 'lg'] as const
+const components = {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  Badge,
+  Button,
+}
+// Keep layout utilities out of the short editor, but include them on copy.
+const layout: Partial<Record<InvitePart['name'], string>> = {
+  Card: 'w-full max-w-[22rem] overflow-hidden rounded-[1.15rem] gap-0 p-0 [overflow-wrap:anywhere]',
+  CardHeader: 'p-5 justify-items-start',
+  CardContent: 'p-5',
+  CardFooter: 'justify-between px-5 py-4',
+  CardTitle: 'text-[1.35rem]',
+  Badge: 'mb-1.5 max-w-full whitespace-normal',
+  Button: 'max-w-full whitespace-normal',
+  img: 'w-full aspect-[2.35] object-cover object-[center_55%] bg-[#302a49]',
+}
 export default function UiPlayground() {
-  const [variant, setVariant] =
-    createSignal<(typeof variants)[number]>('primary')
-  const [size, setSize] = createSignal<(typeof sizes)[number]>('md')
   const [open, toggle] = createSignal(false)
-  const [name, type] = createSignal('Ada')
-  const [guest, addGuest] = createSignal(false)
   const [booked, save] = createSignal('')
-  const title = createUniqueId()
-  const [source, write] = createSignal('{ "variant": "primary", "size": "md" }')
-  const [error, warn] = createSignal('')
+  const [full, setFull] = createSignal(false)
+  const [source, write] = createSignal(invitation)
+  const [preview, render] = createSignal(parseInvite(invitation))
+  const [error, warn] = createSignal<ExampleError>()
+  const [selection, select] = createSignal<{ start: number; length: number }>()
+  const heading = () =>
+    preview()
+      .parts.find((p) => p.name === 'CardTitle')
+      ?.body.filter((t) => typeof t === 'string')
+      .join(' ') || 'RSVP'
+  function complete() {
+    const names = new Set(preview().parts.map((p) => p.name))
+    const cards = [...names].filter((n) => n.startsWith('Card')).join(', ')
+    const badge = names.has('Badge')
+      ? "import { Badge } from '@/components/badge'\n"
+      : ''
+    let jsx = source()
+    for (const { name, to } of [...preview().parts].reverse()) {
+      if (layout[name])
+        jsx = jsx.slice(0, to) + ' class="' + layout[name] + '"' + jsx.slice(to)
+    }
+    const markup = jsx.trim().replace(/;$/, '').replaceAll('\n', '\n      ')
+    return `import { Show } from 'solid-js'
+import { ${cards} } from '@/components/card'
+${badge}${formSource.trim()}
+
+export default function Invitation() {
+  const [open, setOpen] = createSignal(false)
+  const [reservation, setReservation] = createSignal('')
+  const openForm = () => setOpen(true)
+
+  return (
+    <>
+      ${markup}
+      <Show when={open()}>
+        <InviteDialog
+          title={${JSON.stringify(heading())}}
+          save={setReservation}
+          close={() => setOpen(false)}
+        />
+      </Show>
+    </>
+  )
+}`
+  }
   function apply(value: string) {
     write(value)
     try {
-      const props = JSON.parse(value)
-      if (
-        !props ||
-        !variants.includes(props.variant) ||
-        !sizes.includes(props.size) ||
-        Object.keys(props).length !== 2
-      ) {
-        warn('Choose one of the variants and sizes above.')
-        return
-      }
-      setVariant(props.variant)
-      setSize(props.size)
-      warn('')
-    } catch {
-      warn('Enter valid JSON to update the button.')
+      render(parseInvite(value))
+      warn(undefined)
+    } catch (e) {
+      warn(e instanceof ExampleError ? e : new ExampleError('Check your JSX.'))
     }
   }
+  function display(part: InvitePart): JSX.Element {
+    if (part.name === 'img')
+      return (
+        <img
+          class={layout.img}
+          src={String(part.props.src ?? '') || undefined}
+          alt={String(part.props.alt ?? '')}
+        />
+      )
+    const Tag = components[part.name] as Component<Record<string, unknown>>
+    return createComponent(Tag, {
+      ...part.props,
+      class: layout[part.name],
+      ...(part.props.onClick ? { onClick: () => toggle(true) } : {}),
+      get children() {
+        return part.body.map((item) =>
+          item === null ? (
+            <span class="text-sm" role="status">
+              {booked()}
+            </span>
+          ) : typeof item === 'string' ? (
+            item
+          ) : (
+            display(item)
+          )
+        )
+      },
+    })
+  }
+  function locate(part: InvitePart) {
+    const tag = source().slice(part.from, source().indexOf('>', part.from))
+    const match = tag.match(/variant\s*=\s*(['"])(.+?)\1/)
+    select(
+      match
+        ? {
+            start:
+              part.from + match.index! + match[0].length - match[2]!.length - 1,
+            length: match[2]!.length,
+          }
+        : { start: part.from, length: part.to - part.from }
+    )
+  }
   return (
-    <div class="bench-shell" data-demo="ui">
+    <div class="bench-shell invite-lab" data-demo="ui">
       <div class="bench-pair">
         <section class="event-stage">
-          <div class="event-poster">
-            <div class="event-view" />
-            <div class="p-5">
-              <div class="text-muted-foreground font-mono text-xs">
-                FRI · 20:30 · PETŘÍN
-              </div>
-              <div class="mt-1 mb-4 text-2xl font-semibold tracking-tight">
-                Prague after dark
-              </div>
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <span class="text-sm" role="status">
-                  {booked() || 'Evening photo walk'}
-                </span>
-                <Button
-                  variant={variant()}
-                  size={size()}
-                  onClick={() => toggle(true)}>
-                  {booked() ? 'Edit RSVP' : 'RSVP'}
-                </Button>
-              </div>
-            </div>
-          </div>
+          <div class="event-poster">{display(preview().root)}</div>
         </section>
-        <section class="grid gap-4">
+        <section class="grid min-w-0 content-start gap-3">
           <div class="bench-label">
-            <strong>Button props</strong>
-            <span>Solid</span>
+            <strong>Solid JSX</strong>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                apply(invitation)
+                save('')
+                toggle(false)
+              }}>
+              Reset
+            </Button>
           </div>
-          <Presets
-            label="Variant"
-            showLabel
-            value={variant()}
-            values={variants}
-            choose={(value) =>
-              apply(JSON.stringify({ variant: value, size: size() }, null, 2))
-            }
-          />
-          <Presets
-            label="Size"
-            showLabel
-            value={size()}
-            values={sizes}
-            choose={(value) =>
-              apply(
-                JSON.stringify({ variant: variant(), size: value }, null, 2)
-              )
-            }
-          />
+          <div class="flex flex-wrap items-center gap-1">
+            <span class="mr-1 text-sm">Edit variant</span>
+            <For
+              each={preview().parts.filter((p) =>
+                ['Card', 'Badge', 'Button'].includes(p.name)
+              )}>
+              {(p) => (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!!error()}
+                  onClick={() => locate(p)}>
+                  {p.name}
+                </Button>
+              )}
+            </For>
+          </div>
           <DemoEditor
             compact
-            filename="props.json"
-            language="json"
-            label="Edit Button props"
-            value={source()}
-            onChange={apply}
-            diagnostics={
-              error() ? [{ message: error(), length: source().length }] : []
-            }
-          />
-          <Show when={error()}>
-            <div role="status" class="lab-error">
-              {error()}
-            </div>
-          </Show>
-          <DemoEditor
-            compact
-            readOnly
+            height={438}
+            label="Edit the invitation JSX"
             filename="invite.tsx"
-            label="Button usage"
-            value={`<Button variant="${variant()}" size="${size()}"
- onClick={() => toggle(true)}>
- ${booked() ? 'Edit RSVP' : 'RSVP'}
-</Button>`}
+            value={source()}
+            selection={selection()}
+            onChange={apply}
+            diagnostics={error() ? [error()!] : []}
           />
+          <Show
+            when={error()}
+            fallback={
+              <Hint>
+                Try <code>outline</code> on Card or <code>success</code> on
+                Badge. Move a component or edit its text. <code>openForm</code>{' '}
+                opens the RSVP dialog.
+              </Hint>
+            }>
+            {(e) => (
+              <div role="status" class="lab-error">
+                {e().message} Showing the last valid card.
+              </div>
+            )}
+          </Show>
         </section>
       </div>
       <div class="bench-note flex flex-wrap items-center gap-4">
-        <span>Explore the parts</span>
-        <For each={['Button', 'Dialog', 'Input', 'Checkbox']}>
+        <span>Component docs</span>
+        <For each={['Card', 'Badge', 'Button', 'Dialog', 'Input', 'Checkbox']}>
           {(item) => (
             <a
               href={'/docs/ui/components/' + item.toLowerCase()}
@@ -137,56 +219,40 @@ export default function UiPlayground() {
           )}
         </For>
       </div>
+      <div class="invite-file">
+        <Button
+          size="sm"
+          variant="outline"
+          aria-expanded={full()}
+          disabled={!!error()}
+          onClick={() => setFull((v) => !v)}>
+          {full() ? 'Hide full source' : 'Show full source'}
+        </Button>
+        <Show when={full() && !error()}>
+          <p>
+            Copy this Solid component into a project with the six components
+            above. Save the{' '}
+            <a href="/prague-night.png" download="prague-night.png">
+              skyline image
+            </a>{' '}
+            in <code>public/</code> or replace its path.
+          </p>
+          <DemoEditor
+            label="Complete Solid invitation with form"
+            filename="Invitation.tsx"
+            value={complete()}
+            readOnly
+            compact
+            height={440}
+          />
+        </Show>
+      </div>
       <Show when={open()}>
-        <Portal>
-          <Dialog
-            aria-labelledby={title}
-            hidden={!open()}
-            onDismiss={() => toggle(false)}>
-            <DialogTitle id={title}>Prague after dark</DialogTitle>
-            <DialogDescription>
-              Try the form with Tab and Space. Escape closes it. Your RSVP stays
-              in this preview.
-            </DialogDescription>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!name().trim()) return
-                save(name().trim() + (guest() ? ' + 1' : ' · Going'))
-                toggle(false)
-              }}>
-              <label class="mt-5 grid gap-2 text-sm">
-                Your name
-                <Input
-                  autofocus
-                  required
-                  maxLength={26}
-                  value={name()}
-                  onInput={(e) => type(e.currentTarget.value)}
-                />
-              </label>
-              <label class="mt-4 flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={guest()}
-                  onChange={(e) => addGuest(e.currentTarget.checked)}
-                />
-                Bring a guest
-              </label>
-              <DialogFooter>
-                <Button variant="ghost" onClick={() => toggle(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={!name().trim()}
-                  variant={variant()}
-                  size={size()}>
-                  Save RSVP
-                </Button>
-              </DialogFooter>
-            </form>
-          </Dialog>
-        </Portal>
+        <InviteDialog
+          title={heading()}
+          close={() => toggle(false)}
+          save={save}
+        />
       </Show>
     </div>
   )

@@ -1,5 +1,7 @@
 ---
 import PackageDemo, { type DemoKind } from './PackageDemo'
+import reference from '@/data/generated/reference.json'
+import Terminal from './Terminal'
 import StreetLab from './StreetLab'
 type Props = {
   kind: DemoKind
@@ -13,9 +15,19 @@ const interactive = kind === 'args' || kind === 'style' || kind === 'control'
 
 <div
   class:list={['min-w-0 [overflow-wrap:anywhere]', className]}
+  data-terminal-host={kind === 'cli' && !scene ? '' : undefined}
   data-component-boundary>
   {scene || (compact && interactive) ? (
     <StreetLab {kind} client:visible />
+  ) : kind === 'cli' ? (
+    <Terminal
+      client:visible
+      manual={Object.fromEntries(
+        reference.cli.flatMap((m) =>
+          m.entries.map((e) => [e.name, e.declaration])
+        )
+      )}
+    />
   ) : (
     <PackageDemo {kind} {compact} client:visible />
   )}

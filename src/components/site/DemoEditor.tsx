@@ -1,4 +1,5 @@
-import type { ComponentProps } from 'solid-js'
+import { Button } from '@/components/button'
+import { createSignal, onCleanup, type ComponentProps } from 'solid-js'
 import {
   CodeBlock,
   CodeBlockActions,
@@ -12,6 +13,19 @@ import FileIcon from './FileIcon'
 export default function DemoEditor(
   props: ComponentProps<typeof CodeMirrorSurface> & { filename: string }
 ) {
+  const [action, setAction] = createSignal('Copy')
+  let timer: number | undefined
+  onCleanup(() => clearTimeout(timer))
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(props.value)
+      setAction('Copied')
+    } catch {
+      setAction('Select to copy')
+    }
+    clearTimeout(timer)
+    timer = window.setTimeout(() => setAction('Copy'), 1700)
+  }
   return (
     <CodeBlock data-demo-editor>
       <CodeBlockHeader>
@@ -22,7 +36,7 @@ export default function DemoEditor(
         <CodeBlockActions>
           <span class="text-muted-foreground text-xs">
             {props.readOnly ? (
-              'Read only'
+              ''
             ) : (
               <span class="edit-cue">
                 <svg
@@ -40,6 +54,14 @@ export default function DemoEditor(
               </span>
             )}
           </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            type="button"
+            aria-label={'Copy ' + props.filename}
+            onClick={copy}>
+            {action()}
+          </Button>
         </CodeBlockActions>
       </CodeBlockHeader>
       <CodeBlockBody>

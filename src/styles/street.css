@@ -103,9 +103,6 @@
   transform: rotate(-10deg);
   transform-origin: top;
 }
-.street .volumes .gone {
-  opacity: 0;
-}
 .street .volumes span.rejected {
   background-color: #915388;
   opacity: 0.5;
@@ -147,12 +144,43 @@
     #fff8cf;
   border-bottom: 1px dashed #9f685c;
 }
-.street .monitor {
-  color: #86ffe3;
-  top: 42%;
-  left: 40%;
+.street .focus-path,
+.street .ring-review {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+}
+.street .focus-path span {
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.65rem;
+}
+.street .focus-done {
+  text-decoration: line-through;
+  color: var(--color-muted-foreground);
+}
+.street .focus-current {
+  background: color-mix(in srgb, var(--lesson-blue) 14%, transparent);
+  color: var(--lesson-blue);
   font-weight: 600;
-  font-size: 3.3cqw;
+}
+.street .ring-review > div {
+  padding: 0.75rem 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.street .ring-review > div > span:first-child {
+  width: 5.25rem;
+}
+.street .sample-focus {
+  display: flex;
+  border-radius: 6px;
+  outline: var(--sample-width) solid var(--color-focus-ring);
+  outline-offset: 3px;
 }
 .street .parcel {
   left: 43%;

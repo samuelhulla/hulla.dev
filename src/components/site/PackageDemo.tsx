@@ -37,8 +37,7 @@ export default function PackageDemo(props: {
           when={
             props.kind === 'control' ||
             props.kind === 'args' ||
-            props.kind === 'gittar' ||
-            props.kind === 'cli'
+            props.kind === 'gittar'
           }>
           <Suspense
             fallback={
@@ -47,7 +46,7 @@ export default function PackageDemo(props: {
               </p>
             }>
             <PackageWorkflowDemo
-              kind={props.kind as 'control' | 'args' | 'gittar' | 'cli'}
+              kind={props.kind as 'control' | 'args' | 'gittar'}
             />
           </Suspense>
         </Match>

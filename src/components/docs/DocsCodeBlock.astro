@@ -12,7 +12,8 @@ import CodeBlockHeader from '@/components/code/code-block-header.astro'
 import CodeBlockPath from '@/components/code/code-block-path.astro'
 import CodeBlockTitle from '@/components/code/code-block-title.astro'
 import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
-import { Copy } from '@lucide/astro'
+import { exampleLinks, terminalExample } from '@/lib/example-links'
+import { Copy, SquareTerminal } from '@lucide/astro'
 import FileIcon from '@/components/site/FileIcon.astro'
 type Props = {
   class?: string
@@ -123,6 +124,7 @@ const highlighted = highlighter
         language: syntaxLanguage as BundledLanguage,
       })
   : undefined
+const command = terminalExample(source)
 const label =
   filename ??
   (language === 'sh' || language === 'bash'
@@ -171,7 +173,10 @@ const label =
     )}
   </>
 ) : (
-  <div class:list={['docs-example', className]} data-component-boundary>
+  <div
+    class:list={['docs-example', className]}
+    data-import-links={JSON.stringify(exampleLinks(source))}
+    data-component-boundary>
     <CodeBlock>
       <CodeBlockHeader>
         <CodeBlockTitle class="flex items-center gap-2">
@@ -179,6 +184,15 @@ const label =
           <span class="truncate">{label}</span>
         </CodeBlockTitle>
         <CodeBlockActions>
+          {command && (
+            <Button
+              size="sm"
+              variant="ghost"
+              data-preview-command={command}
+              aria-label={'Try in terminal: ' + command}>
+              <SquareTerminal size={14} aria-hidden="true" /> Try
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -213,4 +227,5 @@ const label =
 )}
 <script>
   import '@/lib/copy-code'
+  import '@/lib/link-imports'
 </script>
