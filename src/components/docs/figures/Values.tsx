@@ -1,8 +1,8 @@
-import { createSignal, createMemo, For, Show } from 'solid-js'
+import { createSignal, createMemo, For, Index, Show } from 'solid-js'
 import { err, ok, type Result } from '@hulla/control'
 import { flag, option, parser, positional } from '@hulla/args'
 import { z } from 'zod'
-import { EditInput, SampleCode } from './Comparison'
+import { EditInput, SampleCode, ResultText } from './Comparison'
 import { Choice, Feedback } from './Parts'
 
 export function Branch() {
@@ -59,7 +59,9 @@ findUser(id)
         </For>
       </div>
       <div class="fig-code">
-        <samp>{trace().value}</samp>
+        <samp>
+          <ResultText value={trace().value} />
+        </samp>
       </div>
       <Feedback>
         {id() === 'Found'
@@ -134,17 +136,21 @@ copy.parse(${JSON.stringify(text().trim() ? text().trim().split(/\s+/) : [])})`}
         fallback={<Feedback>{parsed().error}</Feedback>}>
         {(tokens) => (
           <div class="fig-stack">
-            <For each={tokens()}>
-              {([kind, name, argument]) => (
+            <Index each={tokens()}>
+              {(entry) => (
                 <div>
                   <code data-blue>
-                    {kind} · {name}
+                    {entry()[0]} · {entry()[1]}
                   </code>
-                  <samp>{argument.detected ? argument.raw : 'omitted'}</samp>
-                  <code data-good>→ {String(argument.value)}</code>
+                  <samp>
+                    {entry()[2].detected ? entry()[2].raw : 'omitted'}
+                  </samp>
+                  <code data-good>
+                    → <ResultText value={String(entry()[2].value)} />
+                  </code>
                 </div>
               )}
-            </For>
+            </Index>
           </div>
         )}
       </Show>
@@ -227,11 +233,13 @@ export function Cache() {
           {(policy) => (
             <div>
               <code>update: '{policy}'</code>
-              <span>
+              <span class="cache-transfer" data-download={downloads(policy)}>
                 {policy === 'commit' && hit() ? 'Check SHA → ' : ''}
-                {downloads(policy) ? 'Download' : 'Reuse'}
+                {downloads(policy) ? '↓ Download' : '↻ Reuse'}
               </span>
-              <samp data-blue>Copy {downloads(policy) ? head() : 'a31'}</samp>
+              <samp data-blue>
+                Copy <ResultText value={downloads(policy) ? head() : 'a31'} />
+              </samp>
             </div>
           )}
         </For>

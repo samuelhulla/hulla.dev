@@ -702,3 +702,64 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+.style-measure {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.55rem;
+  overflow: hidden;
+}
+.style-measure > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.8rem;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.style-measure samp {
+  font: 500 0.78rem var(--font-mono);
+  color: var(--lesson-blue);
+}
+.style-measure p {
+  margin: 0;
+  background-image:
+    linear-gradient(var(--color-surface), var(--color-surface)),
+    repeating-linear-gradient(
+      -45deg,
+      var(--lesson-tint) 0 3px,
+      color-mix(in srgb, var(--lesson-blue) 23%, transparent) 3px 5px
+    );
+  background-clip: content-box, padding-box;
+  overflow-wrap: anywhere;
+}
+.checking-branch {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 100%;
+  background: var(--lesson-blue);
+}
+@container (min-width:38rem) {
+  .checking-branch {
+    position: absolute;
+    left: calc(50% - 0.25rem);
+    top: -0.65rem;
+    box-shadow: 0 0 0 3px var(--lesson-tint);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .checking-branch {
+      animation: check-branch 0.28s ease-out;
+    }
+    @keyframes check-branch {
+      from {
+        transform: translateY(-1.1rem);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+  }
+}

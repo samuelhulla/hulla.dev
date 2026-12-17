@@ -98,6 +98,7 @@ describe('package benefit demonstrations', () => {
     )
     expect(edited.preview.notice).toContain('text-danger')
     expect(edited.preview.cell).toContain('px-8')
+    expect(edited.trace.override).toBe(edited.preview.cell)
     const unmerged = evaluateStyle(
       styleSource.replace('style({ composer: mergeClasses })', 'style()')
     )

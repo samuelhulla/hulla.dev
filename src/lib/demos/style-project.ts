@@ -13,14 +13,14 @@ export const compose = (extra = '') =>
   cn('py-2', $tone('accent'), $space('compact'), extra)
 
 export const preview = {
+  cell: compose('px-6'), // edit me
   notice: compose(),
   activity: compose('font-semibold'),
-  cell: compose('px-6'), // edit the override
 }
 
 export const trace = {
   variant: $space('compact'),
-  override: compose('px-6'),
+  override: preview.cell,
 }`
 
 export type StyleOutput = {

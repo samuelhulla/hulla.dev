@@ -1,7 +1,13 @@
 import { Presets, Hint } from './ExampleControls'
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import {
+  createSignal,
+  createEffect,
+  For,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js'
 import { Button } from '@/components/button'
-import { cn } from '@/lib/style'
 import { styleSource, type StyleOutput } from '@/lib/demos/style-project'
 import DemoEditor from './DemoEditor'
 
@@ -13,15 +19,57 @@ const initial: StyleOutput = {
   },
   trace: { variant: 'px-4', override: 'py-2 text-primary-text px-6' },
 }
-const styles = {
-  'With merger': styleSource,
-  'Without merger': styleSource.replace(
-    'style({ composer: mergeClasses })',
-    'style()'
-  ),
-  'Green accent': styleSource.replace('text-primary-text', 'text-success'),
+const composers = {
+  'With merger': 'style({ composer: mergeClasses })',
+  'Without merger': 'style()',
 }
-const keys = Object.keys(styles) as (keyof typeof styles)[]
+const keys = Object.keys(composers) as (keyof typeof composers)[]
+const paddings = ['px-2', 'px-4', 'px-6'] as const
+const cellPattern = /cell: compose\('(px-\d+)'\)/
+// Measure what the browser actually rendered, including responsive classes.
+function MeasuredSample(props: {
+  label: string
+  classes: string
+  text: string
+}) {
+  let sample!: HTMLParagraphElement
+  const [padding, measure] = createSignal('')
+  const read = () => {
+    const css = getComputedStyle(sample)
+    measure(
+      css.paddingLeft === css.paddingRight
+        ? css.paddingLeft + ' each side'
+        : css.paddingLeft + ' / ' + css.paddingRight
+    )
+  }
+  onMount(() => {
+    const observer = new ResizeObserver(read)
+    observer.observe(sample)
+    onCleanup(() => observer.disconnect())
+  })
+  createEffect(() => {
+    const classes = props.classes
+    const frame = requestAnimationFrame(() => {
+      if (classes === props.classes) read()
+    })
+    onCleanup(() => cancelAnimationFrame(frame))
+  })
+  return (
+    <div class="style-measure">
+      <div>
+        <span>{props.label}</span>
+        <samp>{padding()}</samp>
+      </div>
+      <p
+        ref={(el) => {
+          sample = el
+        }}
+        class={'text-base ' + props.classes}>
+        {props.text}
+      </p>
+    </div>
+  )
+}
 export default function StylePlayground() {
   const [source, setSource] = createSignal(styleSource)
   const [output, setOutput] = createSignal<StyleOutput>(initial)
@@ -85,6 +133,7 @@ export default function StylePlayground() {
     setSource(value)
     run()
   }
+  const current = () => keys.find((key) => source().includes(composers[key]))
   onMount(() => run())
   onCleanup(() => {
     clearTimeout(debounce)
@@ -94,16 +143,31 @@ export default function StylePlayground() {
   return (
     <div class="demo-workspace" data-demo="style">
       <Hint>
-        The compact variant sets two paddings. Compare the output with and
-        without the merger, then edit <code>px-6</code> to change the caller’s
-        override.
+        The stripes show the padding your browser applies. Change{' '}
+        <code>px-6</code> in <code>cell</code> to <code>px-2</code> and compare
+        the rows with and without the merger.
       </Hint>
       <div class="lab-actions">
         <Presets
-          label="Example"
+          label="Composer"
           values={keys}
-          value={keys.find((key) => styles[key] === source())}
-          choose={(key) => edit(styles[key])}
+          value={current()}
+          disabled={!current()}
+          choose={(key) =>
+            edit(source().replace(composers[current()!], composers[key]))
+          }
+        />
+        <Presets
+          label="Cell padding"
+          showLabel
+          values={paddings}
+          value={paddings.find(
+            (value) => value === source().match(cellPattern)?.[1]
+          )}
+          disabled={!cellPattern.test(source())}
+          choose={(px) =>
+            edit(source().replace(cellPattern, "cell: compose('" + px + "')"))
+          }
         />
         <Button size="sm" variant="outline" onClick={() => edit(styleSource)}>
           Reset
@@ -116,7 +180,7 @@ export default function StylePlayground() {
           onChange={edit}
           filename="style.ts"
           label="Edit style code"
-          height={390}
+          height={466}
         />
         <section class="demo-output" aria-label="Live style preview">
           <div class="demo-output-heading">
@@ -138,18 +202,15 @@ export default function StylePlayground() {
                 [
                   ['notice', 'Notice', 'Your deployment is ready.'],
                   ['activity', 'Activity', 'Production updated by Ada'],
-                  [
-                    'cell',
-                    'Table cell · caller override',
-                    'Release v2.0 · healthy',
-                  ],
+                  ['cell', 'Table cell · override', 'Release v2.0 · healthy'],
                 ] as const
               }>
               {([key, label, text]) => (
-                <div class="bg-foreground/5 rounded-md py-3">
-                  <p class="text-muted-foreground mb-1 px-4 text-sm">{label}</p>
-                  <p class={cn('text-base', output().preview[key])}>{text}</p>
-                </div>
+                <MeasuredSample
+                  label={label}
+                  text={text}
+                  classes={output().preview[key]}
+                />
               )}
             </For>
           </div>

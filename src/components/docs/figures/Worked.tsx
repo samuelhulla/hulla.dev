@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show } from 'solid-js'
+import { createSignal, createMemo, Show, For } from 'solid-js'
 import { option, parser } from '@hulla/args'
 import { err, ok, type Result } from '@hulla/control'
 import { style } from '@hulla/style'
@@ -91,16 +91,28 @@ export function Merging() {
         code={`cn('${base}', ${quote(extra())})`}
       />
       <Compare>
-        <Side
-          label="Default composer"
-          code="const { cn } = style()"
-          result={joined()}
-        />
+        <Side label="Default composer" code="const { cn } = style()">
+          <samp class="merge-results">
+            <For each={joined().split(/\s+/)}>
+              {(token) => (
+                <span data-dropped={removed().includes(token)}>{token} </span>
+              )}
+            </For>
+          </samp>
+        </Side>
         <Side
           label="Tailwind composer"
-          code="const { cn } = style({ composer: twMerge })"
-          result={result()}
-        />
+          code="const { cn } = style({ composer: twMerge })">
+          <samp class="merge-results">
+            <For each={result().split(/\s+/)}>
+              {(token) => (
+                <span data-kept={extra().split(/\s+/).includes(token)}>
+                  {token}{' '}
+                </span>
+              )}
+            </For>
+          </samp>
+        </Side>
       </Compare>
       <Feedback>
         <Show

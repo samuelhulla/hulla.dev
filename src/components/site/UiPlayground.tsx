@@ -101,6 +101,7 @@ export default function Invitation() {
       warn(e instanceof ExampleError ? e : new ExampleError('Check your JSX.'))
     }
   }
+  let poster!: HTMLDivElement
   function display(part: InvitePart): JSX.Element {
     if (part.name === 'img')
       return (
@@ -113,6 +114,7 @@ export default function Invitation() {
     const Tag = components[part.name] as Component<Record<string, unknown>>
     return createComponent(Tag, {
       ...part.props,
+      'data-invite-part': part.from,
       class: layout[part.name],
       ...(part.props.onClick ? { onClick: () => toggle(true) } : {}),
       get children() {
@@ -131,6 +133,33 @@ export default function Invitation() {
     })
   }
   function locate(part: InvitePart) {
+    const node = poster.querySelector<HTMLElement>(
+      '[data-invite-part="' + part.from + '"]'
+    )
+    if (node) {
+      node
+        .getAnimations()
+        .filter((a) => a.id === 'locate-part')
+        .forEach((a) => a.cancel())
+      node.animate(
+        [
+          { outline: '2px solid var(--lesson-blue)', outlineOffset: '3px' },
+          {
+            outline: '2px solid var(--lesson-blue)',
+            outlineOffset: '3px',
+            offset: 0.65,
+          },
+          { outline: '2px solid transparent', outlineOffset: '3px' },
+        ],
+        {
+          duration: 1400,
+          id: 'locate-part',
+          easing: matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'steps(1)'
+            : 'ease-out',
+        }
+      )
+    }
     const tag = source().slice(part.from, source().indexOf('>', part.from))
     const match = tag.match(/variant\s*=\s*(['"])(.+?)\1/)
     select(
@@ -147,7 +176,13 @@ export default function Invitation() {
     <div class="bench-shell invite-lab" data-demo="ui">
       <div class="bench-pair">
         <section class="event-stage">
-          <div class="event-poster">{display(preview().root)}</div>
+          <div
+            ref={(el) => {
+              poster = el
+            }}
+            class="event-poster">
+            {display(preview().root)}
+          </div>
         </section>
         <section class="grid min-w-0 content-start gap-3">
           <div class="bench-label">

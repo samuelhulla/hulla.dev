@@ -31,8 +31,11 @@ export default function InstallGraph(props: {
                     fallback={
                       <span>This component imports no other families.</span>
                     }>
-                    {(p) => (
-                      <div>
+                    {(p, index) => (
+                      <div
+                        style={{
+                          'animation-delay': Math.min(index(), 6) * 55 + 'ms',
+                        }}>
                         <a href={'/docs/ui/components/' + p.name}>{p.name}</a>
                         <small>from {p.via.join(' and ')}</small>
                       </div>

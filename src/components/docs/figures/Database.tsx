@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from 'solid-js'
+import { createSignal, For, Show, onCleanup } from 'solid-js'
 import { Input } from '@/components/input'
 import { Button } from '@/components/button'
 import { Choice, Feedback, Route } from './Parts'
@@ -154,6 +154,16 @@ export function Offline() {
         </div>
         <div class="sync-path">
           <span>{online() ? 'Connected' : 'Offline'}</span>
+          <Show when={online()}>
+            <For each={[server()]}>
+              {() => (
+                <div class="sync-delivery" aria-hidden="true">
+                  <i />
+                  <i />
+                </div>
+              )}
+            </For>
+          </Show>
         </div>
         <div class="sync-devices">
           <For each={['Live query', 'SQLite replica']}>
@@ -213,6 +223,26 @@ export function Offline() {
 export function Service() {
   const [step, go] = createSignal(3)
   const [outcome, set] = createSignal('Commit')
+  const [playing, play] = createSignal(false)
+  let timer: ReturnType<typeof setInterval> | undefined
+  function stop() {
+    clearInterval(timer)
+    play(false)
+  }
+  function jump(index: number) {
+    stop()
+    go(index)
+  }
+  function replay() {
+    if (playing()) return stop()
+    go(0)
+    play(true)
+    timer = setInterval(() => {
+      go((n) => Math.min(n + 1, 5))
+      if (step() === 5) stop()
+    }, 1850)
+  }
+  onCleanup(() => clearInterval(timer))
   const writes = () => outcome() === 'Commit'
   const saved = () => step() >= 3 && writes()
   const items = (changed: boolean) =>
@@ -267,18 +297,26 @@ export function Service() {
           label="Mutation outcome"
           value={outcome()}
           showLabel
-          choose={set}
+          choose={(v) => {
+            stop()
+            set(v)
+            go(3)
+          }}
         />
-        <span class="fig-label">
-          {step() + 1} / 6 · {event()[0]}
-        </span>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-pressed={playing()}
+          onClick={replay}>
+          {playing() ? 'Stop playback' : 'Play exchange'}
+        </Button>
       </div>
       <div class="mb-3">
         <Choice
           label="Query service events"
           values={events().map((e) => e[0])}
           value={event()[0]}
-          choose={(v) => go(events().findIndex((e) => e[0] === v))}
+          choose={(v) => jump(events().findIndex((e) => e[0] === v))}
         />
       </div>
       <Route
@@ -334,10 +372,13 @@ export function Service() {
           variant="outline"
           size="sm"
           disabled={step() === 0}
-          onClick={() => go((s) => s - 1)}>
+          onClick={() => jump(step() - 1)}>
           Back
         </Button>
-        <Button size="sm" onClick={() => go((s) => (s + 1) % events().length)}>
+        <span class="fig-label">
+          {step() + 1} / 6 · {event()[0]}
+        </span>
+        <Button size="sm" onClick={() => jump((step() + 1) % events().length)}>
           {step() === 5 ? 'Start over' : events()[step() + 1]?.[0] + ' →'}
         </Button>
       </div>

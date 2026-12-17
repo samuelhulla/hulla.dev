@@ -43,11 +43,38 @@ export function Route(props: {
   pulse?: number
   blocked?: number
 }) {
+  const active = (index: number) =>
+    index >= 0 &&
+    !!props.edges[index] &&
+    (props.blocked === undefined || index < props.blocked)
+  const delay = (index: number) => {
+    const earlier = props.edges
+      .map((_, i) => i)
+      .filter((i) => (props.reverse ? i > index : i < index))
+    return earlier.filter(active).length * 0.42
+  }
   return (
     <div class="fig-route fig-paper" style={{ '--nodes': props.points.length }}>
       <For each={props.points}>
         {(p, i) => (
           <div class="fig-station" data-muted={p.muted || undefined}>
+            <For
+              each={
+                props.pulse && active(props.reverse ? i() : i() - 1)
+                  ? [props.pulse]
+                  : []
+              }>
+              {() => (
+                <i
+                  class="fig-arrival"
+                  aria-hidden="true"
+                  style={{
+                    'animation-delay':
+                      delay(props.reverse ? i() : i() - 1) + 0.4 + 's',
+                  }}
+                />
+              )}
+            </For>
             <svg
               viewBox="0 0 40 40"
               width="38"
@@ -66,22 +93,13 @@ export function Route(props: {
               <div
                 class="fig-wire"
                 data-reverse={props.reverse || undefined}
-                data-blocked={
-                  !props.edges[i()] ||
-                  (props.blocked !== undefined && props.blocked <= i()) ||
-                  undefined
-                }>
+                data-blocked={!active(i()) || undefined}>
                 <span>{props.edges[i()]}</span>
                 <For each={[props.pulse ?? 0]}>
                   {(n) => (
                     <i
                       style={{
-                        'animation-delay':
-                          (props.reverse
-                            ? props.points.length - 2 - i()
-                            : i()) *
-                            0.42 +
-                          's',
+                        'animation-delay': delay(i()) + 's',
                       }}
                       data-run={n}
                     />

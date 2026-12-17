@@ -144,7 +144,24 @@ export function Classes() {
         </div>
       </div>
       <div class="fig-code">
-        <code>{output()}</code>
+        <code class="class-origins">
+          <For each={output().split(/\s+/)}>
+            {(token) => (
+              <span
+                data-origin={
+                  tag(color()).split(' ').includes(token)
+                    ? 'tone'
+                    : size(scale()).split(' ').includes(token)
+                      ? 'size'
+                      : token === 'uppercase'
+                        ? 'flag'
+                        : 'base'
+                }>
+                {token}{' '}
+              </span>
+            )}
+          </For>
+        </code>
       </div>
       <Feedback>
         Each variant supplies one group of classes.{' '}

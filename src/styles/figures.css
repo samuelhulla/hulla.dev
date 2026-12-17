@@ -657,3 +657,170 @@
 .sync-devices > div + div i[data-present='true'] {
   background: var(--sea);
 }
+.fig-arrival {
+  position: absolute;
+  left: 50%;
+  top: 19px;
+  pointer-events: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  opacity: 0;
+}
+@container (max-width:31rem) {
+  .fig-arrival {
+    top: 15px;
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+}
+.sync-delivery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.sync-delivery i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--sea);
+  border-radius: 100%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.sync-delivery i:first-child {
+  --landing: 24.5%;
+}
+.sync-delivery i:last-child {
+  --landing: 75.5%;
+}
+.cache-transfer[data-download='true'] {
+  color: var(--ink);
+}
+.cache-transfer[data-download='false'] {
+  color: var(--sea);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fig-arrival {
+    animation: arrival 0.55s ease-out;
+  }
+  .fig-wire i {
+    box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .sync-delivery i {
+    animation: replicate 0.8s ease-in-out;
+  }
+  .sync-data i {
+    transition: background 0.3s ease;
+  }
+  .fig-fork > div[data-run='true'] code {
+    animation: branch-in 0.5s ease-out;
+  }
+  .fig-tag-art span {
+    transition:
+      padding 0.2s ease,
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  @keyframes arrival {
+    from {
+      opacity: 0.9;
+      transform: translate(-50%, -50%) scale(0.75);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.35);
+    }
+  }
+  @keyframes replicate {
+    0% {
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    28% {
+      top: 50%;
+      left: 50%;
+    }
+    72% {
+      top: 50%;
+      left: var(--landing);
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      left: var(--landing);
+      opacity: 0;
+    }
+  }
+  @keyframes branch-in {
+    from {
+      background-color: color-mix(in srgb, var(--sea) 22%, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+}
+.key-rule {
+  margin-top: 1.2rem;
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+.key-parts,
+.class-origins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+}
+.key-parts code,
+.class-origins span,
+.merge-results span {
+  display: inline-block;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.32rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.key-parts code {
+  color: var(--sea);
+  background: color-mix(in srgb, var(--sea) 9%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+}
+.key-parts [data-check='different'] {
+  color: var(--ink);
+  background: var(--color-surface);
+}
+.key-parts [data-check='ignored'] {
+  color: var(--color-muted-foreground);
+  background: var(--color-surface);
+  border-style: dashed;
+}
+.key-parts code span {
+  font-weight: 650;
+  margin-right: 0.35rem;
+}
+.class-origins [data-origin='tone'],
+.merge-results [data-kept='true'] {
+  color: var(--sea);
+  background: color-mix(in srgb, var(--sea) 11%, transparent);
+}
+.class-origins [data-origin='size'] {
+  color: var(--sky);
+  background: var(--lesson-tint);
+}
+.class-origins [data-origin='flag'],
+.merge-results [data-dropped='true'] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.merge-results [data-dropped='true'] {
+  text-decoration: line-through;
+}

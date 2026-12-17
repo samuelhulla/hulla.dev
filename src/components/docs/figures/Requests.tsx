@@ -89,6 +89,9 @@ export function Dates() {
               detail: server() ? 'Date' : 'string',
             },
           ]}
+          pulse={
+            ['Type only', 'Schema', 'Transform', 'Codec'].indexOf(mode()) + 1
+          }
           edges={[client() ? 'encode' : 'send', server() ? 'decode' : 'read']}
         />
       </div>
@@ -171,6 +174,7 @@ export function ResponseType() {
               icon: 'screen',
             },
           ]}
+          pulse={['Type only', 'Schema', 'Codec'].indexOf(mode()) + 1}
           edges={['write', 'read']}
         />
       </div>

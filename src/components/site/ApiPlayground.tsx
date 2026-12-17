@@ -94,6 +94,9 @@ export default function ApiPlayground() {
               <div class="lab-file">
                 <div class="file-role">
                   <strong>{titles[i()]}</strong>
+                  <Show when={i() > 0 && checking()}>
+                    <span class="checking-branch" aria-hidden="true" />
+                  </Show>
                   <Show when={result() && !result()?.error}>
                     <span class="file-check" data-failed={!!errors().length}>
                       <span aria-hidden="true">

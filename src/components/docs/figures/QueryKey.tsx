@@ -1,6 +1,6 @@
 import { createSignal, For, untrack } from 'solid-js'
 import { Choice, Feedback } from './Parts'
-import { SampleCode } from './Comparison'
+import { SampleCode, ResultText } from './Comparison'
 import type { profileKeys } from '@/lib/demos/query-keys'
 
 export default function QueryKey(props: {
@@ -39,6 +39,11 @@ export default function QueryKey(props: {
       <div class="fig-paper p-4" aria-live="polite">
         <span class="fig-label">Generated key</span>
         <code class="block break-words">{JSON.stringify(selected())}</code>
+        <div class="key-rule">
+          {swr
+            ? 'Exact match · all segments must match'
+            : 'Prefix match · only the supplied segments must match'}
+        </div>
         <For each={[props.keys.first, props.keys.second]}>
           {(entry, i) => {
             // Illustrate the two matching rules for this fixed set of plain JSON keys.
@@ -48,9 +53,45 @@ export default function QueryKey(props: {
               ) === JSON.stringify(selected())
             return (
               <div class="fig-segments">
-                <code>user-{i() + 1}</code>
+                <div
+                  class="key-parts"
+                  aria-label={'Saved key for user-' + (i() + 1)}>
+                  <For each={entry}>
+                    {(part, index) => {
+                      const same = () =>
+                        JSON.stringify(part) ===
+                        JSON.stringify(selected()[index()])
+                      const ignored = () => !swr && index() >= selected().length
+                      return (
+                        <code
+                          data-check={
+                            ignored()
+                              ? 'ignored'
+                              : same()
+                                ? 'same'
+                                : 'different'
+                          }>
+                          <span aria-hidden="true">
+                            {ignored() ? '⋯' : same() ? '✓' : '×'}
+                          </span>
+                          {typeof part === 'string'
+                            ? part
+                            : JSON.stringify(part)}
+                        </code>
+                      )
+                    }}
+                  </For>
+                </div>
                 <samp class="ml-auto" classList={{ 'fig-match': match() }}>
-                  {match() ? (swr ? 'Revalidate' : 'Mark stale') : 'Unchanged'}
+                  <ResultText
+                    value={
+                      match()
+                        ? swr
+                          ? 'Revalidate'
+                          : 'Mark stale'
+                        : 'Unchanged'
+                    }
+                  />
                 </samp>
               </div>
             )
