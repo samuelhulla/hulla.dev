@@ -83,7 +83,7 @@ browser mutation, then the live query updates. A server route/action using
 itself is never a subscription, and awaiting a mutation confirms its commit
 without waiting for every view to refresh.
 
-## Keep server data private when adding authentication
+### Keep server data private when adding authentication
 
 The public example intentionally has no session checks. Before adapting it for
 private rows, authorize both the direct server read and every query/mutation

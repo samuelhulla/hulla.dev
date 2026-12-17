@@ -99,6 +99,10 @@ If a connection drops, create a new socket and a new session. Decide whether it�
 
 A closed session cannot be reused. The package never replays a request after an abort, disconnect, or application reconnect. A call aborted while the socket is connecting rejects immediately and is not sent when the socket later opens.
 
+### Is it safe to retry after a disconnect?
+
+A second echo is harmless. A second booking might charge someone twice. Once the socket closes, the caller can’t tell whether the handler finished. For writes, [keep an ID with the booking](/guides/api/reservations) so the server can recognize another attempt.
+
 ## Send portable values
 
 Requests support JSON, text, bytes, and form data. Responses support those representations plus empty bodies, pull-driven streams, and the transport-native `raw` representation described below.
@@ -111,7 +115,7 @@ A message can’t contain a cycle, an infinite number, `NaN` or a host object su
 
 Both peers must speak the `@hulla/api-websocket` protocol. `WEBSOCKET_PROTOCOL` identifies the envelope inside each frame; it is not a `Sec-WebSocket-Protocol` negotiation value, and this package is not a generic WebSocket message client.
 
-## Stream and cancel work
+### Stream and cancel work
 
 WebSocket response streams are pull-driven. Each `iterator.next()` asks the server producer for one chunk. Unformatted producers must yield `Uint8Array`; formatted streams must encode each item to bytes before it crosses the transport.
 
@@ -126,10 +130,6 @@ The client cancels remote work when:
 The server aborts the request signal and calls the producer iterator's `return()` method when available. Producers should observe that signal around database, file, or network waits. Disconnects and late producer failures reject outstanding stream reads.
 
 If a consumer stops reading before a stream ends, return its iterator or dispose the response. Merely dropping the stream value does not cancel the server producer.
-
-## Is it safe to retry after a disconnect?
-
-A second echo is harmless. A second booking might charge someone twice. Once the socket closes, the caller can’t tell whether the handler finished. For writes, [keep an ID with the booking](/guides/api/reservations) so the server can recognize another attempt.
 
 ## What happens after a disconnect?
 

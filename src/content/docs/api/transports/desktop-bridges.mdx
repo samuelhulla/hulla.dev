@@ -48,7 +48,7 @@ The examples build on the `health` contract from [MessagePort](/docs/api/transpo
 
 Use the MessagePort APIs directly if both sides can exchange `MessagePortMessage` objects and `Uint8Array` values. A desktop helper encodes these values for hosts that only accept strings.
 
-## Transfer a dedicated port in Electron
+### Transfer a dedicated port in Electron
 
 `electronEndpoint()` normalizes Electron's main-process and renderer port shapes. It does not create or transfer the port.
 
@@ -103,7 +103,7 @@ await server.close()
 mainPort.close()
 ```
 
-## Register the native commands in Tauri
+### Register the native commands in Tauri
 
 `tauriEndpoint()` connects a Tauri `Channel<string>` to three application-defined operations:
 
@@ -154,7 +154,7 @@ The endpoint installs its channel listener before calling `connect()`, so `trans
 
 If another JavaScript context runs the implementation, wrap its relay in a second endpoint and call `messagePortAdapter(peerEndpoint).mount(implementation)` there.
 
-## Keep one eval per session in Dioxus
+### Keep one eval per session in Dioxus
 
 `dioxusEndpoint()` adapts the `dioxus` object injected into code run by `document.eval`. The following is eval-scoped source, not an ordinary application module: bundle or inline it as the body passed to `document.eval`.
 
@@ -193,7 +193,7 @@ The JavaScript helper listens for messages in a single loop. If `recv()` fails, 
 
 A Rust implementation cannot mount a TypeScript `defineServer()` value. It must either relay the protocol to a JavaScript implementation or implement the exported protocol itself.
 
-## Adapt another ordered string relay
+### Adapt another ordered string relay
 
 For a host that offers ordered `send` and `subscribe` operations without a native `MessagePort`, use `desktopEndpoint()`.
 

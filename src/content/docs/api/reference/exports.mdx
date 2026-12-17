@@ -5,9 +5,11 @@ description: 'A frontend can use the same contract as the server without importi
 
 A profile page needs to know what `GET /profile` returns. The server needs that information too, along with a way to look up the user. If you export both from the same file, a browser build can end up trying to load a database driver.
 
-Keep the [route definitions](/docs/api/core/contracts) in a module that both projects can import. The code below uses one directory, but the same split works across repositories.
+## One project
 
-## Shared contract
+Keep the [route definitions](/docs/api/core/contracts) in a module that both projects can import. In this example, `server.ts` and `client.ts` both import `contract.ts`. Neither needs to import the other.
+
+### Shared contract
 
 A contract is a value that the client reads at runtime to construct a request. Share the actual definition, including any schemas it uses. A file containing only TypeScript types won’t give the client a URL or method.
 
@@ -23,7 +25,7 @@ export const contract = defineContract({
 })
 ```
 
-## Server
+### Server
 
 Only the server imports the [implementation](/docs/api/core/servers). Replace the example profile with a database lookup here. The browser never has to resolve that dependency.
 
@@ -38,7 +40,7 @@ export const server = defineServer(contract).implement({
 
 [Mount the server](/docs/api/transports/fetch) where your framework receives requests. In this example the browser expects `/profile` on the same origin.
 
-## Caller
+### Caller
 
 The browser imports the contract directly. Calling `client.profile()` sends an HTTP request to the server.
 

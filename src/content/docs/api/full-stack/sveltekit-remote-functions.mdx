@@ -150,13 +150,13 @@ Call the generated functions from a Svelte component:
 
 Use SvelteKit's `form()` when the mutation should be attached to a form and use SvelteKit's form lifecycle. The same `svelteKitRemoteTransport()` client can be called from the form callback; see SvelteKit's [remote functions](https://svelte.dev/docs/kit/remote-functions) documentation for form fields, pending state, and progressive enhancement.
 
-## Does a remote function make two HTTP requests?
+### Does a remote function make two HTTP requests?
 
 The browser sends a request to SvelteKit. Once the callback is running on the server, `svelteKitRemoteTransport()` calls the implementation directly. It skips the catch-all `+server.ts` endpoint, so middleware attached only to that endpoint won’t run.
 
 The `health` query above turns a `503` into a SvelteKit error. If your page should display a maintenance notice, return a value the component can render instead. Use SvelteKit’s usual query refresh methods after a mutation.
 
-## Use SvelteKit request context
+### Use SvelteKit request context
 
 An implementation created with `svelteKitAdapter().context()` can run through both the endpoint adapter and the remote transport. The remote transport reads the current SvelteKit `RequestEvent` and supplies it to the same context factory:
 

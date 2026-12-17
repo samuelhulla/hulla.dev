@@ -104,7 +104,7 @@ The caller supplies the title. The handler takes the owner ID from the verified 
 
 If Alice signs out and Bob signs in, both might call `list()` with identical arguments. The identity key tells the cache that Alice’s result is no longer a valid starting point. The server still needs to verify Bob’s session on the next request.
 
-## Synchronize browser cache identity
+### Synchronize browser cache identity
 
 Cookies or a header callback send credentials to the server. In the browser, `setAuth` tells the SDK which account’s results it should display.
 

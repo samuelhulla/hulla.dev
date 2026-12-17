@@ -62,7 +62,7 @@ Validation and server middleware still run. HTTP route matching and endpoint mid
 > [!WARNING] Keep the local client on the server
 > A filename alone doesn't prevent browser imports. Use your framework's server-only guard or directory convention. Avoid re-exporting this client from a shared module that UI code imports.
 
-## When server code still needs HTTP
+### When server code still needs HTTP
 
 Use Fetch when the API runs in another process or deployment. Use it when you need the endpoint's HTTP middleware or response headers, too.
 
@@ -79,7 +79,7 @@ Some frameworks supply a request-aware `fetch` that can resolve relative URLs. F
 > [!IMPORTANT] Server requests need their own credentials
 > A server-side Fetch call doesn't automatically inherit the browser's cookies or authorization headers. Forward the credentials the call needs, or use a framework API that explicitly handles forwarding. A local call also needs the caller's identity supplied through context; it doesn't inherit a session by running on the server.
 
-## Call inside a framework server function
+### Call inside a framework server function
 
 A framework server function can use the local client inside its callback. The framework handles the browser-to-server request; the local client then runs your API implementation in that callback.
 

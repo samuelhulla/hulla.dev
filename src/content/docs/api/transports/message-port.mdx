@@ -91,7 +91,7 @@ Make sure the bridge preserves message order. It needs to carry every `MessagePo
 
 The desktop helpers are exported from `/electron`, `/desktop`, `/tauri`, and `/dioxus`; their host-specific setup and lifetime rules are covered in [desktop bridges](/docs/api/transports/desktop-bridges).
 
-## When can the client send a message?
+### When can the client send a message?
 
 `server.ready` and `transport.ready` resolve after the local endpoint listener has been installed. They are not a handshake with the peer. Client calls wait for the transport listener automatically; awaiting both promises is useful when either endpoint subscribes asynchronously.
 
@@ -129,7 +129,7 @@ An abort during asynchronous endpoint setup rejects without sending the request.
 
 Response streams are pull-driven. Every client iterator read asks the producer for one `Uint8Array` chunk, so a slow consumer does not make the transport buffer the whole stream. Returning from the generated stream iterator early or aborting the call cancels the remote producer.
 
-## How can I tell whether cancellation worked?
+### How can I tell whether cancellation worked?
 
 Log when the handler starts and when its signal aborts. Cancel once before the endpoint is ready and once while the handler is waiting. The first call should never reach the handler. The second can stop only if the work listens to the signal.
 
