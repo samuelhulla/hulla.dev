@@ -1,15 +1,14 @@
 import { Hint, Presets } from './ExampleControls'
-import { createSignal, onMount, onCleanup, For, Show } from 'solid-js'
+import { createMemo, createSignal, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
-import { Input } from '@/components/input'
-import type { kitchen, OrderQuery } from '@/lib/demos/orders'
+import { createOrders } from './live-orders'
+import OrderItem from './OrderItem'
+import OrderFlow from './OrderFlow'
 import { createExampleChecker } from './check-example'
 import DemoEditor from './DemoEditor'
 
-type Store = Awaited<ReturnType<typeof kitchen>>
-type Row = Awaited<ReturnType<Store['read']>>[number]
 const initial = `db.select('orders')
-  .where({ baked: false }) // edit this filter
+  .where({ baked: false }) // edit me
   .orderBy('number', 'asc')
   .limit(10)`
 const queries = {
@@ -21,126 +20,66 @@ const queries = {
 const options = Object.keys(queries) as (keyof typeof queries)[]
 export default function DatabasePlayground() {
   const [source, write] = createSignal(initial)
-  const [rows, read] = createSignal<readonly Row[]>([])
-  const [live, show] = createSignal<readonly Row[]>([])
-  const [paused, pause] = createSignal(false)
-  const [busy, working] = createSignal(true)
-  const [error, fail] = createSignal(false)
-  const [revision, tick] = createSignal(0)
-  const [message, tell] = createSignal('Opening SQLite…')
-  const [changed, highlight] = createSignal<number>()
-  let store: Store | undefined
-  let stop: (() => void) | undefined
-  let disposed = false
-  let config: OrderQuery = {
+  const orders = createOrders({
     where: { baked: false },
     order: 'number',
     direction: 'asc',
     limit: 10,
-  }
-  function subscribe() {
-    const db = store
-    if (!db || paused()) return
-    stop?.()
-    stop = db.filter.subscribe(config, (result) => {
-      if (result.status === 'error')
-        tell('The subscription failed. Edit the query to retry.')
-      if (result.status === 'success' && result.data) {
-        show(result.data)
-        tick((n) => n + 1)
-      }
-    })
-  }
-  const { check, checking, result } = createExampleChecker((query) => {
-    config = query
-    subscribe()
   })
+  const {
+    rows,
+    live,
+    paused,
+    busy,
+    error,
+    revision,
+    message,
+    changed,
+    mutate,
+    start,
+  } = orders
+  const { check, checking, result } = createExampleChecker(orders.filter)
   function change(value: string) {
     write(value)
     check({ query: value })
   }
-  async function start() {
-    working(true)
-    fail(false)
-    try {
-      const db = await (await import('@/lib/demos/orders')).kitchen()
-      if (disposed) {
-        await db.close()
-        return
+  const operation = createMemo(() => {
+    const edit = orders.lastEdit()
+    if (!edit)
+      return {
+        file: 'subscription.ts',
+        code: paused()
+          ? 'stop()\n// The last result stays on screen.'
+          : `const stop = db.filter.subscribe(
+  criteria,
+  ({ data }) => data && render(data)
+)`,
       }
-      store = db
-      read(await db.read())
-      if (disposed) return
-      subscribe()
-      tell(
-        'SQLite is running in this tab. The subscription is listening for committed writes.'
-      )
-    } catch {
-      fail(true)
-      tell('Couldn’t open SQLite. Check that WebAssembly is available.')
-    } finally {
-      working(false)
+    const { action, number, baked } = edit
+    const item = JSON.stringify(edit.item)
+    if (action === 'insert' || action === 'rollback')
+      return {
+        file: 'place.ts',
+        code: `await db.insert('orders', {
+  number: ${number}, item: ${item},
+  baked: false,
+})${action === 'rollback' ? "\nthrow new Error('Cancel order')" : ''}`,
+      }
+    const bake = action === 'bake'
+    return {
+      file: bake ? 'bake.ts' : 'edit.ts',
+      code: `// Order #${number}
+await ${bake ? 'db' : 'tx'}.update('orders', {
+  ${action === 'rename' ? 'item: ' + item : 'baked: ' + baked},
+}).where({ id }).expectRows(1)`,
     }
-  }
-  async function mutate(
-    action: 'insert' | 'rollback' | 'toggle' | 'rename' | 'bake',
-    row?: Row,
-    item?: string
-  ) {
-    const db = store
-    if (!db || busy()) return
-    working(true)
-    const number = row?.number ?? 41 + rows().length
-    try {
-      let after: readonly Row[]
-      if (row) {
-        if (action === 'bake') after = await db.bake(row.id)
-        else
-          after = await db.edit(
-            row.id,
-            item !== undefined ? { item } : { baked: !row.baked }
-          )
-      } else
-        after = await db.place({
-          number,
-          item: ['Sourdough', 'Rye loaf', 'Brioche', 'Baguette'][
-            rows().length % 4
-          ]!,
-          cancel: action === 'rollback',
-        })
-      read(after)
-      highlight(number)
-      tell(
-        (action === 'bake'
-          ? 'App → SQLite · bake(' + number + ')'
-          : row
-            ? 'SQLite · Updated #' + number
-            : 'App → SQLite · Inserted #' + number) +
-          (paused() ? '. Subscription paused.' : '')
-      )
-    } catch (e) {
-      tell(
-        action === 'rollback' && String(e).includes('Cancel order')
-          ? 'The mutation threw after the insert. SQLite rolled back the transaction.'
-          : 'The write failed. Try again.'
-      )
-    } finally {
-      working(false)
-    }
-  }
-  onMount(() => {
-    void start()
-  })
-  onCleanup(() => {
-    disposed = true
-    stop?.()
-    void store?.close()
   })
   return (
     <div data-demo="db" class="demo-workspace lab">
       <Hint>
-        Change <code>baked</code> in SQLite to update the kitchen queue. Use{' '}
-        <b>Bake</b> in the app to write back to the same row.
+        Type in an <b>item</b> cell and watch the kitchen ticket. Then choose{' '}
+        <b>Bake</b>. The mutation sets <code>baked</code> to <code>true</code>,
+        so the order leaves the waiting list.
       </Hint>
       <div class="lab-actions">
         <Presets
@@ -151,14 +90,24 @@ export default function DatabasePlayground() {
           choose={(k) => change(queries[k])}
         />
       </div>
-      <DemoEditor
-        compact
-        filename="queue.ts"
-        label="Edit orders query"
-        value={source()}
-        onChange={change}
-        diagnostics={result()?.diagnostics}
-      />
+      <div class="order-code">
+        <DemoEditor
+          compact
+          filename="queue.ts"
+          label="Edit orders query"
+          value={source()}
+          onChange={change}
+          diagnostics={result()?.diagnostics}
+        />
+        <DemoEditor
+          compact
+          readOnly
+          label="Subscription or most recent database write"
+          filename={operation().file}
+          value={operation().code}
+          height={120}
+        />
+      </div>
       <div
         class="lab-status"
         classList={{ 'lab-error': !!result()?.diagnostics.length }}
@@ -167,13 +116,14 @@ export default function DatabasePlayground() {
           ? 'Checking query…'
           : (result()?.error ??
             result()?.diagnostics[0]?.message ??
-            'Use number, item or baked with where and orderBy. Add limit to cap the result.')}
+            'Edit the filter to change what the kitchen sees. The second snippet follows your last action.')}
         <Show when={result()?.diagnostics.length || result()?.error}>
           {' '}
           Showing the last valid query.
         </Show>
       </div>
       <div class="bench-shell">
+        <OrderFlow orders={orders} />
         <div class="bench-pair">
           <section>
             <div class="bench-label">
@@ -191,7 +141,7 @@ export default function DatabasePlayground() {
                 </svg>
                 SQLite
               </strong>
-              <span>orders · {rows().length}</span>
+              <span>orders · {rows.length}</span>
             </div>
             <div class="bench-scroll">
               <table class="db-grid">
@@ -203,28 +153,14 @@ export default function DatabasePlayground() {
                   </tr>
                 </thead>
                 <tbody>
-                  <For each={rows()}>
+                  <For each={rows}>
                     {(row) => (
                       <tr data-changed={changed() === row.number}>
                         <td>{row.number}</td>
                         <td>
-                          <Input
-                            class="w-full min-w-0 text-sm"
-                            aria-label={'Item ' + row.number}
-                            value={row.item}
-                            disabled={busy()}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Escape')
-                                e.currentTarget.value = row.item
-                              if (e.key === 'Enter' || e.key === 'Escape')
-                                e.currentTarget.blur()
-                            }}
-                            onChange={(e) => {
-                              const item = e.currentTarget.value.trim()
-                              e.currentTarget.value = row.item
-                              if (item && item !== row.item)
-                                void mutate('rename', row, item)
-                            }}
+                          <OrderItem
+                            row={row}
+                            write={(item) => mutate('rename', row, item)}
                           />
                         </td>
                         <td>
@@ -267,16 +203,16 @@ export default function DatabasePlayground() {
             </div>
             <div class="bench-scroll" aria-live="polite">
               <For
-                each={live()}
+                each={live}
                 fallback={
                   <span>{busy() ? 'Loading…' : 'No matching orders'}</span>
                 }>
                 {(row) => (
                   <div
                     class="order-line"
-                    data-changed={changed() === row.number}>
+                    data-changed={!paused() && changed() === row.number}>
                     <span>#{row.number}</span>
-                    <strong>{row.item}</strong>
+                    <strong>{row.item || 'Untitled'}</strong>
                     <Show when={!row.baked} fallback={<span>✓ Baked</span>}>
                       <Button
                         size="sm"
@@ -293,8 +229,7 @@ export default function DatabasePlayground() {
             </div>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span class="text-sm">
-                {live().length} matching{' '}
-                {live().length === 1 ? 'order' : 'orders'}
+                {live.length} matching {live.length === 1 ? 'order' : 'orders'}
               </span>
               <Button
                 size="sm"
@@ -318,20 +253,11 @@ export default function DatabasePlayground() {
             size="sm"
             variant={paused() ? 'primary' : 'outline'}
             disabled={busy() || error()}
-            onClick={() => {
-              stop?.()
-              pause(!paused())
-              if (!paused()) subscribe()
-              tell(
-                paused()
-                  ? 'Only the table will update while the subscription is paused.'
-                  : 'Reading the latest result.'
-              )
-            }}>
+            onClick={orders.toggle}>
             {paused() ? 'Resume query' : 'Pause query'}
           </Button>
         </div>
-        <div class="bench-note" role="status">
+        <div class="bench-note order-statement" role="status">
           {message()}
           <Show when={error()}>
             <Button size="sm" onClick={start}>

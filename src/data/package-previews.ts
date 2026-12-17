@@ -122,7 +122,7 @@ cn(spacing('day'), 'px-2') // 'sm:px-8 px-2'`,
     useCase:
       'Local tools, live dashboards, and field apps with offline access.',
     caption:
-      'Edit a row, mark an order as baked, or change the filter. SQLite runs in this tab.',
+      'Rename an item in SQLite and watch its ticket change as you type. Bake an order to write back from the app.',
     demo: 'db',
     language: 'ts',
     code: `import { defineSchema, defineTable, v } from '@hulla/db'

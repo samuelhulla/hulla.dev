@@ -1,90 +1,47 @@
-import { createSignal, onMount, onCleanup } from 'solid-js'
-import type { kitchen } from '@/lib/demos/orders'
+import '@/styles/order-flow.css'
+import { Show } from 'solid-js'
 import { Button } from '@/components/button'
+import { createOrders, type Order } from '@/components/site/live-orders'
+import OrderItem from '@/components/site/OrderItem'
 import { Compare, Side } from './Comparison'
 import { Hint } from '@/components/site/ExampleControls'
 import { Feedback } from './Parts'
 
-type Store = Awaited<ReturnType<typeof kitchen>>
-type Rows = Readonly<Awaited<ReturnType<Store['read']>>>
-
 export default function ReadModes() {
-  let store: Store | undefined
-  let stop: (() => void) | undefined
-  let disposed = false
-  const [snapshot, read] = createSignal<Rows>()
-  const [current, observe] = createSignal<Rows>()
-  const [active, setActive] = createSignal(true)
-  const [busy, work] = createSignal(true)
-  const [error, warn] = createSignal('')
-  const [saved, change] = createSignal(false)
-  const [revision, tick] = createSignal(0)
-  function watch() {
-    if (!store) return
-    setActive(true)
-    stop = store.queue.subscribe((result) => {
-      if (result.status === 'error')
-        warn('Subscription failed. Reload to reconnect.')
-      if (result.status === 'success' && result.data) {
-        observe(result.data)
-        tick((n) => n + 1)
-      }
-    })
-  }
-  onMount(async () => {
-    try {
-      const db = await (await import('@/lib/demos/orders')).kitchen()
-      if (disposed) {
-        await db.close()
-        return
-      }
-      store = db
-      read(await db.queue())
-      if (!disposed) watch()
-    } catch {
-      warn('SQLite could not open. This comparison needs WebAssembly.')
-    } finally {
-      work(false)
-    }
-  })
-  onCleanup(() => {
-    disposed = true
-    stop?.()
-    void store?.close()
-  })
-  async function run(action: 'write' | 'read') {
-    if (!store || busy()) return
-    work(true)
-    try {
-      if (action === 'read') read(await store.queue())
-      else {
-        const first = (await store.read())[0]!
-        await store.edit(first.id, { baked: !first.baked })
-        change(!first.baked)
-      }
-    } catch {
-      warn('The database operation failed. Reload to reset the orders.')
-    } finally {
-      work(false)
-    }
-  }
-  const lines = (rows?: Rows) =>
-    rows?.map((row) => '#' + row.number + '  ' + row.item).join('\n') ??
-    'Waiting for SQLite…'
-  const differs = () => lines(snapshot()) !== lines(current())
+  const orders = createOrders()
+  const { rows, snapshot, busy, live, paused, revision, error, mutate } = orders
+  const lines = (result?: readonly Order[]) =>
+    result
+      ?.map((row) => '#' + row.number + '  ' + (row.item || 'Untitled'))
+      .join('\n') ?? 'Waiting for SQLite…'
+  const differs = () => lines(snapshot()) !== lines(live)
+  const saved = () => rows[0]?.baked
   return (
     <>
       <Hint>
-        Both views read the same SQLite table. Mark order 41 as baked, then
-        compare the saved result with the subscription before reading again.
+        Type a new name for order 41 in SQLite. Compare the two results before
+        you click <b>Read again</b>.
       </Hint>
-      <div class="fig-row">
-        <code>Order 41 · baked = {String(saved())}</code>
-        <Button
-          disabled={busy() || !!error() || !current()}
-          onClick={() => run('write')}>
-          {saved() ? 'Reopen order 41' : 'Bake order 41'}
-        </Button>
+      <div class="fig-row order-source">
+        <Show when={rows[0]}>
+          {(row) => (
+            <>
+              <label>
+                <span>SQLite · #41</span>
+                <OrderItem
+                  row={row()}
+                  write={(item) => mutate('rename', row(), item)}
+                />
+              </label>
+              <code>baked = {String(saved())}</code>
+              <Button
+                disabled={busy() || !!error() || !revision()}
+                onClick={() => mutate(saved() ? 'toggle' : 'bake', row())}>
+                {saved() ? 'Reopen order 41' : 'Bake order 41'}
+              </Button>
+            </>
+          )}
+        </Show>
       </div>
       <Compare>
         <Side
@@ -95,43 +52,41 @@ export default function ReadModes() {
             size="sm"
             variant="outline"
             disabled={busy() || !!error()}
-            onClick={() => run('read')}>
+            onClick={orders.readAgain}>
             Read again
           </Button>
         </Side>
         <Side
           label={
-            active()
-              ? 'Subscribed · result ' + revision()
-              : 'Stopped · last result'
+            paused()
+              ? 'Stopped · last result'
+              : 'Subscribed · result ' + revision()
           }
           code={
-            active()
+            !paused()
               ? 'const stop = db.queue.subscribe(\n  ({ data }) => data && render(data)\n)'
               : 'stop()'
           }
-          result={lines(current())}>
+          result={lines(revision() ? live : undefined)}>
           <Button
             size="sm"
             variant="outline"
-            disabled={busy() || !!error() || !current()}
-            onClick={() => {
-              if (active()) {
-                stop?.()
-                setActive(false)
-              } else watch()
-            }}>
-            {active() ? 'Stop subscription' : 'Subscribe again'}
+            disabled={busy() || !!error() || !revision()}
+            onClick={orders.toggle}>
+            {paused() ? 'Subscribe again' : 'Stop subscription'}
           </Button>
         </Side>
       </Compare>
       <Feedback>
-        {error() ||
-          (!active()
-            ? 'Stopping leaves the last result on screen. Write to the table and subscribe again to get the current rows.'
+        {error()
+          ? orders.message()
+          : paused()
+            ? 'The subscription is stopped. Change an order and choose Read again. Only the first view will update.'
             : differs()
-              ? 'Only the subscription received a replacement list. The array you read earlier stays the same until you run the query again.'
-              : 'Both views show orders where baked is false. Changing the flag keeps the row in SQLite even when it disappears from the query.')}
+              ? 'The subscription received a new list. The array you read earlier stays the same until you read again.'
+              : saved()
+                ? 'Order 41 is still in SQLite. Neither result includes baked orders.'
+                : 'Both views show waiting orders. Bake one to remove it from the live result while keeping it in SQLite.'}
       </Feedback>
     </>
   )

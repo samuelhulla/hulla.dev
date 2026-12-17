@@ -96,3 +96,26 @@
   font-size: 0.8rem;
   color: var(--color-muted-foreground);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .result-text {
+    animation: value-changed 0.62s ease-out;
+    box-decoration-break: clone;
+  }
+  @keyframes value-changed {
+    from {
+      background: color-mix(in srgb, var(--lesson-blue) 21%, transparent);
+    }
+    to {
+      background: transparent;
+    }
+  }
+  .dependency-graph div {
+    animation: reveal-file 0.28s ease-out both;
+  }
+  @keyframes reveal-file {
+    from {
+      transform: translateX(-0.3rem);
+      opacity: 0;
+    }
+  }
+}

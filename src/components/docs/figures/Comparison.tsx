@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import { For, type JSX } from 'solid-js'
 import CodeMirrorSurface from '@/components/site/CodeMirrorSurface'
 import { Presets } from '@/components/site/ExampleControls'
 import { Input } from '@/components/input'
@@ -46,6 +46,15 @@ export function SampleCode(props: { label: string; code: string }) {
   )
 }
 
+// Remount just the changed value, so an unchanged comparison stays still.
+export function ResultText(props: { value: string }) {
+  return (
+    <For each={[props.value]}>
+      {(value) => <span class="result-text">{value}</span>}
+    </For>
+  )
+}
+
 export function Compare(props: { children: JSX.Element }) {
   return (
     <div class="lesson-compare" aria-live="polite">
@@ -64,7 +73,11 @@ export function Side(props: {
     <div class="lesson-side">
       <strong>{props.label}</strong>
       {props.code && <SampleCode code={props.code} label={props.label} />}
-      {props.result !== undefined && <samp>{props.result}</samp>}
+      {props.result !== undefined && (
+        <samp>
+          <ResultText value={props.result} />
+        </samp>
+      )}
       {props.children}
     </div>
   )

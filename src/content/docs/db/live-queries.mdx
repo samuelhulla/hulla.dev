@@ -18,7 +18,7 @@ This example runs both reads against one in-memory SQLite database. The query se
 <Illustration
   kind="live"
   title="One read and a subscription"
-  summary="When order 41 is baked, the original array still includes it. The subscription receives a replacement array without it. Reading again brings the first view up to date."
+  summary="As you rename order 41, only the subscriber sees the new name. When the order is baked, the original array still includes it. The subscription receives a replacement array without it. Reading again brings the first view up to date."
 />
 
 A [subscription](/guides/db/shared-file) reports the current result. It can skip intermediate states, so use a separate event log if every change matters. For a remote database, [follow the same exchange through a server](/docs/db/runtime#do-i-need-the-service).

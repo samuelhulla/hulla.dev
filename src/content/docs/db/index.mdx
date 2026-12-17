@@ -15,7 +15,9 @@ A kitchen display should show the orders still waiting to be baked. The register
 
 <PackageDemoFrame kind="db" class="my-8" />
 
-This example uses SQLite in memory. A new filter changes the rows you see without rewriting any stored orders. A [mutation](/docs/db/functions#write-atomically) can change several rows together. If it throws, SQLite rolls them all back. [Compare a subscription with an ordinary read](/docs/db/live-queries#try-live).
+Each edit commits to an in-memory SQLite database. The kitchen gets its orders from the subscription callback. **Pause query** and rename an item to see the two views diverge. When you resume, the first result includes the latest name.
+
+**Insert & roll back** runs a [mutation](/docs/db/functions#write-atomically) that throws after inserting an order. SQLite undoes the insert, so the kitchen never sees it. You can also [compare a subscription with an ordinary read](/docs/db/live-queries#try-live).
 
 ## Choose where your data lives
 
