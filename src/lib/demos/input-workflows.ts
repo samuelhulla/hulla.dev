@@ -42,7 +42,10 @@ const cli = parser({
         .string()
         .regex(/^[a-z][a-z0-9-]*$/, 'Use a lowercase project slug'),
     }),
-    option({ name: 'port', schema: z.coerce.number().int().min(1).max(65535) }),
+    option({
+      name: 'port',
+      schema: z.coerce.number().int().min(1).max(65535),
+    }),
     flag({ name: 'open' }),
   ],
   settings: { caseSensitive: true },

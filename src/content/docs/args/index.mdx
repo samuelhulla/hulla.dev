@@ -3,6 +3,8 @@ title: '@hulla/args'
 description: '@hulla/args is a TypeScript library for reading command-line arguments. It turns the strings you receive from the terminal into values your program can use.'
 ---
 
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
 Describe the arguments your command accepts, then pass the user’s input to `parse()`. The result tells you which arguments were present. You can also attach a schema to convert or validate the input.
 
 ## Parsing a number
@@ -29,6 +31,12 @@ console.log(count.raw, count.value) // '--count 2', 2
 ```
 
 [An option](/docs/args/arguments) consumes the word after its name. The schema turns that word into a number. With no `--count`, `count.detected` is false and [the schema never runs](/docs/args/validation#try-port). That’s where you can [look up the printer’s saved preference](/guides/args/labels).
+
+## Inspect a command in the terminal
+
+The `preview` command accepts a project name, an optional port and an `--open` flag. Run `storefront` on its own, then try `storefront --port=`. The second command supplies the option but leaves its value empty. Checking `port.detected` keeps that mistake from silently selecting the default.
+
+<PackageDemoFrame kind="args" class="my-8" />
 
 ## Commands and subcommands
 

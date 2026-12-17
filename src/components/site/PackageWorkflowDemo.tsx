@@ -1,3 +1,5 @@
+import CommandTerminal, { type CommandResult } from './CommandTerminal'
+import { versions } from '@/data/versions'
 import { Hint, Presets } from './ExampleControls'
 import workflow from '@/lib/demos/input-workflows.ts?raw'
 import {
@@ -23,12 +25,6 @@ const configs = {
   Valid: JSON.stringify({ replicas: 3 }, null, 2),
   'Invalid JSON': '{ "replicas": }',
   'Zero replicas': JSON.stringify({ replicas: 0 }, null, 2),
-}
-const commands = {
-  'With port': 'storefront --port 8080 --open',
-  Omitted: 'storefront',
-  Invalid: 'storefront --port nope',
-  Empty: 'storefront --port=',
 }
 function Samples(props: {
   label: string
@@ -149,101 +145,85 @@ plan.match(
 }
 
 function ArgsDemo() {
-  const [source, setSource] = createSignal(commands['With port'])
-  const outcome = createMemo(() => previewArguments(source()))
+  const initial = 'storefront --port 8080 --open'
+  const [args, setArgs] = createSignal(initial)
+  const definition =
+    workflow
+      .slice(0, workflow.indexOf('export function deploymentConfig'))
+      .replace(/^import .* from '@hulla\/control'\n/m, '') +
+    workflow
+      .slice(
+        workflow.indexOf('const cli = parser'),
+        workflow.indexOf('export function previewArguments')
+      )
+      .trim()
+  function parse(command: string): CommandResult {
+    const source = command.replace(/^preview(?:\s+|$)/, '')
+    if (source === '--help' || source === '-h')
+      return {
+        output:
+          'preview <project> [--port <number>] [--open]\n\n  project   Lowercase project slug\n  --port    1 to 65535 (default 3000)\n  --open    Open the preview in a browser',
+      }
+    setArgs(source)
+    const { values, error, metadata } = previewArguments(source)
+    if (!values) return { failed: true, output: error ?? 'Check the command.' }
+    const port = metadata?.portDetected
+    return {
+      output: [
+        '  project   ' + JSON.stringify(values.project),
+        '  open      ' + String(values.open),
+        '  port.raw       ' +
+          (JSON.stringify(metadata?.rawPort) ?? 'undefined'),
+        '  port.detected  ' + String(port),
+        '  port.value     ' + (port ? values.port + '  (number)' : 'undefined'),
+        '',
+        port
+          ? 'listenOn → ' + values.port
+          : 'No --port supplied. The fallback is 3000.',
+      ].join('\n'),
+    }
+  }
   return (
-    <div class="demo-workspace" data-demo="args">
-      <Hint>
-        Compare an omitted port with <code>--port=</code>. Both have no value.
-        Only one should fall back to port 3000.
-      </Hint>
-      <Samples
-        label="Port"
-        options={commands}
-        source={source()}
-        choose={setSource}
-      />
-      <label class="grid gap-2 text-sm">
-        <span>
-          Arguments after <code>preview</code>
-        </span>
-        <Input
-          controlSize="md"
-          class="font-mono"
-          aria-label="Preview command arguments"
-          value={source()}
-          maxLength={200}
-          onInput={(event) => setSource(event.currentTarget.value)}
+    <div data-demo="args" class="demo-workspace">
+      <div class="demo-split" data-layout="equal">
+        <CommandTerminal
+          name="@hulla/args"
+          prompt="preview"
+          label="Preview command arguments"
+          version={versions.args}
+          placeholder="storefront --port 8080"
+          intro={'preview ' + initial}
+          examples={[
+            'storefront',
+            'storefront --port=',
+            'storefront --port 80',
+            '--help',
+          ]}
+          complete={(line) => {
+            const prefix = line.slice(0, line.lastIndexOf(' ') + 1)
+            return ['storefront', '--port', '--open', '--help']
+              .map((s) => prefix + s)
+              .filter((s) => s.startsWith(line))
+          }}
+          caption="Try a project name with and without --port. ↑ recalls a command. Tab completes a flag. The parser runs in this tab without starting a server."
+          execute={parse}
         />
-      </label>
-      <div class="demo-split mt-4">
         <DemoEditor
           compact
           filename="preview.ts"
           label="Argument definitions"
           readOnly
-          height={410}
+          height={630}
           value={
-            workflow
-              .slice(0, workflow.indexOf('export function deploymentConfig'))
-              .replace(/^import .* from '@hulla\/control'\n/m, '') +
-            workflow
-              .slice(
-                workflow.indexOf('const cli = parser'),
-                workflow.indexOf('export function previewArguments')
-              )
-              .trim() +
-            `\n\nconst { port, open, project } = cli.parse(\n  ${JSON.stringify(source().trim() ? source().trim().split(/\s+/) : [])}\n).arguments`
+            definition +
+            `\n\nconst argv = ${JSON.stringify(args().trim() ? args().trim().split(/\s+/) : [])}
+const { port } = cli.parse(argv).arguments
+if (port.detected && port.value === undefined)
+  throw new Error('Supply a value for --port')
+const listenOn = port.value ?? 3000`
           }
         />
-        <div role="status">
-          <Show
-            when={outcome().values}
-            fallback={
-              <>
-                <h4 class="text-danger mb-2 text-base font-medium">
-                  Preview not started
-                </h4>
-                <p class="text-sm leading-6">{outcome().error}</p>
-                <p class="text-muted-foreground mt-2 text-sm">
-                  Fix the argument before starting the server.
-                </p>
-              </>
-            }>
-            {(values) => (
-              <>
-                <h4 class="text-success mb-3 text-base font-medium">
-                  Ready to start {values().project}
-                </h4>
-                <DemoEditor
-                  compact
-                  filename="Parsed arguments"
-                  label="Parsed arguments"
-                  readOnly
-                  value={`project.value  // ${JSON.stringify(values().project)}
-open.value     // ${String(values().open)}
-port.raw       // ${JSON.stringify(outcome().metadata?.rawPort)}
-port.detected  // ${String(outcome().metadata?.portDetected)}
-port.value     // ${outcome().metadata?.portDetected ? values().port : 'undefined'}
-
-const listenOn = port.value ?? 3000
-// ${values().port}`}
-                  height={240}
-                />
-                <p class="text-muted-foreground mt-4 text-sm leading-6">
-                  {outcome().metadata?.portDetected
-                    ? `The supplied port is a number. Original input: ${outcome().metadata?.rawPort}.`
-                    : 'No port supplied. Your application chooses the 3000 fallback.'}
-                </p>
-              </>
-            )}
-          </Show>
-        </div>
       </div>
-      <p class="text-muted-foreground mt-5 text-sm leading-6">
-        This example passes space-separated arguments to @hulla/args. It never
-        starts a server.
-      </p>
     </div>
   )
 }
@@ -256,7 +236,6 @@ function GittarDemo() {
   const [downloads, setDownloads] = createSignal(0)
   const [remote, advance] = createSignal(1)
   const [cached, cache] = createSignal(0)
-  const [decision, report] = createSignal('The cache is empty.')
   const current = createMemo(() => {
     try {
       return { options: templateOptions(source()) }
@@ -264,35 +243,55 @@ function GittarDemo() {
       return { error: e instanceof Error ? e.message : 'Check the options.' }
     }
   })
-  const [error, setError] = createSignal('')
   const newFolder = () => {
     let n = projects().length + 1
     while (projects().some((p) => p.directory === './project-' + n)) n++
     return './project-' + n
   }
-  const copy = () => {
+  const run = (command: string): CommandResult => {
+    if (command === 'help')
+      return {
+        output:
+          '  bun copy.ts   Run the code in the editor\n  tree          List project folders and titles\n  clear         Clear the terminal',
+      }
+    if (command === 'tree' || command === 'ls')
+      return {
+        output:
+          projects()
+            .map(
+              (p) =>
+                p.directory +
+                '  r' +
+                p.revision +
+                '\n  └─ title.txt   ' +
+                p.title
+            )
+            .join('\n') || 'No copies yet. Run bun copy.ts.',
+      }
+    if (!/^bun\s+(?:run\s+)?(?:\.\/)?copy\.ts$/.test(command))
+      return {
+        failed: true,
+        output: 'Run bun copy.ts to copy a starter, or type help.',
+      }
     try {
       const options = templateOptions(source())
       const fresh =
         !cached() ||
         options.update === 'always' ||
         (options.update === 'commit' && remote() !== cached())
+      const reason = !cached()
+        ? 'First download'
+        : options.update === 'always'
+          ? 'Forced download'
+          : fresh
+            ? 'New commit found'
+            : options.update === 'never'
+              ? 'Reused archive without checking remote'
+              : 'Same commit, no download'
       if (fresh) {
-        report(
-          !cached()
-            ? 'First download'
-            : options.update === 'always'
-              ? 'Forced a download'
-              : 'New commit found'
-        )
         cache(remote())
-        setDownloads((count) => count + 1)
-      } else
-        report(
-          options.update === 'never'
-            ? 'Reused the cache without checking the remote'
-            : 'Same commit, no download'
-        )
+        setDownloads((n) => n + 1)
+      }
       const project = {
         directory: options.outDir,
         revision: cached(),
@@ -305,59 +304,27 @@ function GittarDemo() {
             )
           : [...items, project]
       )
-      setError('')
+      return {
+        output: [
+          '  cache     ' + reason,
+          '  source    acme/starters/' + options.subpath + ' @ r' + cached(),
+          '  copied    ' + project.directory + '/title.txt',
+        ].join('\n'),
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      return {
+        failed: true,
+        output: cause instanceof Error ? cause.message : 'Check the options.',
+      }
     }
   }
   return (
     <div class="demo-workspace" data-demo="gittar">
-      <Hint>
-        Copy the template, then advance the remote branch. Change{' '}
-        <code>update</code> and copy again to see which revision reaches each
-        folder. This simulation stays in memory.
-      </Hint>
-      <div class="demo-toolbar">
-        <Presets
-          label="update"
-          values={['never', 'commit', 'always']}
-          value={current().options?.update}
-          disabled={!current().options}
-          choose={(update) =>
-            setSource(templateCall({ ...current().options!, update }))
-          }
-        />
-        <Button
-          size="md"
-          variant="outline"
-          disabled={!current().options}
-          onClick={() =>
-            setSource(
-              templateCall({ ...current().options!, outDir: newFolder() })
-            )
-          }>
-          Use a new destination
-        </Button>
-        <Button
-          size="md"
-          variant="ghost"
-          onClick={() => {
-            setSource(templateSource)
-            setProjects([])
-            advance(1)
-            cache(0)
-            setDownloads(0)
-            setError('')
-            report('The cache is empty.')
-          }}>
-          Reset
-        </Button>
-      </div>
       <div class="demo-split" data-layout="equal">
-        <div class="grid content-start gap-2">
+        <div class="grid content-start gap-3">
           <DemoEditor
             compact
-            filename="copy.ts"
+            filename="@hulla/gittar"
             label="Edit the gittar call"
             value={source()}
             onChange={setSource}
@@ -370,51 +337,79 @@ function GittarDemo() {
               </span>
             )}
           </Show>
-          <div class="text-muted-foreground text-sm">
-            The starter has two folders. Set <code>subpath</code> to{' '}
-            <code>web</code> or <code>api</code>. Both use the same cached
-            archive.
-          </div>
-        </div>
-        <div>
-          <div class="revision-line">
-            <strong>Remote · r{remote()}</strong>
-            <span>→</span>
-            <strong>Cache · {cached() ? 'r' + cached() : 'empty'}</strong>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <Button size="md" disabled={!current().options} onClick={copy}>
-              Copy starter
+          <Presets
+            label="update"
+            showLabel
+            values={['never', 'commit', 'always']}
+            value={current().options?.update}
+            disabled={!current().options}
+            choose={(update) =>
+              setSource(templateCall({ ...current().options!, update }))
+            }
+          />
+          <div class="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!current().options}
+              onClick={() =>
+                setSource(
+                  templateCall({ ...current().options!, outDir: newFolder() })
+                )
+              }>
+              Use a new destination
             </Button>
             <Button
-              size="md"
+              size="sm"
               variant="outline"
               onClick={() => advance((n) => n + 1)}>
               Advance remote
             </Button>
-            <p class="text-muted-foreground text-sm" role="status">
-              {decision()} · {downloads()}{' '}
-              {downloads() === 1 ? 'download' : 'downloads'}
-            </p>
           </div>
-          <Show when={error()}>
-            <p class="text-danger mt-3 text-sm" role="status">
-              {error()}
-            </p>
-          </Show>
+          <div class="revision-line">
+            <strong>Remote · r{remote()}</strong>
+            <span>→</span>
+            <strong>Cache · {cached() ? 'r' + cached() : 'empty'}</strong>
+            <span>
+              {downloads()} {downloads() === 1 ? 'download' : 'downloads'}
+            </span>
+          </div>
+          <p class="text-muted-foreground text-sm">
+            Advance the remote and run <code>bun copy.ts</code> again. With{' '}
+            <code>never</code>, Gittar reuses the cached revision. With{' '}
+            <code>commit</code>, it checks for changes first.
+          </p>
+        </div>
+        <div class="min-w-0">
+          <CommandTerminal
+            name="@hulla/gittar"
+            label="Gittar sandbox command"
+            version={versions.gittar}
+            placeholder="bun copy.ts"
+            intro="bun copy.ts"
+            examples={['bun copy.ts', 'tree', 'clear']}
+            caption="Simulated repository and files. Edit copy.ts to switch between web and api. Both folders share one archive."
+            execute={run}
+            reset={() => {
+              setSource(templateSource)
+              setProjects([])
+              advance(1)
+              cache(0)
+              setDownloads(0)
+            }}
+          />
           <div class="mt-5 grid max-h-80 gap-4 overflow-auto">
             <Index
               each={projects()}
               fallback={
                 <p class="text-muted-foreground text-sm leading-6">
-                  Copy a starter, change its title, then use a new destination.
-                  The next copy starts from the unchanged cache.
+                  Run bun copy.ts to create your first project.
                 </p>
               }>
               {(project, index) => (
                 <label class="grid gap-2 text-sm">
                   <span class="font-mono">
-                    {project().directory} · r{project().revision}
+                    {project().directory}/title.txt · r{project().revision}
                   </span>
                   <Input
                     controlSize="md"
@@ -437,8 +432,8 @@ function GittarDemo() {
         </div>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
-        Each folder starts with the title from its copy of the template. Copying
-        into an existing folder replaces your local edits.
+        Edit a title, then copy to a new destination. Reusing the same directory
+        overwrites its title.
       </p>
     </div>
   )
