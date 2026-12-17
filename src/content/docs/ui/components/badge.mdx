@@ -1,0 +1,71 @@
+---
+title: 'Badge'
+description: 'A badge is a short label attached to another item, such as the publication status of a draft.'
+---
+
+import CatalogExample from '@/components/docs/catalog/badge.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A status beside a document title makes it possible to scan a list for drafts. Keep the state in the label so readers can distinguish Draft from Published even without color.
+
+## Examples
+
+Use the same tone for the same meaning across a list. A change in the status of one item should be easy to spot without making every badge look like a button.
+
+<CatalogExample />
+
+## Changing status
+
+Keep the state in text and reserve color for emphasis. If people can change it, pair the badge with a [Select](/docs/ui/components/select) or a menu. A static badge shouldn’t become an extra tab stop.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="badge" extras="" />
+
+### Astro example
+
+```astro {6,8}
+---
+import Badge from '@/components/badge/badge.astro'
+---
+
+<div class="flex items-center gap-2">
+  <Badge>Draft</Badge>
+  <Badge variant="success">Operational</Badge>
+  <Badge variant="warning" size="lg">
+    Needs review
+  </Badge>
+</div>
+```
+
+### React Native
+
+<NativeExample name="Badge" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {11}
+import { Badge } from '@/components/ui/badge'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+
+export default function BadgeExample() {
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {(['neutral', 'primary', 'success', 'warning', 'danger'] as const).map(
+          (variant) => (
+            <Badge key={variant} testID="status-label" variant={variant}>
+              {variant}
+            </Badge>
+          )
+        )}
+      </View>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Status stays readable without relying on color alone.
+      </Text>
+    </View>
+  )
+}
+```

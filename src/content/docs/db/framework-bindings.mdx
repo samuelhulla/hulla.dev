@@ -1,23 +1,108 @@
 ---
 title: Framework bindings and SSR
-description: 'Keep React, Vue, Svelte, and Solid components up to date with live queries.'
+description: 'Framework bindings connect live queries to React, Vue, Svelte and Solid components. They start and stop subscriptions as the view changes.'
 ---
 
-Use a framework binding to subscribe to a query from a component. The component receives updated results when the database changes, and the binding cleans up the subscription when the component unmounts.
+import BindingChoices from '@/components/docs/BindingChoices.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
 
-| Package            | Query result                                      | Mutation state                                   |
-| ------------------ | ------------------------------------------------- | ------------------------------------------------ |
-| `@hulla/db-react`  | `useQuery(fn, input)` → snapshot                  | `useMutation(fn)` → callable, `save.state`       |
-| `@hulla/db-vue`    | `useQuery(fn, () => input)` → readonly ref        | `useMutation(fn)` → callable, `save.state.value` |
-| `@hulla/db-svelte` | `createQuery(fn, () => input)` → reactive getters | `createMutation(fn)` → callable, `save.state`    |
-| `@hulla/db-solid`  | `createQuery(fn, () => input)` → accessor         | `createMutation(fn)` → callable, `save.state()`  |
+Use a binding when a component displays data that should stay current. For example, if someone switches from all tasks to their own tasks, the binding ignores late results for the old filter. Leaving the page releases the subscription.
 
-Configure the generated browser runtime once before mounting the app; see [service setup](/docs/db/runtime#connect-browser-functions). Pass a generated callable to the binding without invoking it during render.
+## Subscribe once in a component
 
-Bindings subscribe after mount and unsubscribe on removal. Equivalent encoded inputs keep the subscription; changed inputs replace it and ignore late replies. Query snapshots expose `status`, `data`, `error`, `isStale`, and `isOptimistic`.
+[Configure the browser client](/docs/db/runtime#connect-browser-functions) before mounting the app. For the [list query](/docs/db/functions) in React, pass the function itself to `useQuery`.
 
-> [!TIP] Keep reactive getters reactive
-> In Vue, Svelte, and Solid, read changing inputs through getters. In Svelte, read snapshot properties reactively; destructuring them into local variables loses those later updates.
+```tsx {5}
+import { useQuery } from '@hulla/db-react'
+import { api } from './db'
+
+function TaskCount() {
+  const tasks = useQuery(api.list)
+  if (tasks.status === 'error') return <p>Couldn’t load tasks.</p>
+  if (!tasks.data) return <p>Loading tasks…</p>
+  return <p>{tasks.data.length} tasks in this list</p>
+}
+```
+
+`useQuery(api.list())` would start a call during render. Passing `api.list` lets the binding choose when to start and stop.
+
+### How do I read a changing result?
+
+In the same component, replace `list` with [`unfinished`](/docs/db/functions#validate-function-input). This query takes a `limit`. Choose your framework to see where to read the rows and how to tell when a save is in progress.
+
+<BindingChoices>
+
+<TabsContent value="React" aria-label="React">
+
+Read the snapshot during render. When the component receives a different `limit`, the hook switches queries.
+
+```ts {4,7-8}
+import { useQuery, useMutation } from '@hulla/db-react'
+import { api } from './db'
+
+const tasks = useQuery(api.unfinished, { limit })
+const save = useMutation(api.create)
+
+const rows = () => tasks.data
+const saving = () => save.state.status === 'pending'
+```
+
+</TabsContent>
+
+<TabsContent value="Vue" aria-label="Vue">
+
+Here `limit` is a ref. Read `.value` in script. Vue unwraps top-level refs in templates.
+
+```ts {4,7-8}
+import { useQuery, useMutation } from '@hulla/db-vue'
+import { api } from './db'
+
+const tasks = useQuery(api.unfinished, () => ({ limit: limit.value }))
+const save = useMutation(api.create)
+
+const rows = () => tasks.value.data
+const saving = () => save.state.value.status === 'pending'
+```
+
+</TabsContent>
+
+<TabsContent value="Svelte" aria-label="Svelte">
+
+Read the getters in a template or a derived expression. Destructuring `tasks` into local variables would capture only the first result.
+
+```ts {4,7-8}
+import { createQuery, createMutation } from '@hulla/db-svelte'
+import { api } from './db'
+
+const tasks = createQuery(api.unfinished, () => ({ limit }))
+const save = createMutation(api.create)
+
+const rows = () => tasks.data
+const saving = () => save.state.status === 'pending'
+```
+
+</TabsContent>
+
+<TabsContent value="Solid" aria-label="Solid">
+
+Here `limit` is a signal accessor. Call `tasks()` in JSX so Solid tracks the result.
+
+```ts {4,7-8}
+import { createQuery, createMutation } from '@hulla/db-solid'
+import { api } from './db'
+
+const tasks = createQuery(api.unfinished, () => ({ limit: limit() }))
+const save = createMutation(api.create)
+
+const rows = () => tasks().data
+const saving = () => save.state().status === 'pending'
+```
+
+</TabsContent>
+
+</BindingChoices>
+
+A filter change replaces the subscription when its encoded input changes. Check `isStale` if you’re displaying older rows while waiting, or `isOptimistic` to mark an unconfirmed edit.
 
 A mutation call returns an awaitable handle. The binding's UI state starts at `idle` and follows the most recently started call through pending, recovery, and success or error. Concurrent writes still have their own results.
 
@@ -28,13 +113,11 @@ Pass an [optimistic mutation wrapper](/docs/db/optimistic-writes) to the same ho
 
 ## Load more pages in a component
 
-Use a query that directly returns a database page, as shown in
-[live pagination](/docs/db/live-queries#load-a-large-list-gradually). Supply a cursor
-mapper; the binding owns all loaded page subscriptions and combines their rows:
+Return a page directly from your query, as shown in [live pagination](/docs/db/live-queries#load-a-large-list-gradually). Supply a function that converts each cursor to the input for the next page. The binding subscribes to the loaded pages and combines their rows.
 
-```tsx
+```tsx {5,17}
 import { usePaginatedQuery } from '@hulla/db-react'
-import { api } from './db/client'
+import { api } from './db'
 
 function Tasks() {
   const tasks = usePaginatedQuery(api.pages, (cursor) => ({
@@ -62,17 +145,77 @@ function Tasks() {
 the snapshot. `next(3)` loads up to three pages. Pending appends retain loaded rows;
 there is no separate loading-more status. Unmounting releases every page.
 
-| Framework | Construction                                | Read rows / continuation                  | Load more      |
-| --------- | ------------------------------------------- | ----------------------------------------- | -------------- |
-| React     | `usePaginatedQuery(fn, cursor => input)`    | `tasks.data`, `tasks.hasMore`             | `tasks.next()` |
-| Vue       | `usePaginatedQuery(fn, cursor => input)`    | `tasks.value.data`, `tasks.value.hasMore` | `tasks.next()` |
-| Svelte    | `createPaginatedQuery(fn, cursor => input)` | `tasks.data`, `tasks.hasMore`             | `tasks.next()` |
-| Solid     | `createPaginatedQuery(fn, cursor => input)` | `tasks().data`, `tasks().hasMore`         | `tasks.next()` |
+The page loader belongs to the subscription. Even in frameworks that wrap the result in a ref or accessor, call `next()` on `tasks` itself.
 
-Read reactive filters inside the mapper in Vue, Svelte and Solid. In React,
-capture the current rendered props/state. A changed first-page input resets the
-list; equivalent input keeps its pages. Keep all other input stable across page
-cursors. Saved `next` callbacks always target the current mounted list.
+<BindingChoices>
+
+<TabsContent value="React" aria-label="React">
+
+```ts {3,7-8}
+import { usePaginatedQuery } from '@hulla/db-react'
+
+const tasks = usePaginatedQuery(api.pages, (cursor) => ({
+  limit: 20,
+  cursor,
+}))
+const rows = () => tasks.data
+const canLoad = () => tasks.hasMore && tasks.status !== 'pending'
+const loadMore = () => tasks.next()
+```
+
+</TabsContent>
+
+<TabsContent value="Vue" aria-label="Vue">
+
+```ts {3,7-8}
+import { usePaginatedQuery } from '@hulla/db-vue'
+
+const tasks = usePaginatedQuery(api.pages, (cursor) => ({
+  limit: 20,
+  cursor,
+}))
+const rows = () => tasks.value.data
+const canLoad = () => tasks.value.hasMore && tasks.value.status !== 'pending'
+const loadMore = () => tasks.next()
+```
+
+</TabsContent>
+
+<TabsContent value="Svelte" aria-label="Svelte">
+
+```ts {3,7-8}
+import { createPaginatedQuery } from '@hulla/db-svelte'
+
+const tasks = createPaginatedQuery(api.pages, (cursor) => ({
+  limit: 20,
+  cursor,
+}))
+const rows = () => tasks.data
+const canLoad = () => tasks.hasMore && tasks.status !== 'pending'
+const loadMore = () => tasks.next()
+```
+
+</TabsContent>
+
+<TabsContent value="Solid" aria-label="Solid">
+
+```ts {3,7-8}
+import { createPaginatedQuery } from '@hulla/db-solid'
+
+const tasks = createPaginatedQuery(api.pages, (cursor) => ({
+  limit: 20,
+  cursor,
+}))
+const rows = () => tasks().data
+const canLoad = () => tasks().hasMore && tasks().status !== 'pending'
+const loadMore = () => tasks.next()
+```
+
+</TabsContent>
+
+</BindingChoices>
+
+**Changing filters.** In Vue, Svelte and Solid, read filters inside the cursor mapper. In React, use the props or state from the current render. A change to the first page’s input resets the list. If the values stay the same, you keep your pages. A saved `next` callback always loads from the current list.
 
 The optional third argument accepts the same `initialData`, `initialAuthKey` and
 error-retention settings as ordinary queries. Pagination `initialData` is the
@@ -86,7 +229,7 @@ Use the same helpers for declarations, generated callables and optimistic wrappe
 
 ```ts
 import type { Input, Output } from '@hulla/db'
-import { api } from './db/client'
+import { api } from './db'
 
 type ListInput = Input<typeof api.list>
 type Tasks = Output<typeof api.list>
@@ -110,11 +253,11 @@ component as `initialTasks`. The quickstart's no-input `list` query must return 
 selected shape for the same input, with its own authorization checks. Share a
 database helper if needed to keep the two read paths aligned.
 
-```tsx
+```tsx {11}
 'use client'
 import type { Output } from '@hulla/db'
 import { useQuery } from '@hulla/db-react'
-import { api } from './db/client'
+import { api } from './db'
 
 export function Tasks({
   initialTasks,
@@ -149,8 +292,7 @@ Identity changes clear the old view and reattach subscriptions. Promised auth up
 
 `keepPreviousDataOnError: true` retains previously successful live data on ordinary
 query errors. It never retains an unconfirmed SSR fallback or data after an
-authorization failure. The core owns query caching, optimistic layers and mutation
-confirmation; the bindings do not add another cache, retry queue or auth provider.
+authorization failure. Switching from a plain subscription to a framework hook still uses the same cache and pending mutations.
 
 Server-loaded props use the framework's serialization rules. Forward only the
 selected, authorized result; use framework-supported serialization when working

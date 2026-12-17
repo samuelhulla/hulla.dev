@@ -1,13 +1,19 @@
 ---
 title: 'Google Cloud Run functions'
-description: 'Register your API as a Google Cloud HTTP function.'
+description: 'The Google Cloud adapter connects @hulla/api handlers to an HTTP function in Cloud Run functions.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-google-cloud-functions` serves your API through the Node.js Functions Framework. Register the mounted implementation as an HTTP function in your Cloud Run functions project.
+Use it when the Functions Framework hosts your code. The function name identifies the deployed entry point. The path passed to that function determines which route runs. You can check the profile lookup locally before deployment.
 
-## Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 Use Node.js 22 or later and `@google-cloud/functions-framework` 5.x. This adapter handles HTTP functions; CloudEvent and legacy event signatures need their own handlers.
 
@@ -23,9 +29,13 @@ schemas.
   }}
 />
 
-## Mount one HTTP function
+### Register the HTTP function
 
-Declare the route in a module shared by server and client code:
+The function’s public address can include a service prefix. Define the profile route against the pathname the function receives. In this example the adapter expects `GET /api/profiles/:id`.
+
+<Collapsible>
+<CollapsibleTrigger>Profile lookup inside the HTTP function</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -45,8 +55,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -61,9 +69,12 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Mount the implementation and register it under the function entrypoint selected by the deployment:
 
-```ts
+```ts {6}
 // src/index.ts
 import { http } from '@google-cloud/functions-framework'
 import { googleCloudFunctionsAdapter } from '@hulla/api-google-cloud-functions'
@@ -80,7 +91,7 @@ adapter does not register itself or start a server.
 > `profileApi` is an entrypoint name, not a URL prefix. It is selected with deployment configuration or the Functions
 > Framework `--target` option and is never added to the contract path.
 
-### Verify the local boundary
+### Test the local function
 
 Compile the TypeScript entrypoint through the project's normal build, then start the Functions Framework with the
 `profileApi` target. A project start script can record that selection:
@@ -99,7 +110,7 @@ With the local framework listening on its default port, call the contract path:
 curl --include http://localhost:8080/api/profiles/user-1
 ```
 
-The request crosses the actual Functions Framework boundary and returns the declared response:
+The local Functions Framework server should return the following response.
 
 ```text
 HTTP/1.1 200 OK
@@ -108,25 +119,22 @@ content-type: application/json
 {"id":"user-1","runtime":"google-cloud-functions"}
 ```
 
-Google's [local functions guide](https://cloud.google.com/run/docs/local-dev-functions) covers target selection and
-the Functions Framework development server. Because `handler` is exported, another server-side module can also invoke
-the same adapter boundary directly.
+See Google’s [local functions guide](https://cloud.google.com/run/docs/local-dev-functions) for how to select a function and start the development server. Another server module can also import and call `handler` directly.
 
-## Follow the request-to-response lifecycle
+<Collapsible>
+<CollapsibleTrigger>Why does the public URL work differently from a local call?</CollapsibleTrigger>
+<CollapsibleContent>
 
-For each HTTP invocation:
+Compare the function’s request URL and original URL with the path declared in the contract. A gateway or function name can change how much of the public URL reaches the adapter.
 
-1. The Functions Framework selects the registered entrypoint and calls `handler(googleRequest, googleResponse)`.
-2. The adapter constructs a Web `Request` from the native URL, method, headers, buffered body, and abort signal.
-3. `@hulla/api` matches the pathname, decodes and validates declared inputs, creates context, runs middleware, and
-   calls the route handler.
-4. The shared executor validates the declared result and creates a Web `Response`.
-5. The adapter copies the status and headers, writes response chunks to `googleResponse`, and ends the native response.
+</CollapsibleContent>
+</Collapsible>
 
-An unmatched contract path returns `404`; a known path with the wrong method returns `405`. Functions Framework
-ignored routes, Google Cloud authentication, ingress, and gateway routing can stop a request before this lifecycle.
+## Is the function name part of the path?
 
-## Match the path seen by the function
+Log the incoming path in the function and compare it with `/api/profiles/:id`. The public function name can route traffic to the function without appearing in the path used for matching.
+
+### Compare the local and deployed paths
 
 The adapter builds the Web request URL from `googleRequest.originalUrl` when it is available, then falls back to
 `googleRequest.url`. It does not add or remove the function entrypoint, service name, or a gateway prefix.
@@ -137,16 +145,14 @@ The adapter builds the Web request URL from `googleRequest.originalUrl` when it 
 | `/profiles/user-1`             | empty               | `/profiles/:id` | Matches with `id = "user-1"`      |
 | `/service/api/profiles/user-1` | `/api`              | `/profiles/:id` | `404`; `/service` was not removed |
 
-When a gateway rewrites the public path, match the contract to the pathname that reaches the function. Logging
-`googleRequest.originalUrl` is the quickest way to verify that boundary. Adding a prefix that is absent there, or
-assuming `profileApi` appears there, makes every otherwise valid route miss.
+If a gateway rewrites the URL, log `googleRequest.originalUrl` and match the contract to that path. Only include a gateway prefix or the function name (`profileApi`) if it actually appears there.
 
 ## Add Functions Framework state to server context
 
 Use `adapter.context()` when handlers need the execution ID, trace metadata, original native URL, or native response.
 Replace the server definition above with an adapter-bound definition, then mount it through the Google adapter:
 
-```ts
+```ts {9}
 // src/api/server.ts
 import { googleCloudFunctionsAdapter } from '@hulla/api-google-cloud-functions'
 import { defineServer } from '@hulla/api/server'
@@ -176,7 +182,7 @@ export const implementation = defineServer(contract, {
 })
 ```
 
-The context factory receives three views of the host boundary:
+The context factory receives three objects.
 
 | Value           | Use                                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
@@ -197,7 +203,7 @@ When the Functions Framework supplies `googleRequest.abortController`, the adapt
 or its HTTP connection closes. Pass `signal` to cancellable work and release resources when it aborts; it cannot extend
 the configured Google Cloud timeout.
 
-## Understand request-body ownership
+## Where is the body parsed?
 
 The Functions Framework reads and parses the native request body before invoking the HTTP function. It also exposes the
 original buffered bytes as `rawBody`. The adapter prefers `rawBody`, so contract decoding sees the caller's bytes rather
@@ -237,7 +243,7 @@ producer failure after headers or chunks have been written cannot be converted i
 
 Pass `onError` to `mount()` to log a failure with both Web and Functions Framework request state:
 
-```ts
+```ts {2,3}
 // src/index.ts
 export const handler = adapter.mount(implementation, {
   onError({ error, phase, googleRequest, defaultResponse }) {
@@ -264,19 +270,8 @@ Before the native response is committed, the hook can replace the fallback. Afte
 observe a producer failure; bytes already sent cannot be replaced. A native bridge failure before headers are sent
 produces a plain `500 Internal Server Error`; after headers are sent, the adapter destroys the response.
 
-## Keep non-HTTP triggers outside this adapter
+## Which triggers work here?
 
-CloudEvents, Pub/Sub messages, storage events, schedules, and other event-driven signatures are not `@hulla/api` HTTP
-requests. Call the application service that owns those events directly instead of sending them through this adapter.
+Use this adapter for HTTP requests. For events such as Pub/Sub messages or scheduled jobs, call the application function from the corresponding event handler.
 
-The adapter returns an HTTP handler. It does not choose the function entrypoint, call `http()`, configure IAM or CORS,
-set ingress or concurrency, rewrite gateway paths, change timeouts, or deploy the function. Google's [Cloud Run
-functions guide](https://cloud.google.com/run/docs/write-functions) covers the platform-owned registration and
-deployment boundary.
-
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable context and cancellation.
-- [Calling the API](/docs/api/core/clients) explains how application code calls the deployed function through the same contract.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Adapter requirements](/docs/api/reference/adapter-conformance) compares routing, bodies, streaming, and cancellation across hosts.
+If the function works locally but receives no deployed requests, compare the entrypoint you registered with the one in your [Cloud Run configuration](https://cloud.google.com/run/docs/write-functions).

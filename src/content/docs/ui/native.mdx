@@ -1,13 +1,15 @@
 ---
 title: React Native components
-description: Install native component source, configure app-wide appearance, and compose accessible controls.
+description: 'The React Native registry contains components built with native views, text and touch controls for React Native and Expo apps.'
 ---
 
-Use the `react-native` registry target to install editable components into a React Native app. The components render native views, text, inputs, and modals with shared colors and visual variants.
+Choose the `react-native` target when installing components. Some names are shared with the web registry, but the parts can differ. For example, a native Button uses a `ButtonText` child to render its label.
 
 Start with an existing React Native or Expo app and a registry revision that lists `react-native` in `ui.config.ts`. Keep its React and React Native requirements aligned with your host app. The component sources do not require Expo or a CSS styling runtime.
 
-## Install the native target
+## Set up React Native
+
+### Install the native target
 
 From the app directory, initialize the native target and select the output paths:
 
@@ -34,13 +36,13 @@ Add the controls your screen needs:
 hulla ui add --framework react-native button input
 ```
 
-The CLI copies the full families, including their exported parts. [Composed components](/docs/cli/ui#install-composed-components), such as DatePicker, bring their component dependencies too. Native components consume style objects; the web Tailwind and global CSS setup does not apply to this target.
+The CLI copies the full families, including their exported parts. [Composed components](/docs/cli/ui#which-dependencies-get-copied), such as DatePicker, bring their component dependencies too. Native components consume style objects; the web Tailwind and global CSS setup does not apply to this target.
 
-## Compose a native action
+### Compose a native action
 
 Create a button whose press prints a message. Import its text part explicitly, since strings inside native views need a text component:
 
-```tsx filename="src/SaveButton.tsx"
+```tsx filename="src/SaveButton.tsx" {5,6}
 import { Button, ButtonText } from './components/ui/button'
 
 export function SaveButton() {
@@ -54,11 +56,11 @@ export function SaveButton() {
 
 Pass matching `variant` and `disabled` values to Button and ButtonText when you change those states. Parts keep those choices explicit; a wrapper does not infer them by inspecting its children. Give native inputs an accessible name with props such as `accessibilityLabel`, and connect field labels and descriptions explicitly.
 
-## Configure the app theme
+### Configure the app theme
 
 Wrap the app's content once to choose system appearance, a fixed mode, or custom fonts:
 
-```tsx filename="src/App.tsx"
+```tsx filename="src/App.tsx" {8}
 import { NativeThemeProvider } from './lib/theme'
 import { SaveButton } from './SaveButton'
 
@@ -79,7 +81,7 @@ Custom styles can import `useNativeTheme`, `NativeTheme`, and `nativeThemes` fro
 
 ## Choose styles for the visible part
 
-Native `style` props accept React Native style objects and arrays. Button reserves a press region of at least 48 by 48 logical units around a compact painted surface. Its `style` prop controls layout and the press region; `contentStyle` controls the painted surface. Both accept Pressable's pressed-state callback.
+A small Button still has a touch target of at least 48 by 48 logical units. Use `style` for the layout and touch target. Use `contentStyle` for the visible background and padding. Both props accept React Native style objects, arrays or a function that reads the pressed state.
 
 Use public component props for variants and state. For custom view, text, or image recipes, the optional [`@hulla/style-native` adapter](/docs/style/native) composes style objects through `style(native)`. The registry uses the package’s color entry point; opting into `style(native)` composition is separate. NativeThemeProvider continues to own appearance and font inheritance.
 
@@ -97,4 +99,4 @@ Some native families present the same task differently from the web component:
 
 FileUpload does not upload files. Keep the actual picker and transfer logic in the app. Native-only families also include KeyboardAware, List, NumberField, and EmptyState. Web-only families such as Sidebar, NavigationMenu, and the syntax highlighters are not advertised as native implementations.
 
-The browser catalog's React Native previews show the actual native target through React Native Web. Check touch, device back behavior, text scaling, and screen-reader interaction on the devices your app supports as well.
+On a device, try larger system text, a screen reader and the on-screen keyboard. Check that the entire visual control responds to touch and that closing an overlay returns focus to its trigger.

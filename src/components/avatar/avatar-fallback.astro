@@ -1,0 +1,19 @@
+---
+import { cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'span'>
+
+const { class: className, ...props } = Astro.props as Props
+---
+
+<span
+  {...props}
+  aria-hidden="true"
+  data-slot="avatar-fallback"
+  class={cn(
+    'flex size-full select-none items-center justify-center bg-foreground/5 font-medium tracking-[-0.02em] uppercase',
+    className
+  )}>
+  <slot />
+</span>

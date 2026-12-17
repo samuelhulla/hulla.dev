@@ -1,25 +1,26 @@
 ---
 title: React Native styles
-description: 'Compose React Native styles and variants, and derive opacity and mixed colors.'
+description: 'The React Native adapter lets cn and vn return values you can pass to a component’s style prop.'
 ---
 
-Pass the configuration from `@hulla/style-native` to the existing `style()` factory to compose React Native style objects. The core supplies the same `cn`, `vn`, and variant inference used by your web components.
+Configure the adapter once in a shared module. Your components can then use the same variant names as the web app while supplying native style objects for `View`, `Text` or `Image`.
 
-Use `@hulla/style` and `@hulla/style-native` 1.1 or later, before 2.0, with React Native 0.81 or later, before 1.0. Typed examples require TypeScript 5.4 or later.
-Install both packages in the native app:
+## Styles in React Native
+
+### Install the adapter
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/style @hulla/style-native',
-    npm: 'npm install @hulla/style @hulla/style-native',
-    pnpm: 'pnpm add @hulla/style @hulla/style-native',
-    yarn: 'yarn add @hulla/style @hulla/style-native',
+    bun: 'bun add @hulla/style@1.1.0 @hulla/style-native@1.1.0',
+    npm: 'npm install @hulla/style@1.1.0 @hulla/style-native@1.1.0',
+    pnpm: 'pnpm add @hulla/style@1.1.0 @hulla/style-native@1.1.0',
+    yarn: 'yarn add @hulla/style@1.1.0 @hulla/style-native@1.1.0',
   }}
 />
 
-## Create native helpers
+### Create native helpers
 
 Create one shared module in your native app. Import `style` from the core package, then pass the separately installed plugin's `native` configuration object. No provider is needed for style composition.
 
@@ -32,7 +33,7 @@ export const { cn, vn } = style(native)
 
 `native` supplies an identity `serializer` and a native `composer`; it uses the same hooks as a custom web composer. The shared helpers work with view, text, and image recipes, retaining each call's style types. Pass its output to a native `style` prop, with caller overrides last:
 
-```tsx filename="src/components/Surface.tsx"
+```tsx filename="src/components/Surface.tsx" {15}
 import { StyleSheet, View, type ViewProps } from 'react-native'
 import { cn } from '../lib/style'
 
@@ -54,11 +55,11 @@ export function Surface({
 
 `<Surface muted style={{ padding: 8 }} />` renders with padding 8 and opacity 0.5. `cn` preserves the order of the styles; React Native resolves their properties.
 
-## Select a native variant
+### Select a native variant
 
 In a component module, define a map once and use its keys to type a prop:
 
-```ts
+```ts {8,10}
 import { cn, vn } from '../lib/style'
 
 const $size = vn({
@@ -78,7 +79,7 @@ The shared variant function passes the selected value through `cn`. A native sty
 Import `cn` and `vn` from the shared module for every native component. A text
 variant and an image style can use that same pair:
 
-```ts
+```ts {8,9}
 import { cn, vn } from '../lib/style'
 
 const $weight = vn({
@@ -99,7 +100,7 @@ You do not need a separate style instance for each component type.
 Use `satisfies` to validate a recipe against `ViewStyle`, `TextStyle`, or `ImageStyle`
 while retaining its inferred shape. In a style module, reuse the shared `cn`:
 
-```ts filename="src/styles/recipes.ts"
+```ts filename="src/styles/recipes.ts" {4,6}
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native'
 import { cn } from '../lib/style'
 
@@ -114,7 +115,7 @@ TypeScript reports an error at the declaration if, for example, `fontWeight` is
 For a variant map, `satisfies Record<string, TextStyle>` checks every choice while
 preserving the actual keys for `.infer`:
 
-```ts
+```ts {9}
 import type { TextStyle } from 'react-native'
 import { vn } from '../lib/style'
 
@@ -130,11 +131,13 @@ The same pattern works with `ViewStyle` and `ImageStyle` maps. `StyleSheet.creat
 is another option for validating static recipes. These checks belong to the recipe;
 the shared `style(native)` setup stays the same.
 
-## Compose pressed styles
+## Interaction states
+
+### Change the style while a finger is down
 
 For interactions, call `cn` inside React Native's callback. With `cn` imported from your shared module, a pressable can compose its current state:
 
-```tsx
+```tsx {12}
 import { Pressable, StyleSheet } from 'react-native'
 import { cn } from '../lib/style'
 
@@ -152,11 +155,11 @@ export function Action() {
 }
 ```
 
-The adapter composes style values; React Native owns the callback and interaction state. When using `@hulla/ui`, keep theme configuration in `NativeThemeProvider`. Compose custom styles through the components' public `style` props, or `Button.contentStyle` for its visible surface.
+React Native calls the function each time the pressed state changes. In `@hulla/ui`, configure the theme in `NativeThemeProvider`. Use `style` for layout and `Button.contentStyle` for the visible part of a button.
 
-## Resolve concrete colors
+### Give a pressed button a tint
 
-Import `alpha` to make a color translucent and `mix` to derive a pressed or tinted surface. `isDark` checks a background's lightness. These utilities use React Native's color parser and can be used without installing the optional `@hulla/style` peer.
+Use `alpha` for transparency and `mix` to blend two colors, for example when a button is pressed. `isDark` checks how light a background is. These helpers use React Native’s color parser and work without the optional `@hulla/style` peer.
 
 ```ts
 import { alpha, mix, isDark } from '@hulla/style-native/color'
@@ -171,10 +174,10 @@ Use concrete React Native color strings. Dynamic platform color objects are not 
 If a string cannot be resolved, `alpha` returns the input, `mix` returns its base,
 and `isDark` returns false. Repeated opacity and mixing results are cached. Theme selection and font inheritance stay in the UI provider.
 
-## Understand the cost and limits
+## Why didn’t my theme update?
 
-The core maps arguments through the identity serializer before passing them to the native composer. That intermediate argument array is new; style objects and nested arrays are not cloned. The composer omits falsy top-level inputs. With one active input it returns that input; with several it returns an ordered array. Nested arrays and style references stay intact. It scans the arguments without flattening, cloning, merging, or deduplicating their contents.
+The adapter keeps each style object by reference. Passing multiple styles allocates an array, so keep static recipes outside the render function and vary only the parts that depend on state.
 
-The preset has no runtime imports and uses React Native's style types. Applications use the core's shared runtime; web consumers do not acquire the plugin or its native peers. Keep the identity serializer paired with the native composer: the default web serializer converts objects to class strings. TypeScript checks that the serializer output matches the composer input. Multiple active styles still require an array, and theme-driven styles still need to update when the theme changes. Declare static maps outside rendering where practical; this API does not promise faster rendering than native style arrays.
+Keep the native serializer and composer together. The serializer passes objects through unchanged. The web serializer would turn them into class strings. TypeScript checks that the two halves agree.
 
-CSS strings, Tailwind compilation, animations, gestures, and theme subscriptions remain outside the adapter. For web class strings and configurable class merging, use [`@hulla/style`](/docs/style).
+A theme change still needs to trigger a render. Subscribe to the [UI provider](/docs/ui/native#configure-the-app-theme) for the current theme and pass the new values into your recipe. Web apps can use [class composition](/docs/style/composition) without installing any native dependencies.

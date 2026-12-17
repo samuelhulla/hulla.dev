@@ -1,14 +1,14 @@
 ---
 title: 'Install your first component'
-description: 'Add editable UI components to an Astro project.'
+description: 'Installing a component with the hulla CLI adds its source to your app. This guide sets up the registry in an Astro project and renders a Button.'
 tutorial:
-  outcome: An Astro project with a pinned CLI, shared UI settings, and editable button source.
+  outcome: Open /button and see a button imported from your own source tree.
   prerequisites:
     - title: Bun installed, even if your project uses npm, pnpm, or Yarn.
     - title: An Astro application with its dependencies installed.
 ---
 
-Add a Button to an Astro page using the `hulla` CLI. The command copies the component into your project, where you can edit its source.
+The registry is a collection of component files for several frameworks. You’ll select a specific revision so another developer can install the same code. Start in the directory containing your Astro app’s `package.json`.
 
 ## 1. Install the CLI
 
@@ -18,31 +18,21 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add -D hulla@0.3.0',
-    npm: 'npm install --save-dev hulla@0.3.0',
-    pnpm: 'pnpm add -D hulla@0.3.0',
-    yarn: 'yarn add -D hulla@0.3.0',
+    bun: 'bun add -D --exact hulla@0.5.2',
+    npm: 'npm install --save-dev --save-exact hulla@0.5.2',
+    pnpm: 'pnpm add -D --save-exact hulla@0.5.2',
+    yarn: 'yarn add -D --exact hulla@0.5.2',
   }}
 />
 
-Verify the installed executable before changing the project. These equivalent commands run the same pinned version through each package manager; Bun must be available even when the project uses npm, pnpm, or Yarn.
-
-<DocsPackageManagerCommand
-  commands={{
-    bun: 'bunx hulla@0.3.0 --version',
-    npm: 'npx hulla@0.3.0 --version',
-    pnpm: 'pnpm dlx hulla@0.3.0 --version',
-    yarn: 'yarn dlx hulla@0.3.0 --version',
-  }}
-/>
-
-The command prints `hulla v0.3.0`. Keep that exact version in your project so another install uses the same CLI behavior.
-
-Package scripts can find a locally installed `hulla` executable automatically. For the terminal commands below, add the project's executable directory to your current shell's search path. Run this from the project root:
+For the rest of the guide, run the installed binary from your project root. In a POSIX shell, add the app's executable directory for this terminal session.
 
 ```sh
 export PATH="$PWD/node_modules/.bin:$PATH"
+hulla --version
 ```
+
+Look for `hulla v0.5.2`. If you see another version, check which project directory you're in before creating any files.
 
 ## 2. Initialize project settings
 
@@ -54,18 +44,22 @@ hulla init --yes
 
 In a workspace, initialization can inherit its package manager from the containing declared workspace. See [package-manager detection](/docs/cli/configuration#package-managers-in-workspaces).
 
-The success signal is a new `.hulla/hulla.json` containing the package scripts and references to subsystem configuration. Commit this file so local development and automation use the same choices.
+Open `.hulla/hulla.json` and check that `cli.scripts.add` matches the package manager you use. Commit this file so local development and automation use the same choices.
 
 ## 3. Configure and add a component
 
-Run UI setup from the same project to choose the registry, framework, component paths, and support files. Review `.hulla/ui.json`, or the path named by `configs.ui` in the project config, then add a family using those saved choices. Specify a framework only if multiple configured targets match.
+Pin the registry to the same release as this guide. Review the proposed paths before accepting them. The CLI saves them in `.hulla/ui.json` and reuses them when you add a component.
+
+> [!TIP] Already using Tailwind?
+> Check the proposed changes to `astro.config.mjs`. If you import the Vite plugin as `tw`, keep a single `tw()` call in `vite.plugins`. The CLI can add an extra `tailwindcss()` call when the import uses a different name. [See the configuration example](/docs/cli/ui#configure-the-ui-install).
 
 ```sh
-hulla ui init
+hulla ui init --framework astro --source https://github.com/hulladev/ui/tree/v0.2.3/generated
+hulla ui list button
 hulla ui add button
 ```
 
-For an Astro app, the add command copies the Astro button's files and any declared dependencies or support files into the configured paths. Review the changed files and run the application's build or type checks so missing peer setup is visible in your own project. Use [UI components](/docs/cli/ui) for other framework targets.
+The first command pins the registry files. The second should list `button`. The last copies the component. If setup suggests an [agent skill](/docs/cli/agent-skills), you can skip it and carry on.
 
 Check the recorded UI paths, package entrypoints and peers before using the component:
 
@@ -77,9 +71,28 @@ A successful check returns exit code 0. Continue running the app's own build and
 
 ## 4. Put the component on a page
 
-The files are installed; now use them. Follow [Build a reading counter](/guides/ui/quick-start) to compose Card and Button into a working Astro page. You can skip its UI initialization step because you've already done it here.
+With the default paths, create `src/pages/button.astro`. Import the generated stylesheet here if you aren't already loading it through a shared layout.
+
+```astro filename="src/pages/button.astro"
+---
+import '../styles.css'
+import Button from '@/components/button/button.astro'
+---
+
+<main class="p-8">
+  <Button variant="outline">Read a page</Button>
+</main>
+```
+
+Run your Astro dev server and open `/button`. Try removing `variant="outline"`. The button should now have a solid fill. If it looks like a plain browser button, check that your Astro app processes Tailwind CSS and loads `src/styles.css`.
+
+The button has no click handler yet. In [Build a reading counter](/guides/ui/quick-start), add a Card and connect the button to a page count. Skip UI setup there because the CLI already knows your paths.
 
 > [!WARNING] Review before accepting overwrites
 > `--yes` accepts confirmations, including replacement or deletion where a command supports them. Leave it off while exploring a setup. In [automation](/docs/cli/automation), specify component names and framework targets explicitly.
 
-Use [UI components](/docs/cli/ui) for registry pinning and updates, or [Configuration](/docs/cli/configuration) to understand the generated settings.
+## 5. Check the copied source
+
+Run `git status --short`. Find the Button source and the install record in `.hulla/ui.json`. If an import failed, compare the path in that record with your app’s `@/` alias before reinstalling.
+
+The [Button page](/docs/ui/components/button) shows the available states. Once you customize one, [compare it with a fresh copy](/guides/cli/component-review) to see what the next upgrade would change.

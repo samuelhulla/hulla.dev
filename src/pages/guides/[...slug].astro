@@ -14,6 +14,6 @@ const { entry } = Astro.props
 const { Content } = await render(entry)
 ---
 
-<DocsLayout frontmatter={entry.data}>
+<DocsLayout frontmatter={entry.data} guideSource={entry.body}>
   <Content components={components} />
 </DocsLayout>

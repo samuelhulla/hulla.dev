@@ -1,13 +1,19 @@
 ---
 title: 'Elysia'
-description: 'Add your API routes to an Elysia app.'
+description: 'The Elysia adapter registers the routes in your @hulla/api contract on an Elysia app.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Add your contract's routes to an existing Elysia app with `@hulla/api-elysia`. They run alongside your other routes and use the app's hooks and plugins.
+Use it to serve typed API routes alongside existing Elysia handlers. You can pass values that Elysia adds to a request into the [server context](/docs/api/core/server-context). The example uses a PATCH request to change a user’s name.
 
-## Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 The Elysia adapter supports Elysia 1.4 and later. This example uses Zod for its request and response schemas.
 
@@ -20,10 +26,13 @@ The Elysia adapter supports Elysia 1.4 and later. This example uses Zod for its 
   }}
 />
 
-## Mount a contract route
+### Add a PATCH handler to Elysia
 
-Start with a contract that describes the HTTP boundary. This route accepts a user ID in the path and a new name in a
-JSON body:
+A rename takes the user ID from `PATCH /api/users/:id` and the new name from JSON. Register the implementation on the same Elysia app that will receive the request so the route can use its extensions.
+
+<Collapsible>
+<CollapsibleTrigger>Rename handler and request schema</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -46,9 +55,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route with `defineServer()`. The handler receives validated inputs, and `response()` only accepts statuses
-and body shapes declared by the contract:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -66,9 +72,12 @@ export const implementation = defineServer(contract, {
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Create the Elysia app, pass it to `elysiaAdapter()`, and mount the implementation:
 
-```ts
+```ts {9}
 // src/app.ts
 import { elysiaAdapter } from '@hulla/api-elysia'
 import { Elysia } from 'elysia'
@@ -81,6 +90,8 @@ adapter.mount(implementation)
 
 export default app
 ```
+
+### Test the route with `app.handle()`
 
 `mount()` returns that same `app`. You can keep adding native Elysia routes, call `app.listen()`, export the app for a
 runtime integration, or exercise it directly with `app.handle()`:
@@ -101,6 +112,15 @@ console.log(await result.json())
 
 That request enters through Elysia's native router. It is not a direct call to the server implementation.
 
+<Collapsible>
+<CollapsibleTrigger>Where should a shared hook go?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Register it before mounting and check its Elysia scope. Try a native route and the contract route side by side to see which requests the hook receives.
+
+</CollapsibleContent>
+</Collapsible>
+
 ## Add Elysia values to server context
 
 Keep the context factory portable when it only needs services or route metadata. Use `adapter.context()` when handlers
@@ -108,7 +128,7 @@ need values supplied by Elysia, such as state, decorators, derives, resolves, or
 
 > Register Elysia extensions before calling `elysiaAdapter(app)` when the context factory needs their inferred types.
 
-```ts
+```ts {16,32}
 import { defineServer } from '@hulla/api/server'
 import { elysiaAdapter } from '@hulla/api-elysia'
 import { Elysia } from 'elysia'
@@ -152,23 +172,11 @@ The factory receives:
 `adapter.context()` binds the implementation to the Elysia adapter. Mounting it with Fetch, another framework adapter,
 or the in-process transport fails immediately. This prevents a handler from running without the host context it expects.
 
-## Understand the request lifecycle
+## What URL should I call after adding a prefix?
 
-Each selected contract route is registered with Elysia's native `app.route(method, path, handler)` API:
+With `new Elysia({ prefix: '/v1' })` the rename URL becomes `/v1/api/users/u_123`. The adapter registers each selected route with `app.route`, alongside your other Elysia routes. Elysia’s response hooks can still inspect the reply.
 
-1. Elysia matches the route and runs the lifecycle that precedes its handler.
-2. The adapter reads path parameters, the raw query string, headers, and the declared body representation.
-3. `@hulla/api` validates those inputs, creates server context, runs middleware, and calls the handler.
-4. The declared result is serialized and converted to a Web `Response`.
-5. Elysia's response lifecycle can inspect or replace that response.
-
-This native registration has a few practical consequences:
-
-- an Elysia prefix, such as `new Elysia({ prefix: '/v1' })`, also prefixes mounted contract routes;
-- native Elysia routes can live beside contract routes;
-- mounting a [server fragment](/docs/api/core/server-composition) registers only that fragment's routes;
-- custom contract `QUERY` routes use the same Elysia router;
-- repeated query values are preserved because the adapter reads the raw URL query string.
+The same router accepts custom `QUERY` routes. For a filter like `?tag=blue&tag=green` the adapter reads both values from the original query string.
 
 ## Choose who reads the body
 
@@ -208,7 +216,7 @@ second consumer needs the body, because cloning can require buffering.
 Pass `onError` to `elysiaAdapter()` for failures inside the adapter pipeline: input decoding, server context, middleware,
 the route handler, declared response serialization, or conversion to the Web response:
 
-```ts
+```ts {2}
 const adapter = elysiaAdapter(app, {
   onError({ error, phase, request, elysiaContext, defaultResponse }) {
     console.error(phase, request.url, elysiaContext.path, error)
@@ -217,7 +225,7 @@ const adapter = elysiaAdapter(app, {
 })
 ```
 
-The hook receives a protocol-safe default `Response`. Return another `Response` to replace it, or return `undefined` to
+The hook receives a default `Response`. Return another `Response` to replace it, or return `undefined` to
 keep the default. Options passed to `mount()` shallowly override adapter defaults for that mount. Passing
 `onError: undefined` explicitly disables an inherited hook.
 
@@ -225,9 +233,4 @@ Failures raised by Elysia outside the adapter call remain part of Elysia's error
 stream, a failure after streaming starts reaches the stream consumer; it cannot replace the response already in flight.
 The request's `AbortSignal` is also passed through, so cancelling the request cancels contract work and response streams.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how a browser or another service calls the same contract.
-- [Elysia documentation](https://elysiajs.com/) covers deployment and framework lifecycle details.
+See also [Elysia documentation](https://elysiajs.com/).

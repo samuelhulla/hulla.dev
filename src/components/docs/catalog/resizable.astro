@@ -1,0 +1,198 @@
+---
+import Button from '@/components/button/button.astro'
+import CardContent from '@/components/card/card-content.astro'
+import CardDescription from '@/components/card/card-description.astro'
+import CardHeader from '@/components/card/card-header.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import Card from '@/components/card/card.astro'
+import Resizable from '@/components/resizable/resizable.astro'
+import ResizeHandle from '@/components/resizable/resize-handle.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const edges = ['east', 'south', 'south-east'] as const
+---
+
+<ComponentPreview
+  component="Resizable"
+  hint="Pointer · arrows · Shift"
+  requirePropsView={true}
+  variantsLabel="Contained">
+  <div
+    slot="variants"
+    class="spatial-stage resizable-stage"
+    data-resizable-stage>
+    <span class="spatial-origin" aria-hidden="true"></span>
+
+    <Resizable
+      boundaryPadding={12}
+      class="resizable-panel h-[20rem] w-[18rem] min-h-[18rem] min-w-[15rem] max-h-[24rem] max-w-[25rem]">
+      <Card variant="elevated" class="h-full overflow-hidden">
+        <CardHeader>
+          <span class="font-mono text-[0.6875rem] tracking-wider uppercase">
+            Canvas / Panel
+          </span>
+          <CardTitle>Resize the workspace</CardTitle>
+          <CardDescription>
+            Pull any visible edge or corner. CSS min/max and parent bounds are
+            both respected.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent class="mt-auto">
+          <dl class="spatial-telemetry">
+            <div>
+              <dt>Width</dt>
+              <dd data-resize-width>288 px</dd>
+            </div>
+            <div>
+              <dt>Height</dt>
+              <dd data-resize-height>240 px</dd>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <ResizeHandle edge="north" aria-label="Resize workspace from top" />
+      <ResizeHandle
+        edge="north-east"
+        aria-label="Resize workspace from top right"
+      />
+      <ResizeHandle edge="east" aria-label="Resize workspace from right" />
+      <ResizeHandle
+        edge="south-east"
+        aria-label="Resize workspace from bottom right"
+      />
+      <ResizeHandle edge="south" aria-label="Resize workspace from bottom" />
+      <ResizeHandle
+        edge="south-west"
+        aria-label="Resize workspace from bottom left"
+      />
+      <ResizeHandle edge="west" aria-label="Resize workspace from left" />
+      <ResizeHandle
+        edge="north-west"
+        aria-label="Resize workspace from top left"
+      />
+    </Resizable>
+
+    <Button
+      size="sm"
+      variant="outline"
+      class="absolute right-3 bottom-3 z-10"
+      data-resize-reset>
+      Reset
+    </Button>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control prop-control--wide">
+        <span class="label">Handle</span>
+        <select aria-label="Resize handle edge" data-resizable-prop-edge>
+          {edges.map((edge) => (
+            <option value={edge}>{edge}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage spatial-playground resizable-playground">
+      {edges.map((edge) => (
+        <Resizable
+          boundaryPadding={8}
+          class="h-40 w-56 min-h-32 min-w-48 max-h-56 max-w-72"
+          data-playground-resizable
+          data-playground-edge={edge}
+          hidden={edge !== 'east'}>
+          <Card class="h-full w-full" variant="elevated">
+            <CardHeader>
+              <CardTitle>Resize me</CardTitle>
+              <CardDescription>{edge}</CardDescription>
+            </CardHeader>
+          </Card>
+          <ResizeHandle edge={edge} aria-label={`Resize card from ${edge}`} />
+        </Resizable>
+      ))}
+    </div>
+
+    <code class="prop-readout" data-resizable-prop-readout aria-live="polite">
+      &lt;ResizeHandle edge="east" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const formatMetric = (value: number) => `${Math.round(value)} px`
+
+  const syncResizeMetrics = (stage: HTMLElement) => {
+    const resizable = stage.querySelector<HTMLElement>(
+      '[data-slot="resizable"]'
+    )
+    if (!resizable) return
+
+    const rect = resizable.getBoundingClientRect()
+    const width = stage.querySelector<HTMLElement>('[data-resize-width]')
+    const height = stage.querySelector<HTMLElement>('[data-resize-height]')
+    if (width) width.textContent = formatMetric(rect.width)
+    if (height) height.textContent = formatMetric(rect.height)
+  }
+
+  const syncAllResizeMetrics = () => {
+    document
+      .querySelectorAll<HTMLElement>('[data-resizable-stage]')
+      .forEach((stage) => syncResizeMetrics(stage))
+  }
+
+  document.addEventListener('hulla:resize', (event) => {
+    const stage = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-resizable-stage]'
+    )
+    const detail = (event as CustomEvent<{ height: number; width: number }>)
+      .detail
+    const width = stage?.querySelector<HTMLElement>('[data-resize-width]')
+    const height = stage?.querySelector<HTMLElement>('[data-resize-height]')
+    if (width) width.textContent = formatMetric(detail.width)
+    if (height) height.textContent = formatMetric(detail.height)
+  })
+
+  document.addEventListener('click', (event) => {
+    const reset = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-resize-reset]'
+    )
+    const stage = reset?.closest<HTMLElement>('[data-resizable-stage]')
+    const resizable = stage?.querySelector<HTMLElement>(
+      '[data-slot="resizable"]'
+    )
+    if (!stage || !resizable) return
+
+    resizable.style.removeProperty('--hulla-resize-x')
+    resizable.style.removeProperty('--hulla-resize-y')
+    resizable.style.removeProperty('width')
+    resizable.style.removeProperty('height')
+    requestAnimationFrame(() => syncResizeMetrics(stage))
+  })
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest<HTMLSelectElement>(
+      '[data-resizable-prop-edge]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="resizable-preview"]'
+    )
+    if (!control || !preview) return
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-playground-resizable]')
+      .forEach((example) => {
+        example.hidden = example.dataset.playgroundEdge !== control.value
+      })
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-resizable-prop-readout]'
+    )
+    if (readout)
+      readout.textContent = `<ResizeHandle edge="${control.value}" />`
+  })
+
+  window.addEventListener('resize', syncAllResizeMetrics)
+  syncAllResizeMetrics()
+</script>

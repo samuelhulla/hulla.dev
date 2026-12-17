@@ -144,6 +144,26 @@ const { activePackage } = Astro.props
   .package-chooser[data-mode='preview'] {
     --package-dialog-width: 72rem;
   }
+  .package-chooser[data-mode='terminal'] {
+    --package-dialog-width: 58rem;
+  }
+  .package-chooser[data-mode='terminal'] :global(.package-explorer) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .package-chooser[data-mode='terminal']
+    :global(.package-explorer > [data-slot='tabs-list']),
+  .package-chooser[data-mode='terminal']
+    :global(.package-preview > :not(figure)),
+  .package-chooser[data-mode='terminal']
+    [data-package-preview-view]
+    > div:first-child {
+    display: none;
+  }
+  .package-chooser[data-mode='terminal']
+    :global(.package-preview:not([hidden])) {
+    min-height: 0;
+    padding: 0.8rem;
+  }
 </style>
 
 <script>
@@ -281,34 +301,55 @@ const { activePackage } = Astro.props
               links.length
     links[index]?.focus()
   })
+  async function showPreview(trigger: HTMLButtonElement, command?: string) {
+    previewTrigger = trigger
+    await customElements.whenDefined('hulla-tabs')
+    const tabs = preview.querySelector<HTMLElement & { value: string }>(
+      'hulla-tabs'
+    )!
+    tabs.value = command ? 'cli' : trigger.dataset.packagePreview!
+    docsFor(tabs.value)
+    dialog.dataset.mode = command ? 'terminal' : 'preview'
+    quick.hidden = true
+    preview.hidden = false
+    primary.hidden = false
+    title.textContent = command ? 'Try the CLI' : 'Package preview'
+    description.textContent = command
+      ? 'This simulation keeps files in this tab.'
+      : 'Try the example, or go straight to the docs.'
+    content.scrollTop = 0
+    preview
+      .querySelector<HTMLElement>('[role="tabpanel"]:not([hidden]) h3')
+      ?.focus({ preventScroll: true })
+
+    if (command) {
+      const terminal = preview.querySelector<HTMLElement>(
+        '[data-terminal-host]'
+      )!
+      terminal.dataset.pendingCommand = command
+      dialog.hidden = false
+      terminal.dispatchEvent(new Event('preview-command'))
+    }
+  }
   for (const trigger of dialog.querySelectorAll<HTMLButtonElement>(
     '[data-package-preview]'
-  ))
-    trigger.addEventListener('click', async () => {
-      previewTrigger = trigger
-      await customElements.whenDefined('hulla-tabs')
-      const tabs = preview.querySelector<HTMLElement & { value: string }>(
-        'hulla-tabs'
-      )!
-      tabs.value = trigger.dataset.packagePreview!
-      docsFor(tabs.value)
-      dialog.dataset.mode = 'preview'
-      quick.hidden = true
-      preview.hidden = false
-      primary.hidden = false
-      title.textContent = 'Package preview'
-      description.textContent = 'Try the example, or go straight to the docs.'
-      content.scrollTop = 0
-      preview
-        .querySelector<HTMLElement>('[role="tabpanel"]:not([hidden]) h3')
-        ?.focus({ preventScroll: true })
-    })
+  )) {
+    trigger.addEventListener('click', () => showPreview(trigger))
+  }
+  for (const trigger of document.querySelectorAll<HTMLButtonElement>(
+    '[data-preview-command]'
+  )) {
+    trigger.addEventListener('click', () =>
+      showPreview(trigger, trigger.dataset.previewCommand)
+    )
+  }
   preview.addEventListener(TABS_VALUE_CHANGE_EVENT, (event) => {
     if (event.target !== preview.querySelector('hulla-tabs')) return
     docsFor((event as CustomEvent<TabsValueChangeDetail>).detail.value)
   })
   dialog.querySelector('[data-package-back]')?.addEventListener('click', () => {
     showQuick()
-    previewTrigger?.focus({ preventScroll: true })
+    if (previewTrigger?.dataset.previewCommand) input.focus()
+    else previewTrigger?.focus({ preventScroll: true })
   })
 </script>

@@ -1,0 +1,239 @@
+---
+import Switch from '@/components/switch/switch.astro'
+import Badge from '@/components/badge/badge.astro'
+import Button from '@/components/button/button.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
+import TabsList from '@/components/tabs/tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+import Tabs from '@/components/tabs/tabs.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Tabs"
+  hint="← → · Home · End · brief panel fade"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-8">
+    <Tabs defaultValue="activity">
+      <TabsList aria-label="Project details">
+        <TabsTrigger value="activity">
+          Activity
+          <Badge class="min-w-5">12</Badge>
+        </TabsTrigger>
+        <TabsTrigger value="deployments">Deployments</TabsTrigger>
+        <TabsTrigger value="settings">Settings</TabsTrigger>
+        <TabsTrigger value="archived" disabled>
+          Archived
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="activity">
+        <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+          <div class="grid gap-1">
+            <p class="m-0 font-medium">Quietly shipping the details</p>
+            <p class="m-0 max-w-xl text-muted-foreground">
+              Three interface refinements landed today. Keyboard behavior and
+              contrast checks passed before merge.
+            </p>
+          </div>
+          <Badge variant="success">Healthy</Badge>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="deployments">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="m-0 font-medium">Production</p>
+            <p class="m-0 text-muted-foreground">
+              main · deployed 18 minutes ago
+            </p>
+          </div>
+          <Button variant="outline" size="sm">
+            View deployment
+          </Button>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="settings">
+        <div class="grid gap-1">
+          <p class="m-0 font-medium">Project access</p>
+          <p class="m-0 text-muted-foreground">
+            Members of the workspace can view this project by default.
+          </p>
+        </div>
+      </TabsContent>
+
+      <TabsContent value="archived">
+        Archived projects remain available for ninety days.
+      </TabsContent>
+    </Tabs>
+
+    <div class="grid gap-2">
+      <p class="m-0 font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-muted-foreground">
+        Vertical · manual activation
+      </p>
+      <Tabs
+        defaultValue="general"
+        orientation="vertical"
+        activationMode="manual"
+        class="max-w-xl">
+        <TabsList aria-label="Workspace settings">
+          <TabsTrigger value="general">General</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="billing">Billing</TabsTrigger>
+        </TabsList>
+        <TabsContent value="general">
+          <p class="m-0 font-medium">Workspace profile</p>
+          <p class="m-0 text-muted-foreground">
+            Naming, visibility, and default project access.
+          </p>
+        </TabsContent>
+        <TabsContent value="members">
+          <p class="m-0 font-medium">Member access</p>
+          <p class="m-0 text-muted-foreground">
+            Roles, invitations, and sign-in requirements.
+          </p>
+        </TabsContent>
+        <TabsContent value="billing">
+          <p class="m-0 font-medium">Billing details</p>
+          <p class="m-0 text-muted-foreground">
+            Plan, payment method, and invoice history.
+          </p>
+        </TabsContent>
+      </Tabs>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Selection</span>
+        <select aria-label="Selected tab" data-tabs-value>
+          <option value="overview" selected>
+            Overview
+          </option>
+          <option value="events">Events</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Activation</span>
+        <select aria-label="Tab activation mode" data-tabs-activation>
+          <option value="automatic" selected>
+            Automatic
+          </option>
+          <option value="manual">Manual</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <Switch variant="subtle" data-tabs-disabled />
+        <span class="label">Disable Events</span>
+      </label>
+    </div>
+
+    <div class="playground-stage block">
+      <Tabs
+        defaultValue="overview"
+        data-playground-tabs
+        class="mx-auto w-full max-w-lg">
+        <TabsList aria-label="Playground sections">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="events" data-playground-tabs-events>
+            Events
+          </TabsTrigger>
+          <TabsTrigger value="disabled" disabled>
+            Disabled
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview">
+          {' '}
+          A compact overview of the current workspace.{' '}
+        </TabsContent>
+        <TabsContent value="events">
+          {' '}
+          Recent changes and operational events.{' '}
+        </TabsContent>
+        <TabsContent value="disabled">
+          This panel cannot be selected while its tab is disabled.
+        </TabsContent>
+      </Tabs>
+    </div>
+
+    <code class="prop-readout" data-tabs-readout aria-live="polite">
+      &lt;Tabs defaultValue="overview"
+      activationMode="automatic"&gt;…&lt;/Tabs&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  type TabsElement = HTMLElement & { value: string }
+
+  const syncTabsPlayground = (preview: HTMLElement, selectValue = true) => {
+    const tabs = preview.querySelector<TabsElement>('[data-playground-tabs]')
+    const valueControl =
+      preview.querySelector<HTMLSelectElement>('[data-tabs-value]')
+    const activationControl = preview.querySelector<HTMLSelectElement>(
+      '[data-tabs-activation]'
+    )
+    const disabledControl = preview.querySelector<HTMLInputElement>(
+      '[data-tabs-disabled]'
+    )
+    const eventsTab = preview.querySelector<HTMLButtonElement>(
+      '[data-playground-tabs-events]'
+    )
+    if (
+      !tabs ||
+      !valueControl ||
+      !activationControl ||
+      !disabledControl ||
+      !eventsTab
+    )
+      return
+
+    tabs.dataset.activationMode = activationControl.value
+    eventsTab.disabled = disabledControl.checked
+
+    if (selectValue && valueControl.value !== 'disabled') {
+      tabs.value = valueControl.value
+    }
+
+    if (eventsTab.disabled && tabs.value === 'events') {
+      tabs.value = 'overview'
+      valueControl.value = 'overview'
+    }
+
+    const readout = preview.querySelector<HTMLElement>('[data-tabs-readout]')
+    if (readout) {
+      readout.textContent = `<Tabs defaultValue="${tabs.value}" activationMode="${activationControl.value}">…</Tabs>`
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLElement
+    const preview = target.closest<HTMLElement>(
+      '[data-preview-component="tabs-preview"]'
+    )
+    if (!preview) return
+    syncTabsPlayground(preview)
+  })
+
+  document.addEventListener('hulla-tabs-value-change', (event) => {
+    const target = event.target as HTMLElement
+    const preview = target.closest<HTMLElement>(
+      '[data-preview-component="tabs-preview"]'
+    )
+    if (!preview || !target.matches('[data-playground-tabs]')) return
+
+    const value = (event as CustomEvent<{ value: string }>).detail.value
+    const valueControl =
+      preview.querySelector<HTMLSelectElement>('[data-tabs-value]')
+    if (valueControl) valueControl.value = value
+    syncTabsPlayground(preview, false)
+  })
+</script>

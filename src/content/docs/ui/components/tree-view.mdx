@@ -1,0 +1,134 @@
+---
+title: 'Tree view'
+description: 'A tree view displays items nested under parents that can expand and collapse.'
+---
+
+import CatalogExample from '@/components/docs/catalog/tree-view.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A file browser benefits from showing which folder contains each file. A flat list is easier to scan when every item is at the same level.
+
+## Examples
+
+Down moves through visible rows. Right expands a folder or enters its children. Left collapses it or returns to its parent, so keyboard users can skip an entire branch.
+
+<CatalogExample />
+
+## Moving files
+
+Use stable IDs for selection. A path changes when a file moves. Keep expanded folders separate from the selected file so closing a folder needn’t close the editor.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="tree-view" extras="" />
+
+The icon in this example comes from `@lucide/astro`. You can substitute your own SVG.
+
+### Astro example
+
+```astro {9}
+---
+import { FileCode2, Folder } from '@lucide/astro'
+import TreeGroup from '@/components/tree-view/tree-group.astro'
+import TreeItemLabel from '@/components/tree-view/tree-item-label.astro'
+import TreeItem from '@/components/tree-view/tree-item.astro'
+import TreeView from '@/components/tree-view/tree-view.astro'
+---
+
+<TreeView aria-label="Files" defaultValue="index">
+  <TreeItem value="src" defaultExpanded>
+    <TreeItemLabel>
+      <Folder aria-hidden="true" focusable="false" />
+      src
+    </TreeItemLabel>
+    <TreeGroup>
+      <TreeItem value="index">
+        <TreeItemLabel>
+          <FileCode2 aria-hidden="true" focusable="false" />
+          index.ts
+        </TreeItemLabel>
+      </TreeItem>
+    </TreeGroup>
+  </TreeItem>
+</TreeView>
+```
+
+### React Native
+
+<NativeExample name="TreeView" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {17}
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  TreeView,
+  TreeItem,
+  TreeGroup,
+  TreeItemLabel,
+  TreeItemIndicator,
+} from '@/components/ui/tree-view'
+import { Text } from '@/components/ui/typography'
+
+export default function TreeViewExample() {
+  const [expanded, setExpanded] = useState(true)
+  const [selected, setSelected] = useState('Bench press')
+  return (
+    <View style={{ gap: 20 }}>
+      <TreeView accessibilityLabel="Workout library">
+        <TreeItem
+          accessibilityLabel="Upper body exercises"
+          accessibilityHint="Expand or collapse the exercise group."
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded(!expanded)}>
+          <TreeItemIndicator expanded={expanded} />
+          <TreeItemLabel>Upper body</TreeItemLabel>
+        </TreeItem>
+        {expanded && (
+          <TreeGroup>
+            <TreeItem
+              accessibilityLabel="Select bench press"
+              accessibilityState={{ selected: selected === 'Bench press' }}
+              onPress={() => setSelected('Bench press')}>
+              <TreeItemIndicator selected={selected === 'Bench press'} />
+              <TreeItemLabel selected={selected === 'Bench press'}>
+                Bench press
+              </TreeItemLabel>
+            </TreeItem>
+            <TreeItem
+              accessibilityLabel="Select seated row"
+              accessibilityState={{ selected: selected === 'Seated row' }}
+              onPress={() => setSelected('Seated row')}>
+              <TreeItemIndicator selected={selected === 'Seated row'} />
+              <TreeItemLabel selected={selected === 'Seated row'}>
+                Seated row
+              </TreeItemLabel>
+            </TreeItem>
+            <TreeItem accessibilityLabel="Select archived exercise" disabled>
+              <TreeItemIndicator disabled />
+              <TreeItemLabel disabled>Archived exercise</TreeItemLabel>
+            </TreeItem>
+          </TreeGroup>
+        )}
+        <TreeItem
+          accessibilityLabel="Select lower body template"
+          accessibilityState={{ selected: selected === 'Lower body' }}
+          onPress={() => setSelected('Lower body')}>
+          <TreeItemIndicator selected={selected === 'Lower body'} />
+          <TreeItemLabel selected={selected === 'Lower body'}>
+            Lower body
+          </TreeItemLabel>
+        </TreeItem>
+      </TreeView>
+      <Text accessibilityLiveRegion="polite">Selected: {selected}</Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A touch-first hierarchical outline with ordinary disclosure buttons.
+        Expansion and selection stay explicit; grouping does not invent a
+        desktop tree keyboard model.
+      </Text>
+    </View>
+  )
+}
+```

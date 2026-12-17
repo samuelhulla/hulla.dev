@@ -1,0 +1,129 @@
+---
+title: 'Card'
+description: 'A card groups the details and actions for a single item, such as a saved payment method.'
+---
+
+import CatalogExample from '@/components/docs/catalog/card.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A project summary can stand on its own. If readers need to compare one property across many projects, a [Table](/docs/ui/components/table) makes that easier.
+
+## Examples
+
+A header lets readers identify the item before reading its details. A separate footer keeps actions easy to find even when the description varies in length.
+
+<CatalogExample />
+
+### Compose a card with a form
+
+A button inside the footer can open a dialog while the title and description stay visible. In the [editable invitation](/docs/ui#how-components-work-together), the button opens the form and the footer displays the saved response. The form can close without clearing that value because the parent holds it.
+
+## Choosing the click target
+
+Put a short identifier in the title and supporting detail in the description. Keep actions in the footer. For a single destination, use [Link card](/docs/ui/components/link-card) so the entire surface works with the keyboard.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button checkbox field input typography"
+  family="card"
+  extras=""
+/>
+
+### Astro example
+
+```astro {10,14}
+---
+import Card from '@/components/card/card.astro'
+import CardContent from '@/components/card/card-content.astro'
+import CardFooter from '@/components/card/card-footer.astro'
+import CardHeader from '@/components/card/card-header.astro'
+import CardTitle from '@/components/card/card-title.astro'
+---
+
+<Card>
+  <CardHeader>
+    <CardTitle>Studio plan</CardTitle>
+  </CardHeader>
+  <CardContent>Renews on 1 June</CardContent>
+  <CardFooter>
+    <a href="/billing">Manage plan</a>
+  </CardFooter>
+</Card>
+```
+
+### React Native
+
+<NativeExample name="Card" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {23,52}
+import { useState } from 'react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/ui/card'
+import { Field, FieldLabel, FieldDescription } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+
+export default function CardExample() {
+  const [name, setName] = useState('Upper body A')
+  const [reminder, setReminder] = useState(true)
+  const [saved, setSaved] = useState(false)
+  const disabled = !name.trim()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Workout template</CardTitle>
+        <CardDescription>
+          A reusable starting point for your next session.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Field>
+          <FieldLabel>Template name</FieldLabel>
+          <Input
+            accessibilityLabel="Template name"
+            accessibilityHint="Change the name without changing your previous sessions."
+            value={name}
+            onChangeText={(value) => {
+              setName(value)
+              setSaved(false)
+            }}
+          />
+          <FieldDescription>
+            Change the name without changing your previous sessions.
+          </FieldDescription>
+        </Field>
+        <Checkbox
+          checked={reminder}
+          onCheckedChange={setReminder}
+          accessibilityLabel="Rest timer reminder">
+          <Text>Rest timer reminder</Text>
+        </Checkbox>
+      </CardContent>
+      <CardFooter>
+        <Button onPress={() => setSaved(true)} disabled={disabled}>
+          <ButtonText disabled={disabled}>Save changes</ButtonText>
+        </Button>
+        <Text accessibilityLiveRegion="polite" variant="caption" tone="muted">
+          {saved ? `Saved ${name.trim()}.` : 'Changes stay in this preview.'}
+        </Text>
+      </CardFooter>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Header, content, and footer are independent parts. Theme and native
+        props stay available.
+      </Text>
+    </Card>
+  )
+}
+```

@@ -1,0 +1,66 @@
+---
+title: 'Stage a template update for review'
+description: 'Updating a project from a starter template can replace files you’ve edited. This guide shows how to review a specific revision before copying files into your project.'
+tutorial:
+  outcome: 'A repeatable staging script that never overwrites an existing destination file.'
+  prerequisites:
+    - title: 'Bun, Git and the template downloader prerequisites.'
+      href: /guides/gittar/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+The example uses a README that your team has customized. You’ll download the new version into a temporary directory, compare the two files and require an explicit choice before importing anything.
+
+Downloading into a temporary directory protects the original during review. At the final copy, `COPYFILE_EXCL` makes the operation fail if the destination already exists.
+
+<PackageDemoFrame kind="gittar" compact scene class="my-7" />
+
+## 1. Separate the cache from the review
+
+```ts filename="review.ts" {8}
+import gittar from '@hulla/gittar'
+import { mkdtemp, copyFile, constants, lstat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const ref = 'v0.0.7'
+const stage = await mkdtemp(join(tmpdir(), 'starter-review-'))
+const snapshot = await gittar({
+  url: 'hulladev/gittar',
+  branch: ref,
+  cacheDir: resolve('.cache/gittar', ref),
+  outDir: stage,
+})
+console.log('Review directory:', stage)
+console.log('Snapshot:', snapshot.commit ?? ref)
+```
+
+Each review gets an empty directory. The [download cache](/docs/gittar/caching) survives between reviews. Use a reviewed source and pin an immutable commit when the exact bytes matter.
+
+## 2. Copy one approved file
+
+```ts filename="review.ts"
+const source = join(stage, 'README.md')
+const target = resolve('starter-notes.md')
+if (!(await lstat(source)).isFile())
+  throw new Error('Expected a regular README')
+if (process.argv.includes('--import')) {
+  await copyFile(source, target, constants.COPYFILE_EXCL)
+  console.log('Created', target)
+} else {
+  console.log('Compare this file:', source)
+}
+```
+
+Run `bun review.ts`. Open the printed README. Compare it with your own notes using your editor or `git diff --no-index` with the two filenames. Git exits with status 1 when the files differ.
+
+## 3. Prove a local edit survives
+
+In an empty project, run `bun review.ts --import`. Add a sentence to `starter-notes.md` and run the import again. Expect `EEXIST`. Your sentence should still be there.
+
+## 4. Decide whether an update is worth importing
+
+Compare the staged README with `starter-notes.md`. If your sentence is the only difference, leave the file alone. If the starter changed too, copy just the useful lines into your local version and review the diff. Remove the temporary staging directory when you’re finished.
+
+The exclusive copy checks for an existing destination at write time. It also protects against a second process creating the file while you review it. For subsequent updates, merge selected changes by hand. Delete the temporary review directories once you finish comparing them. Nothing in this workflow runs scripts from the downloaded project.

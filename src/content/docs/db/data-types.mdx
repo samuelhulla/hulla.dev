@@ -1,15 +1,15 @@
 ---
-title: Data types and codecs
-description: Choose application representations for PostgreSQL values without losing precision or hiding conversions.
+title: 'Values and codecs'
+description: 'A field type determines which values you can save and what you get back when you read a row. A codec converts between the stored value and the value your app uses.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
 import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
 import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
-Choose how PostgreSQL values appear in your application. A timestamp can be a `Date`, for example, while a large integer can stay exact as a `bigint`.
+Choose the type based on how you use the field. For example, a tracking number can contain only digits and still belong in a string. Converting it to a number could drop leading zeros or round a long identifier.
 
-Each validator has a default representation. Use a mode or codec below when you need a different one.
+The examples below use PostgreSQL. If a built-in type already returns the value you want, you can skip [custom codecs](#use-a-codec-for-a-different-application-value).
 
 ## Choose a field representation
 
@@ -49,11 +49,11 @@ Custom field codecs do not transform aggregate results. For example, summing a n
   </CollapsibleContent>
 </Collapsible>
 
-## Make date and timezone choices explicit
+## Is it an instant or a time on the clock?
 
 Use a date for a calendar day, such as a birthday. Use a timestamp for an instant, such as when an event starts:
 
-```ts filename="db/schema.ts"
+```ts filename="db/schema.ts" {4,5}
 import { defineTable, v } from '@hulla/db/schema'
 
 const events = defineTable({
@@ -92,7 +92,7 @@ This mode returns a clock-component string. It does not infer the machine's loca
 
 Describe the shape when you want nested values checked on reads and writes:
 
-```ts
+```ts {3}
 const profiles = defineTable({
   settings: v.object({
     theme: v.string().nullable().optional(),
@@ -175,7 +175,7 @@ const withSeveralTags = await db
 
 A codec converts application values on writes and restores them on reads. For example, this field stores a string while application code uses a bigint:
 
-```ts
+```ts {1,3}
 const counter = v.string().codec({
   encode: (value: bigint) => value.toString(),
   decode: (value) => BigInt(value),

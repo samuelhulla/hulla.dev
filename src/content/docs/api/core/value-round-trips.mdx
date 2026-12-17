@@ -1,17 +1,19 @@
 ---
-title: Validation and serialization
-description: 'Choose how values such as dates and URLs travel between your client and server.'
+title: 'Dates and other rich values'
+description: 'A codec tells the client and server how to convert an application value to a format that can travel over HTTP and back again.'
 ---
 
-JSON has no `Date` type. If a handler returns a date, the client normally receives a string. A codec lets you choose to receive a `Date` instead.
+import Illustration from '@/components/docs/Illustration.astro'
 
-Start with ordinary JSON, then add validation or conversion when the values in your application need it. The examples below make that change one step at a time.
+JSON can represent a date as a string. After parsing the JSON, your calendar still needs a `Date` before it can call `getTime()`.
+
+If only the handler needs a `Date`, convert the string in a [request schema](/docs/api/core/request-transport). When both sides work with dates, [share a codec](#share-rich-values-with-a-codec) in the contract.
 
 ## Start with native JSON
 
 Suppose an endpoint accepts a date and returns the following day. The smallest contract uses ordinary TypeScript types:
 
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {2}
 const tomorrow = route.post('/tomorrow', {
   body: request.json<{ at: string }>(),
   responses: {
@@ -44,13 +46,9 @@ When the value comes from an untrusted request, replace the type argument with a
  })
 ```
 
-The application types have not changed—`at` is still a string on both sides. What changed is the boundary:
+Try sending `{ "at": "Friday" }`. That’s a string, so it fits the original TypeScript type. With `z.iso.datetime()` the server rejects it before calling the handler. A malformed date in the response fails on the server too.
 
-- malformed dates are rejected before the handler runs;
-- an invalid response is caught before it leaves the server;
-- TypeScript now infers the types from the schemas.
-
-Zod is used here because it is familiar, not because `@hulla/api` requires it. Any [Standard Schema](https://standardschema.dev/) compatible library works.
+The example uses Zod. Other [Standard Schema](https://standardschema.dev/) validators work as well.
 
 ## Convert values inside the server
 
@@ -77,7 +75,7 @@ Validation can also transform a wire value for the handler. Change the request s
 
 Now the handler works with `Date` without doing manual parsing:
 
-```ts filename="src/api/server.ts"
+```ts filename="src/api/server.ts" {2}
 tomorrow: ({ body, response }) => {
   const at = new Date(body.at.getTime())
   at.setUTCDate(at.getUTCDate() + 1)
@@ -94,7 +92,7 @@ Use this when rich values belong inside the server but the client should stay cl
 
 If both the client and server should use `Date`, describe both directions with a codec:
 
-```ts filename="src/api/date-codec.ts"
+```ts filename="src/api/date-codec.ts" {8,9}
 import { codec } from '@hulla/api'
 import { z } from 'zod'
 
@@ -143,19 +141,12 @@ result.body.at // Date
 
 A codec is the right choice when the conversion belongs to the contract itself. It keeps callers from repeating `new Date(...)` and `toISOString()` around every request.
 
-## Choose the smallest useful boundary
+## Where can I call getTime()?
 
-| Choice                | Client value | Handler value | Runtime check |
-| --------------------- | ------------ | ------------- | ------------- |
-| Type argument         | `string`     | `string`      | No            |
-| Schema                | `string`     | `string`      | Yes           |
-| Directional transform | `string`     | `Date`        | Yes           |
-| Codec                 | `Date`       | `Date`        | Yes           |
+<Illustration
+  kind="dates"
+  title="Follow a date across HTTP"
+  summary="Type arguments and schemas leave strings at both ends. A one-way transform can give the handler a Date. A codec restores a Date at both ends. Only the type argument skips runtime validation."
+/>
 
-A practical default is:
-
-1. Use a schema for untrusted input.
-2. Add a transform when only the server needs a richer value.
-3. Reach for a codec when both sides should share that richer value.
-
-Next, see where these declarations run in [Request and response data](/docs/api/core/request-transport), or continue to [Error handling](/docs/api/core/errors).
+See [how request fields are parsed](/docs/api/core/request-transport) or [how validation failures reach the caller](/docs/api/core/errors).

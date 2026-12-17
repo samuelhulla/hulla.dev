@@ -1,0 +1,42 @@
+---
+title: 'TanStack highlighter'
+description: 'The TanStack highlighter turns source text into tokens that the Code component can display with syntax colors.'
+---
+
+import CatalogExample from '@/components/docs/catalog/code-highlighter-tanstack.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A documentation site with a handful of languages can register just those grammars. The grammar determines how the highlighter interprets each token.
+
+## Examples
+
+A tag inside a TSX expression looks like HTML, but its attributes can contain JavaScript. Choose a TSX grammar so both parts of the expression get the right colors.
+
+<CatalogExample />
+
+## Choosing the grammar
+
+Import each language explicitly. Set a fallback for snippets without a language label. The adapter returns token classes, so keep the token styles available wherever you render [Code](/docs/ui/components/code).
+
+## Install and inspect
+
+<ComponentFiles family="code-highlighter-tanstack" extras="code" />
+
+### Astro example
+
+```astro {7,13}
+---
+import CodeBlock from '@/components/code/code-block.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import { createTanStackCodeHighlighter } from '@/components/code-highlighter-tanstack/code-highlighter-tanstack'
+import { tsx } from '@tanstack/highlight/languages/tsx'
+const highlighter = createTanStackCodeHighlighter({ languages: [tsx] })
+const highlighted = highlighter.highlight('<Button size="sm">Save</Button>', {
+  language: 'tsx',
+})
+---
+
+<CodeBlock>
+  <CodeBlockContent {highlighted} />
+</CodeBlock>
+```

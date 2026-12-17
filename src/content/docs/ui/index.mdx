@@ -1,72 +1,69 @@
 ---
 title: Components & styling
-description: 'Build your own interface from editable components with shared design defaults and accessible interactions.'
+description: '@hulla/ui is a collection of components for Astro, React, Solid and React Native. The CLI copies the source files into your project.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-import ComponentPreview from '@/components/docs/ComponentPreview.astro'
+import PathPicker from '@/components/docs/PathPicker.astro'
 
-`@hulla/ui` gives you building blocks for Astro, React, Solid, and React Native. Install the source into your app and adapt the layout, theme, or components to the experience you're building. Start with the shared visual defaults and keep the keyboard, focus, and accessibility behavior you rely on.
+Choose a component in the [catalog](/docs/ui/components) and select your framework under **Install and inspect**. The [CLI](/guides/cli/quick-start) adds the files to your project, where you can review them in Git. If you customize a component, review the diff before accepting an update that touches the same files.
 
-Using a coding agent? Add the [`ui` skill](/guides/ui/quick-start#optional-agent-skill) to the application so agents can use it for new screens, redesigns, and component changes.
+## How components work together
+
+An event invitation uses a [Card](/docs/ui/components/card) to group the date and title. Its footer contains a [Button](/docs/ui/components/button) that opens a [Dialog](/docs/ui/components/dialog). Saving the form changes the guest list on the card.
+
+The editor renders a subset of Solid JSX. You can move the badge into `CardFooter`, edit the text or change a variant. The preview supplies `openForm` and `reservation()` so you can change the layout without wiring up the form.
 
 <PackageDemoFrame kind="ui" class="my-8" />
 
-Build a [reading counter](/guides/ui/quick-start) for a first web example, set up [React Native components](/docs/ui/native), or [find a component](/docs/ui/components) for your next screen.
+### Use the same components in Solid
 
-## Shared design defaults
-
-The Astro, React, and Solid targets share web tokens and public variants. React Native uses the same semantic colors and visual language through native style objects. Touch targets, modal presentation, and available parts follow the native platform; matching component names do not promise identical props or dimensions.
-
-<ComponentPreview />
-
-The example uses the default card and button styles. Its surrounding page only controls layout.
-
-## Compose an example
-
-With the components installed under `src/components`, an Astro composition looks like this:
-
-```astro filename="Example.astro"
----
-import Button from '@/components/button/button.astro'
-import Card from '@/components/card/card.astro'
-import CardHeader from '@/components/card/card-header.astro'
-import CardTitle from '@/components/card/card-title.astro'
-import CardContent from '@/components/card/card-content.astro'
----
-
-<Card>
-  <CardHeader>
-    <CardTitle>Your next project</CardTitle>
-  </CardHeader>
-  <CardContent>
-    <Button>Get started</Button>
-  </CardContent>
-</Card>
+```sh
+hulla ui add --framework solid card badge button dialog input checkbox
 ```
 
-## Keep the shared styles together
+Import the parts from the files the CLI copies into your project. In a Solid component, a signal can hold the reservation while the dialog is closed.
 
-For web targets, component source and the shared stylesheets are a pair. Keep both from the same registry revision. The stylesheets include the fonts, theme tokens, and supporting rules used by the generated source. Native components use installed theme helpers and tokens instead of CSS; their [provider setup](/docs/ui/native#configure-the-app-theme) lives at the app boundary.
+```tsx
+import { createSignal } from 'solid-js'
+import { Card, CardHeader, CardTitle, CardFooter } from '@/components/card'
+import { Button } from '@/components/button'
 
-| Layer        | Responsibility                                           |
-| ------------ | -------------------------------------------------------- |
-| Shared theme | Fonts, colors, radii, shadows, and shared states         |
-| Components   | Appearance and behavior of each public part              |
-| Page layout  | Placement, available width, and spacing between examples |
-| Markdown     | Headings, paragraphs, lists, and links in the document   |
+export function Invitation() {
+  const [reservation, setReservation] = createSignal('')
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Prague after dark</CardTitle>
+      </CardHeader>
+      <CardFooter>
+        <Button onClick={() => setReservation('Going')}>RSVP</Button>
+        {reservation()}
+      </CardFooter>
+    </Card>
+  )
+}
+```
 
-## Markdown and components
+This version confirms immediately. To collect a name first, open the dialog on click and call `setReservation` on submit. The [dialog example](/docs/ui/components/dialog#closing-safely) covers cancellation and focus.
 
-Write explanations in Markdown and use components for richer examples. This documentation maps Markdown elements to explicit renderers: inline code and tables use shared components, and fenced code uses the same code-block composition as other examples.
+## Choose a target
 
-> Prose styles should belong to the prose elements. A paragraph inside a card should keep the card component's typography.
+<PathPicker kind="ui" />
 
-The preview below is nested in a Markdown blockquote to exercise that boundary:
+## Build an Astro page
 
-> <ComponentPreview />
+### Compose the controls
 
-## Color themes
+An Astro component renders HTML on the server. A Button can submit an ordinary form without a client script. For an action that updates the current page, attach the event listener in a `<script>` block. The [reading counter guide](/guides/ui/quick-start) shows how to announce changes to a screen reader as well.
 
-Use the theme control in the header to switch between light and dark. Components use the shared theme tokens in both modes.
+### Keep the shared styles together
+
+Install the component source and stylesheets from the same registry revision. A component can depend on a theme variable that an older stylesheet doesn’t define.
+
+### Color themes
+
+Use a [variant](/docs/ui/composition#choose-a-variant-before-adding-css) to change one button’s emphasis. For a new brand color across the app, [change the theme](/docs/ui/composition#try-theming) so every primary control inherits it.
+
+If you maintain a registry for other teams, the [`@hulla/ui` package](/docs/ui/exports) includes tools for generating component source. An app that uses those components imports its local files directly.

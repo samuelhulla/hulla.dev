@@ -13,7 +13,7 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 import PackageIcon from '@/components/site/PackageIcon.astro'
 import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
 import { ArrowRight, BookOpen } from '@lucide/astro'
-import { docPackages, type DocPackage } from '@/data/docs'
+import { versions, docPackages, type DocPackage } from '@/data/docs'
 import { packagePreviews } from '@/data/package-previews'
 import { guides } from '@/data/guides'
 
@@ -51,7 +51,7 @@ const highlighter = await createShikiCodeHighlighter({
         <div>
           <p class="text-muted-foreground mb-3 flex items-baseline gap-2 font-mono text-xs">
             {pkg.title}
-            {pkg.status && <span class="font-sans">{pkg.status}</span>}
+            <span>v{versions[pkg.kind]}</span>
           </p>
           <h3
             tabindex="-1"
@@ -78,9 +78,11 @@ const highlighter = await createShikiCodeHighlighter({
               />
             </CodeBlock>
           )}
-          <figcaption class="text-muted-foreground text-sm leading-6">
-            {preview.caption}
-          </figcaption>
+          {!preview.demo && (
+            <figcaption class="text-muted-foreground text-sm leading-6">
+              {preview.caption}
+            </figcaption>
+          )}
         </figure>
 
         <p class="package-use-case text-muted-foreground text-xs leading-5">

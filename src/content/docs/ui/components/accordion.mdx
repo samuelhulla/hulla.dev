@@ -1,0 +1,123 @@
+---
+title: 'Accordion'
+description: 'An accordion groups related sections under headings that expand to reveal their content.'
+---
+
+import CatalogExample from '@/components/docs/catalog/accordion.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+An FAQ usually works best when opening a second answer leaves the first available for comparison. In a narrow settings panel, you may prefer to keep just one section open. For a single optional section, use a [Collapsible](/docs/ui/components/collapsible).
+
+## Examples
+
+Independent items each track whether they’re open. Grouping items lets the group decide what happens to the previous answer when you expand the next one.
+
+<CatalogExample />
+
+## Comparing answers
+
+Use the same `name` on items when only one answer should stay open. Omit the shared name if readers might compare answers. Keep links in the content so clicking a link doesn’t toggle the answer.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="accordion" extras="" />
+
+### Astro example
+
+```astro {9,16}
+---
+import Accordion from '@/components/accordion/accordion.astro'
+import AccordionContent from '@/components/accordion/accordion-content.astro'
+import AccordionItem from '@/components/accordion/accordion-item.astro'
+import AccordionTrigger from '@/components/accordion/accordion-trigger.astro'
+---
+
+<Accordion>
+  <AccordionItem name="product-faq" open>
+    <AccordionTrigger>Can I invite external collaborators?</AccordionTrigger>
+    <AccordionContent>
+      Yes. Guests can be limited to individual projects and removed at any time.
+    </AccordionContent>
+  </AccordionItem>
+  <AccordionItem name="product-faq">
+    <AccordionTrigger>How does billing work?</AccordionTrigger>
+    <AccordionContent>
+      Plans are billed per active member. Guests and archived members are free.
+    </AccordionContent>
+  </AccordionItem>
+</Accordion>
+```
+
+### React Native
+
+<NativeExample name="Accordion" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {35,46}
+import { useState } from 'react'
+import { Platform } from 'react-native'
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTriggerText,
+  AccordionContentText,
+  AccordionTrigger,
+  AccordionContent,
+} from '@/components/ui/accordion'
+import { Text } from '@/components/ui/typography'
+export default function AccordionExample() {
+  const [open, setOpen] = useState<string | null>('rest')
+  const items = [
+    {
+      id: 'rest',
+      title: 'How long should I rest?',
+      body: 'Start with 90 seconds between working sets. Take more time when your breathing or technique needs it.',
+    },
+    {
+      id: 'warmup',
+      title: 'Do warm-up sets count?',
+      body: 'Record warm-up sets separately so working volume stays easy to compare.',
+    },
+    {
+      id: 'history',
+      title: 'Can I change a previous session?',
+      body: 'Yes. Editing a session updates that entry without rewriting a saved template.',
+    },
+  ]
+  return (
+    <>
+      <Accordion>
+        {items.map((item) => (
+          <AccordionItem key={item.id}>
+            <AccordionTrigger
+              nativeID={`native-${item.id}-trigger`}
+              {...(Platform.OS === 'web' && open === item.id
+                ? { 'aria-controls': `native-${item.id}-content` }
+                : {})}
+              expanded={open === item.id}
+              onExpandedChange={(expanded) =>
+                setOpen(expanded ? item.id : null)
+              }
+              accessibilityLabel={item.title}>
+              <AccordionTriggerText>{item.title}</AccordionTriggerText>
+            </AccordionTrigger>
+            <AccordionContent
+              open={open === item.id}
+              nativeID={`native-${item.id}-content`}
+              accessibilityLabel={item.title}
+              accessibilityLabelledBy={`native-${item.id}-trigger`}>
+              <AccordionContentText>{item.body}</AccordionContentText>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Each trigger and content part receives state explicitly. This example
+        allows one answer open at a time.
+      </Text>
+    </>
+  )
+}
+```

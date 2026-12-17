@@ -1,0 +1,164 @@
+---
+import { Input } from '@/components/input/input'
+import { Search } from '@lucide/astro'
+import { reference, type ReferenceKind } from '@/lib/reference'
+type Props = { kind: ReferenceKind }
+const { kind } = Astro.props
+const { all, total } = reference(kind)
+const placeholder =
+  kind === 'cli' ? 'Find a command or flag' : 'Find a symbol or import path'
+const entries = all.map((e) => [
+  e.name,
+  e.href,
+  e.category,
+  e.kind,
+  e.imports.map((i) => i.path).join(' ') + (e.usage ? ' ' + e.declaration : ''),
+])
+---
+
+<reference-search data-component-boundary>
+  <div class="relative">
+    <label class="sr-only" for="symbol-search">
+      {placeholder}
+    </label>
+    <Input
+      id="symbol-search"
+      type="search"
+      controlSize="lg"
+      class="pl-10 pr-20"
+      placeholder={placeholder}
+      autocomplete="off"
+    />
+    <Search
+      size={17}
+      class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground"
+      aria-hidden="true"
+    />
+    <span class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 font-mono text-xs text-muted-foreground">
+      {total} {kind === 'cli' ? 'cmds' : 'exports'}
+    </span>
+  </div>
+  <output
+    for="symbol-search"
+    role="status"
+    class="text-sm text-muted-foreground"></output>
+  <nav aria-label="Reference results" hidden></nav>
+  <script
+    type="application/json"
+    set:html={JSON.stringify(entries).replaceAll('<', '\\u003c')}></script>
+</reference-search>
+<style>
+  reference-search {
+    display: block;
+    min-width: 0;
+  }
+  output:not(:empty) {
+    display: block;
+    padding: 1rem 0 0.45rem;
+  }
+  nav {
+    max-height: min(60vh, 28rem);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  nav :global(a) {
+    font-size: 0.875rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-top: 1px solid var(--color-border);
+    padding: 0.75rem 0.45rem;
+    color: var(--color-muted-foreground);
+    text-decoration: none;
+  }
+  nav :global(a:hover) {
+    background: var(--color-hover-surface);
+  }
+  nav :global(strong) {
+    font:
+      500 0.9rem/1.5 'IBM Plex Mono',
+      monospace;
+    color: var(--color-primary-text);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 30rem) {
+    reference-search :global(input) {
+      font-size: 1rem;
+      padding-right: 0.5rem;
+    }
+    reference-search span {
+      display: none;
+    }
+  }
+</style>
+<script>
+  class ReferenceSearch extends HTMLElement {
+    connectedCallback() {
+      const entries = JSON.parse(
+        this.querySelector('script')!.textContent!
+      ) as [string, string, string, string, string][]
+      const search = this.querySelector('input')!
+      const status = this.querySelector('output')!
+      const list = this.querySelector('nav')!
+      const catalog = this.parentElement?.querySelector<HTMLElement>(
+        '[data-reference-groups]'
+      )
+      const update = () => {
+        list.replaceChildren()
+        const q = search.value.toLowerCase().trim()
+        list.hidden = !q
+        if (catalog) catalog.hidden = Boolean(q)
+        if (!q) {
+          status.textContent = ''
+          return
+        }
+        const terms = q.split(/\s+/)
+        const rank = ([name]: string[]) =>
+          name!.toLowerCase() === q
+            ? 0
+            : name!.toLowerCase().startsWith(q)
+              ? 1
+              : 2
+        const hits = entries
+          .filter(([name, , category, kind, path]) => {
+            const haystack = [name, category, kind, path]
+              .join(' ')
+              .toLowerCase()
+            return terms.every((t) => haystack.includes(t))
+          })
+          .sort((a, b) => rank(a) - rank(b))
+        status.textContent = hits.length
+          ? hits.length + (hits.length === 1 ? ' match' : ' matches')
+          : 'No matches. Try a shorter name or remove the module path.'
+        for (const [name, href, category, kind] of hits) {
+          const a = document.createElement('a')
+          const label = document.createElement('strong')
+          label.textContent = name
+          a.href = href
+          a.append(label, category + ' · ' + kind)
+          list.append(a)
+        }
+      }
+      search.oninput = update
+      search.onkeydown = (e) => {
+        if (e.key === 'Enter' && search.value.trim()) {
+          e.preventDefault()
+          list.querySelector('a')?.click()
+        }
+        if (e.key === 'Escape') {
+          search.value = ''
+          update()
+        }
+      }
+      list.onclick = () => {
+        search.value = ''
+        update()
+      }
+      update()
+    }
+  }
+  if (!customElements.get('reference-search'))
+    customElements.define('reference-search', ReferenceSearch)
+</script>

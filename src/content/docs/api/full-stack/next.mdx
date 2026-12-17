@@ -1,15 +1,21 @@
 ---
 title: 'Next.js'
-description: 'Serve your API from a Next.js App Router Route Handler.'
+description: 'The Next.js integration serves a shared API contract through a Route Handler in the App Router.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The `@hulla/api-next/server` adapter lets a Next.js Route Handler serve your API. Add it to an App Router project to make the contract's routes available over HTTP.
+An optional catch-all route lets several API URLs share one file. Next.js passes each matching request to the adapter, which selects the handler from your contract. The example lets a client look up a user and change their name.
 
-We'll mount an API at `/api` and try a request. To cache server-side Fetch calls, see [Next.js data and caching](/docs/api/full-stack/next-data).
+For cached reads in Server Components, see [Next.js data and caching](/docs/api/full-stack/next-data).
 
-## Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing Next.js App Router application, then add the API packages and a supported schema library:
 
@@ -24,9 +30,13 @@ Start with an existing Next.js App Router application, then add the API packages
 
 `@hulla/api-next` has separate `/server` and `/client` entrypoints. Route Handler code imports `/server`; server-side cache policy code imports `/client`. There is no mixed root entrypoint.
 
-## Define an API the application can mount
+### Look up and rename a user
 
-Keep the contract in shared code. This example declares one read and one mutation under `/api/users`:
+The same URL handles two operations. `GET /api/users/ada` reads the profile and `PATCH /api/users/ada` changes the name. Next.js checks the method exports on the route file before the adapter sees the request.
+
+<Collapsible>
+<CollapsibleTrigger>Contract and handlers for reading and renaming a user</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -58,8 +68,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the same route tree in a server-only module:
-
 ```ts
 // src/api/server.ts
 import 'server-only'
@@ -81,13 +89,21 @@ export const implementation = server.implement({
 })
 ```
 
-The contract and implementation are ordinary `@hulla/api` values. See [contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for their full APIs.
+</CollapsibleContent>
+</Collapsible>
 
-## Mount an App Router Route Handler
+<Collapsible>
+<CollapsibleTrigger>Why does reading work while a rename returns 405?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Look for a `PATCH` export next to `GET` in the route file. Next.js chooses a method export before the adapter can match a contract route.
+
+</CollapsibleContent>
+</Collapsible>
 
 Create an optional catch-all Route Handler and export the mounted handler under every HTTP method used by the contract:
 
-```ts
+```ts {5}
 // app/api/[[...api]]/route.ts
 import { nextAdapter } from '@hulla/api-next/server'
 import { implementation } from '@/api/server'
@@ -106,6 +122,8 @@ Export each method the contract needs. If the contract declares `HEAD`, export `
 
 > Next Route Handlers do not support the custom `QUERY` method. `mount()` rejects any implementation or fragment that contains a `QUERY` route.
 
+### Test the endpoint locally
+
 Run the Next development server and call the mounted endpoint:
 
 ```sh
@@ -121,13 +139,13 @@ content-type: application/json
 {"id":"ada","name":"Ada"}
 ```
 
-An unknown user returns the declared `404` JSON response. A known path with a method that is neither exported by Next nor declared by the contract is handled by the boundary that rejects it first.
+An unknown user returns the `404` JSON body declared in the contract. If a method fails, check whether the route file exports it. Next.js can reject the request before the contract sees it.
 
 ## Use native Next request context
 
 Use `nextAdapter().context()` when a handler needs `NextRequest` or the catch-all route parameters:
 
-```ts
+```ts {15}
 // src/api/server.ts
 import 'server-only'
 
@@ -157,9 +175,9 @@ An implementation that declares `adapter.context()` is intentionally bound to th
 
 ## Observe adapter failures
 
-Use `onError` for Next-aware logging or to replace the protocol-safe default response:
+Use `onError` for Next-aware logging or to replace the default response:
 
-```ts
+```ts {2}
 const adapter = nextAdapter<ApiRouteContext>({
   onError({ error, phase, request, route, defaultResponse }) {
     console.error(phase, request.nextUrl.pathname, route?.key, error)
@@ -174,19 +192,19 @@ Options passed to `adapter.mount()` override the adapter defaults for that one h
 
 ## Choose how application code calls the API
 
-Mounting the Route Handler makes the HTTP boundary available; it does not require every caller to use it.
+The Route Handler gives browsers a URL. Server code can also import the implementation directly.
 
-| Caller                                                 | Use                                                           | Why                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------- |
-| Browser component                                      | A browser-safe `fetchTransport()` client                      | The browser must call the mounted endpoint            |
-| Server Component calling another service               | A server-only Fetch client with an absolute `baseUrl`         | The HTTP service is the intended boundary             |
-| Server Component colocated with the implementation     | `inProcessTransport(implementation)` when context is portable | Avoid an internal HTTP round trip                     |
-| Server code that needs Next Data Cache tags and policy | `createNextCache()`                                           | Add typed Next fetch options to declared `GET` routes |
+Use `fetchTransport()` in a Client Component. From a Server Component, the choice depends on where the handler runs.
+
+- **Same server.** If the handler can run without Next’s request context, `inProcessTransport(implementation)` calls it directly.
+- **Another service.** Give the server’s Fetch client an absolute `baseUrl`. For a cached `GET`, [`createNextCache()`](/docs/api/full-stack/next-data) adds Next’s tags and fetch options.
+
+[Compare the two request paths](/docs/api/full-stack/hybrid-rendering).
 
 Read [server and browser calls](/docs/api/full-stack/hybrid-rendering) before choosing between HTTP and an in-process call. Read [Next.js data and caching](/docs/api/full-stack/next-data) for `createNextCache()`, Server Components, invalidation, and browser-cache boundaries.
 
-## Scope and runtime compatibility
+## Does this work in the Pages Router?
 
-This adapter targets App Router Route Handlers. Pages Router API Routes use the separate `NextApiRequest` and `NextApiResponse` lifecycle and are not adapted by `nextAdapter()`.
+`nextAdapter()` expects an App Router Route Handler. A Pages Router route receives `NextApiRequest` and `NextApiResponse`, so copying this file into `pages/api` won’t work.
 
-The mounted handler uses Web request and response primitives. It can run in Next's Node.js runtime or Edge runtime only when the implementation and every dependency support the selected runtime. Next owns runtime selection, middleware, deployment, limits, and response delivery; `@hulla/api` owns the contract lifecycle after the Route Handler receives the request.
+Before switching an App Router handler to Edge, check its imports all the way down to the database driver. A handler can use the Web `Request` API and still depend on a Node-only module.

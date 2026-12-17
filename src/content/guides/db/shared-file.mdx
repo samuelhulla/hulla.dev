@@ -1,0 +1,92 @@
+---
+title: 'Keep two SQLite windows in sync'
+description: 'Two windows can share a SQLite file while each keeps its own database connection. A live query can update one window when the other saves a change.'
+tutorial:
+  outcome: 'A small check that fails if a live view misses an external write.'
+  prerequisites:
+    - title: 'Bun and @hulla/db and @hulla/db-sqlite 0.5.0.'
+      href: /docs/db/installation#sqlite-on-a-device-or-server
+---
+
+In this example, a cashier adds orders and a baker watches the queue on the same laptop. You’ll open the file twice to check that a subscription sees changes made through a different connection.
+
+A write through the same connection can notify a subscriber directly. A second connection can commit without calling any of the first window’s code. The reader checks SQLite’s data version periodically to discover these changes.
+
+The test below checks the ID of a newly inserted ticket. Checking the number of callbacks would be unreliable because the reader can see several writes in one update.
+
+## 1. Open two connections to the same file
+
+Use a fresh directory for this experiment. Both connections need the same filename. Two private in-memory databases would have nothing to share.
+
+```ts filename="bakery.ts" {7}
+import { defineSchema, defineTable, v } from '@hulla/db'
+import { sqlite } from '@hulla/db-sqlite'
+
+const schema = defineSchema({
+  tickets: defineTable({ order: v.string() }),
+})
+const list = schema.query(({ db }) => db.select('tickets'))
+const file = { schema, filename: 'bakery.sqlite' }
+
+const baker = sqlite.initialize({ ...file, functions: { list } })
+await baker.ready()
+const cashier = sqlite(file)
+```
+
+Only the baker provisions storage. Waiting for `ready()` prevents the cashier from racing the first table creation.
+
+## 2. Wait for a baseline
+
+An initial subscription result might already include a write made during setup. Read the initial IDs first. Then listen for one new ID. That makes the check repeatable even when yesterday’s tickets are still in the file.
+
+```ts filename="bakery.ts" {4}
+const seen = new Set((await baker.functions.list()).map((row) => row.id))
+const arrived = Promise.withResolvers<string>()
+const listening = Promise.withResolvers<void>()
+const stop = baker.functions.list.subscribe((snapshot) => {
+  if (snapshot.status === 'error') {
+    listening.reject(snapshot.error)
+    arrived.reject(snapshot.error)
+    return
+  }
+  if (!snapshot.data) return
+  listening.resolve()
+  const fresh = snapshot.data.find((row) => !seen.has(row.id))
+  if (fresh) arrived.resolve(fresh.id)
+})
+```
+
+## 3. Check what the baker sees
+
+A successful insert proves the cashier saved the ticket. Compare the ID with the baker’s next update to prove the other half. Put a deadline on the check so a broken subscription can’t leave your terminal waiting forever.
+
+```ts filename="bakery.ts" {9}
+const timeout = setTimeout(() => {
+  const error = new Error('No update within five seconds')
+  listening.reject(error)
+  arrived.reject(error)
+}, 5000)
+
+try {
+  const sale = listening.promise.then(() =>
+    cashier.insert('tickets', { order: 'Two rye loaves' })
+  )
+  const [ticket, id] = await Promise.all([sale, arrived.promise])
+  if (id !== ticket.id) throw new Error('Unexpected ticket')
+  console.log('On the board:', ticket.order)
+} finally {
+  clearTimeout(timeout)
+  stop()
+  await Promise.all([cashier.close(), baker.close()])
+}
+```
+
+Run `bun bakery.ts` twice. Both runs should print `On the board: Two rye loaves`. This check assumes a single cashier. In a busy shop, track every new ID until the expected one arrives.
+
+## 4. Point the cashier at the wrong file
+
+Change the cashier line to `sqlite.initialize({ ...file, filename: 'other.sqlite' })`. The insert still succeeds. The baker now times out because the two windows watch different files.
+
+Restore the original filename and run the script again. The baseline includes the tickets already on disk, so the next successful run must observe a new ID. Matching only the text “Two rye loaves” would let a stale result pass.
+
+If both windows use the same filename and the test still times out, check their working directories. Relative paths can point to different files. Use the same [absolute path on both connections](/docs/db/sqlite#watch-a-file-shared-by-two-connections) to rule that out.

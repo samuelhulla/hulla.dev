@@ -1,15 +1,65 @@
-export const templateSource = `{
-  "subpath": "web",
-  "update": "never",
-  "outDir": "./project-1"
-}`
+import { children, expression } from './source'
+export function templateCall(options: {
+  subpath: string
+  update: string
+  outDir: string
+}) {
+  return `import gittar from '@hulla/gittar'
 
+await gittar({
+  url: 'acme/starters',
+  subpath: ${JSON.stringify(options.subpath)},
+  update: ${JSON.stringify(options.update)},
+  outDir: ${JSON.stringify(options.outDir)},
+})`
+}
+export const templateSource = templateCall({
+  subpath: 'web',
+  update: 'never',
+  outDir: './project-1',
+})
 export function templateOptions(source: string): {
   subpath: 'web' | 'api'
   update: 'always' | 'never' | 'commit'
   outDir: string
 } {
-  const value = JSON.parse(source) as Record<string, unknown> | null
+  const script = source.replace(
+    /^\s*import\s+gittar\s+from\s+['"]@hulla\/gittar['"];?/,
+    ''
+  )
+  const root = expression(script)
+  const call = root.name === 'AwaitExpression' ? root.lastChild : root
+  const args = call?.getChild('ArgList')
+  const obj = args?.getChild('ObjectExpression')
+  if (
+    !obj ||
+    !args ||
+    script.slice(call?.from, args.from).trim() !== 'gittar' ||
+    children(args).length !== 3
+  )
+    throw Error('Pass one options object to gittar().')
+  const value: Record<string, string> = {}
+  for (const field of children(obj).slice(1, -1)) {
+    if ([',', 'LineComment', 'BlockComment'].includes(field.name)) continue
+    const key = field.getChild('PropertyDefinition')
+    const literal = field.getChild('String')
+    if (!key || !literal)
+      throw Error(
+        'Use plain property names and quoted strings in this preview.'
+      )
+    const name = script.slice(key.from, key.to)
+    if (
+      !['url', 'subpath', 'update', 'outDir'].includes(name) ||
+      Object.hasOwn(value, name)
+    )
+      throw Error('Unexpected or repeated option: ' + name)
+    const raw = script.slice(literal.from, literal.to)
+    value[name] = raw.startsWith('"') ? JSON.parse(raw) : raw.slice(1, -1)
+  }
+  if (value.url !== 'acme/starters')
+    throw Error(
+      'Only the simulated acme/starters repository is available here.'
+    )
   if (!value || (value.subpath !== 'web' && value.subpath !== 'api'))
     throw new Error(
       'This local template contains web/ and api/. Choose either subpath.'
@@ -23,41 +73,4 @@ export function templateOptions(source: string): {
   )
     throw new Error('Set outDir to a destination name of 1–80 characters.')
   return value as ReturnType<typeof templateOptions>
-}
-
-export const installSource = 'hulla ui add --framework astro button'
-export function installPlan(source: string) {
-  const tokens = source.trim().split(/\s+/)
-  if (tokens.slice(0, 4).join(' ') !== 'hulla ui add --framework')
-    throw new Error(
-      'Use hulla ui add --framework <astro|react|solid> <button|dialog>.'
-    )
-  const framework = tokens[4]
-  if (!['astro', 'react', 'solid'].includes(framework ?? ''))
-    throw new Error('Choose astro, react, or solid after --framework.')
-  const components = [...new Set(tokens.slice(5))]
-  if (
-    !components.length ||
-    components.some((name) => name !== 'button' && name !== 'dialog')
-  )
-    throw new Error(
-      'This install preview includes button and dialog. You can list both.'
-    )
-  const suffix = framework === 'astro' ? 'astro' : 'tsx'
-  return components.flatMap((name) => {
-    const files =
-      name === 'button'
-        ? ['button', 'button-group']
-        : [
-            'dialog',
-            'dialog-header',
-            'dialog-title',
-            'dialog-description',
-            'dialog-footer',
-          ]
-    return [
-      ...files.map((file) => `src/components/${name}/${file}.${suffix}`),
-      ...(framework === 'astro' ? [] : [`src/components/${name}/index.tsx`]),
-    ]
-  })
 }

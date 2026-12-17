@@ -1,0 +1,39 @@
+---
+title: 'Draggable'
+description: 'Draggable gives a floating element a handle that people can use to move it around the page.'
+---
+
+import CatalogExample from '@/components/docs/catalog/draggable.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A floating inspector can obscure the work beneath it. Let people move it out of the way. To adjust the space shared by adjacent panes, use [Resizable](/docs/ui/components/resizable).
+
+## Examples
+
+Give the panel a dedicated handle so selecting text in its body won’t move it. Pointer drags and arrow keys should update the same position, including after a reset.
+
+<CatalogExample />
+
+## Keeping controls reachable
+
+Put `DragHandle` in the title area so selecting text in the body won’t move the panel. Give the parent real dimensions and leave padding at its edges. Combine with [Resizable](/docs/ui/components/resizable) if the inspector needs more room.
+
+## Install and inspect
+
+<ComponentFiles family="draggable" extras="" />
+
+### Astro example
+
+```astro {7}
+---
+import DragHandle from '@/components/draggable/drag-handle.astro'
+import Draggable from '@/components/draggable/draggable.astro'
+---
+
+<div class="relative h-72">
+  <Draggable boundaryPadding={12}>
+    <DragHandle aria-label="Move inspector">Inspector</DragHandle>
+    <p>Width 420 px</p>
+  </Draggable>
+</div>
+```

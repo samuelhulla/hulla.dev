@@ -13,7 +13,7 @@ Use `bun run verify` for formatting, lint, types, source integrity, unit tests, 
 
 Tests should exercise observable behavior or transformations that can lose content. Keep editorial wording, exact class lists, and subjective appearance in review; use temporary browser checks for visual work. Shared component behavior belongs in the `@hulla/ui` repository.
 
-The committed UI source is self-contained, so installing and verifying the site does not require a linked package or sibling checkout. To intentionally regenerate it from UI `master`, check out `hulladev/ui` beside this repository and run `bun run ui:sync -- --cli /absolute/path/to/packed/hulla --registry ../ui/generated`; use `bun run ui:check -- --cli ... --registry ...` for the full regeneration check. Neither command adds a tracked local dependency.
+The committed UI source is self-contained, so installing and verifying the site does not require a linked package or sibling checkout. To intentionally regenerate it from the pinned UI release, check out `hulladev/ui` beside this repository at the tag recorded in `.hulla/ui.json` and run `bun run ui:sync -- --cli /absolute/path/to/packed/hulla --registry ../ui/generated`; use `bun run ui:check -- --cli ... --registry ...` for the full regeneration check. Neither command adds a tracked local dependency.
 
 `bun run cv:pdf` exports the three-page A4 CV to `output/Samuel Hulla -CV.pdf`; pass `--include-phone` to include the private phone field.
 
@@ -31,16 +31,18 @@ The same content collection automatically produces a Markdown sibling for every 
 
 Keep page layout and Markdown classes in `src/styles/site.css`. The CLI owns `src/styles.css` and the generated components. Do not add prose-container descendant selectors or overrides targeting shared component parts.
 
-The API content targets `@hulla/api` `2.0.0`. Coverage and example checks use the matching API workspace declarations. Run `bun run build && bun run docs:links` to check all local page, section, and Markdown destinations; the complete `verify` command includes that check.
+The API content targets `@hulla/api` `2.0.2`. Coverage and example checks use the matching API workspace declarations. Run `bun run build && bun run docs:links` to check all local page, section, and Markdown destinations; the complete `verify` command includes that check.
+
+In guides, add `filename="path/to/file.ts"` to code fences that contribute to the finished project. The Project files panel joins blocks with the same filename in reading order. Leave experiments and terminal output unnamed. Diff blocks are excluded.
 
 Follow-along pages can declare `tutorial.outcome` and `tutorial.prerequisites` in frontmatter. Write note, tip, and warning blocks as `> [!TIP] A short title` followed by quoted Markdown. The shared layout and Alert composition render them, and Markdown exports retain their meaning. See `skills/write-hulla-docs/SKILL.md` and `docs/documentation-review.md` for the writing rules and latest review.
 
 ## Release guardrail
 
-This rebuild is private local dogfood. Do not push, tag, publish packages, or deploy it until the UI, CLI, and API beta release checks pass and Samuel explicitly authorizes each public step. Before eventual deployment, replace the local UI registry with an immutable public beta tag, install exact beta versions, regenerate with the published CLI, require no meaningful diff, and repeat a clean self-contained production build.
+Keep this rebuild local until the UI, CLI and API release checks pass and Samuel explicitly authorizes each public step, including pushes, tags, package publication and deployment. Before deployment, verify the pinned public UI tag and exact versions, regenerate with the published CLI, require no meaningful diff and repeat a clean self-contained production build.
 
 ## Documentation updates
 
-The site has no automatic package-validation workflow. Deployment builds the site; optional local verification commands remain available for site development.
+The API sync workflow resolves the stable npm release, checks its Git tag and opens a review PR for changed upstream chapters. The source hashes in `.hulla/docs.json` preserve site edits when an upstream chapter has not changed. Review the rendered pages, release versions in `src/data/docs.ts`, installation instructions and API declarations together before merging. The other packages need a manual release review.
 
 The documentation sync workflow checks daily for a published `@hulla/api` release and can also be run manually with a release tag. It imports the mapped guides without installing or building API/UI packages, records the immutable source commit in `.hulla/docs.json`, and opens or updates one `docs/api-release-sync` pull request. It waits for API v2 rather than replacing the current v2 docs with v1 content. Curated pages outside the mapping stay under site ownership. Review the documentation preview before merging. Automatic PR creation must be allowed in the repository's Actions settings.

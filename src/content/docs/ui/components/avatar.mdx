@@ -1,0 +1,115 @@
+---
+title: 'Avatar'
+description: 'An avatar identifies a person or account with an image, initials or a fallback icon.'
+---
+
+import CatalogExample from '@/components/docs/catalog/avatar.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A portrait helps readers follow a conversation across several comments. Keep the name alongside it, especially when two people have the same initials.
+
+## Examples
+
+Reserve the same space for the fallback and the loaded image. Otherwise a slow portrait can move the text just as someone starts reading.
+
+<CatalogExample />
+
+## When the image fails
+
+Render `AvatarFallback` alongside `AvatarImage`. Use an empty image alt when the name is already visible next to it. In an icon-only menu, give the trigger an accessible name such as “Open Ada’s account”.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="button typography" family="avatar" extras="" />
+
+### Astro example
+
+```astro {8,9}
+---
+import Avatar from '@/components/avatar/avatar.astro'
+import AvatarFallback from '@/components/avatar/avatar-fallback.astro'
+import AvatarImage from '@/components/avatar/avatar-image.astro'
+---
+
+<Avatar>
+  <AvatarFallback>SK</AvatarFallback>
+  <AvatarImage src="/sora.jpg" alt="Sora Kim" />
+</Avatar>
+```
+
+### React Native
+
+<NativeExample name="Avatar" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {17,41}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useState } from 'react'
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+
+const sampleImage =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAAdklEQVR4nO3NwQ1AUBAE0N+HMpwUoApn0ZKDYimAb3d2JhKZ5N1f2/bjE82xY8eOHTt27Njxj+NxWaWGab6ljZ9WbdxZhXF/VcWvqySOrPw4uJLj+MqMUystzq6cGFgJMbZWY3gtxZUVj4srGNdXJKas6Zi1Xk5U9shAIHV55wAAAABJRU5ErkJggg=='
+
+export default function AvatarExample() {
+  const [failed, setFailed] = useState(false)
+  const [invalid, setInvalid] = useState(false)
+  return (
+    <View style={{ gap: 20 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar accessibilityLabel="Alex Morgan">
+          <AvatarImage
+            accessibilityLabel="Alex Morgan avatar"
+            source={{ uri: sampleImage }}
+          />
+        </Avatar>
+        <Text>Loaded image</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Sam Lee">
+          <AvatarFallback>SL</AvatarFallback>
+        </Avatar>
+        <Text>Initials when no image is available</Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel="Jordan Kim">
+          {failed || !invalid ? (
+            <AvatarFallback>JK</AvatarFallback>
+          ) : (
+            <AvatarImage
+              source={{ uri: 'data:image/png;base64,invalid' }}
+              onError={() => setFailed(true)}
+            />
+          )}
+        </Avatar>
+        <Text accessibilityLiveRegion="polite">
+          {failed
+            ? 'Image failed; initials remain available.'
+            : 'Fallback is explicit.'}
+        </Text>
+      </View>
+      <Button
+        variant="outline"
+        onPress={() => {
+          setFailed(false)
+          setInvalid(true)
+        }}>
+        <ButtonText variant="outline">Try unavailable image</ButtonText>
+      </Button>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Image events remain native. The application chooses when to render a
+        fallback.
+      </Text>
+    </View>
+  )
+}
+```

@@ -1,6 +1,6 @@
 ---
 title: 'Generate from OpenAPI'
-description: 'Create a typed client contract from an existing OpenAPI document.'
+description: 'The OpenAPI importer generates a TypeScript contract from an existing API specification.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
@@ -10,11 +10,11 @@ import AlertIcon from '@/components/alert/alert-icon.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 import { TriangleAlert } from '@lucide/astro'
 
-Generate an `@hulla/api` contract from an existing OpenAPI document. The command writes the contract and Zod schemas to `src/api.generated.ts`, with descriptions in `src/api.generated.openapi.ts`.
+Use it when your service provider publishes OpenAPI and you want to call that API through a [typed client](/docs/api/core/clients). Keep your client code separate so you can regenerate the contract when the provider adds or changes routes.
 
-When the API changes, update the OpenAPI document and run the command again.
+## Set up the integration
 
-## Install the generator
+### Install the generator
 
 The default generator writes Zod schemas, so install Zod with `@hulla/api` and the OpenAPI package.
 
@@ -27,7 +27,7 @@ The default generator writes Zod schemas, so install Zod with `@hulla/api` and t
   }}
 />
 
-## Start with a bundled OpenAPI document
+### Start with a bundled OpenAPI document
 
 Save this provider-owned description as `openapi.yaml`:
 
@@ -79,7 +79,7 @@ components:
 
 Bundle external references before importing. The importer resolves references inside the document, primarily `#/components/schemas/...`; it does not fetch remote files or URLs.
 
-## Generate the contract and sidecar
+### Generate the contract and sidecar
 
 <Alert variant="warning" role="alert">
   <AlertIcon>
@@ -136,7 +136,7 @@ export const contract = defineContract({
 
 The generated sidecar preserves the OpenAPI descriptions separately from runtime behavior. The actual file also retains the top-level `components` object from the source document.
 
-```ts
+```ts {4}
 import { defineOpenAPI } from '@hulla/api-openapi'
 import { contract } from './api.generated'
 
@@ -160,11 +160,11 @@ export default defineOpenAPI(contract, {
 
 The application imports `contract` from `api.generated.ts`. The sidecar is used by OpenAPI generation and does not create a second client runtime.
 
-## Call the generated route
+### Call the generated route
 
 Use the generated contract with the same client and transport APIs as a hand-written contract:
 
-```ts
+```ts {11}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './api.generated'
@@ -188,7 +188,11 @@ if (result.status === 200) {
 
 Declared `4xx` and `5xx` responses remain status-discriminated data. Network failures, malformed JSON, content-type mismatches, statuses absent from the contract, and codec decoding failures reject the client call. Ordinary response schemas describe types but are not re-run by the client against otherwise valid JSON.
 
-## Detect generated-file drift
+## What if the provider renames an operation?
+
+In a test copy of the input, change `operationId: getPet` to `findPet` and regenerate. The HTTP path stays the same, but TypeScript now flags `client.getPet`. Update the caller or restore the original specification. Editing the generated key by hand would only last until the next run.
+
+## Check for stale files in CI
 
 Commit both generated files when the application relies on them, then check them in CI:
 
@@ -202,7 +206,7 @@ hulla-openapi check ./openapi.yaml \
 
 The comparison is byte-for-byte. Exclude these generated files from formatters, or run `hulla-openapi import` after formatting, so a formatting-only rewrite does not fail the drift check.
 
-## Review the conversion boundaries
+## What needs a manual check?
 
 The default `zodSchemaCodeGenerator()` converts the HTTP wire schema, not application-side codecs or their encode/decode functions.
 
@@ -222,7 +226,9 @@ The default `zodSchemaCodeGenerator()` converts the HTTP wire schema, not applic
 | Webhooks and operation-specific servers           | Dropped with warnings                                                                                                            |
 | `default` or ranged responses such as `2XX`       | Rejected; declare concrete three-digit statuses                                                                                  |
 
-The default generator covers JSON objects, arrays, strings, numbers, integers, booleans, `null`, enums, constants, unions, intersections, nullability, common string formats, bounds, `required`, and `additionalProperties`. Less common constraints such as `minItems`, `maxItems`, `multipleOf`, `patternProperties`, `$defs`, and `unevaluatedProperties` are not preserved by the default generator. Inspect the generated code when the source document depends on those keywords.
+The default generator supports JSON primitives, objects and arrays. It also handles enums, constants, unions and intersections. Object schemas can use `required` and `additionalProperties`. Common string formats, numeric bounds and nullable fields carry over.
+
+Check for `minItems`, `maxItems`, `multipleOf`, `patternProperties`, `$defs` and `unevaluatedProperties` in the original document. The generated schemas omit those constraints, so a value that passes local validation might still fail at the provider.
 
 Component names must produce unique TypeScript identifiers. Generation rejects names that begin with a number and collisions such as `User-ID` and `User_ID`; rename the components and their references before importing.
 
@@ -232,7 +238,7 @@ OpenAPI 3.0 input produces a warning and a generated 3.1.2 sidecar. Only an inpu
 
 Use the public functions when a build tool needs generated strings or must inspect non-fatal diagnostics:
 
-```ts
+```ts {8,16}
 import {
   generateContractFromOpenAPI,
   readOpenAPIDocument,
@@ -256,6 +262,6 @@ await writeGeneratedOpenAPIContract(generated, {
 
 `generateContractFromOpenAPI()` throws `OpenAPIImportError` when structured diagnostics include an error. Some malformed documents and unresolved references can also throw ordinary errors. The CLI stops on errors but does not print non-fatal warnings; use the programmatic `diagnostics` array when warnings must be reviewed or enforced.
 
-The optional `schemaGenerator` setting accepts an `OpenAPISchemaCodeGenerator` implementation when the generated contract must use another schema library or mapping. That implementation owns imports, component declarations, schema conversion, and object generation.
+To use a different schema library, supply an `OpenAPISchemaCodeGenerator` as `schemaGenerator`. Your generator needs to emit the imports and component declarations as well as the code that constructs each schema and object.
 
 For the code-first direction, continue to [exporting a contract](/docs/api/integrations/openapi/export). For client error behavior, see [errors](/docs/api/core/errors).

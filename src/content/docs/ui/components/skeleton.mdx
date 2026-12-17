@@ -1,0 +1,101 @@
+---
+title: 'Skeleton'
+description: 'A skeleton reserves space for content while a page or component loads.'
+---
+
+import CatalogExample from '@/components/docs/catalog/skeleton.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A list of profile rows has a predictable shape before the data arrives. Show an [Empty state](/docs/ui/components/empty-state) if the request finishes with no results.
+
+## Examples
+
+Reserve the space the final text and portraits will occupy. Matching row height matters more than matching every line of text because it keeps the content below from jumping.
+
+<CatalogExample />
+
+## Ending the loading state
+
+Mark the region busy while fetching. Replace the placeholders with content, an empty state or a retry action when the request settles. Keep an existing list visible during background refreshes.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="button typography" family="skeleton" extras="" />
+
+### Astro example
+
+```astro {5,18}
+---
+import Skeleton from '@/components/skeleton/skeleton.astro'
+---
+
+<section aria-busy="true" aria-label="Loading article" class="grid gap-4">
+  <div class="flex items-center gap-3">
+    <Skeleton class="size-10 rounded-full" />
+    <div class="grid flex-1 gap-2">
+      <Skeleton class="h-3 w-32" />
+      <Skeleton class="h-2.5 w-20" />
+    </div>
+  </div>
+  <Skeleton
+    variant="shimmer"
+    class="aspect-[16/7] w-full [--skeleton-iteration-count:1]"
+  />
+  <Skeleton class="h-3 w-full" />
+  <Skeleton class="h-3 w-4/5" />
+</section>
+```
+
+### React Native
+
+<NativeExample name="Skeleton" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {19,25}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useState } from 'react'
+import { Skeleton } from '@/components/ui/skeleton'
+
+export default function SkeletonExample() {
+  const [loading, setLoading] = useState(true)
+  return (
+    <View style={{ gap: 20 }}>
+      <Button variant="outline" onPress={() => setLoading(!loading)}>
+        <ButtonText variant="outline">
+          {loading ? 'Show loaded content' : 'Show loading state'}
+        </ButtonText>
+      </Button>
+      <View
+        accessibilityLabel="Workout summary"
+        accessibilityState={{ busy: loading }}
+        aria-busy={loading}
+        style={{ gap: 12, minHeight: 100 }}>
+        {loading ? (
+          <>
+            <Skeleton style={{ width: '60%', height: 24 }} />
+            <Skeleton style={{ width: '90%' }} />
+            <Skeleton style={{ width: '75%' }} />
+          </>
+        ) : (
+          <>
+            <Text variant="heading">Upper body A</Text>
+            <Text>6 exercises · 18 sets</Text>
+            <Text tone="muted">Last completed on Tuesday.</Text>
+          </>
+        )}
+      </View>
+      <Text accessibilityLiveRegion="polite" variant="caption" tone="muted">
+        {loading ? 'Loading workout summary.' : 'Workout summary loaded.'}
+      </Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Skeleton geometry follows the content it reserves. Decorative
+        placeholders stay outside the accessibility tree and do not animate.
+      </Text>
+    </View>
+  )
+}
+```

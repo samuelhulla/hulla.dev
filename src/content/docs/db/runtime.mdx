@@ -1,27 +1,39 @@
 ---
-title: Run the database service
-description: Start the supplied query service, connect browser functions and configure the limits your app needs.
+title: 'Run the query service'
+description: 'The query service runs your database functions on a server so a browser can call them over HTTP and subscribe to changes.'
 ---
+
+import Illustration from '@/components/docs/Illustration.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The database service runs your queries and mutations and sends live results to the browser. Start it alongside your app and PostgreSQL when you use its remote functions. A [local SQLite database](/docs/db/sqlite) opens inside its application and needs no service.
+Run the service when your frontend needs access to [queries and mutations](/docs/db/functions) backed by PostgreSQL. The browser only needs the service URL. The PostgreSQL connection string stays on the server.
 
 This page configures the service created in [Build a live task list](/guides/db/quick-start).
 
+## Do I need the service?
+
+A script that [opens PostgreSQL directly](/docs/db/postgres) can run on its own. A web page that calls generated functions needs a reachable service. If server rendering works but the list never changes in a browser, check [the browser endpoint](#connect-browser-functions) first.
+
+When two tabs share a task list, the tab that creates a task can finish writing before the other tab receives the updated list. The service refreshes the subscription only after the transaction commits. If the transaction rolls back, the subscriber keeps its previous result.
+
+<Illustration
+  kind="service"
+  title="Follow a write from a second tab"
+  summary="The first browser subscribes through the service. When the second tab inserts a task and the mutation commits, the service refreshes the affected query and sends a new result. A rollback leaves the original rows intact."
+/>
+
 ## Choose a command
 
-| Command    | Effect                                                                     |
-| ---------- | -------------------------------------------------------------------------- |
-| `generate` | Creates typed entrypoints and service artifacts without opening a database |
-| `init`     | Creates fresh storage or verifies an existing schema                       |
-| `dev`      | Watches source, migrates its owned local database and reloads the service  |
-| `migrate`  | Applies supported schema changes; `--check` previews without changing data |
-| `hulla-db-serve` | Verifies storage and runs prepared artifacts without a watcher             |
-| `studio`   | Opens the optional local schema and data workbench                         |
+For local development, start with `hulla-db dev`. It watches your source files, applies supported changes to the local database it manages and reloads the service. Run [Studio](#inspect-the-database-in-studio) alongside it to inspect the rows.
 
-With the [database CLI and Bun](/docs/db/installation#local-development-requirements),
-start local development from your app directory:
+When you [deploy a service](/docs/db/deployment), you can run those steps separately.
+
+1. **Build.** `hulla-db generate` creates the client and service files without opening the database.
+2. **Prepare storage.** `hulla-db init` creates new storage or checks an existing schema. For a schema change, preview it with `hulla-db migrate --check` before running `hulla-db migrate`.
+3. **Start the service.** `hulla-db-serve` checks the database and runs the prepared files. It doesn’t watch for edits.
+
+To start locally, install [the database CLI and Bun](/docs/db/installation#local-development-requirements) and run this in your app directory.
 
 <DocsPackageManagerCommand
   commands={{
@@ -37,12 +49,12 @@ Commands default to `db.config.ts` in the current directory. Pass
 pointing to that entrypoint when you need to set allowed origins, authentication
 or the listener. Your app's development server runs separately.
 
-## Let local schema changes reload automatically
+### Let local schema changes reload automatically
 
 With no `database.server.url` or `DATABASE_URL`, `dev` downloads and verifies
 the managed PostgreSQL build on first use. It caches the archive, initializes
 local storage, generates bindings and starts the service. Local data persists
-in `.hulla/postgres`; add `.hulla/` to your application's `.gitignore`.
+in `.hulla/postgres`; add `.hulla/postgres/` to your application's `.gitignore`.
 
 Saving a supported schema change regenerates and validates the code, applies the
 database migration and restarts the service. Adding a defaulted field fills existing
@@ -58,9 +70,9 @@ the supported changes and read-only preview.
 Ctrl-C stops the service and its owned PostgreSQL process while preserving local
 data for the next run. For an external database, only the service is stopped.
 
-## Set the listener and browser origin
+### Set the listener and browser origin
 
-```ts filename="db.config.ts"
+```ts filename="db.config.ts" {4}
 import { defineConfig } from '@hulla/db/config'
 
 export default defineConfig({
@@ -103,8 +115,8 @@ Use `hulla-db studio --read-only` to inspect an already running database separat
 For a PostgreSQL adapter entrypoint, configure the generated client in one module
 that screens can import.
 
-```ts filename="db/client.ts"
-import { createClient } from './_generated/server/_client'
+```ts filename="src/db.ts"
+import { createClient } from '../db/_generated/server/_client'
 
 export const client = createClient({ url: '/db', credentials: 'include' })
 export const api = client.functions
@@ -119,38 +131,28 @@ For framework startup and SSR, choose a [recipe](/docs/db/meta-frameworks).
 
 ## Use direct database calls on the server
 
-Import `db` from `./db/_generated/server` in trusted application code. Authenticate
+Import `db` from `./db/server` in trusted application code. Authenticate
 and authorize the request there; it does not need browser runtime setup.
 See [read and write data](/docs/db/database) for builders and transactions.
 
 ## Set execution budgets
 
-Defaults keep an individual invocation bounded. Raise the budget around a real
-workload, rather than making every operation unbounded:
+If a report legitimately needs ten seconds, add a `limits` field beside `schema` in the existing `db.config.ts`. Keep the listener, allowed origins and authentication settings.
 
-```ts filename="db.config.ts"
-export default defineConfig({
-  database: {
-    server: { url: process.env.DATABASE_URL! },
-    client: { url: 'http://localhost:3001', credentials: 'include' },
-  },
-  limits: { executionMs: 10_000, outputBytes: 24 * 1024 * 1024 },
-})
+```ts
+limits: { executionMs: 10_000, outputBytes: 24 * 1024 * 1024 },
 ```
 
-Keep the `defineConfig` import from the earlier setup. A final query/mutation declaration can
-override individual limits too; extensions cannot. Omitted settings inherit the
-config, then the defaults in the [reference](/docs/db/reference#execution-limits).
+You can also override individual limits when you declare a query or mutation. Any settings you omit inherit the [service defaults](/docs/db/reference#execution-limits).
 
 The execution deadline covers server work, including lock waits and retries—not
 the browser's upload/download time. Near-limit development diagnostics report
 usage without logging submitted values. Exceeding a budget fails the operation
 and prevents a mutation commit.
 
-## Match browser deadlines to longer work
+### Match browser deadlines to longer work
 
-For a deliberately longer server operation, raise `database.client` deadlines
-in `db.config.ts` before regenerating:
+The browser can stop waiting before a long operation finishes. In the [schema-file recipes](/docs/db/meta-frameworks), change `database.client` in `db.config.ts` and regenerate the browser bindings. With the adapter setup, set the deadlines on the [client you create](#connect-browser-functions).
 
 ```ts
 // Inside database.client:

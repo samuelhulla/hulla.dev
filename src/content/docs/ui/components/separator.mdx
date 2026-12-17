@@ -1,0 +1,78 @@
+---
+title: 'Separator'
+description: 'A separator marks a visual break between groups of related content or actions.'
+---
+
+import CatalogExample from '@/components/docs/catalog/separator.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A thin rule can mark the gap between groups of tools. If a reader needs a name for the next group, add a heading.
+
+## Examples
+
+A horizontal rule usually gets its width from the container. A vertical one needs a height, either set directly or inherited by stretching it across a toolbar.
+
+<CatalogExample />
+
+## Grouping actions
+
+Use a horizontal separator between sections. In a row, give the parent a height or stretch the items. If headings already explain the grouping, a decorative line is enough.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="separator" extras="" />
+
+### Astro example
+
+```astro {10,17}
+---
+import Separator from '@/components/separator/separator.astro'
+---
+
+<article>
+  <header>
+    <h2>Project Atlas</h2>
+    <p>Design system migration</p>
+  </header>
+  <Separator class="my-4" />
+  <Separator class="my-4">Current status</Separator>
+  <dl class="flex h-10 items-center gap-4">
+    <div>
+      <dt>Status</dt>
+      <dd>Active</dd>
+    </div>
+    <Separator orientation="vertical" />
+    <div>
+      <dt>Owner</dt>
+      <dd>Sora Kim</dd>
+    </div>
+  </dl>
+</article>
+```
+
+### React Native
+
+<NativeExample name="Separator" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {9,12}
+import { Separator } from '@/components/ui/separator'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+
+export default function SeparatorExample() {
+  return (
+    <View style={{ gap: 16 }}>
+      <Text testID="native-description">Horizontal separation</Text>
+      <Separator />
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        <Text>First</Text>
+        <Separator orientation="vertical" />
+        <Text>Second</Text>
+      </View>
+    </View>
+  )
+}
+```

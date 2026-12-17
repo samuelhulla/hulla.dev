@@ -1,31 +1,43 @@
 ---
-title: hulla CLI reference
-description: Look up implemented hulla CLI commands, flags, config fields, and their exact defaults.
+title: 'Flags and diagnostics'
+description: 'The hulla CLI reads your project configuration from the directory where you run the command. Use hulla doctor to check what it found.'
 ---
 
-Look up commands, flags, and configuration defaults for the `hulla` CLI. The npm package is named `hulla`, and its executable requires Bun.
-
-Configure the app once with `hulla ui init`, then reuse its saved source, framework and paths. Start with [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs); the tables below explain individual command inputs.
+Install the `hulla` npm package in an environment with Bun. For the full set of flags accepted by one command, see [command help](/docs/cli/exports). To troubleshoot an installation, start with `hulla doctor` in the app directory.
 
 ## Commands and aliases
 
-Use `hulla --version` and `hulla --help` to inspect the installed release.
+Run `hulla --version` to check which release is on your path. If you’re following a guide written for another version, check the installed command’s help before copying flags.
 
-| Command                         | Alias                            | Behavior                                                                                                         |
-| ------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `hulla init`                    | `hulla initialize`               | Write project configuration without configuring UI.                                                              |
-| `hulla ui init`                 | `hulla ui i`                     | Configure the UI source, targets, support files, and output paths.                                               |
-| `hulla ui list [query…]`        | `hulla ui ls`, `hulla ui search` | Inspect the selected registry's families, source exports, and filenames.                                         |
-| `hulla ui add [components…]`    | `hulla ui a`                     | Configure UI on first use, then add or update component source and dependencies. Without names, open a selector. |
-| `hulla ui remove <components…>` | `hulla ui r`                     | Confirm removal of each named component directory.                                                               |
-| `hulla doctor`                  | —                                | Inspect detected integrations in the selected package and its workspaces.                                        |
-| `hulla <integration> --check`   | —                                | Inspect UI, style, API, db, or control setup without changing files.                                             |
+```sh
+hulla --help
+```
 
-Bare `hulla`, `hulla ui`, and `hulla api` show help without initializing files. `--help`/`-h` works at every command level, and root `--version`/`-v` prints the installed version. `hulla init --clean` is reserved and exits with an error.
+### Choose the right install command
+
+`hulla install` adds a package to your dependencies. Its aliases are `hulla i` and `hulla add`. For example, `hulla add @hulla/style` installs the styling library.
+
+`hulla ui add` copies component source into your project. This extra `ui` matters. Run the command without names to choose components interactively, or pass several names to copy them together.
+
+```sh
+hulla ui add
+```
+
+The [component installer](/docs/cli/ui) can configure itself on first use. To review the source and destination first, run `hulla ui init`. The top-level `hulla init` configures the CLI itself.
+
+### Check the registry and the project
+
+Run `hulla ui list` to see what’s available from your source. The aliases `hulla ui ls` and `hulla ui search` accept the same filters.
+
+```sh
+hulla ui list card
+```
+
+Run `hulla doctor` to check what the project has installed. Use [the integration checks](#check-installed-integrations) to narrow a failure to one package. The [command reference](/docs/cli/exports) lists every alias and flag.
 
 ### Install packages and set up scripts
 
-With `hulla` 0.5.1 or later, `hulla install` accepts one or more `@hulla/*` packages and `hulla`, with optional versions or tags. The `i` and `add` aliases work the same way. Run from the target package or select it with `--cwd`. The CLI uses `cli.scripts.add` and `cli.scripts.addDev` if configured. Otherwise it detects the package manager.
+`hulla install` accepts one or more `@hulla/*` packages and `hulla`, with optional versions or tags. The `i` and `add` aliases work the same way. Run from the target package or select it with `--cwd`. The CLI uses `cli.scripts.add` and `cli.scripts.addDev` if configured. Otherwise it detects the package manager.
 
 ```sh
 hulla install @hulla/db @hulla/db-postgres --cwd apps/server --scripts
@@ -42,7 +54,7 @@ hulla install @hulla/api-openapi --dev --scripts
 
 Pass your OpenAPI definition path and `--output` to `api:openapi`. Pass the registry definition path to the UI scripts. To copy components into an app, use [the component installer](/docs/cli/ui).
 
-### Run database commands
+### Forward commands to the database CLI
 
 For `@hulla/db` 0.3.4 and later, `hulla install @hulla/db` adds a matching `@hulla/db-cli` dev dependency. Older SDK releases supply `hulla-db` from core. `hulla db` runs the selected project's installed database CLI and forwards database options to it.
 
@@ -86,7 +98,7 @@ Shared options can appear before or after subcommands. Relative paths other than
 
 ```sh
 hulla --cwd '<app-path>' ui add button --yes
-hulla ui add button --cwd '<app-path>' --yes
+hulla ui add button --framework astro --cwd '<app-path>' --yes
 ```
 
 These commands target the same app. Use a distinct `--project-config` when an API command also needs `--config` for generation.
@@ -144,18 +156,22 @@ For UI settings and `cli.cacheDir`, the config's directory is the project root, 
 ```json
 {
   "version": 1,
-  "sources": ["https://github.com/hulladev/ui/tree/master/generated"],
+  "sources": ["https://github.com/hulladev/ui/tree/v0.2.3/generated"],
   "installs": []
 }
 ```
 
-Each install record written by `hulla ui init` includes `sourceUrl`, `libraryName`, `componentsRoot`, `copyFilesRoot`, and `frameworks`. A framework record includes `name`, `templatePath`, `outputPath`, and `tsconfigPath`. Optional fields are `composer` (`"cn"` or `"tailwind-merge"`), `codeRoot`, and `rootTsconfigPath`. `hulla ui init --yes` reuses a saved composer, or selects `cn` for a new install. Saved TypeScript paths and output destinations are reused when the same repository/subdirectory/library changes revision. Explicit root flags intentionally change destinations.
+Each registry installation records where to get the source (`sourceUrl`, `libraryName`) and which directories to copy (`componentsRoot`, `copyFilesRoot`). Each entry in `frameworks` contains `name`, `templatePath`, `outputPath` and `tsconfigPath`. It can also specify `composer`, `codeRoot` and `rootTsconfigPath`.
 
-Optional `hooks.pre` is an array of shell commands run before UI init/add/remove. Optional `hooks.post` accepts strings or objects with `command` and optional `preview` (default `false`). Commands run sequentially from the app root; nonzero exit stops the sequence. Post commands can use `{files}` for changed UI/configuration paths. Preview processing requires explicit `preview: true` and `{files}`; ordinary hooks never run during previews. See [operation hooks](/docs/cli/ui#run-project-commands-before-and-after-ui-operations).
+During `hulla ui init --yes`, the CLI reuses the saved composer (`cn` or `tailwind-merge`). The default for a new install is `cn`. Updating just the revision of the same repository, subdirectory and library preserves your TypeScript paths and output folders. Use explicit root flags to change them.
+
+Use `hooks.pre` for shell commands that need to run before `init`, `add` or `remove`. Each entry in `hooks.post` can be a command string or an object with a `command` and an optional `preview` flag.
+
+The CLI runs commands in order from the app root. A nonzero exit stops the sequence. Use `{files}` in a post command to pass the changed component and configuration paths. A [preview hook](/docs/cli/ui#format-files-after-an-install) only runs if it includes `{files}` and sets `preview: true`.
 
 Sources can be HTTP(S) URLs or local paths. Relative local paths resolve from the UI project root; `~` expands to the home directory. The default remote follows `master`; pin a tag or commit for repeatable inputs.
 
-There are two caches: the project record at `<cli.cacheDir>/ui.cache.json`, and downloaded snapshots under `~/.cache/hulla/gittar`. Follow [UI components](/docs/cli/ui#update-and-remove-deliberately) to refresh them without clearing unrelated cache entries.
+There are two caches: the project record at `<cli.cacheDir>/ui.cache.json`, and downloaded snapshots under `~/.cache/hulla/gittar`. Follow [UI components](/docs/cli/ui#refresh-or-remove-a-component) to refresh them without clearing unrelated cache entries.
 
 ## Check installed integrations
 

@@ -1,0 +1,107 @@
+---
+title: 'Toggle'
+description: 'A toggle is a button with a pressed state that stays active after the user releases it.'
+---
+
+import CatalogExample from '@/components/docs/catalog/toggle.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A formatting toolbar can allow several active styles while limiting alignment to one choice.
+
+## Examples
+
+Bold and italic can both be active. A paragraph can only have one alignment. Decide whether pressing the selected alignment again should clear it or leave it selected.
+
+<CatalogExample />
+
+## Formatting a selection
+
+Use a stable value such as `bold` for each item. When the cursor moves, derive the active values from the new selection. An icon-only toggle needs a name that still makes sense when pressed.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="toggle" extras="" />
+
+### Astro example
+
+```astro {6,12}
+---
+import ToggleGroup from '@/components/toggle/toggle-group.astro'
+import Toggle from '@/components/toggle/toggle.astro'
+---
+
+<ToggleGroup
+  type="multiple"
+  defaultValue={['bold', 'code']}
+  aria-label="Formatting">
+  <Toggle value="bold">Bold</Toggle>
+  <Toggle value="italic">Italic</Toggle>
+  <Toggle value="code">Code</Toggle>
+</ToggleGroup>
+```
+
+### React Native
+
+<NativeExample name="Toggle" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {25}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Toggle, ToggleText } from '@/components/ui/toggle'
+import { Text } from '@/components/ui/typography'
+export default function ToggleExample() {
+  const [pinned, setPinned] = useState(false)
+  const [warmup, setWarmup] = useState(true)
+  const [ghost, setGhost] = useState(false)
+  const [inverted, setInverted] = useState(false)
+  return (
+    <>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <Toggle
+          pressed={pinned}
+          onPressedChange={setPinned}
+          accessibilityLabel="Pin workout">
+          <ToggleText pressed={pinned}>Pin workout</ToggleText>
+        </Toggle>
+        <Toggle
+          defaultPressed
+          onPressedChange={setWarmup}
+          accessibilityLabel="Include warm-up">
+          <ToggleText pressed={warmup}>Include warm-up</ToggleText>
+        </Toggle>
+        <Toggle disabled accessibilityLabel="Unavailable setting">
+          <ToggleText disabled>Unavailable</ToggleText>
+        </Toggle>
+        <Toggle
+          variant="ghost"
+          pressed={ghost}
+          onPressedChange={setGhost}
+          accessibilityLabel="Ghost toggle">
+          <ToggleText variant="ghost" pressed={ghost}>
+            Ghost
+          </ToggleText>
+        </Toggle>
+        <Toggle
+          variant="inverted"
+          pressed={inverted}
+          onPressedChange={setInverted}
+          accessibilityLabel="Inverted toggle">
+          <ToggleText variant="inverted" pressed={inverted}>
+            Inverted
+          </ToggleText>
+        </Toggle>
+      </View>
+      <Text accessibilityLiveRegion="polite">
+        {pinned ? 'Workout pinned.' : 'Workout is not pinned.'}
+      </Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A persistent action with explicit pressed state and a compact surface
+        inside its touch target.
+      </Text>
+    </>
+  )
+}
+```

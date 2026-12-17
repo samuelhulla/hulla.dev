@@ -1,118 +1,52 @@
 ---
 title: '@hulla/api'
-description: 'Type-check HTTP requests, handlers, and clients against one shared contract, across the hosts and transports your app uses.'
-usefulFor:
-  - You want HTTP paths, inputs, statuses, and bodies to stay typed together.
-  - Frontend and backend work should share a contract without sharing server code.
-  - One API must fit several frameworks, runtimes, or process boundaries.
+description: '@hulla/api lets you define an HTTP route once and use it to type-check both the server that handles requests and the client that calls it.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+import Illustration from '@/components/docs/Illustration.astro'
+import PathPicker from '@/components/docs/PathPicker.astro'
 
-import DocsGuideLinks from '@/components/docs/DocsGuideLinks.astro'
+Suppose your profile page reads `user.name`. If the server starts returning `displayName` instead, the page can break even though both projects still compile.
 
-`@hulla/api` keeps methods, paths, inputs, and response types in one shared contract. Your server implements that contract; your client calls it through the transport you choose.
+With `@hulla/api`, the two projects import the same [contract](/docs/api/core/contracts). It’s a TypeScript object that describes the request and the response for each route. When you change the contract, TypeScript shows you which parts of each project need to change.
 
-Using a coding agent? [Install the api skill](/docs/api/installation#optional-agent-skill) for package-specific guidance.
+## Changing a shared contract
 
-<PackageDemoFrame kind="api" class="my-8" />
-
-<DocsGuideLinks
-  label="Start with @hulla/api"
-  items={[
-    {
-      title: 'Build your first route',
-      href: '/guides/api/quick-start',
-      description: 'Contract, handler, and client in one working example.',
-    },
-    {
-      title: 'Understand the model',
-      href: '/docs/api/mental-model',
-      description: 'See what belongs in shared, server, and client code.',
-    },
-  ]}
+<Illustration
+  kind="contract"
+  title="GET /profile"
+  summary="Rename name to displayName in the response. The handler must return the new field and the client must read it. Making the field optional instead only affects the client."
 />
 
-## One contract, one call
+### Which changes break a caller?
 
-```ts filename="src/api/projects.ts"
-import { defineContract, request, response, route } from '@hulla/api'
-import { createClient } from '@hulla/api/client'
-import { inProcessTransport } from '@hulla/api/in-process'
-import { defineServer } from '@hulla/api/server'
+Renaming `name` affects both files. The [handler](/docs/api/core/servers) returns an object with the wrong key, and the [client](/docs/api/core/clients) reads a property that no longer exists.
 
-const contract = defineContract({
-  routes: {
-    createProject: route.post('/projects', {
-      body: request.json<{ name: string }>(),
-      responses: { 201: response.json<{ id: string; name: string }>() },
-    }),
-  },
-})
+Making `name` optional has a different effect. The server can keep returning a name. The client now needs to handle a profile without one before calling `toUpperCase()`.
 
-const implementation = defineServer(contract).implement({
-  createProject: ({ body, response }) =>
-    response(201, { id: crypto.randomUUID(), name: body.name }),
-})
+> [!TIP] Shipping a rename in stages
+> A client already installed on someone’s phone still reads `name`. Return both fields while you update callers. Remove the old field once those clients have upgraded.
 
-const api = createClient(contract, {
-  transport: inProcessTransport(implementation),
-})
+<span id="how-validation-works" class="block scroll-mt-24" aria-hidden="true" />
 
-const result = await api.createProject({ body: { name: 'Documentation' } })
-```
+## Checking incoming data
 
-## What changes for your application?
+TypeScript checks code you compile. Anyone can still send arbitrary JSON to a public endpoint. A [request schema](/docs/api/mental-model) lets the server check that JSON before passing it to your function. You can also use a schema to [convert the input](/docs/api/core/request-transport), for example to trim a display name before saving it.
 
-| Concern            | How it works                                                                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| HTTP behavior      | Methods, paths, headers, and statuses stay explicit. A declared `404` is a typed result the client can handle.                         |
-| Framework choice   | Native adapters connect the implementation to your host. The host keeps routing, middleware, and deployment.                           |
-| Runtime validation | Add a [Standard Schema](https://standardschema.dev/) validator where needed. Type-only declarations skip application-shape validation. |
-| Contract drift     | Missing handlers, undeclared statuses, and incorrect response types become TypeScript errors.                                          |
-
-Use codecs for values such as `Date` that need different in-memory and wire representations.
-
-## How it compares
-
-These tools overlap, but they start from different sources of truth:
-
-| Tool                                         | The source of truth               | It feels most natural when                                                         |
-| -------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
-| `@hulla/api`                                 | A standalone HTTP contract        | HTTP details matter and the same contract must cross different hosts or transports |
-| [tRPC](https://trpc.io/)                     | A server procedure router         | One TypeScript application wants inference directly from its server implementation |
-| [oRPC](https://orpc.dev/)                    | Procedures or a separate contract | You want its RPC/OpenAPI builders and broad procedure ecosystem                    |
-| [ts-rest](https://ts-rest.com/)              | A standalone REST contract        | You want a contract-first REST client with its supported server integrations       |
-| [Hono RPC](https://hono.dev/docs/guides/rpc) | A typed Hono route chain          | The server already belongs to Hono and clients should infer from that app          |
-
-Choose `@hulla/api` when the boundary should outlive any one framework and when transport choice should remain explicit. If the API is only an internal function call, use an ordinary function. If a framework-owned typed client already matches every consumer, adding a separate contract may not buy you enough.
-
-## Choose your next step
-
-The core package includes contracts, clients, servers, Fetch, and in-process calls. Add integrations only for the boundary you need.
-
-<DocsGuideLinks
-  label="API guides"
-  items={[
-    {
-      title: 'Installation',
-      href: '/docs/api/installation',
-      description: 'Install the core package and optional integrations.',
-    },
-    {
-      title: 'Server adapters',
-      href: '/docs/api/servers',
-      description: 'Connect your existing framework or runtime.',
-    },
-    {
-      title: 'Transports',
-      href: '/docs/api/transports',
-      description: 'Choose Fetch, in-process, MessagePort, or WebSocket.',
-    },
-    {
-      title: 'Migration from 1.x',
-      href: '/docs/api/start/migration',
-      description: 'Move an existing application to the current API.',
-    },
-  ]}
+<span
+  id="handling-different-responses"
+  class="block scroll-mt-24"
+  aria-hidden="true"
 />
+
+## Handling different responses
+
+One route can return different data for each status. For example, a successful reservation returns a ticket, while a conflict identifies the seat that’s taken. [Try both outcomes](/guides/api/reservations) to see how checking the status changes the fields available to the caller.
+
+## Choosing a connection
+
+The contract stays the same whether you call a handler in a test or from a browser. Choose a connection based on where the code runs.
+
+<PathPicker kind="api" />
+
+[Install the package](/docs/api/installation) or [build a task API](/guides/api/quick-start). If you already use 1.x, see [migrating a route to 2.x](/docs/api/start/migration).

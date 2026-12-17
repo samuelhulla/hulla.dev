@@ -1,15 +1,15 @@
 ---
-title: Deployment
-description: Deploy your application, persistent query service and PostgreSQL without choosing a specific cloud provider.
+title: 'Deploy a PostgreSQL service'
+description: 'A PostgreSQL deployment needs a host for the database and a place to run the application code that connects to it.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A server-only SQLite app needs a persistent file on its application host. A local-only device app needs its platform’s SQLite storage. Neither requires a subscription service. The supplied HTTP service for shared live views and device replicas currently runs on PostgreSQL. See [architecture choices](/docs/db/mental-model).
+A server route that reads data once can close its connection after the request. If your app also uses [live queries](/docs/db/live-queries), run the [query service](/docs/db/runtime) in a process that can keep subscriptions open between requests.
 
-An application using that service has three parts: your app, the persistent
-query service from `@hulla/db-postgres` and PostgreSQL. Your framework deploys as usual. The service
-maintains subscriptions and runs declared database functions.
+## What to deploy
+
+These requirements apply to PostgreSQL. For other storage options, see [SQLite](/docs/db/sqlite) or [Cloudflare D1](/docs/db/d1).
 
 | Component                            | What its host needs                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------- |
@@ -20,10 +20,9 @@ maintains subscriptions and runs declared database functions.
 
 A container or VM can host the app and service together. Suitable function hosts
 can run direct server operations; keep the subscription service persistent.
-An edge isolate cannot run direct `db` if it forbids native processes, but it can
-serve the frontend or call an application API. Next.js does not require Vercel.
+An edge isolate that forbids native processes cannot run the PostgreSQL adapter. A Cloudflare Worker can open [D1](/docs/db/d1) directly or call your application API.
 
-## Use self-hosted or managed PostgreSQL
+### Use self-hosted or managed PostgreSQL
 
 Supply the PostgreSQL connection URL in server config. A self-hosted instance and
 a compatible managed endpoint use the same PostgreSQL adapter. Devices connect to the HTTP service URL. Keep the database URL on the server.
@@ -58,7 +57,9 @@ asset tracing; other hosts use their normal packaging mechanisms. Use the bundle
 executables for a supported target. Linux musl/Alpine, Linux arm64 and macOS x64
 are not included in this release.
 
-## Initialize fresh storage
+## Prepare the database
+
+### Initialize fresh storage
 
 Use a provisioning credential and `@hulla/db-cli` to initialize or verify storage.
 
@@ -70,7 +71,7 @@ Initialization creates fresh storage or verifies an exact match. Use `migrate`
 for a supported change to an existing database. These commands assume production
 server environment variables are already supplied.
 
-## Apply a schema change
+### Apply a schema change
 
 Build the release first. During a maintenance window, stop application writers,
 the query service and workers, then take a backup. With the new release's schema
@@ -103,6 +104,10 @@ reapply grants, verify the data, and switch back to matching application artifac
 That restore returns to the backup point; the command does not generate destructive
 down migrations.
 
+### Upgrade quota accounting
+
+If you set a PostgreSQL row or storage quota before upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
+
 ## Serve the prepared release
 
 Start the matching application and persistent service with normal runtime credentials:
@@ -122,7 +127,7 @@ can use the app's public origin. When the service has a separate origin, use tha
 service URL and configure CORS and credential transport for it explicitly. The
 PostgreSQL URL remains private in both layouts.
 
-## Share the database handle across requests
+### Share the database handle across requests
 
 The generated server `db` lazily leases native database sessions and drains idle
 ones. Reuse it across requests. Call `db.close()` at application shutdown, not
@@ -137,7 +142,9 @@ A terminated application can lose a commit acknowledgement. Direct operations
 do not replay that uncertain commit. Browser mutations use their existing
 [confirmation flow](/docs/db/live-queries#when-a-mutation-response-is-lost).
 
-## Validate the deployment you choose
+### Test the deployed service from two browsers
+
+Open the same list in two authorized sessions. Create a task in the first. The second should receive it without a reload. Now reload the second session. If the row appears only after reloading, inspect the subscription connection before debugging the insert.
 
 Before routing production traffic, exercise native startup, concurrent requests,
 reused instances, rollback, reconnects and live updates against that host and

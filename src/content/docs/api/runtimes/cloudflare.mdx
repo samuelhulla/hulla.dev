@@ -1,13 +1,19 @@
 ---
 title: 'Cloudflare Workers'
-description: 'Serve your API from a Cloudflare Worker and use its bindings.'
+description: 'The Cloudflare adapter turns your @hulla/api implementation into the fetch handler of a Worker.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-cloudflare` connects your API to a Worker's `fetch()` entrypoint. Mount the implementation there to handle HTTP requests and access bindings such as KV from your handlers.
+Use it when a Worker serves the API or when handlers need Cloudflare resources. The Worker receives bindings such as a D1 database on each request. You can make them available to handlers through [server context](/docs/api/core/server-context). The profile lookup below works without a database.
 
-## Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 This guide assumes the Worker project and its Wrangler configuration already exist. The example uses Zod for request
 and response schemas.
@@ -21,9 +27,13 @@ and response schemas.
   }}
 />
 
-## Mount a route and verify it
+### Export a Worker fetch handler
 
-Declare the HTTP boundary in a module shared by server and client code:
+A request for `GET /api/profiles/ada` gives the handler `params.id`. A D1 binding comes from the Worker environment instead. You can try the path parameter first, then connect a binding without changing the URL.
+
+<Collapsible>
+<CollapsibleTrigger>Profile lookup without a database binding</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -43,8 +53,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -59,9 +67,12 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Mount the implementation as the Module Worker's `fetch` handler:
 
-```ts
+```ts {6}
 // src/index.ts
 import { cloudflareAdapter } from '@hulla/api-cloudflare'
 import { implementation } from './api/server'
@@ -71,8 +82,9 @@ export default {
 }
 ```
 
-The mounted function has the same `(request, env, ctx)` shape that Cloudflare calls. Verify the adapter boundary
-without deploying or opening a port:
+### Test the Worker locally
+
+Cloudflare passes `request`, `env` and `ctx` to the mounted function. You can supply those arguments locally to test it before deploying.
 
 ```ts
 // scripts/verify-worker.ts
@@ -95,19 +107,18 @@ console.log(await result.json())
 The call uses an ordinary Web `Request` and receives an ordinary Web `Response`. In production, Cloudflare supplies
 the real bindings and execution context to that same mounted function.
 
-## Follow the Worker request lifecycle
+<Collapsible>
+<CollapsibleTrigger>Can several requests share the same implementation?</CollapsibleTrigger>
+<CollapsibleContent>
 
-For each HTTP request:
+Yes. Mount once, then read request-specific values when building context. Keep the current user and any per-request work out of module-level variables.
 
-1. Cloudflare calls the exported `fetch` handler with `request`, `env`, and `ctx`.
-2. The adapter matches the method and pathname against the selected contract routes.
-3. It decodes and validates declared path parameters, query values, headers, and any request body.
-4. `@hulla/api` creates server context, runs server middleware, and calls the handler.
-5. The adapter returns the declared result as a Web `Response`.
+</CollapsibleContent>
+</Collapsible>
 
-An unmatched path returns `404`; a known path with the wrong method returns `405` with an `Allow` header. Mounting a
-[server fragment](/docs/api/core/server-composition) limits matching to that fragment's routes. The adapter does not add Worker
-routes or Wrangler configuration around the mounted handler.
+## Where should a binding be read?
+
+Read it from the invocation’s environment in the context factory. Keep the route definition at module scope. To test two environments, call the same fetch handler twice with different bindings.
 
 ## Add bindings to server context
 
@@ -120,7 +131,7 @@ wrangler types
 Pass the generated `Env` type to `cloudflareAdapter()`, then use `adapter.context()` to expose only the native values
 needed by handlers:
 
-```ts
+```ts {13,30}
 // src/index.ts
 import { defineServer } from '@hulla/api/server'
 import { cloudflareAdapter } from '@hulla/api-cloudflare'
@@ -164,22 +175,20 @@ const adapter = cloudflareAdapter<Env, ExecutionContext>()
 `adapter.context()` binds the implementation to the `cloudflare-workers` adapter. Mounting it through Pages, generic
 Fetch, or the in-process transport fails during setup rather than supplying incompatible native state.
 
-## Keep request-body ownership explicit
+## Reading the request body once
 
 The adapter reads a contract-declared body from the Web `Request` before creating context or calling the handler. Read
 the decoded value from the handler's typed `body` field. For a body route, the native `request` visible to a context
 factory has already been consumed.
 
-The Cloudflare adapter does not expose `preserveRequestBody` or `maxBodyBytes`. If outer Worker code also needs the
-body, clone the request before passing the original to the mounted handler. Cloudflare's request limits still apply at
-the platform boundary.
+If the Worker also needs the raw body, clone the request before passing the original to the handler. Cloudflare’s upload limits apply. The adapter has no `preserveRequestBody` or `maxBodyBytes` option.
 
 ## Handle errors, streams, and cancellation
 
 Use `onError` to observe or replace failures while the adapter decodes inputs, creates context, runs server middleware
 or the handler, serializes a response, or converts it to a Web `Response`:
 
-```ts
+```ts {2}
 const adapter = cloudflareAdapter<Env>({
   onError({ error, phase, request, env, ctx, defaultResponse }) {
     console.error(phase, request.url, env.SERVICE_NAME, ctx, error)
@@ -188,7 +197,7 @@ const adapter = cloudflareAdapter<Env>({
 })
 ```
 
-The hook receives the invocation's `env` and `ctx` plus a clone of the protocol-safe default `Response`. Return another
+The hook receives the invocation's `env` and `ctx` plus a clone of the default `Response`. Return another
 `Response` to replace it, or return `undefined` to keep the default. Options passed to `mount()` override adapter
 defaults; `onError: undefined` disables an inherited hook for that mount.
 
@@ -197,7 +206,7 @@ Declared streams become Web `ReadableStream` bodies. Cancelling the response str
 the hook can observe a late stream failure but cannot replace bytes already in flight. The handler's `signal` is the
 incoming `Request.signal`; pass it to work that supports cooperative cancellation.
 
-## Keep non-HTTP events outside this adapter
+## What about scheduled jobs?
 
 The package root targets the Module Worker `fetch(request, env, ctx)` handler. It does not implement legacy Service
 Worker event syntax or Cloudflare's scheduled, queue, email, alarm, or Durable Object lifecycles. Those entrypoints do
@@ -206,10 +215,4 @@ not represent an `@hulla/api` HTTP request and should call application services 
 D1, KV, R2, service bindings, and Durable Object namespaces need no adapter-specific API. Configure them in the
 Worker project, include them in `Env`, and expose the values handlers need through server context.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how application code calls the deployed Worker through the same contract.
-- [Cloudflare's fetch-handler documentation](https://developers.cloudflare.com/workers/runtime-apis/handlers/fetch/)
-  covers bindings, execution context, and deployment behavior.
+See also [Cloudflare's fetch-handler documentation](https://developers.cloudflare.com/workers/runtime-apis/handlers/fetch/).

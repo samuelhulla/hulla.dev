@@ -1,33 +1,28 @@
 ---
 title: 'Adapter requirements'
-description: 'Compare routing, body parsing, errors, and cancellation across server adapters.'
+description: 'An adapter connects a framework’s router to your @hulla/api handlers. The framework determines which parts of an incoming request the adapter can read.'
 ---
 
-Adapters connect your implementation to a server or framework. They all run contract validation and server middleware, but they differ in how they match routes, read request bodies, and handle cancellation.
+Use this comparison when choosing a host or debugging a route that behaves differently after deployment. For instance, a framework may parse the body before the request reaches your handler.
 
-Compare those differences below. For installation and a working route, follow the linked adapter page.
+Jump to [routing](#where-does-routing-come-from), [body limits](#who-reads-and-limits-request-bodies), [responses](#what-happens-to-responses-and-errors) or [cancellation](#how-does-cancellation-reach-your-code). Each adapter page has a working route.
 
-## Choose an execution boundary
+## How each adapter receives a request
 
-The boundary determines which values cross between your client and implementation, and which side controls the request lifecycle.
+Try the same malformed request in two places. Send invalid JSON to an Express app with `express.json()`. Then send it to a Fetch handler. Both can reject the body before the handler runs, but you’ll need different logs to find the parse error.
 
-| Boundary                           | What crosses it                                                                      | Who owns the lifecycle                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Fetch-based HTTP                   | Web `Request` and `Response`, including Web Streams                                  | The server or framework receives the request; `@hulla/api` handles declared contract routes.                 |
-| Node HTTP and framework middleware | Host request and response objects, with a shared Node response writer                | The host owns parsing and response commitment; the adapter connects the host request to the shared executor. |
-| In-process                         | Application values passed directly to the implementation                             | The caller owns invocation and cleanup. Values are not serialized through a URL or JSON body.                |
-| MessagePort                        | Structured-clone messages, with explicit encodings for form data, files, and streams | The bridge owns message delivery and endpoint lifetime.                                                      |
-| Tauri and Dioxus desktop bridges   | JSON-compatible string messages with explicit encodings for bytes and form data      | The bridge owns message delivery and endpoint lifetime.                                                      |
-
-Fetch adapters are a good fit when the host already speaks the Web Request/Response API. Choose an in-process call when client and implementation run in the same process and you want to avoid a serialization boundary. Choose MessagePort when both sides communicate through a MessagePort; desktop bridges use their own string protocol.
+- **[Express](/docs/api/servers/express) and [Fastify](/docs/api/servers/fastify)** parse the body first. Look at the host’s parser and error handler.
+- **[Fetch](/docs/api/transports/fetch)** receives a Web `Request`. Check whether other code already consumed the body.
+- **[In process](/docs/api/transports/in-process)** there’s no JSON text to corrupt. A passing test here tells you little about the HTTP parser.
+- **[MessagePort](/docs/api/transports/message-port)** uses structured clone with special handling for files, forms and streams. [Desktop bridges](/docs/api/transports/desktop-bridges) can carry encoded strings instead.
 
 ## What stays consistent across adapters?
 
-The shared executor applies the contract's input and output validation and runs the implementation's middleware. Adapters pass the parsed request data and host context into that execution. A declared error response is part of the contract result; an unexpected exception follows the adapter's error handling and the host's response lifecycle.
+Once the adapter has read the input, the server applies the contract checks and runs the middleware and handler. A declared error such as a missing user follows the same return path as a successful reply. If the handler throws unexpectedly, consult the adapter’s error hook.
 
-Transport representation is not identical across boundaries. HTTP adapters work with headers and encoded request bodies. In-process calls pass application values directly. MessagePort uses structured clone, with explicit handling for `FormData`, files, and streams. Tauri and Dioxus bridges encode supported values into JSON-compatible strings, including explicit encodings for bytes and form data. A raw native `Response` or other host-specific object is not portable across all transports; use declared response bodies when callers may use different transports.
+Watch for differences **before** validation. Over HTTP, `?tag=blue` supplies a single string and `?tag=blue&tag=green` supplies an array. A local call passes the application value directly. Test both spellings when a filter accepts several tags.
 
-For HTTP query inputs, absent fields remain absent, a single value is represented as a scalar, and repeated values are represented as arrays. In-process execution preserves application values and does not convert them to URL parameters first.
+For a response that works over several transports, declare the body in the contract. A native `Response` object makes sense only to a caller that can receive it.
 
 ## Where does routing come from?
 
@@ -40,13 +35,17 @@ Some adapters register each contract route with the host's router. Others mount 
 | Next.js, TanStack Start, React Router, SolidStart, SvelteKit endpoints, Nuxt | The integration maps contract routes into the framework's route-handler model. These integrations reject `QUERY` routes at adapter creation because their supported route APIs do not register them. React Router maps `HEAD` to `GET` and suppresses the body.                                                                                                  |
 | Lambda and other event-based functions                                       | The adapter dispatches after extracting the method and path from the platform event. The platform controls event shape and invocation behavior.                                                                                                                                                                                                                  |
 
-`QUERY` is supported by core dispatch and several native adapters, including Express, Fastify, Hono, H3, Elysia, and Cloudflare. Framework route APIs that do not support it reject implementations containing `QUERY` routes rather than silently omitting those routes. NestJS mounts generated controller routes into its native host router, but its controller generator also rejects `QUERY`. SvelteKit's endpoint adapter rejects `QUERY`, while its [remote-function transport](/docs/api/full-stack/sveltekit-remote-functions) can execute one inside a SvelteKit remote callback. Check the specific adapter guide if your contract uses `QUERY`.
+### Support for the QUERY method
+
+The core router accepts `QUERY`, as do Express, Fastify, Hono, H3, Elysia and Cloudflare. Check support before adding one of these routes to a shared contract. An adapter that can’t register the method rejects the implementation when you mount it.
+
+For example, the NestJS controller generator and SvelteKit endpoint adapter both reject `QUERY`. In SvelteKit, a [remote function](/docs/api/full-stack/sveltekit-remote-functions) can still call the operation directly.
 
 H3 preserves an encoded slash such as `%2F` in a decoded route parameter where other routers may decode it to `/`. If route parameter values must match across hosts, avoid encoding `/` into a path segment or account for the H3 behavior explicitly.
 
 ## Who reads and limits request bodies?
 
-Body ownership determines which parser creates the value that contract validation sees and which setting limits the bytes read.
+The code that reads the request body also sets the size limit. Check that limit first if a large upload fails before your handler runs.
 
 | Adapter                                 | Body handling and limits                                                                                                                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,7 +60,7 @@ Body ownership determines which parser creates the value that contract validatio
 
 For example, an Express application should configure its JSON or multipart parser before the mounted adapter. Setting an HTTP adapter's `maxBodyBytes` does not replace an earlier host parser's own limit, and adapters that reuse parsed bodies do not re-read those bytes to apply their own cap.
 
-Request representations such as JSON, text, bytes, and form data are decoded according to the contract and transport. Multipart field repetition and file bytes are preserved by supported HTTP and MessagePort paths, but the parser that creates `FormData` remains host-owned in middleware-based integrations.
+The contract specifies whether the handler expects JSON, text, bytes or form data. HTTP and MessagePort integrations that support multipart forms preserve repeated fields and file contents. When middleware parses the body, it must supply the `FormData` object.
 
 ## What happens to responses and errors?
 
@@ -71,7 +70,7 @@ The shared Fetch and Node response writers call `onError` for serialization fail
 
 Use `onError` for logging or a host-specific fallback response, and keep expected application failures in declared contract responses. Each adapter exposes host-specific request/context fields to its error callback; see its reference for the exact callback type.
 
-Response headers and cookies also depend on the host boundary. For example, HTTP writers preserve separate `Set-Cookie` values, while an in-process result has no native HTTP header container unless the caller uses the declared response representation.
+HTTP adapters can send multiple `Set-Cookie` headers separately. An in-process call has no HTTP response object. If a caller needs headers, include them in the declared response.
 
 ## How does cancellation reach your code?
 
@@ -87,16 +86,6 @@ Adapters pass an `AbortSignal` to the shared execution context when the host or 
 
 If a client stops reading a stream, exhaust it or call its iterator's `return()` / cancel the reader when you no longer need it. Transport-owned streams are closed when decoding fails, a socket disconnects, or an IPC endpoint closes; application work still needs to honor its signal.
 
-## Adapter-specific details
+## Find the setup for your app
 
-Use the adapter guide for installation, mounting, native context, and exact option types:
-
-- [Node HTTP](/docs/api/servers/node-http)
-- [Express](/docs/api/servers/express), [Fastify](/docs/api/servers/fastify), [Hono](/docs/api/servers/hono), [H3](/docs/api/servers/h3), [Elysia](/docs/api/servers/elysia), and [Koa](/docs/api/servers/koa)
-- [NestJS](/docs/api/servers/nestjs)
-- [Next.js](/docs/api/full-stack/next), [TanStack Start](/docs/api/full-stack/tanstack-start), [React Router](/docs/api/full-stack/react-router), [SolidStart](/docs/api/full-stack/solid-start), [SvelteKit endpoints](/docs/api/full-stack/sveltekit), [SvelteKit remote functions](/docs/api/full-stack/sveltekit-remote-functions), [Nuxt](/docs/api/full-stack/nuxt), and [Astro](/docs/api/full-stack/astro)
-- [Cloudflare Workers](/docs/api/runtimes/cloudflare), [Cloudflare Pages Functions](/docs/api/runtimes/cloudflare-pages),
-  [AWS Lambda](/docs/api/runtimes/aws-lambda), [Azure Functions](/docs/api/runtimes/azure-functions),
-  [Google Cloud Run functions](/docs/api/runtimes/google-cloud-functions), and [Netlify Functions](/docs/api/runtimes/netlify-functions)
-- [Fetch](/docs/api/transports/fetch), [in-process](/docs/api/transports/in-process), [MessagePort](/docs/api/transports/message-port), and [WebSocket](/docs/api/transports/websocket)
-- [Desktop bridges](/docs/api/transports/desktop-bridges)
+If you already have a router, choose your [HTTP server](/docs/api/servers) or [web framework](/docs/api/full-stack). For a function that runs once per invocation, look up the [runtime entry point](/docs/api/runtimes). To move a call into a worker or desktop window, [compare client connections](/docs/api/transports).

@@ -65,6 +65,31 @@ export function remarkDocsCode() {
         }
       })
     }
+    // Keep each numbered heading and its body together so the connector
+    // tracks the actual height of code samples and interactive examples.
+    if (tree.children) {
+      const blocks: Node[] = []
+      let step: Node[] | undefined
+      for (const node of tree.children) {
+        if (node.type === 'heading' && node.depth === 2) {
+          step = undefined
+          if (/^(?:Step )?\d+\.\s/.test(node.children?.[0]?.value ?? '')) {
+            step = []
+            blocks.push({
+              type: 'mdxJsxFlowElement',
+              name: 'div',
+              attributes: [
+                { type: 'mdxJsxAttribute', name: 'class', value: 'doc-run' },
+              ],
+              children: step,
+            })
+          }
+        }
+        if (node.type === 'mdxjsEsm') blocks.push(node)
+        else (step ?? blocks).push(node)
+      }
+      tree.children = blocks
+    }
     visit(tree)
     if (hasCode)
       tree.children?.unshift({

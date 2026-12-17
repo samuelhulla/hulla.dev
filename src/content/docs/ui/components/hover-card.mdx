@@ -1,0 +1,42 @@
+---
+title: 'Hover card'
+description: 'A hover card previews information about a link when someone points to it or moves focus to it.'
+---
+
+import CatalogExample from '@/components/docs/catalog/hover-card.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A short author biography can give readers context without interrupting an article. If the panel contains controls people need to reach on a phone, use a [Popover](/docs/ui/components/popover).
+
+## Examples
+
+Leave time for the pointer to move from the author link into the card. Closing immediately on pointer exit makes it difficult to read or select the preview text.
+
+<CatalogExample />
+
+## Supporting touch
+
+Keep the author’s name as a working link. The destination should include every detail in the preview so people who tap the link get the same information. A short text hint fits a [Tooltip](/docs/ui/components/tooltip).
+
+## Install and inspect
+
+<ComponentFiles family="hover-card" extras="" />
+
+### Astro example
+
+```astro {7,11}
+---
+import HoverCardDescription from '@/components/hover-card/hover-card-description.astro'
+import HoverCardTitle from '@/components/hover-card/hover-card-title.astro'
+import HoverCard from '@/components/hover-card/hover-card.astro'
+---
+
+<a id="author-trigger" href="/people/sora" aria-details="author-card">
+  {' '}
+  Sora Kim{' '}
+</a>
+<HoverCard id="author-card" triggerId="author-trigger">
+  <HoverCardTitle>Sora Kim</HoverCardTitle>
+  <HoverCardDescription>Design systems engineer · Prague</HoverCardDescription>
+</HoverCard>
+```

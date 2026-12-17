@@ -1,0 +1,85 @@
+---
+title: 'Time picker'
+description: 'A time picker lets someone choose a time of day by setting the hour and minutes.'
+---
+
+import CatalogExample from '@/components/docs/catalog/time-picker.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A recurring handoff can be expressed as a time of day. For an event on a particular date, pair it with a [Date picker](/docs/ui/components/date-picker) and specify the time zone.
+
+## Examples
+
+The trigger can follow the reader’s clock format. The form still needs an unambiguous value, particularly around noon and midnight, where 12 PM and 12 AM are easy to mix up.
+
+<CatalogExample />
+
+## Scheduling a meeting
+
+A local time alone cannot identify an instant. Pair it with a [Date picker](/docs/ui/components/date-picker) and the meeting’s time zone. If a clock change skips the requested time, ask for another time before scheduling.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="field typography"
+  family="time-picker"
+  extras="field"
+/>
+
+### Astro example
+
+```astro {8,9}
+---
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import TimePicker from '@/components/time-picker/time-picker.astro'
+---
+
+<Field>
+  <FieldLabel for="handoff-time-trigger">Handoff time</FieldLabel>
+  <TimePicker
+    id="handoff-time"
+    defaultValue="17:30"
+    name="handoffTime"
+    min="09:00"
+    max="20:00"
+    step={30}
+  />
+</Field>
+```
+
+### React Native
+
+<NativeExample name="TimePicker" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {11,19}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { TimePicker } from '@/components/ui/time-picker'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Text } from '@/components/ui/typography'
+export default function TimePickerExample() {
+  const [value, setValue] = useState('18:30')
+  return (
+    <View style={{ gap: 16 }}>
+      <Field>
+        <FieldLabel>Training reminder</FieldLabel>
+        <TimePicker
+          label="Training reminder"
+          value={value}
+          onValueChange={setValue}
+        />
+      </Field>
+      <Text accessibilityLiveRegion="polite">Reminder: {value}</Text>
+      <TimePicker disabled label="Locked reminder" defaultValue="08:00" />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Local 24-hour time. Hour and minute fields support typing and explicit
+        increment buttons; confirm commits the draft.
+      </Text>
+    </View>
+  )
+}
+```

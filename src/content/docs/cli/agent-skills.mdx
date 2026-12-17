@@ -1,15 +1,15 @@
 ---
 title: Install agent skills
-description: Give your coding agent package-specific guidance for using @hulla/* in your application.
+description: 'An agent skill is a set of instructions a coding assistant can consult when working with a Hulla package.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Install the skills for the packages your application uses. Each skill gives a coding agent guidance on architecture, public APIs, and common mistakes, with links to focused documentation.
+Install a skill if you want the assistant to have the package’s conventions available across tasks. For a single question, you can [share one documentation page](#give-an-agent-a-single-page-instead). Installing a skill leaves your application dependencies unchanged.
 
-The skills live in [hulladev/skills](https://github.com/hulladev/skills), a small repository containing instructions and references. Installing them does not require downloading the package source repositories.
+The [skills repository](https://github.com/hulladev/skills) may describe a different release from the one in your app. Check the installed package’s types before adopting an example.
 
-## Install into your application
+## Choose the project directory
 
 Run the following from your application directory. The external [skills CLI](https://github.com/vercel-labs/skills) lets you choose skills and a supported agent, including Codex, Claude Code, or Cursor:
 
@@ -37,7 +37,7 @@ For example, select only the API skill for Codex:
 
 After installation, ask the agent to use the selected skill for a relevant task, such as adding a route while keeping its server implementation out of the browser bundle. Discovery and activation depend on the agent and its configured skill locations; installing an npm package alone does not activate this guidance.
 
-## Choose the matching skill
+## Which skill covers my task?
 
 Skill IDs use the package's unscoped name: `api` for `@hulla/api`, `ui` for `@hulla/ui`, and so on. The [Agent Skills format](https://agentskills.io/specification#name-field) does not allow `@` or `/` in IDs.
 
@@ -57,7 +57,7 @@ Use `ui` for frontend features, redesigns, and component changes in an app that 
 
 This is useful in apps that keep component source in their own tree, where agents may encounter the components before they see the registry configuration.
 
-## Keep guidance aligned with your dependencies
+## Check the version before applying advice
 
 Each skill records the package version and source revision it was reviewed against. Compare that compatibility information with your application's installed version before updating. Skills describe intended usage; they do not replace installed declarations, component source, runtime validation, or application tests.
 
@@ -67,6 +67,6 @@ For a reproducible setup, install from a reviewed tag or commit using the source
 
 You can also copy an entire skill directory, including its references and license, into your agent's supported project location. For Codex, that is `.agents/skills/<skill-name>/`. Copying only `SKILL.md` can omit guidance loaded for native components, database handlers, or migrations.
 
-## Read documentation directly
+## Give an agent a single page instead
 
 Agents that retrieve documentation can start with [`llms.txt`](/llms.txt) and follow the relevant Markdown pages. Use skills for the workflow and architecture guidance, then consult the matching package documentation for the specific API you are changing.

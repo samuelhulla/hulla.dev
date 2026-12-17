@@ -1,9 +1,11 @@
 ---
 title: Configuration
-description: Understand the project settings and UI install records that the hulla CLI reads and writes.
+description: 'The hulla CLI saves settings per project so later commands use the same component registry and file locations.'
 ---
 
-The `hulla` CLI stores project-level defaults in `.hulla/hulla.json` and UI registry/install choices in `.hulla/ui.json`. Keeping these files in version control makes component paths and package-manager commands reproducible across your team.
+The CLI starts with `.hulla/hulla.json` in the selected project. That file points to the UI configuration, usually `.hulla/ui.json`. The UI configuration records which framework you use and where component files belong.
+
+In a monorepo, check the selected app before changing a path. Two apps can use the same registry but keep their components in different directories.
 
 ## Set up once and locate the saved settings
 
@@ -17,11 +19,16 @@ hulla ui add button
 
 Review and commit the generated configuration. Later adds reuse it; use setup flags for scripted initialization or deliberate configuration changes.
 
-To find the active files:
+For example, running `hulla ui add button --cwd apps/web` from a workspace root normally reads these two files.
 
-1. Start from the app selected by `--cwd '<app-path>'`, or the invoking directory.
-2. Open `.hulla/hulla.json`, or the file explicitly selected by `--project-config`.
-3. Follow its `configs.ui` value, default `.hulla/ui.json`, to inspect `sources`, `installs` and `hooks`.
+```text
+apps/web/
+└── .hulla/
+    ├── hulla.json    ← configs.ui points to the second file
+    └── ui.json       ← installs records where Button goes
+```
+
+If a teammate sees different paths, check the script for `--project-config`. That option changes the first file to open.
 
 `configs.ui` resolves from the project root, or can be absolute. UI/setup `--config` selects the project file, not the UI JSON directly. The CLI uses that pointer rather than searching for another UI config. Custom project root rules are explained below.
 
@@ -31,7 +38,7 @@ To find the active files:
 
 ```json filename=".hulla/hulla.json"
 {
-  "$schema": "https://raw.githubusercontent.com/hulladev/cli/v0.3.0/schemas/hulla.schema.json",
+  "$schema": "https://raw.githubusercontent.com/hulladev/cli/v0.5.2/schemas/hulla.schema.json",
   "cli": {
     "scripts": {
       "add": "bun add",
@@ -50,7 +57,9 @@ Use `--project-config .hulla/custom.json` to select another project file. The pa
 
 ### Package managers in workspaces
 
-Initialization reads `packageManager` and lockfiles from the app and its containing declared workspace. It recognizes `package.json` workspace patterns and `pnpm-workspace.yaml`, including exclusions, and stops at the Git boundary. An app's explicit `packageManager` takes precedence over its workspace's value; explicit fields take precedence over lockfile detection.
+When choosing a package manager, the CLI checks the app’s `packageManager` first, then the workspace’s. If neither declares one, it looks for lockfiles.
+
+Workspace discovery respects the patterns and exclusions in `package.json` or `pnpm-workspace.yaml`. It stops at the root of the Git repository.
 
 For example, an app at `<app-path>` inherits a workspace root's `"packageManager": "bun@1.4.0"` when it has no explicit manager of its own:
 
@@ -64,11 +73,7 @@ The CLI records Bun install, development-install, removal, and upgrade commands 
 
 Set `cli.install.scripts` in `.hulla/hulla.json` to control whether `hulla install` adds available scripts to `package.json`.
 
-| Value              | Behavior                                                                         |
-| ------------------ | -------------------------------------------------------------------------------- |
-| `prompt` (default) | Offer missing scripts in an interactive terminal. Skip setup in unattended runs. |
-| `always`           | Add missing scripts, including in CI.                                            |
-| `never`            | Skip script setup.                                                               |
+By default (`prompt`), the CLI offers to add missing scripts in an interactive terminal and skips this step in unattended runs. Set it to `always` if CI should add scripts too. Choose `never` to manage the scripts yourself.
 
 Use `--scripts` or `--no-scripts` for one install. These settings affect `package.json` scripts. The package manager commands still come from `cli.scripts`. See [available scripts](/docs/cli/reference#install-packages-and-set-up-scripts).
 
@@ -96,18 +101,18 @@ The UI rows below are relative to the active UI config. Let setup populate `inst
 records only for intentional changes. Source, output-root and post-command options on `ui add`
 rerun setup and save choices; `--framework` alone selects a configured target for that operation.
 
-| Saved value                                                               | Setup input                          | Meaning                                                                                                       |
-| ------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `sources` and `installs[].sourceUrl`                                      | `--source <url-or-path>`             | Select one registry; this flag replaces the source list. Edit `sources` for several registries.               |
-| `installs[].frameworks[].name`                                            | `--framework <name>`                 | Select a registry target during init. Later add/remove uses it only to disambiguate configured targets.       |
-| `installs[].codeRoot`                                                     | `--code-root <path>`                 | Root used for `@/` imports.                                                                                   |
-| `installs[].componentsRoot`, initial `installs[].frameworks[].outputPath` | `--components-root <path>`           | Component destinations. Existing per-framework output paths are retained unless explicitly changed.           |
-| `installs[].copyFilesRoot`                                                | `--copy-root <path>`                 | Support-file destination.                                                                                     |
-| `hooks.post`                                                              | `--post-add-command '<command>'`     | Shortcut that replaces post hooks with one ordinary command; `none` clears them.                              |
-| `hooks.pre`, full `hooks.post` list and `hooks.post[].preview`            | Config only                          | Commands around operations; see [UI hooks](/docs/cli/ui#run-project-commands-before-and-after-ui-operations). |
-| `installs[].composer`                                                     | Setup selection; no dedicated flag   | Web class composer: `cn` or `tailwind-merge`.                                                                 |
-| `installs[].frameworks[].tsconfigPath`, `installs[].rootTsconfigPath`     | Setup selection; no dedicated flag   | Saved TypeScript config paths.                                                                                |
-| `installs[].frameworks[].templatePath`                                    | Registry metadata; no dedicated flag | Source template selected by framework.                                                                        |
+| Saved value                                                               | Setup input                          | Meaning                                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `sources` and `installs[].sourceUrl`                                      | `--source <url-or-path>`             | Select one registry; this flag replaces the source list. Edit `sources` for several registries.         |
+| `installs[].frameworks[].name`                                            | `--framework <name>`                 | Select a registry target during init. Later add/remove uses it only to disambiguate configured targets. |
+| `installs[].codeRoot`                                                     | `--code-root <path>`                 | Root used for `@/` imports.                                                                             |
+| `installs[].componentsRoot`, initial `installs[].frameworks[].outputPath` | `--components-root <path>`           | Component destinations. Existing per-framework output paths are retained unless explicitly changed.     |
+| `installs[].copyFilesRoot`                                                | `--copy-root <path>`                 | Support-file destination.                                                                               |
+| `hooks.post`                                                              | `--post-add-command '<command>'`     | Shortcut that replaces post hooks with one ordinary command; `none` clears them.                        |
+| `hooks.pre`, full `hooks.post` list and `hooks.post[].preview`            | Config only                          | Commands around operations; see [UI hooks](/docs/cli/ui#format-files-after-an-install).                 |
+| `installs[].composer`                                                     | Setup selection; no dedicated flag   | Web class composer: `cn` or `tailwind-merge`.                                                           |
+| `installs[].frameworks[].tsconfigPath`, `installs[].rootTsconfigPath`     | Setup selection; no dedicated flag   | Saved TypeScript config paths.                                                                          |
+| `installs[].frameworks[].templatePath`                                    | Registry metadata; no dedicated flag | Source template selected by framework.                                                                  |
 
 In the project config, `configs.ui` selects the UI file and `cli.scripts` defines dependency commands.
 Both are config-only values; `hulla init` supplies the initial scripts from package-manager setup.

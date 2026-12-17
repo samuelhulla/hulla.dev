@@ -1,13 +1,19 @@
 ---
 title: 'Netlify Functions'
-description: 'Serve your API from a Netlify web request function.'
+description: 'The Netlify Functions adapter lets a Netlify site serve the routes in your @hulla/api contract from a serverless function.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-`@hulla/api-netlify-functions` turns your implementation into a Netlify function. Export it from a function file, then configure the public path that serves your API.
+Use a custom path to make the API available under the same domain as the site. Netlify decides whether to invoke the function before the adapter sees the URL. The example maps a public profile URL to the function and tests the resulting route.
 
-## Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 Use Node.js 22 or later and `@netlify/functions` 4.x or 5.x. This adapter targets web request functions that return a response. Background, scheduled, and platform event functions use different handlers.
 
@@ -22,9 +28,13 @@ This guide assumes a Netlify project already exists. The example uses Zod for it
   }}
 />
 
-## Mount one route
+### Give the function a public URL
 
-The example serves `GET /api/profiles/:id`. Declare that path in a module shared by server and client code:
+A file named `api.mts` identifies the function. Its `config.path` determines whether a request for `GET /api/profiles/ada` reaches that function. The contract handles the profile ID once Netlify passes the request through.
+
+<Collapsible>
+<CollapsibleTrigger>Profile route and Netlify adapter</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -49,9 +59,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code. Export the adapter with the implementation so later native-context changes do
-not require a second adapter setup:
-
 ```ts
 // src/api/server.ts
 import { netlifyFunctionsAdapter } from '@hulla/api-netlify-functions'
@@ -69,10 +76,13 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Netlify discovers functions in `netlify/functions` by default. Mount the implementation from an `.mts` entrypoint and
 assign the function a public path:
 
-```ts
+```ts {5}
 // netlify/functions/api.mts
 import type { Config } from '@netlify/functions'
 import { adapter, implementation } from '../../src/api/server'
@@ -87,7 +97,7 @@ export const config: Config = {
 `mount()` returns Netlify's `(request, context) => Promise<Response>` handler. The adapter receives the full pathname;
 it does not remove `/api` before matching the contract.
 
-### Verify the Netlify boundary
+### Test the Netlify function
 
 Start [Netlify Dev](https://docs.netlify.com/api-and-cli-guides/cli-guides/manage-functions/) from the project root:
 
@@ -111,6 +121,15 @@ content-type: application/json
 ```
 
 Port `8888` is Netlify Dev's default; use the port printed by the CLI when the project overrides it.
+
+<Collapsible>
+<CollapsibleTrigger>Which router returned the 404?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Log the incoming pathname at the function entry point. If the function never ran, check the Netlify route pattern. If it ran, compare that pathname with `/api/profiles/:id`.
+
+</CollapsibleContent>
+</Collapsible>
 
 ## Align Netlify routing with the contract
 
@@ -138,28 +157,16 @@ adapter cannot return its `405` response. Omit that gate when one catch-all func
 and the contract should own method matching. If Netlify invokes the function but the contract has no matching path or
 method, the adapter returns its normal `404` or `405` problem response.
 
-## Follow the request lifecycle
+## Did Netlify select this function?
 
-For each web request:
-
-1. Netlify checks `config.path` and, when present, `config.method` before invoking the function.
-2. Netlify passes the original Web `Request` and native `Context` to the mounted handler.
-3. The adapter matches the request method and full pathname against the contract.
-4. `@hulla/api` decodes and validates declared parameters, query values, headers, and body.
-5. It creates server context, runs middleware, and calls the matched route handler with `request.signal` as the portable
-   handler `signal`.
-6. It validates the declared result and creates a Web `Response`.
-7. Netlify sends that response to the caller.
-
-Host routing, access control, or static-file selection can stop a request before this lifecycle. Once the handler is
-running, contract routing and validation determine the response.
+A direct invocation skips Netlify’s URL routing. Compare it with a call through the public path. If only the latter fails, check the path assigned to the function and any redirects that match it.
 
 ## Add Netlify state to server context
 
 Use `adapter.context()` when handlers need a request ID, geo metadata, cookies, deployment information, or other
 Netlify state. Replace the server definition above with an adapter-bound context factory:
 
-```ts
+```ts {9}
 // src/api/server.ts
 import { netlifyFunctionsAdapter } from '@hulla/api-netlify-functions'
 import { defineServer } from '@hulla/api/server'
@@ -206,21 +213,18 @@ delaying the response. That work still counts toward Netlify's execution time. S
 An adapter-native context binds the implementation to `netlify-functions`. Mounting that implementation through a
 different adapter fails during setup instead of supplying incompatible native state.
 
-### Keep request-body ownership explicit
+### Reading the request body once
 
 For a route with a declared body, the adapter reads that body before it creates server context. JSON uses
 `request.json()`, text uses `request.text()`, bytes use `request.arrayBuffer()`, and form data uses
 `request.formData()`. Because Web request bodies are one-shot streams, the same `request` exposed to the context
 factory has already been consumed for that route.
 
-Read the decoded `body` argument in the handler instead of reading `request` again. The Netlify adapter has no
-`preserveRequestBody` option. Code at the outer Netlify boundary that genuinely needs the raw body must clone the
-incoming request before calling the mounted handler, then read the clone without consuming the request passed to the
-adapter.
+Use the handler’s `body` argument for the decoded value. If your Netlify function also needs the raw bytes, clone the request before calling the mounted handler and read the clone. There’s no `preserveRequestBody` option.
 
-## Understand responses and streams
+## Can the function stream a response?
 
-The adapter uses Web response types at the Netlify boundary:
+The Netlify adapter returns a Web `Response`.
 
 | Declared response | Adapter behavior                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------- |
@@ -252,7 +256,7 @@ validation, or Web response creation. Expected application outcomes should remai
 
 A mount-level hook can log the native request ID and keep or replace the fallback:
 
-```ts
+```ts {5,6}
 // netlify/functions/api.mts
 import type { Config } from '@netlify/functions'
 import { adapter, implementation } from '../../src/api/server'
@@ -286,23 +290,8 @@ Passing `onError` to `netlifyFunctionsAdapter()` sets the default for every moun
 hook to `mount()` overrides that default for one function. After a streaming response is committed, the hook can only
 observe a producer failure.
 
-## Keep non-request lifecycles outside the adapter
+## Why did I get a 202 instead of a profile?
 
-> [!WARNING] Keep background work in a separate function
-> Netlify returns `202` immediately for a background function and discards its handler's response. Setting `background: true` on this handler would prevent the declared contract result from reaching the caller. Call a shared application service from a separate background function instead.
+A [Netlify background function](https://docs.netlify.com/build/functions/background-functions/) acknowledges the request immediately and discards the result. Remove `background: true` from the profile handler so the caller gets its JSON.
 
-Scheduled functions and platform event handlers also do not have this request-response contract lifecycle. Keep their
-trigger handling separate and call shared application services beneath the API layer. Netlify's
-[Functions API](https://docs.netlify.com/build/functions/api/) documents the signatures for web requests and platform
-events; its [background functions guide](https://docs.netlify.com/build/functions/background-functions/) covers the
-`202` lifecycle.
-
-The adapter does not configure function paths, method filters, static-file precedence, deployment, access controls, or
-platform limits. Those remain Netlify and application configuration.
-
-## Next steps
-
-- [Implementing the server](/docs/api/core/servers) explains how to turn a contract into a handler tree.
-- [Server context and middleware](/docs/api/core/server-context) covers portable context and request policies.
-- [Calling the API](/docs/api/core/clients) explains how application code calls the deployed function through the same contract.
-- [Adapter requirements](/docs/api/reference/adapter-conformance) compares routing, bodies, streaming, and cancellation across hosts.
+If a scheduled job also needs the profile, extract the lookup into a function that both can call. Give the job its own [Netlify entry point](https://docs.netlify.com/build/functions/api/).

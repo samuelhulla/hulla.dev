@@ -1,17 +1,25 @@
 ---
 title: 'Server and browser calls'
-description: 'Set up a client for the browser and another for code that runs on the server.'
+description: 'A server-rendered page can call an API during rendering and call it again in the browser after the user interacts with it.'
 ---
 
-A browser needs to send a request to call your API. Server code can call the implementation directly when it's already running in the same process.
+import Illustration from '@/components/docs/Illustration.astro'
 
-Both clients use the same [contract](/docs/api/core/contracts). Here's how to set up each one to load a user.
+Both calls can use the same [contract](/docs/api/core/contracts). The browser needs a public endpoint. The server can call the implementation directly if it runs in the same process.
+
+For example, a profile page can load the name on the server and refresh it from the browser after an edit. Separate client modules keep the database connection out of the browser bundle.
+
+<Illustration
+  kind="caller"
+  title="Trace a profile lookup"
+  summary="The browser calls a URL. A server rendering the same page can skip HTTP when the implementation and its context are available in the same process."
+/>
 
 ## Call from the browser
 
 Create a client with [`fetchTransport()`](/docs/api/transports/fetch). It sends requests to the paths in your contract:
 
-```ts filename="src/api/browser-client.ts"
+```ts filename="src/api/browser-client.ts" {6}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -36,7 +44,7 @@ The server must expose the contract at an HTTP endpoint. The [framework pages](#
 
 Use [`inProcessTransport()`](/docs/api/transports/in-process) when your server code can import the implementation. It calls the handler without making an HTTP request back to your own server.
 
-```ts filename="src/api/server-client.ts"
+```ts filename="src/api/server-client.ts" {7}
 import { createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
 import { contract } from './contract'
@@ -54,7 +62,7 @@ Validation and server middleware still run. HTTP route matching and endpoint mid
 > [!WARNING] Keep the local client on the server
 > A filename alone doesn't prevent browser imports. Use your framework's server-only guard or directory convention. Avoid re-exporting this client from a shared module that UI code imports.
 
-## When server code still needs HTTP
+### When server code still needs HTTP
 
 Use Fetch when the API runs in another process or deployment. Use it when you need the endpoint's HTTP middleware or response headers, too.
 
@@ -71,7 +79,7 @@ Some frameworks supply a request-aware `fetch` that can resolve relative URLs. F
 > [!IMPORTANT] Server requests need their own credentials
 > A server-side Fetch call doesn't automatically inherit the browser's cookies or authorization headers. Forward the credentials the call needs, or use a framework API that explicitly handles forwarding. A local call also needs the caller's identity supplied through context; it doesn't inherit a session by running on the server.
 
-## Call inside a framework server function
+### Call inside a framework server function
 
 A framework server function can use the local client inside its callback. The framework handles the browser-to-server request; the local client then runs your API implementation in that callback.
 

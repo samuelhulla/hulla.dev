@@ -1,9 +1,9 @@
 ---
-title: API reference
-description: Look up the constructors, result types, methods, tags, and callback signatures exported by @hulla/control.
+title: 'Result behavior'
+description: 'A result is either a success or a failure. Its tag determines which callbacks run when you chain methods together.'
 ---
 
-Look up `ok()`, `err()`, `tcf()`, and the methods on a `Result`. Start with [Results](/docs/control/results) if you want to see how a caller handles success and failure.
+A result keeps its success or error tag separately from its payload. For example, `unwrap()` can return an `Error` object as a value. Check the branch before deciding what that value means. See the [TypeScript declarations](/docs/control/exports) for overloads.
 
 ## Construct a branch directly
 
@@ -15,33 +15,6 @@ Look up `ok()`, `err()`, `tcf()`, and the methods on a `Result`. Start with [Res
 | `tcf`    | `tcf({ try, catch, finally?, ...tags })` | Executes a try callback and converts a caught value to `Err` |
 
 `ok` and `err` are the most direct choice when the function already knows its outcome. The optional tag replaces that branch's default tag, including an empty string. These constructors do not throw or inspect their payload.
-
-### Constructor signatures
-
-```ts
-import type { Err, Ok } from '@hulla/control'
-
-declare function ok<const T>(value: T): Ok<T>
-declare function ok<const T, const Tag extends string>(
-  value: T,
-  tag: Tag
-): Ok<T, Tag>
-declare function ok<const T, const Tag extends string>(
-  value: T,
-  tag: Tag | undefined
-): Ok<T, Tag | 'ok'>
-declare function err<const E>(error: E): Err<E>
-declare function err<const E, const Tag extends string>(
-  error: E,
-  tag: Tag
-): Err<E, Tag>
-declare function err<const E, const Tag extends string>(
-  error: E,
-  tag: Tag | undefined
-): Err<E, Tag | 'error'>
-```
-
-When omitted, tags are `"ok"` and `"error"`. A supplied tag replaces the default for that constructed branch.
 
 ## Classify an existing value with `result`
 
@@ -70,25 +43,9 @@ const outcome = result<
 
 The predicate classifies the value at runtime and narrows its type. An `unknown` input still leaves the success payload `unknown`; a narrower input union gives a narrower success type.
 
-Tags are available through `.tag` and as literal types. The generic order is `T, E, TagError, TagOk`.
+The generic arguments are `T, E, TagError, TagOk`. Each omitted tag keeps its default. For failures represented by strings or plain objects, use `err()` directly.
 
-For strings or plain objects used as errors, choose `err()` and `Result<T, E>`. `result()` requires an `Error` subtype.
-
-`config` accepts `isError`, `tagOk`, and `tagError`. Omitted tags use `ok` and `error`; providing only one tag customizes only that branch. The implementation chooses a branch by calling `isError(value)` once.
-
-`result` overloads accept optional configuration. Its custom guard has the shape `(value: T | E) => value is E`, and `E` must extend `Error`. Tag generics are ordered `T, E, TagError, TagOk`; for example:
-
-```ts
-declare const value: string | Error
-const tagged = result<string | Error, Error, 'BAD', 'GOOD'>(value, {
-  tagError: 'BAD',
-  tagOk: 'GOOD',
-})
-```
-
-Runtime defaults apply independently when a tag is omitted. The public config shape is `{ isError?: (value: T | E) => value is E; tagError?: TagError; tagOk?: TagOk }`.
-
-## Read and transform a result
+## Which methods run on an error?
 
 | Member                | On `Ok`                     | On `Err`                  | Return behavior                                           |
 | --------------------- | --------------------------- | ------------------------- | --------------------------------------------------------- |
@@ -104,7 +61,7 @@ Runtime defaults apply independently when a tag is omitted. The public config sh
 
 `pair()` is convenient for tuple-oriented callers, but both tuple slots can be `undefined` when the active payload is itself `undefined`. Branch with `isOk()` or `isErr()` when that distinction matters. `unwrap()` is not a success-only accessor: narrow first if failure must not be mistaken for a value.
 
-## Use the public types
+## Type a result with custom tags
 
 ```ts
 import type { Err, Ok, Result, Tagged } from '@hulla/control'

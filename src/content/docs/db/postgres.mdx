@@ -1,0 +1,62 @@
+---
+title: PostgreSQL
+description: 'The PostgreSQL adapter lets a Node.js or Bun application query a shared database using the tables in your TypeScript schema.'
+---
+
+Use it directly in a server route or a background job. If a browser needs to subscribe to changes, you can also expose selected queries through the [query service](/docs/db/runtime). Keep the connection string on the server in both cases.
+
+## Before you start
+
+You’ll need a running PostgreSQL database. [Install the server packages](/docs/db/installation#postgresql-on-a-server) and set `DATABASE_URL` to your connection string. The examples below use a [tasks table](/docs/db/schemas) to produce a report of unfinished work.
+
+## Connect to PostgreSQL
+
+### Prepare a fresh database
+
+If you’ve already initialized your database, [open a connection](#open-a-connection). To change an existing table, [review the migration](/docs/db/deployment#apply-a-schema-change) before applying it.
+
+For an empty database, run `bun scripts/initialize.ts` once with credentials that can create tables.
+
+```ts filename="scripts/initialize.ts" {4,6}
+import { postgres } from '@hulla/db-postgres'
+import { schema } from '../db/schema'
+
+const db = postgres.initialize({ schema, url: process.env.DATABASE_URL })
+try {
+  await db.ready()
+} finally {
+  await db.close()
+}
+```
+
+### Open a connection
+
+Keep the connection in a server module. Its lifetime follows the process. A web server can share this handle across requests.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+
+export const db = postgres({ schema, url: process.env.DATABASE_URL })
+```
+
+### Run the job
+
+The report below closes its handle in `finally`. That’s appropriate for a script that exits. In a long-running web server, closing it after one request would break the next one.
+
+```ts filename="scripts/report.ts" {4}
+import { db } from '../db/server'
+
+try {
+  const open = await db.select('tasks').where({ completed: false }).limit(20)
+  console.log(open.map((task) => task.title))
+} finally {
+  await db.close()
+}
+```
+
+Run `bun scripts/report.ts` from the same directory. An empty array is a successful first read. [Insert a task](/docs/db/database#insert-and-return-a-row) and run the job again. The new title should appear. Close the handle only when the process has finished using it.
+
+## When a browser needs those rows
+
+Keep the database URL private. A server route can check the session and return the rows itself. If the screen should update as other people edit tasks, [register queries and mutations](/docs/db/functions) and [run the service](/docs/db/runtime). The [React guide](/guides/db/quick-start) puts those pieces together.

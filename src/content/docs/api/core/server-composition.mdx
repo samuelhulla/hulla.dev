@@ -1,16 +1,11 @@
 ---
 title: 'Organizing server code'
-description: 'Split a large API into smaller handler files or separately mounted fragments.'
+description: 'You can split a server implementation across files while keeping a single contract and a single URL for each route.'
 ---
 
-As your API grows, move related handlers into separate files. You can assemble those files into one implementation, or create [fragments](#create-independently-mountable-fragments) that can be mounted separately.
+If the goal is to make the code easier to navigate, group handlers by feature and combine them when you call `implement`. Use a [fragment](#create-independently-mountable-fragments) when a group of routes needs its own mount point.
 
 The examples use the contract and server definition from [Server implementations](/docs/api/core/servers).
-
-| Need                                    | Use                                                |
-| --------------------------------------- | -------------------------------------------------- |
-| Keep related handlers in separate files | `ServerHandlersOf` and one root `implement()` call |
-| Mount part of the API on its own        | A fragment from `implement(node, handlers)`        |
 
 ## Assemble handler objects across modules
 
@@ -47,7 +42,7 @@ export const userHandlers = {
 } satisfies Pick<Handlers, 'users'>
 ```
 
-```ts
+```ts {6}
 // src/api/implementation.ts
 import { server } from './server'
 import { healthHandlers } from './health-handlers'
@@ -65,7 +60,7 @@ This keeps modules independently typed while producing one ordinary handler tree
 
 Call `implement(node, handlers)` with a contract route or router. A route node takes its single handler; a router node takes handlers for every route beneath it.
 
-```ts
+```ts {5}
 // src/api/health.ts
 import { contract } from './contract'
 import { server } from './server'
@@ -75,7 +70,7 @@ export const health = server.implement(contract.routes.health, ({ response }) =>
 )
 ```
 
-```ts
+```ts {5}
 // src/api/users.ts
 import { contract } from './contract'
 import { server } from './server'
@@ -92,7 +87,7 @@ export const users = server.implement(contract.routes.users, {
 
 Either fragment can be mounted independently. Here the selected health route is the whole mounted implementation:
 
-```ts
+```ts {4}
 import { fetchAdapter } from '@hulla/api/fetch'
 import { health } from './health'
 
@@ -109,7 +104,7 @@ A router fragment exposes every route below the selected router. Choose a host-s
 
 When one deployment needs the whole contract, pass every fragment to `compose()`:
 
-```ts
+```ts {6}
 // src/api/implementation.ts
 import { server } from './server'
 import { health } from './health'
@@ -118,15 +113,12 @@ import { users } from './users'
 export const implementation = server.compose(health, users)
 ```
 
-Composition follows four rules:
+## Why did composition fail?
 
-- Fragments must originate from the same `defineServer()` root.
-- The scope calling `compose()` accepts fragments created from itself or its descendants, not sibling scopes.
-- Together, the fragments must implement every root route exactly once; missing and duplicate routes are rejected.
-- A fragment created from a scoped server retains that scope's middleware when mounted alone or composed through a compatible ancestor.
+**A route appears twice.** If the `users` fragment already includes `byId`, passing a second fragment for `byId` is a duplicate. Compose the complete router once. Removing both leaves a hole, which `compose` also rejects.
 
-The last rule lets one fragment inherit public middleware and another inherit additional protected-route middleware. See [server context and middleware](/docs/api/core/server-context) for scope and execution-order details.
+**A fragment comes from the wrong server.** Start from the same `defineServer` call. Compose siblings at their common parent. A child scope can accept its own fragments and those below it.
 
-A route declaration may be mounted under more than one router key. Each mounted node has its own key and full path, so each fragment selects the mounted node it implements even when handler functions are reusable.
+**A public route unexpectedly asks for a session.** Look at where the fragment was created. It keeps [that scope’s middleware](/docs/api/core/server-context) when you mount it on its own or compose it higher up.
 
-Continue to [server adapters](/docs/api/servers) to mount the complete implementation or a standalone fragment.
+When you reuse a route under two keys, each mounted path needs its own selection. You can reuse the function that handles them.

@@ -1,13 +1,15 @@
 ---
 title: 'Generate OpenAPI'
-description: 'Generate an OpenAPI document that other tools and teams can use.'
+description: 'The OpenAPI exporter converts your @hulla/api contract into a document that other tools can read.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Generate an OpenAPI JSON or YAML file from your contract with `@hulla/api-openapi`. Keep route definitions in the contract and add descriptions in a separate documentation file.
+Use it to publish documentation or generate a client for another language. Keep editing routes in your TypeScript contract. You can add descriptions and examples in a separate file and regenerate the document when the API changes.
 
-## Install the exporter
+## Set up the integration
+
+### Install the exporter
 
 Install the package beside `@hulla/api` and the Standard Schema library used by the contract. This guide uses Zod.
 
@@ -20,7 +22,7 @@ Install the package beside `@hulla/api` and the Standard Schema library used by 
   }}
 />
 
-## Declare the runtime contract
+### Declare the runtime contract
 
 Place the runtime contract in `src/api/contract.ts`. Its `basePath`, route path, parameters, and declared responses determine the HTTP structure of the generated document.
 
@@ -47,11 +49,11 @@ export const contract = defineContract({
 })
 ```
 
-## Add the documentation sidecar
+### Add the documentation sidecar
 
 Create `src/api/openapi.ts` beside the contract. The sidecar mirrors the contract route tree and documents every declared response status.
 
-```ts
+```ts {4}
 import { defineOpenAPI } from '@hulla/api-openapi'
 import { contract } from './contract'
 
@@ -84,7 +86,7 @@ Every contract route must appear in the sidecar. To omit a declared `internalHea
 
 Generation fails when a route is missing, a route or response key is unknown, or an included route does not describe every route and contract-error status. That runtime validation also catches sidecars assembled through intermediate variables, where TypeScript cannot apply excess-property checks.
 
-## Generate and inspect the document
+### Generate and inspect the document
 
 Run the CLI from the project root. The input module must default-export `defineOpenAPI(...)`.
 
@@ -163,7 +165,11 @@ Run that TypeScript build script with the application's TypeScript runner, for e
 
 `createOpenAPIDocument()` is asynchronous because optional docstring extraction reads the contract source. `writeOpenAPIDocument()` applies the same extension-based JSON or YAML behavior as the CLI.
 
-## Understand which schema is exported
+## Check one route in the published file
+
+Find `operationId: getUser`. Compare its method, path parameter and response codes with the original TypeScript route. Then change just the summary in the sidecar and regenerate. The summary should change without a new URL or response schema.
+
+## Which schema appears in OpenAPI?
 
 The exporter describes values on the HTTP wire:
 
@@ -174,7 +180,7 @@ The exporter describes values on the HTTP wire:
 
 Bytes, text, and JSON bodies have built-in fallback schemas. Structural path, query, and header parameters require Standard JSON Schema conversion; their sidecar documentation cannot replace the schema. Form data needs conversion or a request-body override. Raw and streamed responses need an explicit complete-response schema; streams cannot be inferred from individual chunks.
 
-The current typed sidecar represents top-level routes and routes nested under one router. Deeper router nesting remains valid in an `@hulla/api` runtime contract but cannot be documented by `defineOpenAPI()` without unsafe casts. Flatten the documentation boundary or split the contract before exporting it.
+`defineOpenAPI()` can attach documentation to top-level routes and routes nested one router deep. The runtime supports deeper nesting. If you need descriptions for those routes, split the contract or reduce the nesting before export.
 
 ## Use docstrings as optional fallback metadata
 
@@ -182,13 +188,10 @@ When descriptions already live beside the route declarations, add `docstrings: {
 
 The parser recognizes a plain route comment as the description plus `@summary`, `@description`, `@remarks`, repeated `@tag`, and `@deprecated`. Explicit sidecar fields win. Docstrings do not provide response descriptions, parameter schemas, examples, or operation IDs, and the source must contain a statically discoverable `defineContract()` route tree.
 
-## Keep serving and policy outside generation
+## Publish the document
 
-`@hulla/api-openapi` creates the JSON or YAML artifact. The application or deployment platform still owns:
+Publish the generated JSON or YAML alongside your site, or serve it from an HTTP route. To give readers an interactive view of the endpoints, point a tool such as Swagger UI, Scalar or Redoc at the file.
 
-- serving the document over HTTP;
-- mounting Swagger UI, Scalar, Redoc, or another interface;
-- enforcing authentication and authorization described by OpenAPI `security` metadata;
-- publishing and deploying the generated file.
+The `security` field describes the credentials a caller needs. Your [server code](/docs/api/core/server-context) still needs to verify those credentials and check permissions on each request.
 
-For the opposite source-of-truth direction, continue to [importing OpenAPI](/docs/api/integrations/openapi/import). To implement and mount the runtime contract, continue to [server implementations](/docs/api/core/servers), then choose the host-specific server or runtime guide.
+If another team maintains the specification, you can [generate a contract from their document](/docs/api/integrations/openapi/import).

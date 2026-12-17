@@ -1,17 +1,68 @@
 ---
 title: Read and write data
-description: Use typed PostgreSQL builders in server code and inside query or mutation handlers.
+description: 'A database connection lets you read and change rows in the tables you defined in your schema.'
 ---
 
-For SQLite, start with [local CRUD and supported queries](/docs/db/sqlite). The examples below use the PostgreSQL service workflow.
+import DatabaseChoices from '@/components/docs/DatabaseChoices.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
 
-Import the generated `db` in a server route, action, job or script. A query
-handler uses the same read builders through `ctx.db`; a mutation can also write.
-The examples extend the `tasks` table from the [quick start](/guides/db/quick-start).
+Use a connection directly in a script, a server route or an app with a local database. To give a browser access to data on your server, expose [queries and mutations](/docs/db/functions) that check what the user can do.
 
-```ts filename="server/tasks.ts"
-import { db } from '../db/_generated/server'
+## Open a connection
 
+These examples use the [tasks table](/docs/db/schemas). Choose the adapter for your database. The first read works the same way with all three.
+
+<DatabaseChoices>
+
+<TabsContent value="postgresql-on-a-server" id="postgresql-on-a-server" aria-label="PostgreSQL">
+
+For a [provisioned server database](/docs/db/postgres), keep this connection in a server module. If you’re inside a [query or mutation](/docs/db/functions), use `ctx.db` instead.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+
+export const db = postgres({ schema, url: process.env.DATABASE_URL })
+```
+
+</TabsContent>
+
+<TabsContent value="sqlite-on-a-device-or-server" id="sqlite-on-a-device-or-server" aria-label="SQLite">
+
+For a new file in Node or Bun, initialize storage once. [On a phone or in a browser](/docs/db/sqlite#choose-a-device-connection), the app supplies a different connection.
+
+```ts
+import { sqlite } from '@hulla/db-sqlite'
+import { schema } from './schema'
+
+const db = sqlite.initialize({ schema, filename: './tasks.sqlite' })
+```
+
+</TabsContent>
+
+<TabsContent value="cloudflare-d1-in-a-worker" id="cloudflare-d1-in-a-worker" aria-label="Cloudflare D1">
+
+Inside a Worker, pass the current request’s [D1 binding](/docs/db/d1). Apply the tasks schema before the first read.
+
+```ts
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+// Inside the request handler
+const db = await d1({ schema, binding: env.DB })
+```
+
+</TabsContent>
+
+</DatabaseChoices>
+
+## Reading rows
+
+### Read the inbox
+
+For an inbox view, select the unfinished tasks and sort them by title. The limit keeps the result to the first 20 rows.
+
+```ts
 const tasks = await db
   .select('tasks')
   .where({ completed: false })
@@ -19,11 +70,23 @@ const tasks = await db
   .limit(20)
 ```
 
-The result is an array of plain rows with IDs. Builders are lazy: the operation
-executes when awaited. Awaiting the same builder again reuses its result; create
-another builder for another read.
+You get an array of rows, including their IDs. An empty table returns `[]`.
 
-## Filter the rows you want
+The remaining examples use PostgreSQL. You can also try the next read on SQLite. D1 has a separate [batch API for writes](/docs/db/d1#read-and-write-tasks-in-a-worker).
+
+### Why didn’t a second read see the change?
+
+```ts
+const open = db.select('tasks').where({ completed: false })
+const before = await open
+await db.insert('tasks', { title: 'Review the draft' })
+const again = await open
+const after = await db.select('tasks').where({ completed: false })
+```
+
+`again` reuses the result in `before`. Only `after` runs a fresh read. If you need a screen to follow later changes too, [subscribe to a query](/docs/db/live-queries).
+
+### Filter the rows you want
 
 Use an object for equality, or put the field, operator and value in order:
 
@@ -54,7 +117,7 @@ Text matching is case-sensitive by default. Use `{ caseSensitive: false }` with 
 
 Equality with `null` becomes `IS NULL`; inequality becomes `IS NOT NULL`. Undefined filter values throw instead of silently dropping a condition.
 
-Use generated references when you want table-based field access:
+If you [generate from a schema file](/docs/db/code-generation#which-files-should-i-expect), you can also refer to columns through the generated tables module. In the adapter setup, keep using string field names.
 
 ```ts
 import { tasks } from '../db/_generated/tables'
@@ -67,7 +130,7 @@ use `title`, not `tasks.title`. Generated references come from `_generated/table
 not the authored schema declaration. Strings in the value position are literals; a generated
 field reference there compares compatible columns of the same table.
 
-## Choose columns and result size
+### Choose columns and result size
 
 Pass an array or inclusion map as the second argument to `select`:
 
@@ -86,9 +149,23 @@ null and rejects multiple matches. `paginate({ limit, cursor })` returns a page.
 These are terminal alternatives; do not combine them. See
 [live pagination](/docs/db/live-queries) for browser lists and stable ranges.
 
-## Insert and return a row
+For a numbered page, supply a nonnegative safe integer as the offset. To read the third page of 20 unfinished tasks, skip the first 40 after filtering and sorting. Order by a unique field so tied values cannot shuffle between pages.
 
 ```ts
+const thirdPage = await db
+  .select('tasks')
+  .where({ completed: false })
+  .orderBy('id')
+  .limit(20, { offset: 40 })
+```
+
+Rows inserted or removed between reads can shift page boundaries. Use a cursor when readers need to continue from a specific row.
+
+## Writing rows
+
+### Insert and return a row
+
+```ts {7}
 const task = await db.insert('tasks', { title: 'Write the guide' })
 const ids = await db
   .insert('tasks', [
@@ -102,11 +179,11 @@ A single insert returns one row. Bulk inserts return an array. Defaults and
 generated IDs come from the schema. `returning` narrows the result with the same
 array or inclusion-map syntax as `select`.
 
-## Update or delete matching rows
+### Update or delete matching rows
 
 Updates take their patch as the second argument. Both operations require `where`:
 
-```ts
+```ts {4}
 const completed = await db
   .update('tasks', { completed: true })
   .where({ title: 'Write the guide' })
@@ -121,11 +198,20 @@ when a missing row should fail before commit. A synchronous predicate such as
 `.expectRows(count => count >= 1 && count <= 10)` checks a range. The expectation
 checks the write; it does not limit how many rows it attempts to change.
 
+When a caller only needs a count, use `affectedRows()` after the filter. PostgreSQL and SQLite can return the number without sending all the changed rows. You can still add `expectRows()` before `affectedRows()`.
+
+```ts
+const changed = await db
+  .update('tasks', { completed: true })
+  .where({ completed: false })
+  .affectedRows()
+```
+
 An explicit `.where(true)` permits a whole-table operation. Undefined patch values
 leave known fields unchanged; null requires a nullable field. Unknown properties
 throw. JSON fields are replaced as complete values, without implicit deep patches.
 
-## Commit several writes together
+### Commit several writes together
 
 Separate direct operations commit independently. Group dependent changes in one
 transaction and use the provided `tx` throughout:
@@ -146,7 +232,7 @@ Direct transaction callbacks run once by default. Opt into conflict retries with
 effects outside it. A declared mutation already has its transaction and bounded
 conflict retries, so use its `ctx.db` without opening another transaction.
 
-## Make duplicate inserts deliberate
+### Make duplicate inserts deliberate
 
 An `onConflict` policy targets a real primary or unique key declared in the schema.
 For example, configure uniqueness on the task title in your schema:
@@ -182,7 +268,7 @@ The callback can also read `current` fields. A composite unique constraint needs
 all its fields in `on(...)`. The policy never bypasses other database constraints. Bulk results contain only written
 rows and have no promised correspondence to input positions.
 
-## Increment a value in the database
+### Increment a value in the database
 
 For a counter that several callers can update, use a numeric column and a write
 expression instead of reading a value into JavaScript and writing it back:
@@ -224,7 +310,7 @@ const total = await db
 
 Use `groupBy` before `aggregate` for one summary per group:
 
-```ts
+```ts {3,5}
 const totals = await db
   .select('tasks')
   .groupBy('completed')

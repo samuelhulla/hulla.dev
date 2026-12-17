@@ -1,0 +1,216 @@
+---
+import Switch from '@/components/switch/switch.astro'
+import Input from '@/components/input/input.astro'
+import DatePicker from '@/components/date-picker/date-picker.astro'
+import DateTimePicker from '@/components/date-picker/date-time-picker.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const unavailableDates = [
+  { start: '2026-07-20', end: '2026-07-22' },
+  '2026-07-26',
+] as const
+---
+
+<ComponentPreview
+  component="Date Picker"
+  hint="Enter · arrows · Escape"
+  requirePropsView={true}
+  variantsLabel="Picker compositions">
+  <div slot="variants" class="grid gap-6">
+    <Field>
+      <FieldLabel for="picker-input-reference">Text input</FieldLabel>
+      <Input id="picker-input-reference" value="Project kickoff" />
+      <FieldDescription>
+        Shared input styling, shown alongside the picker controls.
+      </FieldDescription>
+    </Field>
+    <Field>
+      <FieldLabel for="catalog-departure-date-trigger">
+        Departure date
+      </FieldLabel>
+      <DatePicker
+        id="catalog-departure-date"
+        defaultValue="2026-07-30"
+        form="catalog-trip-form"
+        name="departureDate"
+        disabledDates={unavailableDates}
+        today="2026-07-30"
+        class="w-full"
+      />
+      <FieldDescription>
+        A localized label backed by an ISO date value.
+      </FieldDescription>
+    </Field>
+
+    <Field>
+      <FieldLabel for="catalog-travel-dates-trigger">Travel dates</FieldLabel>
+      <DatePicker
+        id="catalog-travel-dates"
+        selectionMode="range"
+        defaultValue={{ start: '2026-07-30', end: '2026-08-04' }}
+        form="catalog-trip-form"
+        startName="travelStart"
+        endName="travelEnd"
+        disabledDates={unavailableDates}
+        today="2026-07-30"
+        class="w-full"
+      />
+      <FieldDescription>
+        Separate start and end inputs preserve native form submission.
+      </FieldDescription>
+    </Field>
+
+    <Field>
+      <FieldLabel for="catalog-meeting-time-trigger">
+        Meeting date and time
+      </FieldLabel>
+      <DateTimePicker
+        id="catalog-meeting-time"
+        defaultValue="2026-07-30T09:30"
+        form="catalog-trip-form"
+        name="meetingAt"
+        min="2026-07-20T08:00"
+        max="2026-08-12T18:00"
+        today="2026-07-30"
+        class="w-full"
+      />
+      <FieldDescription>
+        Calendar and TimePicker composed around one local value.
+      </FieldDescription>
+    </Field>
+
+    <Field>
+      <FieldLabel for="catalog-unavailable-date-trigger">
+        Unavailable date
+      </FieldLabel>
+      <DatePicker
+        id="catalog-unavailable-date"
+        defaultValue="2026-08-12"
+        form="catalog-trip-form"
+        name="unavailableDate"
+        disabled
+        class="w-full"
+      />
+      <FieldDescription>
+        Disabled custom fields are omitted from native submission.
+      </FieldDescription>
+    </Field>
+
+    <form id="catalog-trip-form" data-picker-contract-form></form>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Value</span>
+        <select aria-label="Date picker value" data-date-picker-value>
+          <option value="2026-07-30" selected>
+            30 July
+          </option>
+          <option value="2026-08-04">4 August</option>
+          <option value="">Empty</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <Switch variant="subtle" data-date-picker-disabled />
+        <span class="label">Disabled</span>
+      </label>
+    </div>
+
+    <div class="playground-stage block">
+      <DatePicker
+        defaultValue="2026-07-30"
+        today="2026-07-30"
+        data-playground-date-picker
+        class="mx-auto"
+      />
+    </div>
+
+    <code class="prop-readout" data-date-picker-readout aria-live="polite">
+      &lt;DatePicker value="2026-07-30" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  type DatePickerElement = HTMLElement & {
+    value: string | null
+  }
+
+  const syncDatePickerPlayground = (
+    preview: HTMLElement,
+    updateValue = false
+  ) => {
+    const picker = preview.querySelector<DatePickerElement>(
+      '[data-playground-date-picker]'
+    )
+    const value = preview.querySelector<HTMLSelectElement>(
+      '[data-date-picker-value]'
+    )
+    const disabled = preview.querySelector<HTMLInputElement>(
+      '[data-date-picker-disabled]'
+    )
+    const trigger = picker?.querySelector<HTMLButtonElement>(
+      "[data-slot='date-picker-trigger']"
+    )
+    if (!picker || !value || !disabled || !trigger) return
+
+    if (updateValue) picker.value = value.value || null
+    trigger.disabled = disabled.checked
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-date-picker-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<DatePicker value=${picker.value ? `"${picker.value}"` : '{null}'}${disabled.checked ? ' disabled' : ''} />`
+    }
+  }
+
+  document.addEventListener('previewmodechange', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="date-picker-preview"]'
+    )
+    if (
+      preview &&
+      (event as CustomEvent<{ mode?: string }>).detail.mode === 'props'
+    ) {
+      syncDatePickerPlayground(preview)
+    }
+  })
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-date-picker-value], [data-date-picker-disabled]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="date-picker-preview"]'
+    )
+    if (preview)
+      syncDatePickerPlayground(
+        preview,
+        control?.matches('[data-date-picker-value]')
+      )
+  })
+
+  document.addEventListener('hulla-date-picker-value-change', (event) => {
+    const picker = event.target as DatePickerElement
+    const preview = picker.closest<HTMLElement>(
+      '[data-preview-component="date-picker-preview"]'
+    )
+    if (preview && picker.matches('[data-playground-date-picker]')) {
+      const select = preview.querySelector<HTMLSelectElement>(
+        '[data-date-picker-value]'
+      )
+      if (select)
+        select.value = typeof picker.value === 'string' ? picker.value : ''
+      syncDatePickerPlayground(preview)
+    }
+  })
+</script>

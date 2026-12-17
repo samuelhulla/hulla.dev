@@ -1,37 +1,44 @@
 ---
 title: '@hulla/db'
-description: 'Build live apps on PostgreSQL and add SQLite for data that belongs on the device.'
+description: '@hulla/db is a TypeScript library for reading and writing data in PostgreSQL, SQLite and Cloudflare D1.'
 ---
+
+import PathPicker from '@/components/docs/PathPicker.astro'
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Use PostgreSQL for the main application database. Web and mobile screens call named queries and mutations through the generated client. Add SQLite for private drafts, fully local apps, or shared records a feature needs offline.
+You define your tables in TypeScript. The database uses those definitions to check writes, and your editor can tell you which fields a query returns. You can run a query once or subscribe to its result so an open screen reflects changes to the data.
+
+## Watch a live query
+
+A kitchen display should show the orders still waiting to be baked. The register keeps every order, including finished ones. One table can serve both views because the kitchen subscribes to a filtered query.
+
+<PackageDemoFrame kind="db" class="my-8" />
+
+Each edit commits to an in-memory SQLite database. The kitchen gets its orders from the subscription callback. **Pause query** and rename an item to see the two views diverge. When you resume, the first result includes the latest name.
+
+**Insert & roll back** runs a [mutation](/docs/db/functions#write-atomically) that throws after inserting an order. SQLite undoes the insert, so the kitchen never sees it. You can also [compare a subscription with an ordinary read](/docs/db/live-queries#try-live).
 
 ## Choose where your data lives
 
-| What you're building                             | Where reads and writes happen                                                                                                  | Start here                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| A shared dashboard that's used online            | The PostgreSQL service executes functions. Browsers subscribe to results in memory.                                            | [Build a live task list](/guides/db/quick-start)                    |
-| A personal notebook or desktop tool              | The device reads and writes its own SQLite tables, even on first launch offline.                                               | [Local SQLite](/docs/db/sqlite)                                     |
-| An API, job, or server-rendered app              | Server code calls PostgreSQL or a SQLite file directly. Your app owns the HTTP routes it needs.                                | [Server-only storage](/docs/db/mental-model#run-only-on-the-server) |
-| A field app with shared tasks and private drafts | The service owns shared tasks. Device SQLite stores authorized copies, drafts, and any edits explicitly queued for submission. | [Replicas and offline edits](/docs/db/replication)                  |
+If you already use one of these databases, follow its setup link. For a new project, consider [who needs access and what should work offline](/docs/db/mental-model).
 
-All four start with an ordinary TypeScript declaration. Importing this file creates neither a connection nor any rows.
+<PathPicker kind="db" />
+
+## Describe the rows
 
 ```ts filename="db/schema.ts"
 import { defineSchema, defineTable, v } from '@hulla/db'
 
 export const schema = defineSchema({
-  tasks: defineTable({ title: v.string() }),
+  orders: defineTable({
+    number: v.number(),
+    item: v.string(),
+    baked: v.boolean(),
+  }),
 })
 ```
 
-Pass the schema to the [adapter for the runtime](/docs/db/installation) that owns the data. Two applications can import the same schema and still have entirely independent databases. Sharing rows requires an explicit [source query and replica table](/docs/db/replication).
+You can share this [schema](/docs/db/schemas) between applications. Sharing the same rows takes a connection to the same database or a [replica](/docs/db/replication).
 
-## See a server-backed view update
-
-In this demo, buy an item and watch the stock fall in both views. It models the online path a subscribed query takes after the server commits a write.
-
-<PackageDemoFrame kind="db" class="my-8" />
-
-For a working version with PostgreSQL and React, follow the [live task list quickstart](/guides/db/quick-start). For a database you can write to without a service, start with the [SQLite example](/docs/db/sqlite). Native applications using the `hulladb` crate have a separate [Rust guide](/docs/db/rust).
+Try the [React task list](/guides/db/quick-start) in two tabs, or [watch a SQLite file](/guides/db/shared-file) from two connections. For a Rust project, start with [the native crate](/docs/db/rust).

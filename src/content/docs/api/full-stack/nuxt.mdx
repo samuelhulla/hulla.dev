@@ -1,17 +1,19 @@
 ---
 title: 'Nuxt'
-description: 'Serve an API with Nitro and load its data in a Nuxt page.'
+description: 'The Nuxt integration exposes your API through a Nitro server route and provides a typed client for Vue pages.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a Nitro route and call it from a Nuxt page with `useAsyncData`. This lets your Nuxt app and other clients use the same API.
+Use it when a page loads data during server rendering and needs to make more calls in the browser. The example loads a user with `useAsyncData` and sends an edit from the page. When rendering on the server, create the client for the current request so sessions stay separate.
 
-Import the server adapter from `@hulla/api-nuxt/server` and the request-aware client transport from `@hulla/api-nuxt/client`.
+## Serve your first route
 
-For a one-off webhook, OAuth callback, or redirect, use a native Nitro handler. Those requests usually need custom handling rather than a shared contract.
-
-## Install the integration
+### Install the integration
 
 Start with an existing Nuxt 3 or Nuxt 4 application using Node.js 22 or newer. The mounted route requires a server-capable deployment; a static-only output cannot execute it.
 
@@ -26,9 +28,13 @@ The file paths below use Nuxt 4's `app/` directory. In Nuxt 3, put the composabl
   }}
 />
 
-## Define the contract and implementation
+### Load and rename a user
 
-Keep the contract outside Vue application code so server and client modules can share it. This example declares `GET /api/health`, `GET /api/users/:id`, and `POST /api/users/:id`:
+The profile page loads with `GET /api/users/:id` and submits edits with `POST` to the same URL. Both calls go through Nitro, so the server-rendered page and the browser can share a contract.
+
+<Collapsible>
+<CollapsibleTrigger>Health check, profile lookup and rename handler</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // shared/api/contract.ts
@@ -64,8 +70,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the same route tree with deterministic example behavior:
-
 ```ts
 // server/api-implementation.ts
 import { defineServer } from '@hulla/api/server'
@@ -90,15 +94,21 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-> The in-memory map keeps the example runnable. Replace it with your application's durable store before deploying across multiple processes or regions.
+</CollapsibleContent>
+</Collapsible>
 
-See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete APIs.
+<Collapsible>
+<CollapsibleTrigger>Why does a signed-in browser get an anonymous first render?</CollapsibleTrigger>
+<CollapsibleContent>
 
-## Mount the catch-all Nitro route
+Inspect the credentials on the server-side request. A new fetch from the server doesn’t automatically inherit the visitor’s cookies. Use the request-aware client for the intended internal origin.
+
+</CollapsibleContent>
+</Collapsible>
 
 Mount the implementation under one Nuxt catch-all server route:
 
-```ts
+```ts {6}
 // server/api/[...hulla].ts
 import { nuxtAdapter } from '@hulla/api-nuxt/server'
 import { defineEventHandler } from 'h3'
@@ -111,9 +121,9 @@ Files in `server/api` receive Nuxt's `/api` prefix, while `[...hulla].ts` captur
 then matches the complete request method and URL against the mounted contract. Returning the standard `Response` lets
 Nitro preserve status, headers, streaming, and deployment portability.
 
-Nuxt server routes cannot expose `@hulla/api`'s `QUERY` method. `mount()` rejects an implementation or fragment that contains one. A `HEAD` request is dispatched through the contract's `GET` route and returned without a body. Nitro owns any `OPTIONS` behavior the application adds outside the shared contract.
+For `HEAD`, the adapter runs the contract’s `GET` handler and removes the body from the response. Configure additional `OPTIONS` handling in Nitro. Nuxt server routes don’t support `QUERY`, so mounting a group that contains a `QUERY` route fails.
 
-## Verify the HTTP boundary
+### Send a test request
 
 Start Nuxt with its normal development command. The examples use `http://localhost:3000`.
 
@@ -161,7 +171,7 @@ content-type: application/json
 
 Create the client inside a Nuxt composable so `useRequestEvent()` captures the current SSR request:
 
-```ts
+```ts {11}
 // app/composables/useApi.ts
 import { createClient } from '@hulla/api/client'
 import { nuxtFetchTransport } from '@hulla/api-nuxt/client'
@@ -196,7 +206,7 @@ Keep the implementation in an explicitly imported server module such as `server/
 
 Wrap the typed `@hulla/api` call so Nuxt controls SSR payload transfer, hydration deduplication, navigation, refreshes, and shared keyed state:
 
-```vue
+```vue {11}
 <!-- app/pages/users/[id].vue -->
 <script setup lang="ts">
 const route = useRoute()
@@ -237,12 +247,12 @@ Use explicit stable keys in reusable composables so separate calls share only th
 returns a status-discriminated union, so `useAsyncData` is the cleaner fit. Do not create a custom composable named
 `useFetch`; Nuxt reserves and compiler-transforms that name.
 
-## Event-driven mutations
+## Refresh the profile after a rename
 
 Call the same client directly from browser interactions. Initial setup data belongs in `useAsyncData`, but wrapping an
 event-driven write in it would incorrectly treat a side effect as cached page data:
 
-```vue
+```vue {15}
 <!-- app/components/RenameUserForm.vue -->
 <script setup lang="ts">
 const props = defineProps<{ id: string }>()
@@ -271,13 +281,13 @@ async function submit() {
 
 After a successful mutation, the component refreshes the `user:${id}` key used by `useAsyncData`, so the page reads the updated value. It uses Nuxt's event-driven `$fetch` behavior with contract encoding and typed responses.
 
-Add optimistic state, notifications, and error messages in application code. If server code doesn't need contract validation or an HTTP-shaped boundary, call the shared application service directly.
+The page decides how to display pending changes and errors. If server code only needs the underlying operation, it can call the same application function directly and skip contract validation.
 
-## Native Nitro context
+## Read session data from Nitro
 
 Bind the implementation to `nuxtAdapter()` when context construction needs the native H3 event:
 
-```ts
+```ts {11}
 // server/api-implementation.ts
 import { nuxtAdapter } from '@hulla/api-nuxt/server'
 import { defineServer } from '@hulla/api/server'
@@ -323,7 +333,7 @@ translates that framework state into the smaller application context used by han
 
 Configure a shared error hook on the adapter or override it for one mounted fragment:
 
-```ts
+```ts {7,13}
 // server/api/[...hulla].ts
 import { nuxtAdapter } from '@hulla/api-nuxt/server'
 import { defineEventHandler } from 'h3'
@@ -339,15 +349,11 @@ const adapter = nuxtAdapter({
 export default defineEventHandler(adapter.mount(implementation))
 ```
 
-The hook can retain the protocol-safe default response or return a replacement `Response`. Declared contract failures are
+The hook can retain the default response or return a replacement `Response`. Declared contract failures are
 already represented by the response union; use the hook for logging, redaction, and unexpected failures.
 
-## Use fragments for separate host boundaries
+## Mount only selected routes
 
 Use a fragment when a group of operations needs a separate Nitro route prefix, middleware policy, or owner. Define the fragment from the same contract, limit it to those operations, and mount it from another default-exported Nitro handler. Fragments can reduce imported scope, but they do not guarantee code splitting in the final Nitro bundle. See [fragments and composition](/docs/api/core/server-composition) for the complete fragment API.
 
-## Next steps
-
-For request authentication and middleware ownership, see Nuxt's [server directory and middleware
-guide](https://nuxt.com/docs/4.x/directory-structure/server). For cache and revalidation choices, see Nuxt's
-[`useAsyncData` documentation](https://nuxt.com/docs/4.x/api/composables/use-async-data). For larger contracts, continue with [server composition](/docs/api/core/server-composition).
+See also [`useAsyncData` documentation](https://nuxt.com/docs/4.x/api/composables/use-async-data).

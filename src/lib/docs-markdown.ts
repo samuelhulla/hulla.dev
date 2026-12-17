@@ -1,3 +1,8 @@
+import { examples } from '../data/worked-examples'
+import { componentGroups } from '../data/component-groups'
+import registry from '@/data/generated/registry.json'
+import { reference, type ReferenceKind } from '@/lib/reference'
+import { paths as setupPaths } from '@/data/paths'
 import type {
   Code,
   Heading,
@@ -23,6 +28,7 @@ const DOCS_ORIGIN = 'https://hulla.dev'
 type MarkdownNode = RootContent | PhrasingContent
 
 type LooseNode = {
+  lang?: string | null
   type: string
   name?: string | null
   value?: string
@@ -191,10 +197,104 @@ function renderFlowComponent(node: LooseNode): LooseNode[] {
       return contractPath()
     case 'DocsProjectBoundary':
       return projectBoundary()
-    case 'DocsApiArchitecture':
-      return apiArchitecture()
+    case 'CatalogExample':
+    case 'NativeExample':
+      return []
+    case 'ComponentFiles': {
+      const id = String(componentProp(node, 'family'))
+      const extra = componentProp(node, 'extras')
+      const native = componentProp(node, 'nativeExtras')
+      return Object.entries(registry).flatMap(
+        ([target, families]): LooseNode[] =>
+          id in families
+            ? [
+                {
+                  type: 'code',
+                  lang: 'sh',
+                  value: [
+                    'hulla ui add --framework',
+                    target,
+                    id,
+                    target === 'astro'
+                      ? extra
+                      : target === 'react-native'
+                        ? native
+                        : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                },
+              ]
+            : []
+      )
+    }
+    case 'FamilyFinder':
+      return componentGroups.flatMap((group) => [
+        heading(3, group.title),
+        ...group.entries.map((item) =>
+          paragraph([
+            {
+              type: 'link',
+              url: markdownDocsUrl(item.href),
+              children: [text(item.title)],
+            },
+            text(' — ' + item.description),
+          ])
+        ),
+      ])
+    case 'ExportIndex':
+      return reference(
+        componentProp(node, 'kind') as ReferenceKind
+      ).groups.flatMap(({ group, pages }): LooseNode[] => [
+        heading(2, group),
+        ...pages.map((page) =>
+          paragraph([
+            {
+              type: 'link',
+              url: markdownDocsUrl(page.href),
+              children: [text(page.title)],
+            },
+            text(' — ' + page.description),
+          ])
+        ),
+      ])
+    case 'Illustration':
+      return [
+        paragraph([strong([text(String(componentProp(node, 'title')))])]),
+        paragraph([text(String(componentProp(node, 'summary')))]),
+      ]
+    case 'WorkedExample':
+      return examples[
+        componentProp(node, 'kind') as keyof typeof examples
+      ].flatMap(({ input, output, note }): LooseNode[] => [
+        { type: 'code', lang: 'text', value: input + '\n' + output },
+        paragraph([text(note)]),
+      ])
+    case 'PathPicker':
+      return setupPaths[String(componentProp(node, 'kind'))]!.flatMap(
+        ({ title, reason, steps, links }) => [
+          paragraph([strong([text(title)]), text(' · ' + steps.join(' → '))]),
+          paragraph([text(reason)]),
+          ...links.map(([label, href]) =>
+            paragraph([
+              {
+                type: 'link',
+                url: markdownDocsUrl(href),
+                children: [text(label)],
+              },
+            ])
+          ),
+        ]
+      )
     case 'PackageDemoFrame':
       return packageDemo(node)
+    case 'TabsContent':
+      return [
+        heading(3, String(componentProp(node, 'aria-label'))),
+        ...transformChildren(node.children ?? []),
+      ]
+    case 'BindingChoices':
+    case 'DatabaseChoices':
     case 'Stepper':
     case 'StepperItem':
     case 'StepperPanel':
@@ -215,7 +315,9 @@ function renderFlowComponent(node: LooseNode): LooseNode[] {
       const children = transformChildren(node.children ?? [])
       return children.length ? [paragraph(children as PhrasingContent[])] : []
     }
-    case 'ComponentPreview':
+    case 'TableOfContentsSection':
+      return transformChildren(node.children ?? [])
+    case 'ReadingCounter':
       return []
     default:
       if (/^[A-Z]/.test(name)) {
@@ -232,21 +334,50 @@ function packageDemo(node: LooseNode): LooseNode[] {
   if (typeof kind !== 'string' || !Object.hasOwn(packagePreviews, kind))
     throw new Error('PackageDemoFrame requires a known package kind.')
   const preview = packagePreviews[kind as keyof typeof packagePreviews]
+  if (componentProp(node, 'scene') !== undefined) {
+    const scenes: Record<string, string> = {
+      ui: 'Remove a book and follow keyboard focus to the next action.',
+      cli: 'Compare the local Button file with a clean copy.',
+      gittar:
+        'Try copying the same file twice without overwriting local edits.',
+    }
+    return [paragraph([text(scenes[kind] ?? preview.caption)])]
+  }
+  if (componentProp(node, 'compact') !== undefined) {
+    return [
+      paragraph([
+        strong([text('Interactive example: ')]),
+        text(
+          kind === 'api'
+            ? 'Reserve A7 twice. Status 201 gives the caller a ticket and 409 identifies the taken seat. Seat 13 fails validation before the handler runs.'
+            : ((
+                {
+                  control:
+                    'Each JSON line produces a separate result. A broken line leaves the other titles available.',
+                  args: 'An explicit count takes precedence over printer settings. Invalid counts stop the print job.',
+                  style:
+                    'Change the pass and override its padding. Responsive spacing still applies at the breakpoint.',
+                } as Record<string, string>
+              )[kind] ?? preview.caption)
+        ),
+      ]),
+    ]
+  }
   const sample: Code[] = preview.code
     ? [{ type: 'code', lang: preview.language, value: preview.code }]
     : []
   const boundaries: Record<string, string> = {
-    api: 'The browser runs a real TypeScript compiler against a checked-in snapshot of @hulla/api declarations. It makes no network request to an API; the repair is a preset edit, not a live AI agent.',
-    db: 'The browser models an editable database table, server write validation, and a separate subscribed client connected by message ports. Both sides can edit; it does not connect to PostgreSQL.',
+    api: 'A real TypeScript compiler checks the profile handler and the client against the response contract. It makes no network request to an API. The presets replace all three files.',
+    db: 'Each keystroke writes to SQLite in this tab. The example does not connect to PostgreSQL. The app receives the updated list through a subscription. Baking an order runs a mutation that sets baked to true. Reloading clears this in-memory database.',
     style:
-      'The browser executes the editable TypeScript style module in a disposable worker using installed @hulla/style helpers and cn. Failed edits retain the last working preview. Its 10,000-composition timing is a local measurement, not a comparison benchmark.',
-    ui: 'The live form uses installed Solid components and their shipped keyboard, focus, and disabled behavior.',
+      'The editor runs the style module in a worker using @hulla/style and cn. The guides measure the padding on each side of the button. If an edit fails, the preview keeps its last working result.',
+    ui: 'The Solid JSX example composes Card, Badge and Button. The button opens a Dialog with Input and Checkbox controls. Saving updates the reservation in CardFooter.',
     control:
-      'The browser runs @hulla/control to convert a JSON exception and invalid deployment config into explicit failure results. Nothing is deployed.',
-    args: 'The browser runs @hulla/args and Zod on whitespace-separated tokens. Invalid input and omitted options remain distinct. No shell command or preview server runs.',
+      'The editor uses @hulla/control to report invalid JSON and out-of-range replica counts. Nothing is deployed.',
+    args: 'The terminal runs @hulla/args and Zod on whitespace-separated tokens. Invalid input and omitted options remain distinct. No shell command or preview server runs.',
     gittar:
       'A local filesystem model shows separate editable project copies and an unchanged cached template. No repository is downloaded or files written.',
-    cli: 'An install-plan preview shows framework-specific commands and component source paths. No CLI command is executed or files written.',
+    cli: 'The browser terminal shows the CLI help and models UI commands in memory. Run hulla ui list card, then hulla ui add date-picker --framework solid to inspect the component files and their imports.',
   }
   const boundary = boundaries[kind]!
   return [
@@ -488,30 +619,6 @@ function projectBoundary(): LooseNode[] {
   ]
 }
 
-function apiArchitecture(): LooseNode[] {
-  return [
-    heading(3, '@hulla/api architecture'),
-    orderedList([
-      [
-        'Typed client',
-        'Builds a call from the shared contract and narrows the returned status.',
-      ],
-      [
-        'Transport',
-        'Carries one invocation over Fetch, in process, MessagePort, or WebSocket.',
-      ],
-      [
-        'Adapter',
-        'Connects the portable call to host routing, context, request reads, and response writes.',
-      ],
-      [
-        'Implementation',
-        'Runs server middleware and the exhaustive route handler.',
-      ],
-    ]),
-  ]
-}
-
 function stepperContent(node: LooseNode): LooseNode[] {
   const descriptionNode = findComponent(node, 'StepperDescription')
   const description = descriptionNode
@@ -621,6 +728,9 @@ function staticExpression(expression: Record<string, unknown>): unknown {
 }
 
 function markdownDocsUrl(url: string): string {
+  // Symbol IDs distinguish identically named exports from different entrypoints.
+  // Markdown headings alone can't reproduce those DOM IDs.
+  if (/^\/docs\/[^/]+\/exports#hulla-/.test(url)) return DOCS_ORIGIN + url
   const match = url.match(/^(\/(?:docs|guides))(\/[^#?]*)?([#?].*)?$/)
   if (!match || match[2]?.endsWith('.md')) return url
   return `${DOCS_ORIGIN}${match[1]}${match[2] ?? ''}.md${match[3] ?? ''}`

@@ -1,0 +1,74 @@
+---
+title: 'Review a component refresh in isolation'
+description: 'Updating a component you’ve customized can overwrite local changes. This guide uses a separate install to review what would change before you update the app.'
+tutorial:
+  outcome: 'A reproducible comparison between your app and a fresh install at the pinned revision.'
+  prerequisites:
+    - title: 'Git, Bun and a committed Astro project with the CLI and UI settings from the quick start.'
+      href: /guides/cli/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+A Button in your app might include a keyboard fix that the registry doesn’t have. Comparing the current file with a clean copy helps you spot that difference. You’ll also check whether the install changes a shared style or another component.
+
+The comparison below uses a focus ring as an example. Replacing the local file would change its width even though the component still compiles.
+
+<PackageDemoFrame kind="cli" compact scene class="my-7" />
+
+## 1. Start with a known baseline
+
+Run these commands from the root of a single-package app using a committed Bun lockfile. Start with a clean checkout. Check the registry source and output paths in `.hulla/ui.json`. This example uses the default `src/components` directory.
+
+```sh
+git status --short
+bun run hulla ui --check
+```
+
+If the status lists edits, finish reviewing those first. The comparison below uses the committed tree. The [integration check](/docs/cli/automation) catches missing setup. It can’t tell whether you intentionally changed a focus style.
+
+## 2. Reinstall in a disposable copy
+
+```sh
+review=$(mktemp -d)
+git archive HEAD | tar -x -C "$review"
+printf 'Review copy: %s\n' "$review"
+```
+
+The archive contains tracked files only. A workspace app may need its parent manifests and shared packages. In that case, archive the workspace root and run the next commands inside the copied app.
+
+```sh
+(
+  set -e
+  cd "$review"
+  bun install --frozen-lockfile
+  bun run hulla ui add --framework astro button --post-add-command none
+  bun run hulla ui --check
+  bun run build
+)
+```
+
+Read any overwrite prompt carefully. Approve only changes in the review copy. Disabling the post-add hook keeps an automatic formatter from obscuring the source diff. These flags can update the review copy’s saved settings. Leave your original hook in place unless you meant to change it. The subshell returns you to the original app even if the build fails.
+
+## 3. Read the changes in two passes
+
+```sh
+git diff --no-index -- src/components/button "$review/src/components/button"
+git diff --no-index -- .hulla "$review/.hulla"
+git diff --no-index -- package.json "$review/package.json"
+git diff --no-index -- bun.lock "$review/bun.lock"
+```
+
+Git returns 1 for a difference. First check whether the Button still has your focus fix. Then inspect the registry record, peer dependencies, lockfile, shared styles and any support files the installer reported. A clean component diff can still come with a changed dependency.
+
+## 4. Was the focus change yours?
+
+If the registry and your app both changed the same line, make a third comparison. Repeat step 2 in a **second** temporary directory using the original registry revision recorded when you installed Button. Compare that clean old copy with your app to identify your edits. Compare it with the clean new copy to identify upstream changes.
+
+If the original revision wasn’t recorded, a moving branch may no longer reproduce it. Use the first commit that added Button as a starting point and verify the keyboard behavior manually.
+
+## 5. Decide what to carry forward
+
+For a deliberate customization, move the app-specific behavior into a [wrapper](/docs/ui/composition) when possible. Apply the reviewed update in your app, rerun the check and build, and tab through the affected page. Keep the source and its matching registry record in the same commit.
+
+Remove the temporary directory after the review. For routine CI, run the read-only integration check and your normal build. Reserve a fresh install for a registry change or an investigation.

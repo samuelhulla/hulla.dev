@@ -1,0 +1,90 @@
+---
+title: 'Date picker'
+description: 'A date picker opens a calendar from a compact field and displays the selected date when closed.'
+---
+
+import CatalogExample from '@/components/docs/catalog/date-picker.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A due date can fit on one line until someone needs to change it. To compare several possible dates throughout a task, keep a [Calendar](/docs/ui/components/calendar) visible.
+
+## Examples
+
+A single date can be committed as soon as someone picks a day. For a trip, the panel needs to stay available after the first click so they can choose a return date.
+
+<CatalogExample />
+
+## Choosing the first month
+
+Use `defaultMonth` for where the calendar opens and `defaultValue` for an actual selection. A blank birthday field can open in a useful year without submitting an arbitrary date. See [Calendar](/docs/ui/components/calendar) for date ranges and [Time picker](/docs/ui/components/time-picker) for local times.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="field typography"
+  family="date-picker"
+  extras="field"
+/>
+
+### Astro example
+
+```astro {8,9}
+---
+import DatePicker from '@/components/date-picker/date-picker.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+---
+
+<Field>
+  <FieldLabel for="travel-dates-trigger">Travel dates</FieldLabel>
+  <DatePicker
+    id="travel-dates"
+    selectionMode="range"
+    defaultValue={{ start: '2026-07-30', end: '2026-08-04' }}
+    startName="travelStart"
+    endName="travelEnd"
+  />
+</Field>
+```
+
+### React Native
+
+<NativeExample name="DatePicker" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {11,21}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Text } from '@/components/ui/typography'
+export default function DatePickerExample() {
+  const [value, setValue] = useState('2026-10-29')
+  return (
+    <View style={{ gap: 16 }}>
+      <Field>
+        <FieldLabel>Next workout</FieldLabel>
+        <DatePicker
+          label="Next workout"
+          value={value}
+          onValueChange={setValue}
+          min="2026-10-01"
+          max="2026-12-31"
+        />
+      </Field>
+      <Text accessibilityLiveRegion="polite">Scheduled: {value}</Text>
+      <DatePicker
+        disabled
+        label="Locked workout date"
+        defaultValue="2026-10-28"
+      />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Tap to choose, confirm to commit, or cancel to retain the previous date.
+        Dates are local ISO strings without timezone conversion.
+      </Text>
+    </View>
+  )
+}
+```

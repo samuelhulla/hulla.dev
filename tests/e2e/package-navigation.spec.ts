@@ -118,7 +118,7 @@ test('home discovery and docs directory have direct links without a picker layou
 })
 
 for (const width of [1280, 390]) {
-  test(`package preview preserves nested editor tabs at ${width}px`, async ({
+  test(`package preview shows all editable files at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -127,27 +127,6 @@ for (const width of [1280, 390]) {
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value
       }, theme)
-      const docs = page.locator('main [data-demo="api"]')
-      await expect(
-        docs.getByRole('textbox', { name: 'Edit contract.ts', exact: true })
-      ).toBeVisible()
-      const measureTabs = (root: typeof docs) =>
-        root
-          .locator('[data-slot="code-block-header"] > [data-slot="tabs-list"]')
-          .evaluateAll((lists) =>
-            lists.map((list) => {
-              const style = getComputedStyle(list)
-              const tab = list.querySelector('[role="tab"]')!
-              return {
-                display: style.display,
-                position: style.position,
-                padding: style.padding,
-                listHeight: list.getBoundingClientRect().height,
-                tabHeight: tab.getBoundingClientRect().height,
-              }
-            })
-          )
-      const expected = await measureTabs(docs)
       if (width < 900)
         await page
           .getByRole('button', { name: 'Open documentation navigation' })
@@ -165,20 +144,36 @@ for (const width of [1280, 390]) {
         exact: true,
       })
       const editor = preview.locator('[data-demo="api"]')
-      await expect(
-        editor.getByRole('textbox', { name: 'Edit contract.ts', exact: true })
-      ).toBeVisible()
-      expect(await measureTabs(editor)).toEqual(expected)
-      await editor.getByRole('tab', { name: 'server.ts', exact: true }).click()
-      await expect(
-        editor.getByRole('textbox', { name: 'Edit server.ts', exact: true })
-      ).toBeVisible()
-      await editor
-        .getByRole('tab', { name: 'server.ts', exact: true })
-        .press('ArrowRight')
-      await expect(
-        editor.getByRole('tab', { name: 'profile.ts', exact: true })
-      ).toBeFocused()
+      await editor.scrollIntoViewIfNeeded()
+      for (const name of ['contract.ts', 'server.ts', 'profile.ts']) {
+        await expect(
+          editor.getByRole('textbox', { name: 'Edit ' + name, exact: true })
+        ).toBeVisible()
+      }
+      expect(
+        await editor.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true)
     }
   })
 }
+
+test('nearby links at the end of a short article reach distinct headings', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1400 })
+  await page.goto('/docs/api/reference/exports#caller')
+  const outline = page.getByRole('navigation', { name: 'On this page' })
+  const current = outline.locator('a[aria-current="location"]')
+  await expect(current).toHaveText('Caller')
+  for (const [label, hash] of [
+    ['Separate repositories', '#separate-repositories'],
+    ['Caller', '#caller'],
+  ] as const) {
+    await outline.getByRole('link', { name: label, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(hash + '$'))
+    await expect(current).toHaveText(label)
+    const target = page.locator(hash).getByRole('heading')
+    await expect(target).toBeInViewport()
+    expect((await target.boundingBox())!.y).toBeLessThan(160)
+  }
+})

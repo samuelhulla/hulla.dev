@@ -1,15 +1,15 @@
 ---
 title: Database Studio
-description: Explore your schema, browse rows, and make deliberate edits in a local database workbench.
+description: 'Database Studio is a local interface for browsing the tables and relationships in your @hulla/db database.'
 ---
 
-`@hulla/db-studio` is an optional workbench for the PostgreSQL database configured by your app. Open the table relationship map, search the schema catalog, or browse a table without writing a query function.
+Use Studio to check the data behind a query. For example, if a task is missing from a filtered list, open the same database in read-only mode and look up its ID. If the row exists, compare its values with the filters in your query.
 
-Use matching versions of `@hulla/db` and `@hulla/db-studio`; see [installation](/docs/db/installation#local-development-requirements) for availability and native host requirements. Studio runs locally and connects using your server-side database settings.
+Studio uses the [database CLI](/docs/db/installation#local-development-requirements) and your project’s server connection settings.
 
 ## Start alongside development
 
-Install `@hulla/db-studio` alongside `@hulla/db` in the app that owns `db.config.ts`. The package is resolved from that application's dependencies only when requested. With those matching builds installed, run:
+Install the same version of `@hulla/db-studio` and `@hulla/db` in the project containing `db.config.ts`. The CLI loads Studio from this project when you request it.
 
 ```sh
 hulla-db dev --studio
@@ -31,7 +31,9 @@ Initialize fresh storage separately with `hulla-db init`. For an existing schema
 
 The query service and Studio have separate listeners. Run Studio separately alongside `serve`; `serve --studio` is not a supported command.
 
-## Explore tables and relationships
+## Find a task that disappeared from a list
+
+Search by ID before filtering by title. If the row exists and `completed` is true, the [unfinished query](/docs/db/functions#validate-function-input) should leave it out. A missing row calls for a different check. Confirm the app and Studio opened the same database.
 
 The map connects tables through declared references. Select a table card to open its detail view, or use the schema catalog to search table names, fields, types, and referenced tables. Schema views show indexes, constraints, and reference delete policies without querying table contents.
 

@@ -1,31 +1,15 @@
 ---
 title: Catching exceptions with tcf
-description: 'Turn thrown exceptions and rejected promises into Result values.'
-usefulFor:
-  - You call APIs that communicate failure by throwing or rejecting.
-  - You want a typed Result around synchronous or asynchronous work.
+description: 'The tcf helper turns a thrown exception or a rejected promise into a Result that the caller can inspect.'
 ---
 
-`JSON.parse()` and many other APIs throw when they fail. Wrap that work in `tcf()` when you want the caller to receive an `Err` instead of catching an exception.
+Use it when a library signals failure by throwing and the rest of your code returns [results](/docs/control/results). For instance, `JSON.parse` throws when the input is malformed. Valid JSON can still be missing a required field, so the example checks the parsed value separately.
 
 ## Convert a synchronous throw
 
-For parsing a string in application code, the callback remains synchronous and `tcf()` returns a `Result` immediately. Catch input is `unknown` by default because JavaScript allows throwing any value.
+Put `JSON.parse` in `try` and turn its exception into an `Error` in `catch`. JavaScript can throw any value, so the cause starts as `unknown`. Keep the parsed value `unknown` too until you check its fields.
 
-```ts
-import { tcf } from '@hulla/control'
-
-const parsed = tcf({
-  try: () => JSON.parse('{"name":"Sam"}') as { name: string },
-  catch: (cause) => new Error(`Invalid JSON: ${String(cause)}`),
-})
-
-console.log(parsed.isOk()) // true
-```
-
-The cast above describes the expected shape to TypeScript; it does not validate JSON fields at runtime. `tcf()` catches thrown exceptions, but it is not a schema validator. Separate parsing from shape checks when reading untrusted JSON. This function returns a `Result` for malformed JSON and for a valid JSON value with the wrong shape:
-
-```ts
+```ts {6,21}
 import { err, ok, tcf, type Result } from '@hulla/control'
 
 type Settings = { title: string }
@@ -59,13 +43,13 @@ const title = parseSettings(source).match(
 )
 ```
 
-This fallback is appropriate for display. `tcf()` wraps the parser's thrown syntax error; explicit `err()` handles the domain validation failure.
+Try `'{'` and `'{}'`. The first stops at `JSON.parse`. The second reaches the title check. Both can display a fallback, but saving that fallback over the original file would erase the evidence you need to fix it.
 
 ## Await asynchronous work
 
 When `try`, `catch`, or `finally` returns a promise, await the `tcf()` call. The following example runs in a browser and fetches `/data.txt` from the current site. It keeps a fetch failure inside the `Result` and returns the response text on success.
 
-```ts
+```ts {1}
 const downloaded = await tcf({
   try: async () => {
     const response = await fetch('/data.txt')
@@ -82,15 +66,15 @@ downloaded.match(
 )
 ```
 
-The awaited output is a `Result<string, Error>`. When every callback is synchronous, `tcf()` returns immediately. If `try`, `catch`, or `finally` returns a promise, await the call before narrowing.
+Check `isErr()` on the awaited value. A rejected request reaches `catch`, while an HTTP error response still needs an explicit status check.
 
 Cleanup runs once after success or a converted error. A synchronous throw from `catch` still runs cleanup, then propagates.
 
 > [!WARNING] Cleanup can replace the earlier outcome
 > If `finally` throws or rejects, that failure propagates instead of the earlier result. Keep cleanup small, and handle its expected failures inside the callback.
 
-For expected domain failures, return `err()` directly. Read [Results](/docs/control/results) to handle the branch.
+For a missing or invalid field, [return `err()` directly](/docs/control/results). For a function that already returns a promise, [choose when to await it](/docs/control/async).
 
-JavaScript can throw any value, so `cause` is `unknown`. Check it before reading properties such as `.message`. The `catch` callback must return an `Error` or a promise of one; that becomes the result's error value.
+## Import a file with some bad rows
 
-You can set `tagOk` and `tagError` just as you would on `ok()` and `err()`. See [Async results](/docs/control/async) for promise handling, or [Reference](/docs/control/reference) for the exact types.
+Wrap the parse for each line separately. If you put the whole loop inside a single `tcf` call, the first syntax error ends the loop and the remaining lines never run. The [batch import guide](/guides/control/import-lines) returns the rejected lines with their original line numbers.

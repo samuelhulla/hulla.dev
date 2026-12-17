@@ -1,18 +1,15 @@
 ---
 title: 'Handle a missing title'
-description: 'Return a title or an error and handle both in the caller.'
-usefulFor:
-  - You want to add Result values to a TypeScript package.
-  - You need one concrete function and caller to see the full flow.
+description: 'A Result lets a function return a specific error that its caller can handle. This guide uses @hulla/control to look up a page title by ID.'
 tutorial:
-  outcome: A title lookup that returns success or failure, with both branches handled by the caller.
+  outcome: Run one command with two different IDs to see a title and a useful error message.
   prerequisites:
     - title: Bun and a directory for a small TypeScript project.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-You'll build a title lookup and a caller that handles a missing title. The return type makes both outcomes visible: a [Result](/docs/control/results) contains either the title or an error.
+A page can be deleted while old links still point to it. The lookup will return the title if it exists and the missing ID if it doesn’t. The command that calls it will decide what to print in each case.
 
 ## 1. Prepare a project
 
@@ -31,35 +28,18 @@ Install `@hulla/control` in the TypeScript package that will define and call the
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/control',
-    npm: 'npm install @hulla/control',
-    pnpm: 'pnpm add @hulla/control',
-    yarn: 'yarn add @hulla/control',
+    bun: 'bun add @hulla/control@0.1.1',
+    npm: 'npm install @hulla/control@0.1.1',
+    pnpm: 'pnpm add @hulla/control@0.1.1',
+    yarn: 'yarn add @hulla/control@0.1.1',
   }}
 />
-
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install [control](https://github.com/hulladev/skills/tree/main/skills/control) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on Result branches, exception boundaries, and async payloads. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill control',
->     npm: 'npx skills add hulladev/skills --skill control',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill control',
->     yarn: 'yarn dlx skills add hulladev/skills --skill control',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
 
 ## 2. Return both possible outcomes
 
 Create `src/titles.ts`. The function returns `ok()` with a title it finds, or `err()` with a message for a missing title:
 
-```ts filename="src/titles.ts"
+```ts filename="src/titles.ts" {5,8}
 import { err, ok, type Result } from '@hulla/control'
 
 export function findTitle(id: string): Result<string, Error> {
@@ -77,13 +57,14 @@ export function findTitle(id: string): Result<string, Error> {
 
 Create `src/main.ts` to call the function. Check `isErr()` before reading `.error`; in the other branch, `.value` contains the title.
 
-```ts filename="src/main.ts"
+```ts filename="src/main.ts" {5}
 import { findTitle } from './titles'
 
-const title = findTitle('welcome')
+const title = findTitle(process.argv[2] ?? 'welcome')
 
 if (title.isErr()) {
   console.error(title.error.message)
+  process.exitCode = 1
 } else {
   console.log(title.value)
 }
@@ -96,11 +77,28 @@ From the project root, run:
 ```sh
 bun src/main.ts
 # Welcome
+
+bun src/main.ts missing
+# No title for missing
 ```
 
-Change `findTitle('welcome')` to `findTitle('missing')` and run it again. It prints `No title for missing`. Both outcomes reach the caller without throwing.
+The second command exits with status `1`. Move the error logging into `findTitle` and every caller would have to live with that output. Keeping it in `main.ts` leaves a browser free to show a fallback for the same missing ID.
 
 > [!TIP] Narrow before reading
 > `.value` belongs to the success branch and `.error` belongs to the failure branch. The type guard tells TypeScript which one you have. `unwrap()` returns either payload; it doesn't throw an error for you.
 
-Next, [build a config checker](/guides/control/config-checker) that combines parsing, validation, and a useful CLI error. Read [Results](/docs/control/results) to compare guards with `match()`.
+## 5. Show a fallback in a second caller
+
+In `src/main.ts`, replace the branch that sets the exit code with a preview for an editor.
+
+```ts
+const preview = title.match(
+  (text) => text,
+  () => 'Untitled'
+)
+console.log(preview)
+```
+
+Run the missing ID again. This time the preview prints `Untitled` and succeeds. The lookup didn’t have to change. Restore the original branch for a command that should block publication.
+
+In the [config checker](/guides/control/config-checker), a failed parse has to stop the next step before it tries to read a port.

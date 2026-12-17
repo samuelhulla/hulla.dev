@@ -1,15 +1,19 @@
 ---
 title: 'SvelteKit'
-description: 'Serve your API from a SvelteKit endpoint and call it from load.'
+description: 'The SvelteKit integration connects your @hulla/api handlers to an endpoint in a +server.ts file.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a SvelteKit `+server.ts` endpoint. We'll make an HTTP request to check it, then call it from a page's `load` function.
+Use an endpoint when a page or an external client needs a public HTTP URL. The example serves a health check and a rename operation, then calls the endpoint from `load`. If only your Svelte app needs the operation, consider [remote functions](/docs/api/full-stack/sveltekit-remote-functions).
 
-Import endpoint helpers from `@hulla/api-sveltekit/server`. For operations used only by your SvelteKit app, you can also use [remote functions](/docs/api/full-stack/sveltekit-remote-functions); their helpers live in `@hulla/api-sveltekit/remote`.
+## Serve your first route
 
-## Install the integration
+### Install the integration
 
 Start with an existing SvelteKit 2 application. The adapter supports `@sveltejs/kit` 2.x and Node.js 22 or newer.
 
@@ -22,9 +26,13 @@ Start with an existing SvelteKit 2 application. The adapter supports `@sveltejs/
   }}
 />
 
-## Define the contract and implementation
+### Export a SvelteKit endpoint
 
-Keep the contract in shared code. This example declares `GET /api/health` and `POST /api/rename`:
+One `+server.ts` file can serve both `GET /api/health` and `POST /api/rename`. SvelteKit selects the exported function for the request method, then the adapter matches the path.
+
+<Collapsible>
+<CollapsibleTrigger>Health check and rename handlers</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/lib/api/contract.ts
@@ -51,8 +59,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the same route tree in server code:
-
 ```ts
 // src/lib/server/api.ts
 import { defineServer } from '@hulla/api/server'
@@ -64,13 +70,21 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-See [contract authoring](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the complete APIs.
+</CollapsibleContent>
+</Collapsible>
 
-## Mount a catch-all endpoint
+<Collapsible>
+<CollapsibleTrigger>Why does the page load differently during SSR?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Use the `fetch` supplied to `load` for requests that need SvelteKit’s request context. Check the first server render as well as a client navigation.
+
+</CollapsibleContent>
+</Collapsible>
 
 Create a rest-parameter endpoint and export the mounted handler only under the methods declared by the sample contract:
 
-```ts
+```ts {5}
 // src/routes/api/[...api]/+server.ts
 import { svelteKitAdapter } from '@hulla/api-sveltekit/server'
 import { implementation } from '$lib/server/api'
@@ -88,7 +102,7 @@ SvelteKit rest parameters can match an empty tail, so this file covers `/api` as
 
 SvelteKit endpoints cannot expose `@hulla/api`'s `QUERY` method. `mount()` rejects an implementation or fragment containing one. Keep framework-specific `OPTIONS` behavior in the endpoint or a server hook when it is not part of the shared contract.
 
-## Verify the HTTP boundary
+### Send a test request
 
 Start the application with its normal development command. The port may differ in your project; the examples use `http://localhost:5173`.
 
@@ -126,7 +140,7 @@ content-type: application/json
 
 Use SvelteKit's enhanced `fetch` inside `load` so server rendering inherits same-origin credentials, resolves relative requests, and can invoke internal endpoints without a network round trip:
 
-```ts
+```ts {8}
 // src/routes/+page.server.ts
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
@@ -144,13 +158,13 @@ export async function load({ fetch, url }) {
 }
 ```
 
-Keep SvelteKit form actions in charge of progressive enhancement and invalidation. They can call the same client when the deployed HTTP boundary itself must be exercised. For SvelteKit's zero-Fetch remote-function path, see [SvelteKit remote functions](/docs/api/full-stack/sveltekit-remote-functions).
+Keep form validation feedback and page invalidation in your SvelteKit form actions. An action can call the HTTP endpoint or use [remote functions](/docs/api/full-stack/sveltekit-remote-functions) to reuse the implementation without an extra fetch.
 
 ## Native request-event context
 
 Use `adapter.context()` when context construction needs SvelteKit request state:
 
-```ts
+```ts {9}
 // src/lib/api/server-with-context.ts
 import { defineServer } from '@hulla/api/server'
 import { svelteKitAdapter } from '@hulla/api-sveltekit/server'
@@ -193,13 +207,15 @@ declare global {
 export {}
 ```
 
-A server `handle` hook should authenticate the request and populate `event.locals`. The `@hulla/api` context can then translate framework state into the smaller application context used by contract handlers. A context factory wrapped by `adapter.context()` is bound to `sveltekit`; mounting it through another adapter or generic `inProcessTransport()` fails early. The SvelteKit remote transport deliberately satisfies that same adapter requirement.
+Verify the session in a server `handle` hook and save the result in `event.locals`. The context factory can then pass just the fields your handlers need, such as a user ID.
+
+A factory created with `adapter.context()` needs the SvelteKit adapter or the SvelteKit remote transport. Mounting it through another adapter or the generic `inProcessTransport()` fails because those calls lack SvelteKit’s request event.
 
 ## Errors
 
 Set a shared error hook on the adapter, or override it for one mounted fragment:
 
-```ts
+```ts {5,17}
 import { svelteKitAdapter } from '@hulla/api-sveltekit/server'
 import { implementation } from '$lib/server/api'
 
@@ -221,7 +237,7 @@ const handler = adapter.mount(implementation)
 export { handler as GET, handler as POST }
 ```
 
-The hook receives `@hulla/api`'s protocol-safe default `Response`, the original SvelteKit event, the request, and matched contract metadata when available. Return a replacement `Response` to customize the result, or `undefined` to retain the default. Declared contract failures remain normal responses; use this hook for adapter or handler failures.
+The hook receives `@hulla/api`'s default `Response`, the original SvelteKit event, the request, and matched contract metadata when available. Return a replacement `Response` to customize the result, or `undefined` to retain the default. Declared contract failures remain normal responses; use this hook for adapter or handler failures.
 
 ## Split large APIs with fragments
 

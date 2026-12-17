@@ -1,21 +1,18 @@
 ---
 title: Authentication and authorization
-description: Verify credentials with your auth provider and scope every browser database operation to the caller.
+description: 'Authentication tells a database function who made the request. Authorization determines which rows that person may read or change.'
 ---
 
-Keep your existing login and session system. The database service asks your auth
-provider to verify request credentials, then makes the verified identity available
-as `ctx.identity`. Your handlers decide which rows that caller can access.
+By default, calls to the [query service](/docs/db/runtime) are anonymous. To show each user their own tasks, configure the service to verify their credentials. Then use `ctx.identity` inside the function to restrict both reads and writes.
 
-Browser calls are anonymous by default. Protect account data by checking the
-verified identity and scoping each registered operation to its caller.
+If you need to store accounts and sessions as well, see [Better Auth storage](/docs/db/better-auth).
 
 ## Verify credentials on the service
 
 Add an `auth` callback to `db.config.ts`. It receives the request's original
 headers. With Better Auth, verification can use its existing server API:
 
-```ts filename="db.config.ts"
+```ts filename="db.config.ts" {8}
 import { defineConfig } from '@hulla/db/config'
 
 export default defineConfig({
@@ -66,7 +63,7 @@ export const schema = defineSchema({
 Narrow the verified identity before accessing private tasks. Add this module to
 the catalogue registered in `db/server.ts`, then generate the client.
 
-```ts filename="db/private-tasks.ts"
+```ts filename="db/private-tasks.ts" {4,17}
 import { schema } from './schema'
 import { z } from 'zod'
 
@@ -89,7 +86,7 @@ export const list = schema.query(({ db, identity }) =>
 
 Use the same identity check when saving a task. Append the mutation to that module.
 
-```ts filename="db/private-tasks.ts"
+```ts filename="db/private-tasks.ts" {6}
 export const create = schema.mutation({
   input: z.object({ title: z.string().min(1) }),
   handler: (ctx, input) => {
@@ -101,15 +98,15 @@ export const create = schema.mutation({
 })
 ```
 
-The caller submits a title, not an owner. Updates and deletes need both the target
-ID and an ownership/permission condition. A shared `.extend(...)` guard can remove
-repeated identity checks; it does not replace row-level authorization.
+The caller supplies the title. The handler takes the owner ID from the verified session. For updates and deletes, match both the row ID and the owner. You can share the identity check with `.extend(...)`, but each operation still needs to restrict the rows it can touch.
 
-## Synchronize browser cache identity
+## What happens when two users share a browser?
 
-Credentials and cache identity have different jobs. Cookies or a header callback
-carry credentials; `setAuth` tells the browser SDK which account owns its current
-view:
+If Alice signs out and Bob signs in, both might call `list()` with identical arguments. The identity key tells the cache that Alice’s result is no longer a valid starting point. The server still needs to verify Bob’s session on the next request.
+
+### Synchronize browser cache identity
+
+Cookies or a header callback send credentials to the server. In the browser, `setAuth` tells the SDK which account’s results it should display.
 
 ```ts filename="src/session.ts"
 import { client } from './db'
@@ -118,10 +115,7 @@ import { client } from './db'
 client.setAuth(session ? { key: session.user.id } : null)
 ```
 
-Here `session` is the value provided by your auth library, not a database API.
-Include the same account/tenant boundary used by the service. A key change clears
-old results and optimistic updates; framework bindings reattach for the new scope.
-Changing the key cannot grant access because the server still verifies credentials.
+Read `session` from your authentication library. If a user can switch teams, include the team in the key too. Changing the key clears previous results and pending optimistic updates, then reconnects the view for the new account. The server verifies credentials on each request.
 
 When the initial session is asynchronous, pass its promise to `setAuth`. Loading is inferred and live observation pauses until it
 resolves. An object can optionally include `expiresAt` in Unix milliseconds. If
@@ -130,7 +124,7 @@ omitted, your app must send expiry, sign-out and account-change updates itself.
 For bearer credentials, set a header callback that
 reads the current token from your auth library:
 
-```ts filename="src/session.ts"
+```ts filename="src/session.ts" {4}
 import { client } from './db'
 import { getAccessToken } from './auth-client'
 
@@ -149,11 +143,9 @@ A framework route or server action verifies its own request using the auth
 provider before direct `db` operations. The database does not infer a user from
 the framework or apply browser declaration guards to direct SQL work.
 
-For SSR, pass only authorized rows and a verified `initialAuthKey` to the UI
-binding. It must match browser `setAuth`; never share private SSR responses through
-a public cache. The [framework recipes](/docs/db/meta-frameworks) show each request
-boundary, and the [Better Auth guide](/docs/db/better-auth) supplies a full storage
-and browser-session setup.
+When rendering on the server, pass only rows the user can read. Set `initialAuthKey` to the same verified key the browser will pass to `setAuth`. Keep private responses out of shared caches.
+
+See [server rendering](/docs/db/meta-frameworks) for where to verify each framework’s request. The [Better Auth guide](/docs/db/better-auth) covers session storage and browser sign-in.
 
 ## Expect permissions to change while a view is open
 

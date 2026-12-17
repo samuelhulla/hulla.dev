@@ -1,115 +1,36 @@
 ---
-title: Choose a component
-description: Find a shared primitive for content, navigation, forms, overlays, and feedback.
+title: Component catalog
+description: 'The catalog lists the components you can install from the @hulla/ui registry. Each page includes a working example and the source files for supported frameworks.'
 ---
 
-Install components by registry name with [`hulla ui add`](/docs/cli/ui). Choose the framework your app uses; this page shows web compositions. [React Native components](/docs/ui/native) use native props, explicit text parts, and an app-wide theme provider.
+import Illustration from '@/components/docs/Illustration.astro'
 
-```sh
-hulla ui add --framework astro alert card stepper
-```
+import FamilyFinder from '@/components/docs/FamilyFinder'
 
-A component family can contain several parts. For example, installing `card` gives you Card, CardHeader, CardTitle, CardDescription, CardContent, and CardFooter. Import the parts you need from their installed files.
+Search by name or by what you want to do. Choose a framework to see only the components available for that target. If you’re new to the registry, [install a Button](/guides/cli/quick-start) to set up the CLI in your app.
 
-## Explain and organize content
+## Browse components
 
-| Family        | Use it for                                                                        |
-| ------------- | --------------------------------------------------------------------------------- |
-| `typography`  | Paragraphs and lists with shared measure, spacing, and text color.                |
-| `card`        | A related title, description, content, and actions.                               |
-| `alert`       | A note, warning, error, or success message that affects the reader's next action. |
-| `stepper`     | An ordered process, with a label and content for each stage.                      |
-| `code`        | Code samples with a filename, copy action, and optional line emphasis.            |
-| `table`       | Data compared across the same columns.                                            |
-| `badge`       | A short status or category.                                                       |
-| `collapsible` | Optional details that would interrupt the main task.                              |
+<FamilyFinder client:visible />
 
-### Compose an alert
+## Where the files come from
 
-Import the Alert parts from `src/components/alert/`, then put the consequence in the title and the remedy in the description:
+The CLI copies the source for your framework into your project. After that, you can change the component freely. A new registry release won’t modify your copy. When you install a newer version, compare the two files first so you can keep your edits.
 
-```astro
-<Alert variant="warning">
-  <AlertTitle>Changes aren't saved</AlertTitle>
-  <AlertDescription>Save this draft before leaving the page.</AlertDescription>
-</Alert>
-```
+<Illustration
+  kind="registry"
+  title="From generated source to your app"
+  summary="A library build writes the component source and manifest. The CLI copies the selected files into the app. Local edits then belong to the app. Review an incoming change before overwriting an edited file."
+/>
 
-The default `role="note"` suits static documentation. Use `role="alert"` for a newly displayed urgent message, rather than making every note an announcement.
+For the commands to refresh an existing installation, see [component updates](/docs/cli/ui#refresh-or-remove-a-component).
 
-## Keep body copy consistent
+## How to read an example
 
-Install `typography` when you render Markdown or other long-form content. It adds a shared stylesheet, rather than paragraph or list components:
+Web examples run the Astro source. Open **Try props** to change a setting and see the markup. Under **Install and inspect**, switch to the framework you use for the exact command and links to the files.
 
-```sh
-hulla ui add typography
-```
+The [CLI](/docs/cli/ui#try-install) follows imports automatically. A date picker can pull in an input through its time picker, for example. The example may also need unrelated components such as a Button that opens a Dialog. The install panel distinguishes those extras from required imports.
 
-The CLI activates the stylesheet in the application entrypoint. Wrap the rendered content in `class="prose"`:
+Before changing a shared component, check which other families import it in your framework. Expand **Props** to see the types a change could affect.
 
-```html
-<article class="prose">
-  <h2>Save your draft</h2>
-  <p>Save the draft before you leave.</p>
-  <ul>
-    <li>Check the title.</li>
-    <li>Preview the result.</li>
-  </ul>
-  <div class="not-prose"><!-- Shared UI components --></div>
-</article>
-```
-
-The stylesheet owns paragraph, heading, list, link, and inline-code defaults using the shared theme. Body copy uses `0.9375rem` (15px at the default root size) with a line height of 1.75. A `not-prose` or `data-component-boundary` wrapper keeps embedded components under their own styling. A nested `prose` region can opt back in. Frontmatter remains document metadata; the styles apply to the rendered body.
-
-## Navigate and choose
-
-| Family              | Use it for                                     |
-| ------------------- | ---------------------------------------------- |
-| `navigation-menu`   | Links to other pages.                          |
-| `link-card`         | A destination with a title and description.    |
-| `breadcrumbs`       | The path from a section to the current page.   |
-| `sidebar`           | Persistent navigation through a large section. |
-| `table-of-contents` | Links to sections within a long page.          |
-| `tabs`              | Equivalent views of one task.                  |
-| `command`           | Searchable actions or destinations.            |
-
-Keep required tutorial steps visible in order. Tabs suit equivalent install commands; they make poor hiding places for step two.
-
-### Link to a guide
-
-Install `link-card` with `hulla ui add --framework astro link-card`. In an Astro component, import the parts from their installed files:
-
-```astro
----
-import LinkCard from '@/components/link-card/link-card.astro'
-import LinkCardContent from '@/components/link-card/link-card-content.astro'
-import LinkCardTitle from '@/components/link-card/link-card-title.astro'
-import LinkCardDescription from '@/components/link-card/link-card-description.astro'
----
-
-<LinkCard href="/guides/api/quick-start">
-  <LinkCardContent>
-    <LinkCardTitle>Build your first route</LinkCardTitle>
-    <LinkCardDescription>
-      Contract, handler, and client in one example.
-    </LinkCardDescription>
-  </LinkCardContent>
-</LinkCard>
-```
-
-The whole card is one native link. It supports standard attributes such as `target`, `rel`, and `aria-current`; its parts and any decorative icon are optional children. Keep buttons and other links outside the card. Use `Card` when the content contains several independent actions, or `navigation-menu` for a menu with disclosures.
-
-## Accept input and show feedback
-
-| Family               | Use it for                                                          |
-| -------------------- | ------------------------------------------------------------------- |
-| `button`             | An action, with shared emphasis, sizes, and disabled states.        |
-| `input` / `textarea` | Short or long text input. Give each control a visible label.        |
-| `dialog`             | A focused task that interrupts the page and needs focus management. |
-| `spinner`            | Indeterminate progress, paired with a text label.                   |
-| `kbd`                | A keyboard shortcut.                                                |
-
-> [!TIP] Prefer the control that owns the behavior
-> Dialogs need focus management, tabs need keyboard navigation, and command menus need selection behavior. Start with the shared component rather than a styled container and a growing list of event handlers.
-
-For a complete page, follow [Build a reading counter](/guides/ui/quick-start). For shared styling rules, read [Composition and themes](/docs/ui/composition).
+For mobile screens, the preview runs the [React Native](/docs/ui/native) example in React Native Web. Check gestures, screen readers and the onscreen keyboard on a device.

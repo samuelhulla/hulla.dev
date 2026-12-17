@@ -2,126 +2,202 @@
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import SiteHeader from '@/components/site/SiteHeader.astro'
 import SiteFooter from '@/components/site/SiteFooter.astro'
+import PackageDirectory from '@/components/site/PackageDirectory.astro'
 import PackageShowcase from '@/components/site/PackageShowcase.astro'
-import { ArrowUpRight, Construction, FileUser, Mail } from '@lucide/astro'
+import { ArrowRight, ArrowUpRight, Mail, MapPin } from '@lucide/astro'
+import GitHubIcon from '@/components/site/GitHubIcon.astro'
 ---
 
 <BaseLayout
   title="hulla.dev"
-  description="Samuel Hulla — software engineer, engineering leader, and maintainer of the @hulla/* open-source packages.">
+  description="Samuel Hulla, software engineer in Prague. Explore the @hulla/* TypeScript packages, try the examples and follow the guides.">
   <SiteHeader />
   <main id="main" class="home-frame">
-    <aside class="home-notice" aria-label="Site status">
-      <span class="home-notice-icon">
-        <Construction size={30} stroke-width={1.75} aria-hidden="true" />
-      </span>
-      <div>
-        <p class="home-notice-label">Hard hat area</p>
-        <h2>Under construction. Mind the pixels.</h2>
-        <p>
-          I'm rebuilding this little corner of the internet. Heavy work in
-          progress — expect a few rough edges.
-        </p>
-      </div>
-      <span class="home-notice-stamp" aria-hidden="true">
-        WIP
-      </span>
-    </aside>
-    <section class="home-hero">
-      <div class="home-about">
-        <p class="eyebrow">Samuel Hulla / Software engineer</p>
-        <h1 class="home-title">
-          Good software.
-          <br />
-          From the
-          <br />
-          <span class="text-muted-foreground">inside out.</span>
+    <section class="home-hero" aria-labelledby="name">
+      <div class="home-copy">
+        <div class="location">
+          <MapPin size={15} stroke-width={2} aria-hidden="true" /> Prague,
+          Czechia <time data-prague-clock hidden></time>
+        </div>
+        <h1 id="name">
+          Samuel Hulla<span>.</span>
         </h1>
-        <p class="home-intro">
-          I build products, lead engineering teams, and turn the useful parts
-          into open source. Based in Prague. Working everywhere.
+        <p>
+          I’m a software engineer at <a href="https://vidiq.com/">vidIQ</a>,
+          where I build tools for creators. I also maintain the open-source
+          TypeScript packages below.
         </p>
-      </div>
-      <section class="home-connect" aria-labelledby="connect-title">
-        <p class="eyebrow">While the dust settles</p>
-        <h2 id="connect-title" class="home-section-title">
-          Let's stay in touch.
-        </h2>
-        <a class="home-cv" href="/cv">
-          <FileUser size={30} stroke-width={1.5} aria-hidden="true" />
-          <span>
-            <strong>View my CV</strong>
-            <span>Experience, projects & what I do.</span>
-          </span>
-          <ArrowUpRight size={22} aria-hidden="true" />
-        </a>
-        <nav class="home-socials" aria-label="Social links and contact">
+        <div class="hero-actions">
+          <a class="action action-ink" href="mailto:hulla@hulla.dev">
+            <Mail size={17} aria-hidden="true" />
+            Get in touch
+          </a>
+          <a class="action" href="/cv">
+            View CV <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
           <a
+            class="action action-link"
             href="https://github.com/samuelhulla"
-            target="_blank"
-            rel="noopener noreferrer">
-            <svg
-              width="24"
-              height="24"
-              fill="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true">
-              <path
-                fill-rule="evenodd"
-                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-                clip-rule="evenodd"></path>
-            </svg>
+            aria-label="GitHub profile">
+            <GitHubIcon size={17} />
             <span>GitHub</span>
           </a>
-          <a
-            href="https://www.linkedin.com/in/samuel-hulla-6215a1345/"
-            target="_blank"
-            rel="noopener noreferrer">
-            <svg
-              width="24"
-              height="24"
-              fill="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true">
-              <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"></path>
-            </svg>
-            <span>LinkedIn</span>
-          </a>
-          <a href="mailto:hulla@hulla.dev">
-            <Mail size={24} stroke-width={1.75} aria-hidden="true" />
-            <span>Email</span>
-          </a>
-        </nav>
-      </section>
-    </section>
-    <section class="home-package-workshop" aria-labelledby="workshop-title">
-      <div class="home-package-intro">
-        <p class="eyebrow">Open-source TypeScript / @hulla</p>
-        <h2 id="workshop-title" class="home-section-title">
-          HTTP contracts, PostgreSQL and SQLite apps, and UI source you can
-          edit.
-        </h2>
-        <p class="text-muted-foreground text-base leading-7">
-          Change a shared contract and see what breaks. Edit inventory and watch
-          two views react. These are the packages I maintain, with working
-          examples you can try before opening the docs.
-        </p>
+        </div>
       </div>
-      <PackageShowcase />
+      <div class="city" aria-hidden="true">
+        <img
+          class="dark:hidden"
+          fetchpriority="high"
+          src="/prague-day.png"
+          width="360"
+          height="188"
+          alt=""
+        />
+        <img
+          class="hidden dark:block"
+          src="/prague-night.png"
+          width="360"
+          height="188"
+          alt=""
+        />
+      </div>
     </section>
+    <section id="packages" aria-labelledby="package-title" class="home-section">
+      <div class="section-head">
+        <h2 id="package-title">Open source</h2>
+        <a class="jump" href="/docs">
+          All docs <ArrowRight size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <PackageDirectory home />
+    </section>
+    <PackageShowcase />
   </main>
   <SiteFooter />
 </BaseLayout>
-
-<style>
-  .home-package-workshop {
-    margin-block: 5rem;
+<script>
+  const clock = document.querySelector<HTMLTimeElement>('[data-prague-clock]')
+  if (clock) {
+    const format = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Prague',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    })
+    const update = () => {
+      const now = new Date()
+      clock.dateTime = now.toISOString()
+      clock.textContent = format.format(now)
+      clock.hidden = false
+    }
+    update()
+    setInterval(update, 15000)
   }
-
-  .home-package-intro {
+</script>
+<style>
+  .home-hero {
     display: grid;
-    max-width: 52rem;
-    gap: 1rem;
-    margin-bottom: 2rem;
+    grid-template-columns: 47% 53%;
+    align-items: center;
+    padding: clamp(2.5rem, 4.4vw, 4.4rem) 0 clamp(2.5rem, 4.5vw, 4.5rem);
+  }
+  .home-copy {
+    container-type: inline-size;
+  }
+  .location {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--color-muted-foreground);
+    font: 500 0.78rem/1.5 var(--font-mono);
+  }
+  .location svg {
+    color: var(--accent);
+  }
+  .location time::before {
+    content: '/';
+    margin: 0 0.7rem 0 0.25rem;
+    opacity: 0.5;
+  }
+  h1 {
+    font-size: clamp(2.45rem, 13.3cqw, 5.25rem);
+    font-weight: 650;
+    line-height: 1.04;
+    letter-spacing: -0.059em;
+    word-spacing: 0.035em;
+    margin: 1.1rem 0 1.35rem;
+  }
+  h1 span {
+    color: var(--accent);
+  }
+  .home-copy p {
+    max-width: 28em;
+    font-size: clamp(1rem, 1.35vw, 1.17rem);
+    line-height: 1.7;
+    letter-spacing: -0.018em;
+    color: var(--color-muted-foreground);
+    text-wrap: pretty;
+  }
+  .home-copy p a {
+    font-weight: 600;
+    color: var(--color-foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+  .hero-actions {
+    margin-top: 1.9rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .city {
+    width: 107%;
+    margin-left: -2%;
+    pointer-events: none;
+  }
+  .city img {
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+  }
+  @media (max-width: 62rem) {
+    .hero-actions {
+      gap: 0.5rem;
+    }
+    .city {
+      width: 103%;
+    }
+  }
+  @media (max-width: 51rem) {
+    .home-hero {
+      grid-template-columns: 100%;
+      padding: 2.9rem 0 1.8rem;
+      gap: 1.6rem;
+    }
+    .home-copy p {
+      max-width: 32rem;
+    }
+    .city {
+      width: min(100%, 36rem);
+      margin: auto;
+    }
+    h1 {
+      font-size: clamp(2.6rem, 13.5cqw, 4rem);
+      margin: 0.9rem 0 1rem;
+    }
+    .hero-actions {
+      margin-top: 1.35rem;
+    }
+  }
+  @container (width < 21rem) {
+    .hero-actions .action-link span {
+      display: none;
+    }
+    .hero-actions .action-link {
+      justify-content: center;
+      min-width: 2rem;
+    }
   }
 </style>

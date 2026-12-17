@@ -1,0 +1,16 @@
+---
+import { cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'div'>
+
+const { class: className, role = 'group', ...props } = Astro.props as Props
+---
+
+<div
+  {...props}
+  role={role}
+  data-slot="combobox-group"
+  class={cn('py-0 not-first:border-t not-first:border-border', className)}>
+  <slot />
+</div>

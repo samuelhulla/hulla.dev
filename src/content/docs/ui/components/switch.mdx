@@ -1,0 +1,107 @@
+---
+title: 'Switch'
+description: 'A switch turns a setting on or off immediately.'
+---
+
+import CatalogExample from '@/components/docs/catalog/switch.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A preference such as showing completed tasks takes effect immediately. For a value that only takes effect when the user submits a form, use a [Checkbox](/docs/ui/components/checkbox).
+
+## Examples
+
+Keep the label stable as the setting changes. “Show completed tasks” still makes sense in both positions, and the thumb position gives a second cue alongside color.
+
+<CatalogExample />
+
+## Saving a setting
+
+Keep the label stable, for example “Show completed tasks”. If a remote save fails, restore the previous value and explain the failure beside the switch. For a preference applied later with a Save button, consider a [Checkbox](/docs/ui/components/checkbox).
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="switch" extras="field" />
+
+### Astro example
+
+```astro {13,18}
+---
+import FieldHeader from '@/components/field/field-header.astro'
+import FieldContent from '@/components/field/field-content.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import Switch from '@/components/switch/switch.astro'
+---
+
+<Field>
+  <FieldHeader>
+    <FieldContent>
+      <FieldLabel for="weekly-digest">Weekly digest</FieldLabel>
+      <FieldDescription id="weekly-digest-help">
+        Receive a summary every Monday morning.
+      </FieldDescription>
+    </FieldContent>
+    <Switch
+      id="weekly-digest"
+      variant="subtle"
+      name="weeklyDigest"
+      aria-describedby="weekly-digest-help"
+      checked
+    />
+  </FieldHeader>
+</Field>
+```
+
+### React Native
+
+<NativeExample name="Switch" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {17,33}
+import { useState } from 'react'
+import { Switch } from '@/components/ui/switch'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+
+export default function SwitchExample() {
+  const [enabled, setEnabled] = useState(true)
+  return (
+    <View style={{ gap: 16 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          minHeight: 48,
+        }}>
+        <Switch
+          accessibilityLabel="Notifications"
+          value={enabled}
+          onValueChange={setEnabled}
+        />
+        <Text style={{ flexShrink: 1 }}>
+          Notifications {enabled ? 'on' : 'off'}
+        </Text>
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          minHeight: 48,
+        }}>
+        <Switch accessibilityLabel="Unavailable setting" value disabled />
+        <Text tone="muted" style={{ flexShrink: 1 }}>
+          Unavailable setting
+        </Text>
+      </View>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Track and thumb use the shared theme in both states.
+      </Text>
+    </View>
+  )
+}
+```

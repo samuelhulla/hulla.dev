@@ -1,17 +1,21 @@
 ---
 title: '@hulla/control'
-description: 'Return typed success or failure values so callers can handle expected errors before transforming the result.'
-usefulFor:
-  - You want callers to handle expected failures without relying on exceptions.
-  - Success and error values should stay distinct even when their payload types overlap.
-  - You need to compose transformations across synchronous or asynchronous values.
+description: '@hulla/control is a TypeScript library for handling errors as return values. A Result contains either a successful value or a reason an operation failed.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+Use a [Result](/docs/control/results) when callers need to decide how to recover from an expected failure. The function can report what happened without having to know where its output will be displayed.
 
-`@hulla/control` lets a function return success or failure as a value. Return `Ok` with the data or `Err` with the problem, then let the caller check which one it received.
+<span
+  id="handling-a-missing-title"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Using a coding agent? [Install the control skill](/guides/control/quick-start#optional-agent-skill) for package-specific guidance.
+## Handle a missing title
+
+### Return a result from the lookup
+
+For example, a catalog can show a placeholder when a title is missing. A print job needs to stop so it doesn’t produce a blank cover. Both can call the same lookup function.
 
 ```ts
 import { err, ok, type Result } from '@hulla/control'
@@ -21,25 +25,36 @@ function findTitle(id: string): Result<string, Error> {
 }
 ```
 
-This is useful when a failure is part of the function's contract, such as a missing record or invalid input. If callers already expect an exception boundary, keep throwing and use [`tcf()` to convert that boundary](/docs/control/attempts). For ordinary internal work with no meaningful failure case, a plain return value is simpler.
+### Choose a fallback title
 
-Build the [config checker](/guides/control/config-checker) to combine parsing, validation, and error reporting in one small command.
+A catalog still needs a label for every entry. Both callbacks passed to `match` return a string, so the view can render the result directly.
 
-<PackageDemoFrame kind="control" class="my-8" />
+```ts
+const label = findTitle('missing').match(
+  (title) => title,
+  () => 'Untitled'
+)
+```
+
+### Stop the print job
+
+Printing a placeholder would waste a cover. The same lookup can stop the job before the printer receives anything.
+
+```ts
+function printCover(id: string, print: (title: string) => void) {
+  const title = findTitle(id)
+  if (title.isErr()) return title
+  print(title.value)
+  return ok(id)
+}
+```
+
+The [command-line guide](/guides/control/quick-start) shows how to include the missing ID in the error. For a batch job, you can [apply this check once per row](/guides/control/import-lines) and keep the successes.
 
 ## Choose how to consume the result
 
-| You want to…                                | Use                                                                                         |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Run different code for success and failure  | [`isOk()` or `isErr()`](/docs/control/results#narrow-when-the-branches-need-different-work) |
-| Produce one value from either branch        | [`match()`](/docs/control/results#match-when-both-branches-produce-one-value)               |
-| Transform a payload and preserve its branch | [`map()` or `mapErr()`](/docs/control/chaining)                                             |
+If you’re rendering one title, [`match()`](/docs/control/results#match-when-both-branches-produce-one-value) lets both branches produce a string. If a failed lookup should stop the import, [check `isErr()`](/docs/control/results#narrow-when-the-branches-need-different-work) and return early.
 
-| Need                                                           | Start here                                 |
-| -------------------------------------------------------------- | ------------------------------------------ |
-| Install the package and build a first result                   | [Quick start](/guides/control/quick-start) |
-| Construct, narrow, and inspect success or error values         | [Results](/docs/control/results)           |
-| Transform values while keeping the result branch               | [Chaining](/docs/control/chaining)         |
-| Catch exceptions and rejected promises at an explicit boundary | [Attempts](/docs/control/attempts)         |
+When another function still needs the result, [watch which callback runs](/docs/control/chaining#try-branch) with `map()` and `mapErr()`. You can format a title or translate an error and keep the two cases distinct.
 
-The result branch carries its own tag (`'ok'` or `'error'` by default), so `Result<string, string>` remains unambiguous. Continue with the [quick start](/guides/control/quick-start) to install `@hulla/control` and call a function that returns both outcomes.
+If you’re starting with a library that throws or rejects a promise, [wrap the call with `tcf()`](/docs/control/attempts). Await an asynchronous call before checking the result.

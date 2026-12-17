@@ -1,0 +1,50 @@
+---
+import { guideFiles } from '@/lib/guide-files'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+import Tabs from '@/components/tabs/tabs.astro'
+import TabsList from '@/components/tabs/tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
+import FileIcon from '@/components/site/FileIcon.astro'
+import DocsCodeBlock from './DocsCodeBlock.astro'
+import { FolderOpen } from '@lucide/astro'
+type Props = { source: string }
+const files = guideFiles(Astro.props.source)
+---
+
+{files.length > 0 && (
+  <div data-pagefind-ignore data-component-boundary>
+    <Collapsible class="mt-4 border-t border-border pt-3">
+      <CollapsibleTrigger class="-ml-2">
+        <FolderOpen size={17} aria-hidden="true" />
+        Project files
+        <span class="font-mono text-xs text-muted-foreground">
+          ({files.length})
+        </span>
+      </CollapsibleTrigger>
+      <CollapsibleContent class="pt-3">
+        {files.length === 1 ? (
+          <DocsCodeBlock {...files[0]!} class="my-0" />
+        ) : (
+          <Tabs defaultValue={files[0]!.filename} data-project-files>
+            <TabsList aria-label="Project files" class="flex-wrap">
+              {files.map(({ filename }) => (
+                <TabsTrigger value={filename}>
+                  <FileIcon filename={filename} />
+                  {filename.split('/').pop()}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {files.map((file) => (
+              <TabsContent value={file.filename}>
+                <DocsCodeBlock {...file} class="my-0" />
+              </TabsContent>
+            ))}
+          </Tabs>
+        )}
+      </CollapsibleContent>
+    </Collapsible>
+  </div>
+)}

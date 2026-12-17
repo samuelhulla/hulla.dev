@@ -1,11 +1,18 @@
+import { parseInvite, invitation } from '../src/lib/demos/invite'
+import { emptyProject, execute, filesFor } from '../src/lib/demos/terminal'
+import { compareErrors } from '../src/lib/demos/error-modes'
+import { profileKeys } from '../src/lib/demos/query-keys'
+import { componentImports } from '../src/lib/component-imports'
+import { inspectProfile } from '../src/lib/demos/profile'
+import { checkQuery } from '../src/lib/demos/query-editor'
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { apiProject } from '../src/lib/demos/api-project'
 import { evaluateStyle } from '../src/lib/demos/evaluate-style'
 import { styleSource } from '../src/lib/demos/style-project'
-import { commitInventory, initialInventory } from '../src/lib/demos/inventory'
+import { kitchen } from '../src/lib/demos/orders'
+import { boxOffice } from '../src/lib/demos/seats'
 import {
-  installPlan,
   templateOptions,
   templateSource,
 } from '../src/lib/demos/workflow-models'
@@ -30,6 +37,20 @@ describe('package benefit demonstrations', () => {
         ])
     )
     const check = createApiChecker(libraries)
+    const query = checkQuery(
+      "db.select('orders').where({ baked: false }).orderBy('item').limit(1)",
+      check
+    )
+    expect(query).toMatchObject({
+      query: { where: { baked: false }, order: 'item', limit: 1 },
+    })
+    expect(
+      checkQuery("db.select('orders').where({ baked: 'false' })", check)
+        .diagnostics
+    ).not.toHaveLength(0)
+    expect(
+      checkQuery("db.select('orders'); throw new Error()", check).diagnostics
+    ).not.toHaveLength(0)
     expect(check(apiProject('name', 'name'))).toEqual([])
     const custom = apiProject('name', 'name')
     custom['/contract.ts'] = custom['/contract.ts'].replace(
@@ -69,19 +90,17 @@ describe('package benefit demonstrations', () => {
 
   test('editable style source executes both custom logic and the configured processor', () => {
     const basic = evaluateStyle(styleSource)
-    expect(basic.trace.variant).toBe('px-4')
+    expect(basic.preview.variant).toBe('px-6')
+    expect(basic.preview.classes).toContain('px-4')
+    expect(basic.preview.classes).not.toContain('px-6')
     const edited = evaluateStyle(
-      styleSource
-        .replace('text-primary-text', 'text-danger')
-        .replace("compose('px-6')", "compose('px-8')")
+      styleSource.replace("override = 'px-4'", "override = 'px-8'")
     )
-    expect(edited.preview.notice).toContain('text-danger')
-    expect(edited.preview.cell).toContain('px-8')
+    expect(edited.preview.classes).toContain('px-8')
     const unmerged = evaluateStyle(
       styleSource.replace('style({ composer: mergeClasses })', 'style()')
     )
-    expect(unmerged.trace.variant).toBe('px-2 px-4')
-    expect(unmerged.preview.cell).toContain('px-2 px-4 px-6')
+    expect(unmerged.preview.classes).toContain('px-6 px-4')
     const timing = evaluateStyle(styleSource, true)
     expect(timing.elapsed).toBeGreaterThanOrEqual(0)
     expect(timing.characters).toBeGreaterThan(10000)
@@ -89,52 +108,145 @@ describe('package benefit demonstrations', () => {
     expect(() => evaluateStyle('export const preview = {}')).toThrow()
   })
 
-  test('server commits validate writes and purchases against the current database', () => {
-    const original = initialInventory()
-    const stock = commitInventory(original, { kind: 'stock', id: 1, stock: 10 })
-    expect(stock.products[0]!.stock).toBe(10)
-    expect(original[0]!.stock).toBe(5)
-    const bought = commitInventory(stock.products, { kind: 'buy', id: 1 })
-    expect(bought.products[0]!.stock).toBe(9)
-    expect(commitInventory(original, { kind: 'buy', id: 3 }).error).toContain(
-      'sold out'
+  test('the handler sees unchecked JSON, a normalized value or transformed fields according to its contract', async () => {
+    const invalid = JSON.stringify({ name: 42 })
+    expect((await inspectProfile('Type only', invalid)).received).toEqual(
+      invalid
     )
-    for (const value of [-1, 1.5, 10001, NaN]) {
-      const rejected = commitInventory(original, {
-        kind: 'stock',
-        id: 1,
-        stock: value,
-      })
-      expect(rejected.error).toBeTruthy()
-      expect(rejected.products).toEqual(original)
+    expect(await inspectProfile('Validate', invalid)).toMatchObject({
+      status: 400,
+      received: undefined,
+    })
+    const input = JSON.stringify({ name: '  Ada  ' })
+    expect((await inspectProfile('Validate', input)).received).toEqual(
+      '{"name":"Ada"}'
+    )
+    expect((await inspectProfile('Transform', input)).received).toEqual(
+      '{"displayName":"Ada"}'
+    )
+  })
+  test('a rejected request never reaches the booking handler', async () => {
+    const send = boxOffice()
+    expect(await send('{"seat":"7"}')).toMatchObject({ status: 400, calls: 0 })
+    expect(await send('{"seat":7}')).toMatchObject({ status: 201, calls: 1 })
+    expect(await send('{"seat":7}')).toMatchObject({ status: 409, calls: 2 })
+  })
+  test('a table edit changes the sorted subscription and a mutation returns the committed table', async () => {
+    const db = await kitchen()
+    const rows = await db.read()
+    const next = Promise.withResolvers<string>()
+    const ready = Promise.withResolvers<void>()
+    const stop = db.filter.subscribe(
+      { where: { baked: false }, order: 'item', direction: 'asc', limit: 1 },
+      (result) => {
+        if (result.data?.[0]?.item === 'Rye loaf') ready.resolve()
+        if (result.data?.[0]?.item === 'Apple pie')
+          next.resolve(result.data[0].id)
+      }
+    )
+    try {
+      await ready.promise
+      const edited = await db.edit(rows[0]!.id, { item: 'Apple pie' })
+      expect(edited[0]?.item).toBe('Apple pie')
+      const after = await db.bake(await next.promise)
+      expect(after[0]?.baked).toBe(true)
+    } finally {
+      stop()
+      await db.close()
     }
-    expect(
-      commitInventory(original, { kind: 'rename', id: 1, name: '' }).error
-    ).toBeTruthy()
-    expect(
-      commitInventory(original, {
-        kind: 'rename',
-        id: 1,
-        name: 'Wireless headphones',
-      }).products[0]!.name
-    ).toBe('Wireless headphones')
+  })
+  test('a committed order leaves the queue without a second read racing the live query', async () => {
+    const db = await kitchen()
+    const rows = await db.read()
+    const ready = Promise.withResolvers<void>()
+    const changed = Promise.withResolvers<void>()
+    const stop = db.queue.subscribe((result) => {
+      if (!result.data) return
+      if (result.data.length === 2) ready.resolve()
+      if (result.data.length === 1 && result.data[0]?.id === rows[1]?.id)
+        changed.resolve()
+    })
+    try {
+      await ready.promise
+      const saved = await db.bake(rows[0]!.id)
+      expect(saved[0]!.baked).toBe(true)
+      await changed.promise
+      await expect(
+        Promise.resolve(db.place({ item: 'Rye', number: 43, cancel: true }))
+      ).rejects.toThrow('Cancel order')
+      expect(await db.read()).toHaveLength(2)
+    } finally {
+      stop()
+      await db.close()
+    }
   })
 
-  test('editable install and download options validate the modeled workflows', () => {
+  test('the invitation accepts composition and validates JSX before previewing it', () => {
+    const source = invitation
+      .replace('"elevated"', '"outline"')
+      .replace(
+        '<CardHeader>',
+        '<CardContent>See you there</CardContent><CardHeader>'
+      )
+    const { root, parts } = parseInvite(source)
+    expect(root.props.variant).toBe('outline')
+    expect(parts[2]).toMatchObject({
+      name: 'CardContent',
+      body: ['See you there'],
+    })
+    expect(parts.find((p) => p.name === 'Button')?.props.onClick).toBe(true)
+    for (const invalid of [
+      invitation.replace('"primary"', '"huge"'),
+      invitation.replace('{openForm}', '{alert(1)}'),
+      invitation.replace('/prague-night.png', 'https://example.com/image.png'),
+      invitation.replace('</CardTitle>', '</Badge>'),
+      invitation + '; run()',
+    ])
+      expect(() => parseInvite(invalid)).toThrow()
+  })
+
+  test('the terminal previews commands against a private component tree', () => {
+    const project = emptyProject()
+    const manual = { 'hulla ui add': 'Usage: hulla ui add' }
+    const run = (cmd: string) => execute(cmd, project, manual)
+    expect(run('hulla ui add --help').output).toBe(manual['hulla ui add'])
+    expect(run('hulla ui add').choices?.names).toContain('card')
+    expect(run('hulla ui list card').choices?.names).toContain('card')
+    const installed = run('hulla ui --framework astro add date-picker').project
+    expect(installed).toEqual(
+      run('hulla ui add date-picker --framework astro').project
+    )
+    expect(installed.installed).toEqual(
+      expect.arrayContaining(['input', 'time-picker', 'button'])
+    )
+    expect(filesFor(installed)).toContain('src/components/input/input.astro')
+    const failure = execute('hulla ui add missing', installed, manual)
+    expect(failure.failed).toBe(true)
+    expect(failure.project).toBe(installed)
+    const removal = execute('hulla ui remove input', installed, manual)
+    expect(removal.project.installed).not.toContain('input')
+    expect(removal.output).toContain('time-picker')
+    expect(run('hulla ui add --framework unknown button').failed).toBe(true)
+    expect(
+      filesFor(run('hulla ui add --framework solid button dialog').project)
+    ).toContain('src/components/dialog/dialog.tsx')
+    expect(project.installed).toEqual([])
+  })
+
+  test('only literal options for the simulated template are accepted', () => {
     expect(templateOptions(templateSource)).toMatchObject({
       subpath: 'web',
       update: 'never',
     })
-    expect(() => templateOptions('{"subpath":"missing"}')).toThrow()
-    expect(
-      installPlan('hulla ui add --framework solid button dialog')
-    ).toContain('src/components/dialog/dialog.tsx')
-    expect(installPlan('hulla ui add --framework astro button')).toContain(
-      'src/components/button/button.astro'
-    )
     expect(() =>
-      installPlan('hulla ui add --framework unknown button')
+      templateOptions(templateSource.replace('"web"', '"missing"'))
     ).toThrow()
+    expect(() =>
+      templateOptions(templateSource.replace('"web"', 'choosePath()'))
+    ).toThrow()
+    expect(
+      templateOptions(templateSource.replace('"web"', '"api"')).subpath
+    ).toBe('api')
   })
 
   test('syntax and domain failures stop later deployment work', () => {
@@ -171,11 +283,12 @@ describe('package benefit demonstrations', () => {
     })
     expect(previewArguments('storefront')).toMatchObject({
       values: { project: 'storefront', port: 3000, open: false },
-      metadata: { portDetected: false },
+      metadata: { portDetected: false, rawPort: undefined },
     })
     for (const args of [
       '',
       'storefront --port nope',
+      'storefront --port=',
       'storefront --port 0',
       'storefront --port 65536',
       'storefront --unknown',
@@ -183,5 +296,42 @@ describe('package benefit demonstrations', () => {
       expect(previewArguments(args).error).toBeTruthy()
       expect(previewArguments(args).values).toBeUndefined()
     }
+  })
+})
+
+describe('side-by-side examples', () => {
+  test('a declared failure resolves only on the default client', async () => {
+    const labels = async (id: string, disconnected = false) =>
+      (await compareErrors(id, disconnected)).map((r) => r.label)
+    expect(await labels('docs')).toEqual(['Resolved · 200', 'Resolved · 200'])
+    expect(await labels('missing')).toEqual([
+      'Resolved · 404',
+      'Rejected · declared error',
+    ])
+    expect(await labels('docs', true)).toEqual([
+      'Rejected · transport',
+      'Rejected · transport',
+    ])
+  })
+  test('the two integrations generate distinct read keys under one prefix', () => {
+    for (const library of ['swr', 'query'] as const) {
+      const keys = profileKeys(library)
+      expect(keys.route).toEqual(['api', 'users', 'byId'])
+      expect(keys.first).toEqual([...keys.route, { params: { id: 'user-1' } }])
+      expect(keys.second).toEqual([...keys.route, { params: { id: 'user-2' } }])
+    }
+  })
+  test('the date picker counts shared dependencies once per target', () => {
+    const web = componentImports('date-picker', 'astro').parts
+    expect(web.filter((p) => p.name === 'button')).toEqual([
+      { name: 'button', via: ['date-picker', 'time-picker'] },
+    ])
+    expect(web).toContainEqual({ name: 'input', via: ['time-picker'] })
+    expect(
+      componentImports('date-picker', 'react-native').parts.some(
+        (p) => p.name === 'time-picker'
+      )
+    ).toBe(false)
+    expect(componentImports('input', 'astro').parents).toContain('time-picker')
   })
 })

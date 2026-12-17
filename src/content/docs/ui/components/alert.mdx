@@ -1,0 +1,106 @@
+---
+title: 'Alert'
+description: 'An alert displays an important message beside the part of the page it affects.'
+---
+
+import CatalogExample from '@/components/docs/catalog/alert.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+If a draft fails to save, the writer needs to see the problem until they can retry. A brief confirmation after a successful save can use a [Toast](/docs/ui/components/toast).
+
+## Examples
+
+The title identifies the problem. The description tells the writer what happened to the draft and what they can do next. An icon can help the message stand out, but the words should make sense on their own.
+
+<CatalogExample />
+
+## Announcing a failure
+
+Keep a static explanation at the default note role. Use `role="alert"` for an urgent message that appears after an action. Put the remedy in the description and link to the field that needs attention.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="button typography" family="alert" extras="" />
+
+The icon in this example comes from `@lucide/astro`. You can substitute your own SVG.
+
+### Astro example
+
+```astro {9}
+---
+import Alert from '@/components/alert/alert.astro'
+import AlertDescription from '@/components/alert/alert-description.astro'
+import AlertIcon from '@/components/alert/alert-icon.astro'
+import AlertTitle from '@/components/alert/alert-title.astro'
+import { TriangleAlert } from '@lucide/astro'
+---
+
+<Alert variant="warning">
+  <AlertIcon>
+    <TriangleAlert />
+  </AlertIcon>
+  <AlertTitle>Token expires soon.</AlertTitle>
+  <AlertDescription>
+    Rotate the deployment token before Friday to avoid interrupted builds.
+  </AlertDescription>
+</Alert>
+```
+
+### React Native
+
+<NativeExample name="Alert" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {11,37}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useState } from 'react'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
+
+export default function AlertExample() {
+  const [saved, setSaved] = useState(false)
+  return (
+    <View style={{ gap: 20 }}>
+      <Alert>
+        <AlertTitle>Session stays on this device</AlertTitle>
+        <AlertDescription>
+          You can continue logging sets while offline.
+        </AlertDescription>
+      </Alert>
+      <Alert variant="warning">
+        <AlertTitle>Check your equipment</AlertTitle>
+        <AlertDescription>
+          Choose a safe working weight before starting a new exercise.
+        </AlertDescription>
+      </Alert>
+      <Button onPress={() => setSaved(!saved)}>
+        <ButtonText>{saved ? 'Reset saved state' : 'Save session'}</ButtonText>
+      </Button>
+      {saved && (
+        <Alert
+          variant="success"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite">
+          <AlertTitle>Session saved</AlertTitle>
+          <AlertDescription>
+            Your sets are ready for your next visit.
+          </AlertDescription>
+        </Alert>
+      )}
+      <Alert variant="danger">
+        <AlertTitle>Sync unavailable</AlertTitle>
+        <AlertDescription>
+          Your local session is safe. Try syncing again when you reconnect.
+        </AlertDescription>
+      </Alert>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Use alert announcements for new feedback; persistent information stays a
+        summary.
+      </Text>
+    </View>
+  )
+}
+```

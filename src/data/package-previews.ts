@@ -15,22 +15,21 @@ type PackagePreview = {
 export const packagePreviews: Record<DocPackage['kind'], PackagePreview> = {
   api: {
     purpose: 'HTTP contracts',
-    summary:
-      'Type-check HTTP requests, handlers, and clients against one shared contract, across the hosts and transports your app uses.',
-    headline: 'Catch broken API calls when you change the contract.',
+    summary: 'Define a route once and type-check both the server and client.',
+    headline: 'Change a profile response',
     description:
-      'Declare methods, inputs, and response statuses in a shared contract. TypeScript checks the handlers and callers against it, whether you use Fetch, Express, Hono, or an in-process call.',
+      'The handler returns a profile and the client displays the name. TypeScript checks both against the same route.',
     useCase: 'APIs shared by web apps, services, and desktop processes.',
     caption:
-      'Edit the contract, server, or caller in the code editor. A real TypeScript worker checks every change; shortcuts can load a breaking or repaired project.',
+      'See which code breaks when a field is renamed and which still works when that field becomes optional.',
     demo: 'api',
     language: 'ts',
-    code: `import { defineContract, route, response } from '@hulla/api'
+    code: `import { defineContract, response, route } from '@hulla/api'
 
 export const contract = defineContract({
   routes: {
     profile: route.get('/profile', {
-      responses: { 200: response.json<{ displayName: string }>() },
+      responses: { 200: response.json<{ name: string }>() },
     }),
   },
 })`,
@@ -38,13 +37,13 @@ export const contract = defineContract({
   ui: {
     purpose: 'Interface components',
     summary:
-      'Editable components for Astro, React, and Solid, with the same tokens, variants, and interaction rules.',
-    headline: 'Keep your design system when your framework changes.',
+      'Copy editable components into Astro, React, Solid or React Native.',
+    headline: 'Compose an event card',
     description:
-      'Keep one set of design tokens, component variants, and interaction rules across three frameworks. Install the source into your app, then change it alongside your own code.',
+      'The card and its RSVP dialog use the Solid components you can install in your own project.',
     useCase: 'Product teams sharing a design system across different apps.',
     caption:
-      'Use the shipped form. Add tasks, complete them, and try keyboard focus and disabled states.',
+      'Edit the JSX to rearrange the card. Save an RSVP to see how the dialog updates the footer.',
     demo: 'ui',
     language: 'ts',
     code: '',
@@ -53,19 +52,19 @@ export const contract = defineContract({
     demo: 'gittar',
     purpose: 'Repository downloads',
     summary:
-      'Copy a repository folder into a starter project, with a separate cache and an explicit refresh policy.',
-    headline: 'One template repository. As many editable starters as you need.',
+      'Download a repository or a single folder and reuse the cached files.',
+    headline: 'How many downloads do two projects need?',
     description:
-      'Download a repository snapshot and copy just the folder your tool needs. Keep the cache separate from editable files, and choose when to reuse it or check the remote.',
+      'Each project gets its own files from the same cached starter.',
     useCase: 'Starter generators, template catalogs, and build scripts.',
     caption:
-      'Edit the download options, copy a starter, and customize it. Use another destination to copy from the untouched template cache.',
+      'Copy the starter, edit its title and choose another folder. Watch the download count in this simulation.',
     language: 'ts',
     code: `import gittar from '@hulla/gittar'
 
 const snapshot = await gittar({
   url: 'hulladev/gittar',
-  branch: 'master',
+  branch: 'v0.0.7',
   subpath: 'src',
   update: 'commit',
   outDir: './my-starter',
@@ -74,113 +73,103 @@ const snapshot = await gittar({
   control: {
     demo: 'control',
     purpose: 'Typed results',
-    summary:
-      'Return typed success or failure values so callers can handle expected errors before transforming the result.',
-    headline: 'Catch a bad deployment config before the next step runs.',
+    summary: 'Handle expected errors as typed return values in TypeScript.',
+    headline: 'Handle a broken config file',
     description:
-      'Return ok(data) or err(problem) for expected failures. Narrow the branch, transform its payload, or match both outcomes; the success and error types stay visible to the caller.',
+      'A JSON syntax error can throw. A valid JSON document can still ask for too many replicas.',
     useCase:
       'Missing records, invalid input, and recoverable application errors.',
     caption:
-      'Break the JSON or supply an invalid replica count. Both become typed failures; later work stays unreached.',
+      'Remove the value to trigger a syntax error, then try zero to test the deployment rule.',
     language: 'ts',
-    code: `import { tcf, err, ok } from '@hulla/control'
+    code: `import { tcf } from '@hulla/control'
 
-const parsed = tcf({
-  try: () => JSON.parse(source) as unknown,
-  catch: () => new Error('Invalid JSON'),
-})
-if (parsed.isErr()) return parsed
-// Validate the shape before building the deployment plan.
-// Return err(problem) for domain failures, ok(plan) on success.`,
+const rows = ['{"title":"Orbit"}', '{', '{}']
+for (const row of rows) {
+  const parsed = tcf({
+    try: (): unknown => JSON.parse(row),
+    catch: () => new Error('Broken JSON'),
+  })
+  if (parsed.isErr()) console.error(parsed.error.message)
+  else console.log('Check the title next', parsed.value)
+}`,
   },
   style: {
     purpose: 'Class composition',
-    summary:
-      'Define class variants once and infer the component props from their keys, in any framework.',
-    headline: 'One styling pipeline. Every variant and override follows it.',
+    summary: 'Give components typed variants for size, color and state.',
+    headline: 'Resolve conflicting styles',
     description:
-      'An override should follow the same rules inside a variant and at the component boundary. Create cn() and vn() from one processor, compose independent variants, and infer props from their keys. One policy across your codebase.',
+      'Choose which padding wins when a component and its caller supply different classes.',
     useCase: 'Typed size, tone, and state props in any component framework.',
     caption:
-      'Edit the actual style module. Preview three consumers, inspect composition output, and measure 10,000 calls to your compose() function.',
+      'Turn off class merging and watch the space on either side of the button label. The browser decides which padding wins.',
     demo: 'style',
     language: 'ts',
     code: `import { style } from '@hulla/style'
-import { cn as mergeClasses } from 'cn'
+import { twMerge } from 'tailwind-merge'
 
-export const { cn, vn } = style({ composer: mergeClasses })
-const $space = vn({ roomy: ['px-2', 'px-4'] })
-
-$space('roomy') // 'px-4'
-cn($space('roomy'), 'px-6') // 'px-6'
-type Space = typeof $space.infer // 'roomy'`,
+const { cn, vn } = style({ composer: twMerge })
+const spacing = vn({ day: 'px-6 sm:px-8', weekend: 'px-4 sm:px-6' })
+cn(spacing('day'), 'px-2') // 'sm:px-8 px-2'`,
   },
   db: {
-    purpose: 'PostgreSQL & SQLite',
+    purpose: 'Databases & live queries',
     summary:
-      'Use typed tables with PostgreSQL or SQLite, from a local notebook to a shared app with offline edits.',
-    headline: 'Keep a draft on the device or share a task across a team.',
+      'Run live database queries on PostgreSQL, SQLite or Cloudflare D1.',
+    headline: 'What changes after a mutation?',
     description:
-      'Store private drafts in SQLite. Serve shared tasks from PostgreSQL and choose which rows a device can download and which edits it can queue offline.',
+      'The table keeps every order. The baker subscribes to the ones still waiting.',
     useCase:
       'Local tools, live dashboards, and field apps with offline access.',
     caption:
-      'Edit the database table or the client storefront. Writes pass through a server model, commit, and publish to a separate subscribed view.',
+      'Rename an item in SQLite and watch its ticket change as you type. Bake an order to write back from the app.',
     demo: 'db',
     language: 'ts',
-    code: `import { query } from './_generated/functions'
-
-export const list = query((ctx) =>
-  ctx.db
-    .select('tasks')
-    .limit(100)
-)`,
+    code: `import { defineSchema, defineTable, v } from '@hulla/db'
+const schema = defineSchema({ orders: defineTable({ item: v.string(), baked: v.boolean() }) })
+export const queue = schema.query(({ db }) => db.select('orders').where({ baked: false }))`,
   },
   cli: {
     demo: 'cli',
     purpose: 'Project tooling',
     summary:
-      'Copy UI components into your project as editable source, then review updates through the same CLI.',
-    headline: 'Need to change the component? Open the source in your app.',
+      'Install UI source, run database commands and check project setup.',
+    headline: 'Explore the Hulla CLI',
     description:
-      'Choose a registry and a framework, then copy the component and its support files into your app. Review the diff, customize the source, and manage later updates from the same CLI.',
+      'Look up a component, then add it to a temporary project and inspect the files it brings in.',
     useCase:
       'Installing @hulla/ui and repeating component workflows across projects.',
     caption:
-      'Edit the install command and see the source files in its install plan. The preview supports Astro, React, and Solid button and dialog components.',
+      'Try hulla ui add date-picker to see which components it imports. Change the target with --framework solid.',
     language: 'sh',
     code: `# Record your project settings
 hulla init
 
 # Configure your component source
 hulla ui init
-hulla ui add --framework astro button`,
+hulla ui add --framework astro date-picker`,
   },
   args: {
     demo: 'args',
     purpose: 'Argument parsing',
-    summary:
-      'Parse flags, positionals, and nested commands into typed values, with Zod validation and access to the raw input.',
-    headline: 'Reject --port nope before starting your preview server.',
+    summary: 'Parse command-line options and validate their values with Zod.',
+    headline: 'Parse a preview command',
     description:
-      'Declare flags, options, positionals, and nested commands. Parse their values with Zod validation while keeping raw input and detection metadata available for your own error messages.',
+      'A port arrives as text. Validate the range and convert it to a number before starting a server.',
     useCase:
       'Developer tools that need validated input and control over their output.',
     caption:
-      'Type a bad port, omit it, or add a flag. Real parsing distinguishes invalid input from absence before your handler runs.',
+      'Compare an omitted port with an invalid one. Only the omitted port gets the default.',
     language: 'ts',
     code: `import { parser, option } from '@hulla/args'
 import { z } from 'zod'
 
 const cli = parser({
-  name: 'preview',
-  arguments: [
-    option({ name: 'port', schema: z.coerce.number().int().min(1).max(65535) }),
-  ],
+  name: 'labels',
+  arguments: [option({ name: 'count', schema: z.coerce.number().int().min(1).max(48) })],
 })
-const port = cli.parse(['--port', '8080']).arguments.port
-port.value // number: 8080
-port.detected // true`,
+const count = cli.parse(['--count', '2']).arguments.count
+if (count.detected && count.value === undefined) throw new Error('Empty count')
+console.log(count.value ?? 6)`,
   },
 }

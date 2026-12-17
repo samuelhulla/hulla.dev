@@ -1,28 +1,41 @@
 ---
 title: '@hulla/style'
-description: 'Define class variants once and infer the component props from their keys, in any framework.'
-usefulFor:
-  - You want one small API for conditional classes and named variants.
-  - Your components run in more than one framework or styling system.
-  - You need to decide whether class composition should deduplicate or merge utilities.
+description: '@hulla/style is a TypeScript library for combining CSS classes and defining the visual options a component accepts.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-`@hulla/style` combines class names and gives components named choices such as `small` or `large`. It works with your existing CSS and framework.
+Use `cn()` to combine classes that depend on the current state. When several components use the same choices, such as a size or a color, define those choices once with `vn()`. [React Native](/docs/style/native) uses the same helpers with style objects.
 
-Using a coding agent? [Install the style skill](/guides/style/quick-start#optional-agent-skill) for package-specific guidance.
+## How a variant changes the output
+
+The roomy button variant uses `px-6`. To fit it in a toolbar, you pass `px-4`. With a [Tailwind-aware composer](/docs/style/custom-merging), `px-4` replaces `px-6`. Without one, both classes reach the element and the order of the CSS rules determines its padding.
 
 <PackageDemoFrame kind="style" class="my-8" />
 
-## Combine classes
+To see how a new option changes the component’s props, [add a success tone to a notice](/docs/style/variants#try-variants).
 
-Create the helpers once, then pass classes and conditions to `cn()`:
+<span id="combine-classes" class="block scroll-mt-24" aria-hidden="true" />
 
-```ts
+## Define a component style
+
+### Create shared helpers
+
+Call `style()` once in a shared module so every component uses the same helpers.
+
+```ts filename="styles.ts"
 import { style } from '@hulla/style'
 
-const { cn } = style()
+export const { cn, vn } = style()
+```
+
+### Combine classes with a condition
+
+Pass the base class as a string. The second argument adds `active` only when `isActive` is true.
+
+```ts
+import { cn, vn } from './styles'
+
 const isActive = true
 
 cn('button', { active: isActive }) // 'button active'
@@ -30,16 +43,18 @@ cn('button', { active: isActive }) // 'button active'
 
 Use [`vn()`](/docs/style/variants) to map names to classes. For Tailwind conflict resolution, [configure a custom composer](/docs/style/custom-merging).
 
-## Which page should I read first?
+### Turn a choice into a prop
 
-| If you need to…                                            | Start here                                   |
-| ---------------------------------------------------------- | -------------------------------------------- |
-| Install the package and create shared helpers              | [Quick start](/guides/style/quick-start)     |
-| Type a component prop from a finite set of styles          | [Variants](/docs/style/variants)             |
-| Combine shared classes, variants, and caller classes       | [Composition](/docs/style/composition)       |
-| Choose exact-token deduplication or Tailwind-aware merging | [Custom merging](/docs/style/custom-merging) |
+```ts {2,5}
+const pass = vn({ day: 'bg-sky-100', weekend: 'bg-lime-100' })
+type Pass = typeof pass.infer
 
-For accepted inputs, signatures, and serializer behavior, see the [API reference](/docs/style/reference).
+function ticket(type: Pass) {
+  return cn('rounded px-2', pass(type))
+}
+ticket('day') // 'rounded px-2 bg-sky-100'
+```
 
-For React Native style objects, the optional [`@hulla/style-native` adapter](/docs/style/native)
-provides native composition and variants as a separate package. It requires `@hulla/style` 0.5.0 or later, before 0.6.
+Add `evening` to the map and TypeScript accepts `ticket('evening')` too. [Build a component with two independent choices](/docs/style/composition) or [create shared helpers for an app](/guides/style/quick-start).
+
+On React Native, [use the native composer](/docs/style/native) to get style objects and arrays. If you only need color utilities, import `@hulla/style-native/color` directly.

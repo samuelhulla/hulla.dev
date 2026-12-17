@@ -1,19 +1,19 @@
 ---
-title: 'Request and response data'
-description: 'Turn URL parameters, headers, and request bodies into values your handlers can use.'
+title: 'From HTTP to handler input'
+description: 'Request schemas convert the values in an HTTP request into the input your handler expects.'
 ---
 
-A query such as `?page=2` arrives as text, even if your handler needs a number. Request schemas describe how to turn that input into the value the handler receives.
+For example, the query string `?page=2` contains the text `"2"`. A schema can turn it into the number `2` and reject invalid page numbers before the handler runs. A TypeScript annotation alone leaves the value unchanged.
 
-Use a [codec](/docs/api/core/value-round-trips) when the client also needs to convert a value before sending it.
+If the client needs to convert a value before sending it as well, use a [codec](/docs/api/core/value-round-trips).
 
-## URL and header values
+## Parse the page number in a URL
 
-Path parameters, query fields, and headers cross HTTP as text. Their wire schemas must accept strings; query arrays and tuples accept repeated strings.
+The server receives path parameters, query fields and headers as text. Their schemas need to accept strings. A query parameter can also appear more than once.
 
 Start with a one-way transform when only the server needs a richer value:
 
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {5}
 import { response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -27,11 +27,11 @@ const search = route.get('/search', {
 })
 ```
 
-The client supplies `{ page: string }`; the handler receives `{ page: number }`. That is often exactly the boundary you want for an HTTP-facing client.
+The caller passes `{ page: "2" }`. The handler gets `{ page: 2 }` and can use it in arithmetic.
 
 If callers should also use a number, describe the reverse conversion with `codec()`:
 
-```ts filename="src/api/search-query.ts"
+```ts filename="src/api/search-query.ts" {8,9}
 import { codec } from '@hulla/api'
 import { z } from 'zod'
 
@@ -62,29 +62,31 @@ Then swap the server-only schema for the codec:
  })
 ```
 
-Now the client and handler both use `{ page: number }`. HTTP still receives and sends `?page=2`; the codec owns the conversion in both directions.
+Both the client and the handler can now use a number. The codec converts that number to text for the URL (`?page=2`) and back again on the server.
 
-Plain `z.number()` and `z.boolean()` are invalid query, path, and header wire schemas because HTTP delivers those values as text. Values are not implicitly stringified. Use a textual one-way transform when the client should remain wire-shaped, or a codec when both applications should use the richer type.
+A plain `z.number()` or `z.boolean()` would reject the string that arrives in a path, query or header. Start with a string schema and convert the value after validation.
 
-Codec endpoint schemas describe stable representations. Type-changing transforms and coercions belong in `decode` and `encode`; same-type normalization such as trimming remains valid when it is safe to apply repeatedly.
+Keep the schema on each end of a codec consistent. If you need to change a value’s type, do that in `encode` or `decode`. A schema can still trim a string because trimming it twice gives the same result.
 
-Client path parameters cannot encode to `.` or `..`: URL normalization would change the target endpoint. They are rejected before the request is sent.
+For path parameters, the client rejects `.` and `..` before sending a request. A browser would interpret them as directions to change the path.
 
-## Query values
+## Send more than one tag
 
-Query transport is intentionally flat. Scalars use one key and arrays or tuples repeat the key:
+To filter by two tags, repeat the key in the URL. The server sees one field with two values.
 
 ```text
-?search=Ada&tags=admin&tags=author
+?tag=blue&tag=green
 ```
 
-On input, one occurrence is passed to the schema as a string and repeated occurrences are passed as a string array. The schema owns singleton-versus-array normalization when both forms are valid. `undefined` fields are omitted and explicit empty arrays are rejected. An absent field may still become `[]` when the schema declares a default.
+For `?tag=blue`, the schema receives the string `"blue"`. For `?tag=blue&tag=green`, it receives the array `["blue", "green"]`. If a filter accepts either form, convert a single string to a one-element array in the schema.
 
-Nested objects and nested arrays are rejected. There is no built-in bracket parser or JSON query mode: those formats introduce transport policy, ambiguity, and parser-safety concerns that are better kept out of the default contract model.
+Omit the field or pass `undefined` when no tags are selected. Passing an empty array is an error. You can still set a default of `[]` in the schema for a missing field.
+
+Use a flat list of strings. Nested arrays and objects aren’t supported, and the parser won’t interpret bracket syntax or JSON inside query parameters.
 
 ## Request bodies
 
-A naked body schema is JSON shorthand. JSON bodies retain their natural JSON types:
+Passing a schema directly as `body` declares a JSON request. JSON already distinguishes numbers from strings, so a numeric field can use `z.number()` directly.
 
 ```ts filename="src/api/contract.ts"
 import { defineContract, response, route } from '@hulla/api'
@@ -106,7 +108,7 @@ const jsonBodyContract = defineContract({
 
 A codec is needed when JSON cannot directly represent the application value, or when client and server should share a transformed value:
 
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {8,16}
 import { codec, defineContract, request, response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -156,15 +158,13 @@ const representationContract = defineContract({
 })
 ```
 
-Each helper also has a representation-appropriate identity schema when the schema is omitted. Content types match by MIME essence, so parameters such as JSON charsets and multipart boundaries do not change the selected representation.
+Without a schema, a helper passes the decoded body through unchanged. The adapter checks the media type separately from its parameters. For example, `application/json; charset=utf-8` still matches a JSON body.
 
-## Adapter boundary
+## TypeScript types and runtime checks
 
-Adapters provide already-extracted native path strings, flat query values, headers, and the selected body representation. Repeated query keys become arrays before Standard Schema validation. The shared executor validates those values without constructing a Fetch `Request`; framework adapters therefore keep their native request and response lifecycle while reusing the same codec and validator execution.
+If you control the input and only need TypeScript to check your code, you can pass a type argument to `request.json`. The following example describes a name without adding a runtime validator.
 
-## Typed native JSON
-
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {6}
 import { defineContract, request, response, route } from '@hulla/api'
 
 const nativeJsonContract = defineContract({
@@ -179,8 +179,12 @@ const nativeJsonContract = defineContract({
 })
 ```
 
-A type argument adds compile-time types only. No recursive shape validation or coercion runs. JSON serialization and parsing follow the native transport, including omission of undefined object fields; malformed JSON still fails parsing. In-process calls pass values directly and do not simulate JSON serialization. Use JSON-compatible values across transports.
+The client now expects `{ name: string }`. If another caller sends `{"name":42}`, the JSON is well formed and the type argument won’t catch the mistake. Pass a schema such as `request.json(z.object({ name: z.string() }))` to reject it at runtime.
 
-Pass a Standard Schema when runtime validation is required. Its transforms are explicit conversion instructions. Use a codec when both applications should share a richer representation. No global validation toggle changes these declarations.
+An HTTP adapter still has to parse the JSON. Malformed JSON fails during parsing, and `undefined` fields disappear during serialization. [In-process calls](/docs/api/transports/in-process) skip serialization, so test through HTTP if that distinction matters.
 
-Ordinary response schemas validate and transform on the server before serialization. The client receives their parsed output without rerunning the schema. For example, `response.json(z.date().transform(date => date.toISOString()))` accepts a Date from the handler and returns a string to the client. Use an explicit codec when the client should receive a Date. This rule also applies to response headers, formatted stream items, and declared error data. See [value round trips](/docs/api/core/value-round-trips).
+### Response validation
+
+The server validates and transforms a response before sending it. The client receives the output of that transform. It won’t run the same schema again.
+
+For example, `response.json(z.date().transform(date => date.toISOString()))` accepts a `Date` from the handler. The caller gets a string. To return a `Date` to the caller, use a [codec](/docs/api/core/value-round-trips). The same rule applies to response headers, formatted stream items and declared error data.

@@ -1,12 +1,34 @@
 ---
 import PackageDemo, { type DemoKind } from './PackageDemo'
-
-type Props = { kind: DemoKind; class?: string }
-const { kind, class: className } = Astro.props
+import reference from '@/data/generated/reference.json'
+import Terminal from './Terminal'
+import StreetLab from './StreetLab'
+type Props = {
+  kind: DemoKind
+  class?: string
+  compact?: boolean
+  scene?: boolean
+}
+const { kind, class: className, compact = false, scene = false } = Astro.props
+const interactive = kind === 'args' || kind === 'style' || kind === 'control'
 ---
 
 <div
   class:list={['min-w-0 [overflow-wrap:anywhere]', className]}
+  data-terminal-host={kind === 'cli' && !scene ? '' : undefined}
   data-component-boundary>
-  <PackageDemo {kind} client:visible />
+  {scene || (compact && interactive) ? (
+    <StreetLab {kind} client:visible />
+  ) : kind === 'cli' ? (
+    <Terminal
+      client:visible
+      manual={Object.fromEntries(
+        reference.cli.flatMap((m) =>
+          m.entries.map((e) => [e.name, e.declaration])
+        )
+      )}
+    />
+  ) : (
+    <PackageDemo {kind} {compact} client:visible />
+  )}
 </div>

@@ -1,0 +1,332 @@
+---
+import NavigationMenuLinkDescription from '@/components/navigation-menu/navigation-menu-link-description.astro'
+import NavigationMenuLinkTitle from '@/components/navigation-menu/navigation-menu-link-title.astro'
+import NavigationMenuLinkContent from '@/components/navigation-menu/navigation-menu-link-content.astro'
+import Switch from '@/components/switch/switch.astro'
+import Badge from '@/components/badge/badge.astro'
+import NavigationMenuContent from '@/components/navigation-menu/navigation-menu-content.astro'
+import NavigationMenuItem from '@/components/navigation-menu/navigation-menu-item.astro'
+import NavigationMenuLink from '@/components/navigation-menu/navigation-menu-link.astro'
+import NavigationMenuList from '@/components/navigation-menu/navigation-menu-list.astro'
+import NavigationMenuTrigger from '@/components/navigation-menu/navigation-menu-trigger.astro'
+import NavigationMenu from '@/components/navigation-menu/navigation-menu.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const productLinks = [
+  {
+    description: 'A living map of every initiative, owner, and dependency.',
+    index: '01',
+    label: 'Atlas',
+  },
+  {
+    description: 'Turn research fragments into durable team knowledge.',
+    index: '02',
+    label: 'Fieldnotes',
+  },
+  {
+    description: 'A calm, decision-first view of product momentum.',
+    index: '03',
+    label: 'Signals',
+  },
+] as const
+
+const solutionLinks = [
+  {
+    description: 'One place for planning, reviews, and the release trail.',
+    label: 'Product teams',
+  },
+  {
+    description: 'Connect systems work to the outcomes it unlocks.',
+    label: 'Engineering',
+  },
+  {
+    description: 'Keep the narrative and the numbers in the same room.',
+    label: 'Leadership',
+  },
+  {
+    description: 'Start with proven structures, then make them yours.',
+    label: 'Browse templates',
+  },
+] as const
+---
+
+<ComponentPreview
+  component="Navigation Menu"
+  hint="Hover · focus · ← → · Esc"
+  requirePropsView={true}>
+  <div
+    slot="variants"
+    class="relative min-h-[32rem] overflow-hidden rounded-lg border border-border bg-surface">
+    <div
+      class="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(to_right,color-mix(in_oklab,var(--color-border)_55%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--color-border)_55%,transparent)_1px,transparent_1px)] [background-size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_72%)]"
+      aria-hidden="true"></div>
+
+    <div class="relative z-10 border-b border-border bg-surface-raised/88 px-4 py-3 backdrop-blur-xl">
+      <NavigationMenu
+        aria-label="Primary navigation"
+        class="mx-auto w-full max-w-4xl">
+        <NavigationMenuList class="w-full">
+          <NavigationMenuItem>
+            <NavigationMenuLink
+              href="#examples"
+              class="mr-3 min-h-10"
+              aria-label="Northstar home">
+              <span
+                class="grid size-7 place-items-center rounded-sm bg-foreground text-[0.6rem] font-semibold tracking-[0.04em] text-background"
+                aria-hidden="true">
+                NS
+              </span>
+              <span class="text-sm font-semibold tracking-[-0.025em]">
+                Northstar
+              </span>
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+
+          <NavigationMenuItem value="product">
+            <NavigationMenuTrigger>Product</NavigationMenuTrigger>
+            <NavigationMenuContent class="w-[min(100%,calc(100vw-2rem))]">
+              <div class="grid gap-2 sm:grid-cols-[1.05fr_1.5fr]">
+                <NavigationMenuLink
+                  href="#examples"
+                  class="group relative min-h-64 overflow-hidden">
+                  <span class="relative z-1 mt-auto grid gap-3 self-end">
+                    <span class="font-mono text-[0.65rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                      New workspace
+                    </span>
+                    <strong class="text-2xl leading-none tracking-[-0.045em]">
+                      See the whole field.
+                    </strong>
+                    <NavigationMenuLinkDescription>
+                      Northstar 2.0 turns scattered work into a clear operating
+                      picture.
+                    </NavigationMenuLinkDescription>
+                    <Badge class="mt-2 w-fit">Explore the release →</Badge>
+                  </span>
+                  <span
+                    class="absolute -top-12 -right-12 size-48 rounded-full border border-background/20 transition-transform duration-500 group-hover/navigation-link:scale-110"
+                    aria-hidden="true"></span>
+                  <span
+                    class="absolute top-14 right-8 size-20 rounded-full border border-background/30"
+                    aria-hidden="true"></span>
+                </NavigationMenuLink>
+
+                <div class="grid content-start">
+                  {productLinks.map((link) => (
+                    <NavigationMenuLink href="#examples" class="group">
+                      <span class="mt-0.5 font-mono text-[0.625rem] text-muted-foreground">
+                        {link.index}
+                      </span>
+                      <NavigationMenuLinkContent>
+                        <NavigationMenuLinkTitle>
+                          {link.label}
+                          <span
+                            class="ml-1 inline-block text-muted-foreground transition-transform group-hover/navigation-link:translate-x-1"
+                            aria-hidden="true">
+                            →
+                          </span>
+                        </NavigationMenuLinkTitle>
+                        <NavigationMenuLinkDescription>
+                          {link.description}
+                        </NavigationMenuLinkDescription>
+                      </NavigationMenuLinkContent>
+                    </NavigationMenuLink>
+                  ))}
+                </div>
+              </div>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+
+          <NavigationMenuItem value="solutions">
+            <NavigationMenuTrigger>Solutions</NavigationMenuTrigger>
+            <NavigationMenuContent class="w-[min(100%,calc(100vw-2rem))]">
+              <div class="grid gap-2 sm:grid-cols-[12rem_1fr]">
+                <div class="grid content-between gap-8 p-4">
+                  <span class="font-mono text-[0.65rem] tracking-[0.13em] text-primary uppercase">
+                    By the work
+                  </span>
+                  <p class="m-0 text-lg leading-snug font-medium tracking-[-0.03em]">
+                    Made for teams whose best work crosses the org chart.
+                  </p>
+                </div>
+                <div class="grid sm:grid-cols-2">
+                  {solutionLinks.map((link) => (
+                    <NavigationMenuLink href="#examples">
+                      <NavigationMenuLinkContent>
+                        <NavigationMenuLinkTitle>
+                          {link.label}
+                        </NavigationMenuLinkTitle>
+                        <NavigationMenuLinkDescription>
+                          {link.description}
+                        </NavigationMenuLinkDescription>
+                      </NavigationMenuLinkContent>
+                    </NavigationMenuLink>
+                  ))}
+                </div>
+              </div>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+
+          <NavigationMenuItem>
+            <NavigationMenuLink href="#examples" class="min-h-10">
+              Customers
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+
+          <NavigationMenuItem>
+            <NavigationMenuLink href="#examples" class="ml-auto min-h-10">
+              Get started <span aria-hidden="true">↗</span>
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>
+    </div>
+
+    <div class="relative grid place-items-center px-8 py-24 text-center">
+      <span class="font-mono text-[0.65rem] tracking-[0.14em] text-primary uppercase">
+        Navigation, with room to breathe
+      </span>
+      <p class="mt-4 max-w-md text-2xl leading-tight font-medium tracking-[-0.045em]">
+        Hover Product or Solutions to open the shared navigation surface.
+      </p>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Open delay</span>
+        <select
+          aria-label="Navigation Menu open delay"
+          data-navigation-menu-open-delay>
+          <option value="0">None</option>
+          <option value="90" selected>
+            90 ms
+          </option>
+          <option value="250">250 ms</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Close delay</span>
+        <select
+          aria-label="Navigation Menu close delay"
+          data-navigation-menu-close-delay>
+          <option value="0">None</option>
+          <option value="180" selected>
+            180 ms
+          </option>
+          <option value="500">500 ms</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <Switch variant="subtle" data-navigation-menu-disabled />
+        <span class="label">Disable Solutions</span>
+      </label>
+    </div>
+
+    <div class="playground-stage min-h-72 items-start overflow-visible pt-8">
+      <NavigationMenu
+        aria-label="Playground navigation"
+        class="mx-auto"
+        data-playground-navigation-menu>
+        <NavigationMenuList>
+          <NavigationMenuItem value="product">
+            <NavigationMenuTrigger>Product</NavigationMenuTrigger>
+            <NavigationMenuContent class="w-[min(28rem,calc(100vw-4rem))]">
+              <div class="grid sm:grid-cols-2">
+                <NavigationMenuLink href="#examples">
+                  <NavigationMenuLinkContent>
+                    <NavigationMenuLinkTitle>Atlas</NavigationMenuLinkTitle>
+                    <NavigationMenuLinkDescription>
+                      Plan across teams.
+                    </NavigationMenuLinkDescription>
+                  </NavigationMenuLinkContent>
+                </NavigationMenuLink>
+                <NavigationMenuLink href="#examples">
+                  <NavigationMenuLinkContent>
+                    <NavigationMenuLinkTitle>Signals</NavigationMenuLinkTitle>
+                    <NavigationMenuLinkDescription>
+                      Read product momentum.
+                    </NavigationMenuLinkDescription>
+                  </NavigationMenuLinkContent>
+                </NavigationMenuLink>
+              </div>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+          <NavigationMenuItem value="solutions">
+            <NavigationMenuTrigger data-playground-solutions-trigger>
+              Solutions
+            </NavigationMenuTrigger>
+            <NavigationMenuContent class="w-[min(28rem,calc(100vw-4rem))]">
+              <NavigationMenuLink href="#examples">
+                <NavigationMenuLinkContent>
+                  <NavigationMenuLinkTitle>
+                    Product teams
+                  </NavigationMenuLinkTitle>
+                  <NavigationMenuLinkDescription>
+                    Shape, review, and ship in one trail.
+                  </NavigationMenuLinkDescription>
+                </NavigationMenuLinkContent>
+              </NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>
+    </div>
+
+    <code class="prop-readout" data-navigation-menu-readout aria-live="polite">
+      &lt;NavigationMenu openDelay=&#123;90&#125;
+      closeDelay=&#123;180&#125;&gt;…&lt;/NavigationMenu&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncNavigationMenuPlayground = (preview: HTMLElement) => {
+    const menu = preview.querySelector<HTMLElement>(
+      '[data-playground-navigation-menu]'
+    )
+    const openDelay =
+      preview.querySelector<HTMLSelectElement>(
+        '[data-navigation-menu-open-delay]'
+      )?.value ?? '90'
+    const closeDelay =
+      preview.querySelector<HTMLSelectElement>(
+        '[data-navigation-menu-close-delay]'
+      )?.value ?? '180'
+    const disabled =
+      preview.querySelector<HTMLInputElement>('[data-navigation-menu-disabled]')
+        ?.checked ?? false
+    const solutionsTrigger = preview.querySelector<HTMLButtonElement>(
+      '[data-playground-solutions-trigger]'
+    )
+    if (!menu || !solutionsTrigger) return
+
+    menu.dataset.openDelay = openDelay
+    menu.dataset.closeDelay = closeDelay
+    solutionsTrigger.disabled = disabled
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-navigation-menu-readout]'
+    )
+    if (readout) {
+      readout.textContent =
+        `<NavigationMenu openDelay={${openDelay}} closeDelay={${closeDelay}}>` +
+        '…</NavigationMenu>'
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-navigation-menu-open-delay], [data-navigation-menu-close-delay], [data-navigation-menu-disabled]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="navigation-menu-preview"]'
+    )
+    if (preview) syncNavigationMenuPlayground(preview)
+  })
+</script>

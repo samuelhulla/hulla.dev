@@ -1,0 +1,143 @@
+---
+title: 'Select'
+description: 'Select lets someone choose a value from a fixed list of options in a compact menu.'
+---
+
+import CatalogExample from '@/components/docs/catalog/select.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A short list of known values fits in a select. For a longer list that people need to search, use a [Combobox](/docs/ui/components/combobox).
+
+## Examples
+
+A native selector lets the device present its own picker. A custom trigger can include richer labels. Both versions can store the same stable value even when the wording changes.
+
+<CatalogExample />
+
+## Storing the choice
+
+Give `SelectOption` a stable value such as `prague`. Changing a label or translating the city name then leaves saved preferences intact. Use `multiple` with an array of values for a multi-select. For long lists, try [Combobox](/docs/ui/components/combobox).
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="select"
+  extras="field input"
+/>
+
+### Astro example
+
+```astro {17,31}
+---
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import InputAdornment from '@/components/input/input-adornment.astro'
+import InputGroup from '@/components/input/input-group.astro'
+import SelectContent from '@/components/select/select-content.astro'
+import SelectGroupLabel from '@/components/select/select-group-label.astro'
+import SelectGroup from '@/components/select/select-group.astro'
+import SelectOption from '@/components/select/select-option.astro'
+import SelectTrigger from '@/components/select/select-trigger.astro'
+import SelectValue from '@/components/select/select-value.astro'
+import Select from '@/components/select/select.astro'
+---
+
+<Field>
+  <FieldLabel for="team-trigger">Team</FieldLabel>
+  <Select name="team" defaultValue="engineering">
+    <InputGroup>
+      <InputAdornment aria-hidden="true">Team</InputAdornment>
+      <SelectTrigger id="team-trigger" aria-describedby="team-help">
+        <SelectValue placeholder="Choose a team" />
+      </SelectTrigger>
+    </InputGroup>
+    <SelectContent>
+      <SelectGroup>
+        <SelectGroupLabel>Product</SelectGroupLabel>
+        <SelectOption value="design">Design</SelectOption>
+        <SelectOption value="engineering">Engineering</SelectOption>
+      </SelectGroup>
+      <SelectOption value="operations">Operations</SelectOption>
+    </SelectContent>
+  </Select>
+  <FieldDescription id="team-help">
+    Controls which workspace you join.
+  </FieldDescription>
+</Field>
+```
+
+### React Native
+
+<NativeExample name="Select" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectText,
+  SelectItemText,
+  SelectGroupLabel,
+} from '@/components/ui/select'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+const options = ['Strength', 'Hypertrophy', 'Endurance']
+export default function SelectExample() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState('Strength')
+  return (
+    <View style={{ gap: 16 }}>
+      <Text>Training focus</Text>
+      <Select
+        accessibilityLabel={`Training focus: ${value}`}
+        expanded={open}
+        onPress={() => setOpen(true)}>
+        <SelectText>{value}</SelectText>
+      </Select>
+      <Select disabled accessibilityLabel="Locked training plan">
+        <SelectText disabled>Locked training plan</SelectText>
+      </Select>
+      <SelectContent
+        visible={open}
+        onClose={() => setOpen(false)}
+        contentLabel="Choose training focus">
+        <SelectGroupLabel>Training focus</SelectGroupLabel>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Training focus options">
+          {options.map((option) => (
+            <SelectItem
+              key={option}
+              selected={value === option}
+              accessibilityLabel={option}
+              onPress={() => {
+                setValue(option)
+                setOpen(false)
+              }}>
+              <SelectItemText selected={value === option}>
+                {option}
+              </SelectItemText>
+            </SelectItem>
+          ))}
+        </View>
+        <Button variant="ghost" onPress={() => setOpen(false)}>
+          <ButtonText variant="ghost">Cancel selection</ButtonText>
+        </Button>
+      </SelectContent>
+      <Text accessibilityLiveRegion="polite">Selected: {value}</Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        The trigger paints a 40-unit control inside its 48-unit target. Choice
+        rows keep the web type, square corners, and selected checkmark. Label
+        state stays explicit.
+      </Text>
+    </View>
+  )
+}
+```

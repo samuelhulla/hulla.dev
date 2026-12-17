@@ -1,13 +1,21 @@
 ---
 title: Composition and themes
-description: 'Put component parts together and customize them with shared themes.'
+description: 'A component’s appearance depends on its layout, its variants and the theme it inherits from the app.'
 ---
 
-Start with the screen you need, then choose the component parts that handle its interactions. The reading counter uses `CardHeader`, `CardContent`, and `Button`. You can reuse the same parts in a different layout, apply your theme, and edit the installed source when you need a new shared variant.
+import Illustration from '@/components/docs/Illustration.astro'
+
+Change the smallest part that covers your use case. For extra space between two buttons, adjust their parent. For a border that belongs on every secondary button, edit the variant. To change the accent color throughout the app, update the theme.
 
 The web examples build on the [reading counter](/guides/ui/quick-start). For native style props and app-wide appearance, follow [React Native components](/docs/ui/native).
 
-## 1. Change the layout around the control
+<span
+  id="1-change-the-layout-around-the-control"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Change the layout around the control
 
 To put the counter beside another card on wide screens, change the wrapper rather than the Card internals:
 
@@ -20,7 +28,13 @@ To put the counter beside another card on wide screens, change the wrapper rathe
 
 This snippet shows placement only; keep the counter's existing card content. The cards retain the same padding, border, and typography in both columns.
 
-## 2. Choose a variant before adding CSS
+<span
+  id="2-choose-a-variant-before-adding-css"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Choose a variant before adding CSS
 
 Use the Button API for visual emphasis:
 
@@ -35,23 +49,38 @@ The component supplies hover, active, disabled, and keyboard-focus states for ea
 
 For your own component recipes, [`@hulla/style` variants](/docs/style/variants) keep allowed prop values and class maps together.
 
-## 3. Keep the theme in one place
+<span
+  id="3-keep-the-theme-in-one-place"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-The optional [typography stylesheet](/docs/ui/components#keep-body-copy-consistent) styles native Markdown and HTML inside a `prose` region. hulla.dev uses that same stylesheet; there are no separate paragraph or list components.
+## Keep the theme in one place
+
+For long-form content, [install `typography`](/docs/ui/components/typography) and put `class="prose"` around the rendered Markdown.
 
 The CLI installs a global stylesheet and a shared [`style.ts` helper](/guides/style/quick-start). Import the stylesheet through your app's shared layout or entrypoint. Change shared tokens there when you want the whole application to change.
 
-| Change                             | Where it belongs              |
-| ---------------------------------- | ----------------------------- |
-| Two-column page, width, gaps       | Page wrapper.                 |
-| Button emphasis or size            | Component props.              |
-| Brand color, font, radius          | Shared theme tokens.          |
-| A new behavior used across the app | A shared component or helper. |
+<Illustration
+  kind="theming"
+  title="Change one button or both"
+  summary="A wrapper places buttons side by side or in a column. The variant prop changes one button. A shared primary color reaches every primary button in scope."
+/>
+
+If the change affects how a control behaves throughout the app, put that behavior in the shared component or a helper.
 
 Keep component source, support files, and theme styles from one registry revision. Refresh them together through the [CLI UI workflow](/docs/cli/ui) so every component can resolve its helpers and tokens.
 
-## 4. Verify the states you changed
+<span
+  id="4-verify-the-states-you-changed"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Verify the states you changed
 
 Open the reading counter in both color themes. Tab through the controls, activate them with Enter and Space, and check the disabled state if you add one. At a narrow viewport, the buttons should wrap without horizontal scrolling.
 
-Find the primitive with the interaction you need, then shape its presentation around your screen. [Component guide](/docs/ui/components)
+### What if a focused button disappears?
+
+When a button removes its own row, the browser can lose track of where the keyboard user was. Move focus to the next row’s action, or to a useful fallback after the last row. The [reading queue guide](/guides/ui/reading-queue) shows how to choose a focus target from the remaining rows.

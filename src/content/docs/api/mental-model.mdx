@@ -1,99 +1,93 @@
 ---
-title: Mental model
-description: 'Follow a request from the typed client to its server handler and back.'
-usefulFor:
-  - You are deciding what belongs in shared, client, server, or host code.
-  - You need to choose a transport or understand the request lifecycle.
+title: How a request works
+description: 'A route’s contract determines what the client can send and what the handler receives. A schema can make those two values different.'
 ---
 
-import DocsApiArchitecture from '@/components/docs/DocsApiArchitecture.astro'
-import DocsConceptFlow from '@/components/docs/DocsConceptFlow.astro'
+import Illustration from '@/components/docs/Illustration.astro'
 
-Define a route once in a shared contract. The server adds a handler for it, and the client turns it into a typed function you can call.
+A profile form sends `{ "name": "  Ada  " }`. Your application wants to save `"Ada"` as `displayName`. You can describe that conversion in the contract, so every caller uses the same public field and the handler receives a value ready to save.
 
-A [transport](/docs/api/transports) connects the client to the server. Use HTTP for browser requests or another service, and a direct call when both run in the same process.
+<span id="try-seats" class="block scroll-mt-24" aria-hidden="true" />
 
-<DocsApiArchitecture />
+## What reaches the handler?
 
-## Put each decision in one place
-
-| File                            | Runtime     | Put this here                                                   |
-| ------------------------------- | ----------- | --------------------------------------------------------------- |
-| `src/api/contract.ts`           | Shared      | Paths, inputs, statuses, bodies, errors, schemas, and codecs    |
-| `src/api/implementation.ts`     | Server only | Handlers, services, authorization, and server middleware        |
-| `src/api/client.ts`             | Caller      | `createClient()`, client middleware, and the selected transport |
-| Framework route or server entry | Host only   | Adapter mounting and native request context                     |
-
-Share the contract with frontend code or publish it as a package. Keep the implementation server-only: it can access databases, secrets, queues, and framework state.
-
-## Follow one call
-
-<DocsConceptFlow
-  label="Request lifecycle"
-  steps={[
-    {
-      title: 'Select a route',
-      description:
-        'The client knows the method, path, accepted fields, and possible responses.',
-    },
-    {
-      title: 'Prepare the call',
-      description:
-        'Client middleware adds auth headers, tracing, or cancellation.',
-    },
-    {
-      title: 'Cross the boundary',
-      description:
-        'The selected transport carries the call. The adapter connects it to host routing and context.',
-    },
-    {
-      title: 'Validate and handle',
-      description:
-        'The server decodes request fields, runs middleware, and returns a declared response or error.',
-    },
-    {
-      title: 'Read a typed result',
-      description: 'Check the response status to narrow the body type.',
-    },
-  ]}
+<Illustration
+  kind="profile"
+  title="Compare three declarations for PATCH /profile"
+  summary="A TypeScript type leaves the JSON unchanged. A schema trims the name and rejects numbers or blank names. A transform gives the handler a displayName field while the client still sends name."
 />
 
-```ts filename="src/features/projects.ts"
-const result = await api.projects.byId({ params: { id } })
+### Type only
 
-if (result.status === 200) {
-  renderProject(result.body)
-} else {
-  showNotFound(result.body.message)
-}
+`request.json<{ name: string }>()` tells TypeScript which field the client must supply. The type disappears when the code runs. A request from a script or an older app can still put a number in that field. Use a type alone when another layer has already checked the input.
+
+### Request validation
+
+With `request.json(schema)`, the server runs the schema before it calls the handler. Here `trim()` removes the extra spaces. The minimum length check then rejects a name made entirely of spaces.
+
+### Changing the field the handler sees
+
+A transform can change the shape of the data after validation. The client still sends `name`. TypeScript infers `body.displayName` in the handler from what the transform returns.
+
+```ts filename="contract.ts" {5-7}
+import { defineContract, request, response, route } from '@hulla/api'
+import { z } from 'zod'
+
+const schema = z.object({ name: z.string().trim().min(1) })
+const profile = schema.transform(({ name }) => ({
+  displayName: name,
+}))
+
+export const contract = defineContract({
+  routes: {
+    update: route.patch('/profile', {
+      body: request.json(profile),
+      responses: { 200: response.json<{ updated: boolean }>() },
+    }),
+  },
+})
 ```
 
-There is no generated client and no hidden global router. The client is a typed view of the contract plus a transport.
+<span
+  id="how-the-handler-checks-availability"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-## Choose the middle boundary
+## Where application code runs
 
-| Your application needs…                            | Choose                                                                                          | What stays in your application                                          |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Calls inside a trusted server runtime              | [In-process](/docs/api/transports/in-process)                                                   | Server rendering, jobs, and tests; validation and middleware still run. |
-| HTTP between browsers or services                  | [Fetch](/docs/api/transports/fetch)                                                             | Origin and deployment; the adapter matches Web requests.                |
-| An existing framework router                       | A [native adapter](/docs/api/servers)                                                           | Routing, hooks, parsed bodies, response writing, and request context.   |
-| A worker, desktop bridge, or persistent connection | [MessagePort](/docs/api/transports/message-port) or [WebSocket](/docs/api/transports/websocket) | The port or socket lifecycle. Client calls keep the same shape.         |
+The [handler](/docs/api/core/servers) can use `body.displayName` directly. It still has to check whether the current user can edit this profile. A schema can check the format of a name, but it can’t tell you who signed in.
 
-**Keep in-process clients on the server.** They import the server implementation and must never enter browser code.
+```ts filename="server.ts" {6}
+import { defineServer } from '@hulla/api/server'
+import { contract } from './contract'
 
-## Validation follows direction
+export const server = defineServer(contract).implement({
+  update({ body, response }) {
+    console.log(body.displayName) // 'Ada'
+    return response(200, { updated: true })
+  },
+})
+```
 
-A request schema runs on the server after the transport decodes the request. A response schema runs on the server before the adapter sends the response.
+This handler logs the value so you can inspect it. In an application, return success after the database write completes.
 
-The client does not rerun those ordinary schemas. If both sides should work with a richer value than the wire can carry—`Date` in memory and an ISO string in transit—use a codec with explicit encode and decode directions.
+## Sending the request over HTTP
 
-Type-only declarations skip application-shape validation altogether. They still use the selected representation, so malformed JSON remains malformed JSON; TypeScript alone does not make untrusted data safe.
+A [Fetch adapter](/docs/api/transports/fetch) matches an incoming HTTP request to the server route. In the browser, the client uses the same contract to turn `update()` into `PATCH /profile`.
 
-## Four rules prevent most mistakes
+```ts filename="client.ts" {8}
+import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
+import { contract } from './contract'
 
-- Keep framework imports, database clients, and secrets out of the contract module.
-- Use ordinary functions when no contract boundary is needed.
-- Treat declared non-`2xx` responses as expected values; reserve thrown failures for transport, schema, and unexpected runtime problems.
-- Select the smallest contract subtree a client or server module needs.
+const client = createClient(contract, { transport: fetchTransport() })
 
-From here, learn how to [author contracts](/docs/api/core/contracts), [implement servers](/docs/api/core/servers), or [build typed clients](/docs/api/core/clients). If you already know your boundary, jump directly to [transports](/docs/api/transports) or [server adapters](/docs/api/servers).
+const reply = await client.update({
+  body: { name: '  Ada  ' },
+})
+```
+
+### How the client reads the response
+
+The client can now read `reply.body.updated` because the contract declares that field for status `200`. When a route can return several statuses, [check the status before reading the body](/docs/api/core/clients). A [codec](/docs/api/core/value-round-trips) can convert values in both directions when the client and server both need an application type such as `Date`.

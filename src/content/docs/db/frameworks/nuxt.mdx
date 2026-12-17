@@ -1,34 +1,21 @@
 ---
 title: Nuxt
-description: Load rows through Nitro and keep Vue components live after hydration.
+description: 'Nuxt can load data from @hulla/db through a Nitro server route and include the result in the initial page.'
 ---
 
-Load tasks from a Nitro route with Nuxt’s `useFetch`, then subscribe with `@hulla/db-vue` to keep the list current in the browser.
+A Vue component can then subscribe to the same query. This is useful for a shared list where other users might add items after the page loads. The PostgreSQL connection stays in Nitro.
 
-## Set the public browser endpoint
+## Connect the browser and server
+
+### Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses Nuxt 4’s `app/` layout and Vue 3.5.
 
-Set `database.client` in `db.config.ts` before generating the application:
+The public endpoint is the URL of the [query service](/docs/db/runtime), which is `http://localhost:3001` in the shared example. Use the same URL when you generate the browser client. If the address changes, regenerate the client.
 
-```ts
-// Inside defineConfig({ ... })
-database: {
-  server: { url: process.env.DATABASE_URL! },
-  client: { url: process.env.PUBLIC_DATABASE_SERVICE_URL!, credentials: 'include' },
-},
-```
+For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
 
-Generation copies only these public client settings into browser bindings. Importing
-callables requires no setup call and opens no network connection. Use a root-relative
-URL such as `/db` when your application proxies the service on the same origin.
-The URL is selected at generation time; regenerate when changing environments.
-
-For authenticated views, call generated `setAuth` from the provider's browser-only
-session listener. Never put a request's identity in a shared server module. Component
-cleanup releases its subscriptions; it does not dispose the shared application runtime.
-
-## Load the first rows through Nitro
+### Load the first rows through Nitro
 
 The route returns the same selected rows as the browser declaration. A public
 route is appropriate for this public example:
@@ -44,7 +31,7 @@ export default defineEventHandler(() => readTasks(db))
 Use Nuxt's SSR-aware fetch to transfer its result to the page without doing a
 second page-loader request during hydration:
 
-```vue
+```vue {3}
 <!-- app/pages/index.vue -->
 <script setup lang="ts">
 const { data, error } = await useFetch('/api/tasks')
@@ -56,11 +43,13 @@ const { data, error } = await useFetch('/api/tasks')
 </template>
 ```
 
+### Subscribe in the Vue component
+
 Nuxt discovers the component below from `app/components/`. Its live query still
 fetches after mount: the page payload is a display fallback, not a confirmed live
 result.
 
-```vue
+```vue {8,9}
 <!-- app/components/Tasks.vue -->
 <script setup lang="ts">
 import type { Output } from '@hulla/db'
@@ -89,14 +78,15 @@ Vue unwraps the query ref in templates; script code uses `tasks.value`. Mutation
 state is `add.state.value` in script. For queries with input, pass a getter such
 as `() => ({ completed: filter.value })` so the binding tracks reactive changes.
 
+## Is the page still showing the original payload?
+
+Add a task in a second window. If it appears only after navigation, check whether the template still renders the data from Nitro. Pass those rows as initial data and render the current query ref.
+
 ## Add private views and server writes
 
-Authorize private Nitro routes with your provider before direct reads. Obtain
-request headers through `toWebRequest(event).headers` from `h3`; Nuxt forwards
-request cookies for relative server-side `useFetch`. Return a verified account
-key with the rows and pass it as `initialAuthKey` to the binding. Declarations
-still require their own guards and filters. Avoid cached Nitro handlers or shared
-route rules for private results. See the [shared auth setup](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+For a private Nitro route, get the headers with `toWebRequest(event).headers` from `h3`. A relative `useFetch` on the server forwards the request cookies. Verify the session before reading any rows, then return the account key with the rows and pass it to the binding as `initialAuthKey`.
+
+Avoid shared route caches for these responses. [Check the session and filter the rows](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication) again in each query and mutation.
 
 Use ordinary Nitro routes for server orchestration and `db.transaction` for
 atomic groups of direct writes. A browser mutation or direct server write updates

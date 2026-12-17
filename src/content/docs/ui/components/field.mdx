@@ -1,0 +1,139 @@
+---
+title: 'Field'
+description: 'Field groups a form control with its label, description and error message.'
+---
+
+import CatalogExample from '@/components/docs/catalog/field.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Wrap an [Input](/docs/ui/components/input) or another control in a field when the form needs to explain a format or show how to correct a value.
+
+## Examples
+
+Keep the label visible after typing starts. A long label can wrap independently of the control, and the message below it can change from a format hint to an error.
+
+<CatalogExample />
+
+## Connecting the message
+
+Put the input’s ID in `FieldLabel`’s `for`. Give the hint and error separate IDs. When validation fails, set `aria-invalid` on the [Input](/docs/ui/components/input) and include the visible error ID in `aria-describedby`. Remove that ID when you clear the error.
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button checkbox input typography"
+  family="field"
+  extras="input"
+/>
+
+### Astro example
+
+```astro {9}
+---
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import Input from '@/components/input/input.astro'
+---
+
+<Field>
+  <FieldLabel for="workspace">Workspace name</FieldLabel>
+  <Input
+    id="workspace"
+    name="workspace"
+    required
+    aria-describedby="workspace-description"
+  />
+  <FieldDescription id="workspace-description">
+    Used in your workspace URL.
+  </FieldDescription>
+</Field>
+```
+
+### React Native
+
+<NativeExample name="Field" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {34,60}
+import { useRef, useState, type ComponentRef } from 'react'
+import { View } from 'react-native'
+import {
+  Field,
+  FieldLabel,
+  FieldDescription,
+  FieldError,
+  FieldContent,
+} from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+
+export default function FieldExample() {
+  const input = useRef<ComponentRef<typeof Input>>(null)
+  const [name, setName] = useState('')
+  const [warmups, setWarmups] = useState(true)
+  const [attempted, setAttempted] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const error = attempted && !name.trim() ? 'Enter a workout name.' : ''
+  const save = () => {
+    setAttempted(true)
+    if (!name.trim()) {
+      setSaved(false)
+      input.current?.focus()
+      return
+    }
+    setSaved(true)
+  }
+  return (
+    <View style={{ gap: 20 }}>
+      <Field>
+        <FieldLabel nativeID="workout-name-label">Workout name</FieldLabel>
+        <Input
+          ref={input}
+          accessibilityLabel="Workout name"
+          accessibilityLabelledBy="workout-name-label"
+          accessibilityHint={`Required. ${error || 'Use a name you will recognize in your workout list.'}`}
+          placeholder="e.g. Upper body A"
+          value={name}
+          onChangeText={(value) => {
+            setName(value)
+            setSaved(false)
+          }}
+          invalid={Boolean(error)}
+          returnKeyType="done"
+          onSubmitEditing={save}
+        />
+        <FieldDescription>
+          Use a name you will recognize in your workout list.
+        </FieldDescription>
+        {error ? <FieldError>{error}</FieldError> : null}
+      </Field>
+      <Checkbox
+        checked={warmups}
+        onCheckedChange={setWarmups}
+        accessibilityLabel="Include warm-up sets">
+        <FieldContent>
+          <FieldLabel>Include warm-up sets</FieldLabel>
+          <FieldDescription>
+            Keep them separate from working sets.
+          </FieldDescription>
+        </FieldContent>
+      </Checkbox>
+      <Button onPress={save}>
+        <ButtonText>Save template</ButtonText>
+      </Button>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Labels, hints, and validation are composed explicitly. Fields do not
+        change their children’s state.
+      </Text>
+      {saved ? (
+        <Text accessibilityLiveRegion="polite">Saved {name.trim()}.</Text>
+      ) : null}
+    </View>
+  )
+}
+```

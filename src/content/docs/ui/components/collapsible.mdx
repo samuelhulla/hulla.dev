@@ -1,0 +1,83 @@
+---
+title: 'Collapsible'
+description: 'A collapsible section puts optional content behind a control that expands or hides it.'
+---
+
+import CatalogExample from '@/components/docs/catalog/collapsible.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A build failure may need a full log for debugging. Keep the failure message visible and put the log behind a disclosure. An [Accordion](/docs/ui/components/accordion) can group several related sections.
+
+## Examples
+
+Keep the trigger outside the section it hides. That way keyboard users can reopen the section from the same place after closing it.
+
+<CatalogExample />
+
+## Choosing the summary
+
+Keep the failure and the next action visible even when the log is closed. Put the trigger and content under the same root. For several related questions, see [Accordion](/docs/ui/components/accordion).
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="collapsible" extras="" />
+
+### Astro example
+
+```astro {8,9}
+---
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+---
+
+<Collapsible open>
+  <CollapsibleTrigger>Deployment details</CollapsibleTrigger>
+  <CollapsibleContent>
+    Deploys from the main branch after checks pass.
+  </CollapsibleContent>
+</Collapsible>
+```
+
+### React Native
+
+<NativeExample name="Collapsible" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {14,20}
+import { useState } from 'react'
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleTriggerText,
+  CollapsibleContent,
+} from '@/components/ui/collapsible'
+import { Text } from '@/components/ui/typography'
+export default function CollapsibleExample() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Collapsible>
+        <CollapsibleTrigger
+          expanded={open}
+          onExpandedChange={setOpen}
+          accessibilityLabel="Show previous session">
+          <CollapsibleTriggerText>Previous session</CollapsibleTriggerText>
+        </CollapsibleTrigger>
+        <CollapsibleContent open={open}>
+          <Text>Bench press · 3 × 8 at 60 kg</Text>
+          <Text tone="muted">
+            Last trained Monday. Final set felt controlled.
+          </Text>
+        </CollapsibleContent>
+      </Collapsible>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A visible, named disclosure. Closed content is unmounted and removed
+        from the accessibility tree.
+      </Text>
+    </>
+  )
+}
+```

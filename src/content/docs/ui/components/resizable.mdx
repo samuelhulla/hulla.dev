@@ -1,0 +1,37 @@
+---
+title: 'Resizable'
+description: 'Resizable divides a view into panes with a movable handle between them.'
+---
+
+import CatalogExample from '@/components/docs/catalog/resizable.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+An editor and preview often compete for horizontal space. Let readers move the divider without shrinking either pane past its usable width.
+
+## Examples
+
+A divider has two limits. Growing the editor must leave enough room for the preview’s minimum width. Apply the same limits to keyboard adjustments and pointer movement.
+
+<CatalogExample />
+
+## Choosing limits
+
+Start with an explicit size and a minimum that still fits the controls. Keep the maximum within the surrounding workspace. Clamp a saved size again after the viewport changes.
+
+## Install and inspect
+
+<ComponentFiles family="resizable" extras="" />
+
+### Astro example
+
+```astro {6}
+---
+import Resizable from '@/components/resizable/resizable.astro'
+import ResizeHandle from '@/components/resizable/resize-handle.astro'
+---
+
+<Resizable class="h-48 w-64 min-w-40 max-w-full">
+  <p>Document outline</p>
+  <ResizeHandle edge="south-east" aria-label="Resize outline" />
+</Resizable>
+```

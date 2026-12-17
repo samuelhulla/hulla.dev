@@ -14,23 +14,19 @@ export function deploymentConfig(source: string): {
   })
   if (parsed.isErr()) return { result: parsed, steps }
   steps.push('Validate config')
-  const value = parsed.value
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    !('replicas' in value) ||
-    typeof value.replicas !== 'number' ||
-    !Number.isInteger(value.replicas) ||
-    value.replicas < 1 ||
-    value.replicas > 10
-  ) {
+  const config = z
+    .object({
+      replicas: z.number().int().min(1).max(10),
+    })
+    .safeParse(parsed.value)
+  if (!config.success) {
     return {
       result: err(new Error('replicas must be an integer from 1 to 10.')),
       steps,
     }
   }
   steps.push('Build deployment plan')
-  const replicas = value.replicas
+  const replicas = config.data.replicas
   const result = ok(
     `${replicas} replica${replicas === 1 ? '' : 's'} ready for deployment`
   )
@@ -46,7 +42,10 @@ const cli = parser({
         .string()
         .regex(/^[a-z][a-z0-9-]*$/, 'Use a lowercase project slug'),
     }),
-    option({ name: 'port', schema: z.coerce.number().int().min(1).max(65535) }),
+    option({
+      name: 'port',
+      schema: z.coerce.number().int().min(1).max(65535),
+    }),
     flag({ name: 'open' }),
   ],
   settings: { caseSensitive: true },
@@ -59,6 +58,11 @@ export function previewArguments(source: string) {
     if (!parsed.arguments.project.detected)
       return { error: 'Supply a project slug before starting the preview.' }
     const { project, port, open } = parsed.arguments
+    if (port.detected && port.value === undefined)
+      return {
+        error:
+          'The parser detected --port= without a value. Supply a port or omit the option.',
+      }
     return {
       values: {
         project: project.value,
@@ -67,7 +71,7 @@ export function previewArguments(source: string) {
       },
       metadata: {
         portDetected: port.detected,
-        rawPort: port.raw ?? '(omitted)',
+        rawPort: port.raw,
       },
     }
   } catch (error) {

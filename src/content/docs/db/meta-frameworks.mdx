@@ -1,11 +1,13 @@
 ---
-title: Full-stack framework recipes
-description: Render a database snapshot on the server, then keep the browser view live.
+title: 'Server rendering and live views'
+description: 'Server rendering puts the first query result in the HTML. A live subscription can keep that result current once the page opens in a browser.'
 ---
 
-Load the first rows on the server so the page can render immediately. Then subscribe in the browser to keep the view current as the database changes.
+If you only need data at page load, a server read is enough. For a shared task list, use the same query on the server and in the browser so that the list keeps its filters and sort order as it updates.
 
-Choose your framework below for the files and code to connect those two steps.
+## Choose your framework
+
+Each walkthrough uses the [same task list](#set-up-the-shared-database-example). Start there if you don’t have a running query service yet.
 
 | Framework               | UI package         | Recipe                                                                  |
 | ----------------------- | ------------------ | ----------------------------------------------------------------------- |
@@ -15,16 +17,24 @@ Choose your framework below for the files and code to connect those two steps.
 | SolidStart 2            | `@hulla/db-solid`  | [Server functions and Solid resources](/docs/db/frameworks/solidstart)  |
 | Astro with React        | `@hulla/db-react`  | [Request-time pages and live islands](/docs/db/frameworks/astro)        |
 
-Use the normal framework scaffold and install `@hulla/db` plus the matching
-UI package from npm. No separate Next, Nuxt, SvelteKit, SolidStart or Astro database package
-is required. For Astro, install its normal integration for the chosen UI framework.
-
 ## Set up the shared database example
 
-These recipes use the same **public** task table as the quickstart. Complete the [database setup](/guides/db/quick-start)
-and [persistent browser service setup](/docs/db/runtime) first. Put `db/` and
-`db.config.ts` at the project root, including when the framework uses `src/` or
-Nuxt's `app/` directory. Keep `DATABASE_URL` private.
+Start at the project root with `@hulla/db`, `@hulla/db-postgres`, `@hulla/db-cli`, `zod` and the binding above. Use the same public task shape as the quick start, with the [schema-file layout](/docs/db/code-generation#which-files-should-i-expect). Keep `db/` beside `db.config.ts` even when your app lives under `src/`.
+
+```ts filename="db.config.ts"
+import { defineConfig } from '@hulla/db/config'
+
+export default defineConfig({
+  schema: './db/schema.ts',
+  database: {
+    server: { url: process.env.DATABASE_URL! },
+    client: { url: 'http://localhost:3001', credentials: 'include' },
+  },
+  service: { origins: ['http://localhost:5173'] },
+})
+```
+
+Set `DATABASE_URL` only on the server. Replace `5173` with your app’s actual port. Generation copies `database.client` into browser code, so change the public URL and regenerate before deploying. A same-origin proxy can use `/db`.
 
 ```ts
 // db/schema.ts
@@ -38,8 +48,7 @@ export default defineSchema({
 })
 ```
 
-Generate once to create the schema-bound constructors. Then add a database helper
-that both the server page and the browser query can reuse:
+Run `hulla-db generate` once. The server page and browser query can now share this read.
 
 ```ts
 // db/task-data.ts
@@ -51,7 +60,7 @@ export const readTasks = (database: ReadDatabase) =>
 
 Declare the browser functions. Ordinary exported helpers are not endpoints:
 
-```ts
+```ts {6}
 // db/tasks.ts
 import { z } from 'zod'
 import { query, mutation } from './_generated/functions'
@@ -64,12 +73,9 @@ export const create = mutation({
 })
 ```
 
-Regenerate the bindings, initialize storage explicitly, and start the persistent
-service. The examples use your service's public URL and cookie credentials. In
-development that can be `http://localhost:3001`; configure the browser app's exact
-origin in `service.origins`. Production requires HTTPS. A reverse proxy can expose
-the service alongside the application; otherwise configure cross-origin cookie
-and CORS behavior deliberately. The service URL contains no database credentials.
+[Generate the bindings](/docs/db/code-generation), [initialize the database](/docs/db/postgres) and [start the service](/docs/db/runtime). The example uses `http://localhost:3001` for the service and `http://localhost:5173` for the app. If your framework uses another port, put the app’s actual origin in `service.origins`.
+
+In production, use HTTPS. You can serve both under one origin with a reverse proxy. If you use separate origins, configure CORS and cookies for the browser to send credentials. Keep the database password on the server.
 
 Opening a recipe's page renders the selected rows. Clicking **Add task** commits a
 browser mutation, then the live query updates. A server route/action using
@@ -77,7 +83,7 @@ browser mutation, then the live query updates. A server route/action using
 itself is never a subscription, and awaiting a mutation confirms its commit
 without waiting for every view to refresh.
 
-## Keep server data private when adding authentication
+### Keep server data private when adding authentication
 
 The public example intentionally has no session checks. Before adapting it for
 private rows, authorize both the direct server read and every query/mutation
@@ -95,20 +101,13 @@ headers. Better Auth's concrete call is `auth.api.getSession({ headers })`:
 | SolidStart server function     | `getRequestEvent()?.request.headers` from `solid-js/web` |
 | Astro page/endpoint            | `Astro.request.headers` / `context.request.headers`      |
 
-Reject missing sessions before direct `db` operations. Return only authorized
-selected rows and an `initialAuthKey` built from the verified user/account/tenant.
-Pass that key alongside `initialData` to the UI binding. Use the same key in the
-browser provider listener's `setAuth(...)`; do not obtain it from an untrusted
-query parameter. On sign-out use `setAuth(null)`. Credentials still travel
-separately, and the service independently verifies them on live delivery.
+Verify the session before any direct `db` call. Filter the rows for the current account and derive a key from the verified identity. Include the tenant if a user can switch tenants. A URL parameter isn’t a trusted source for the key.
 
-For example, change a binding's options to
-`{ initialData: initialTasks, initialAuthKey: verifiedAccountKey }`. The key does
-not authorize anything; it prevents an SSR fallback from being reused for another
-account. Protected responses must also avoid shared/CDN/framework caching. See
-the [complete Better Auth setup](/docs/db/better-auth) for storage, the config verifier
-and a framework-independent session subscription. Put its browser subscription
-in the startup hook shown by your framework recipe, not in each task component.
+Pass `{ initialData: initialTasks, initialAuthKey: verifiedAccountKey }` to the binding. Use the same key in `setAuth(...)` when the browser session becomes available. On sign-out, call `setAuth(null)`.
+
+The key prevents the app from showing one account’s initial rows to another. The service still needs credentials to authorize the subscription. Keep private responses out of shared caches.
+
+The [Better Auth example](/docs/db/better-auth) includes a browser session listener. Register it once at app startup so every task component sees the same session.
 
 ## Choose snapshots or live views
 
@@ -136,9 +135,6 @@ framework adapter/preset; an edge isolate cannot run direct `db` calls. The
 browser can be served from any suitable host, including a static host if it does
 not need request-time server reads.
 
-Generate during the build with Bun, package the native files for the target
-platform, and run the persistent service where streaming responses are supported.
-Bundled framework output must retain those native assets; externalizing a package
-alone does not copy its executables. Share the server `db` across requests and
-close it at application shutdown, not at the end of every request. See
-[deployment and packaging](/docs/db/runtime#choose-an-application-host) for assets, TLS and runtime requirements.
+Generate the client with Bun during the build. Include the native executables for the deployment platform in the final bundle. Marking a dependency as external won’t copy those files.
+
+Run the [service on a host that supports streaming](/docs/db/runtime#choose-an-application-host). A web server can share the `db` connection across requests and close it when the process shuts down.

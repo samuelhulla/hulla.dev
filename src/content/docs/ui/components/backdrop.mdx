@@ -1,0 +1,33 @@
+---
+title: 'Backdrop'
+description: 'A backdrop dims the page behind an open overlay.'
+---
+
+import CatalogExample from '@/components/docs/catalog/backdrop.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+When a [Dialog](/docs/ui/components/dialog) or [Drawer](/docs/ui/components/drawer) opens, dimming the page helps the reader see which layer is active.
+
+## Examples
+
+The backdrop sits between the page and the panel. Apply opacity to that layer alone. Applying it to a wrapper around both layers also fades the text and controls.
+
+<CatalogExample />
+
+## What blocks interaction
+
+A backdrop changes what you see. Focus handling, a name and a way to dismiss the overlay still need to come from the parent. [Dialog](/docs/ui/components/dialog) and [Drawer](/docs/ui/components/drawer) already include a backdrop.
+
+## Install and inspect
+
+<ComponentFiles family="backdrop" extras="" />
+
+### Astro example
+
+```astro
+---
+import Backdrop from '@/components/backdrop/backdrop.astro'
+---
+
+<Backdrop />
+```

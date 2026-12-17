@@ -1,0 +1,51 @@
+---
+title: 'Sidebar'
+description: 'A sidebar keeps navigation for the current workspace or section beside the main content.'
+---
+
+import CatalogExample from '@/components/docs/catalog/sidebar.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Persistent navigation makes it easy to move between related pages. For links to headings within one article, use a [Table of contents](/docs/ui/components/table-of-contents).
+
+## Examples
+
+The current link marks the page you’re reading. Keyboard focus can move through other groups while that marker stays in place. Give the two states different treatments.
+
+<CatalogExample />
+
+## Restoring a page
+
+Derive the current link from the URL and expand its parent on first load. Persist a visitor’s other open groups separately. Keep workspace controls in the header so scrolling a long menu leaves them easy to find.
+
+## Install and inspect
+
+<ComponentFiles family="sidebar" extras="tabs" />
+
+### Astro example
+
+```astro {11}
+---
+import Sidebar from '@/components/sidebar/sidebar.astro'
+import SidebarHeader from '@/components/sidebar/sidebar-header.astro'
+import SidebarContent from '@/components/sidebar/sidebar-content.astro'
+import SidebarTabs from '@/components/sidebar/sidebar-tabs.astro'
+import SidebarTabsList from '@/components/sidebar/sidebar-tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
+---
+
+<Sidebar class="h-96">
+  <SidebarHeader>Project</SidebarHeader>
+  <SidebarTabs defaultValue="docs">
+    <SidebarTabsList aria-label="Project area">
+      <TabsTrigger value="docs">Docs</TabsTrigger>
+      <TabsTrigger value="guides">Guides</TabsTrigger>
+    </SidebarTabsList>
+    <SidebarContent>
+      <TabsContent value="docs">Documentation navigation</TabsContent>
+      <TabsContent value="guides">Guide navigation</TabsContent>
+    </SidebarContent>
+  </SidebarTabs>
+</Sidebar>
+```

@@ -1,15 +1,15 @@
 ---
 title: 'Style a button'
-description: 'Give a button a choice of sizes and colors with typed class recipes.'
+description: 'A styling variant gives a component a named choice, such as a button’s tone. This guide defines two button styles with @hulla/style and plain CSS.'
 tutorial:
-  outcome: A rendered button whose tone and size come from typed class recipes.
+  outcome: Click a button to switch between two tones while keeping its size.
   prerequisites:
     - title: Bun and a directory for a small TypeScript project.
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Build a button with a choice of sizes and colors. Start by printing the class names, then use them on a web page with a little CSS.
+The Save and Cancel buttons share most of their CSS. Only the emphasis changes. You’ll define a `tone` [variant](/docs/style/variants) so callers can select the right appearance without needing to know which CSS classes go together.
 
 ## 1. Install the package
 
@@ -26,29 +26,12 @@ In an empty project directory, initialize a package, then install `@hulla/style`
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/style@0.4.0',
-    npm: 'npm install @hulla/style@0.4.0',
-    pnpm: 'pnpm add @hulla/style@0.4.0',
-    yarn: 'yarn add @hulla/style@0.4.0',
+    bun: 'bun add @hulla/style@1.1.0',
+    npm: 'npm install @hulla/style@1.1.0',
+    pnpm: 'pnpm add @hulla/style@1.1.0',
+    yarn: 'yarn add @hulla/style@1.1.0',
   }}
 />
-
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install [style](https://github.com/hulladev/skills/tree/main/skills/style) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on shared helpers, variants, and web/native composition. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill style',
->     npm: 'npx skills add hulladev/skills --skill style',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill style',
->     yarn: 'yarn dlx skills add hulladev/skills --skill style',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
 
 ## 2. Create shared helpers
 
@@ -66,7 +49,7 @@ With the default configuration, `cn('button', { disabled: false })` returns `but
 
 In `src/button.ts`, declare style choices and derive the function's input types from the maps. Here `tone` is required and `size` defaults to `small`.
 
-```ts filename="src/button.ts"
+```ts filename="src/button.ts" {10,13}
 import { cn, vn } from './lib/style'
 
 const $tone = vn({
@@ -120,7 +103,7 @@ Create `index.html` in the project root. The CSS defines the classes; `@hulla/st
     </style>
   </head>
   <body>
-    <button id="demo" type="button">Try a recipe</button>
+    <button id="demo" type="button">Switch to quiet</button>
   </body>
   <script type="module" src="./src/preview.ts"></script>
 </html>
@@ -128,13 +111,22 @@ Create `index.html` in the project root. The CSS defines the classes; `@hulla/st
 
 Create the module that uses the recipe:
 
-```ts filename="src/preview.ts"
+```ts filename="src/preview.ts" {7}
 import { buttonClass } from './button'
 
-document.querySelector<HTMLButtonElement>('#demo')!.className = buttonClass(
-  'primary',
-  'large'
-)
+const button = document.querySelector<HTMLButtonElement>('#demo')!
+let quiet = false
+
+function render() {
+  button.className = buttonClass(quiet ? 'quiet' : 'primary', 'large')
+  button.textContent = quiet ? 'Switch to primary' : 'Switch to quiet'
+}
+
+button.addEventListener('click', () => {
+  quiet = !quiet
+  render()
+})
+render()
 ```
 
 Serve the HTML with Bun's development server:
@@ -143,9 +135,15 @@ Serve the HTML with Bun's development server:
 bun --hot ./index.html
 ```
 
-Open the local URL printed in the terminal. The button should have a blue background and the larger padding. Change `'primary'` to `'quiet'`: it becomes an outlined button. Change `'large'` to `'huge'` and your editor should report an invalid variant key.
+Open the local URL printed in the terminal. The button should have a blue background and the larger padding. Click it. The fill disappears and the padding stays the same. Change `'large'` to `'huge'` and your editor should report an invalid variant key.
 
 > [!NOTE] A class name is not a CSS rule
 > `@hulla/style` doesn't generate CSS. If the class string looks right but the button is unstyled, check that your stylesheet defines those classes and is loaded by the page.
 
-The [Variants guide](/docs/style/variants) explains inferred prop types. [Composition](/docs/style/composition) adds caller-provided classes, and [Custom merging](/docs/style/custom-merging) covers Tailwind conflict resolution.
+## 5. Add a size without changing the tone
+
+Add a third key to the size map and point it at a CSS rule with visibly smaller padding. Use that key in `render()`. Click the button twice. The padding should stay small as the color changes.
+
+If the editor still rejects your new key, check whether the size parameter uses [the map’s inferred type](/docs/style/variants). If the key compiles but nothing moves, inspect the class on the rendered button.
+
+Next, [let the caller override just the padding](/guides/style/overrides).

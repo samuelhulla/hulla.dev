@@ -1,15 +1,13 @@
 ---
 title: 'Implementing the server'
-description: 'Write handlers for your contract and call the finished server.'
+description: 'A server implementation pairs each route in a contract with a handler, the function that runs when a request matches that route.'
 ---
 
-`defineServer(contract).implement(...)` connects your [contract](/docs/api/core/contracts) to the code that handles each route. The contract checks the handler inputs and the responses you return.
+Call `defineServer` with your [contract](/docs/api/core/contracts). Its `implement` method checks that you’ve provided a handler for every route. You can test those handlers directly, then connect them to your web framework through an adapter.
 
-Here, you'll implement the contract's three routes in `src/api/server.ts`, then call one to check the response.
+## Write a handler for each route
 
-## Connect the selected routes
-
-Import the existing contract and pass a complete handler tree to `implement()`. The tree follows the contract's keys; it does not repeat URL paths.
+The [user contract](/docs/api/core/contracts) says what a profile looks like. It doesn’t say where to find Ada. For a first test, let `byId` recognize just one ID. The rename handler echoes the submitted name without saving it.
 
 ```ts filename="src/api/server.ts" {4,6}
 import { defineServer } from '@hulla/api/server'
@@ -30,28 +28,32 @@ export const implementation = server.implement({
 })
 ```
 
-The two highlighted calls separate the public contract from its implementation. `defineServer(contract)` prepares the typed server builder; `implement()` checks this selected handler tree against it.
+Try changing the 404 body to `{ name: 'Unknown' }`. TypeScript expects `message` for that status. Then remove `health`. The error now points at `implement` because the contract still lists that route.
 
-The contract parses and validates declared request inputs before calling a handler.
+### What can I read in a handler?
 
-| Handler input                        | What it contains                                                         |
-| ------------------------------------ | ------------------------------------------------------------------------ |
-| `params`, `query`, `headers`, `body` | Decoded application values, present only when the route declares them    |
-| `context`                            | The object returned by the server's context factory                      |
-| `signal`                             | A portable `AbortSignal` for cancellable work                            |
-| `route`                              | The matched route's literal key, method, and full path                   |
-| `errors`                             | Declared error factories, when the contract defines errors               |
-| `response(status, body?, headers?)`  | A result checked against that route's declared status, body, and headers |
+The server checks the request before calling `rename`. By the time the handler reads `body.name`, it has passed the string check.
 
-The selected status determines which response body and headers TypeScript accepts. A handler may return only the statuses it needs, while clients still see every status declared by the contract.
+Here’s what the handler sees when you rename Ada.
 
-Here, `byId` reads its validated path parameter and returns one of its declared `200` or `404` responses. `rename` receives a validated JSON body. The tree is complete because it implements both children of `users` as well as `health`.
+```http
+PATCH /api/users/ada HTTP/1.1
+Content-Type: application/json
+
+{"name":"Ada Lovelace"}
+```
+
+- `params.id` comes from `/ada`. The JSON supplies `body.name`. Declare `query` or `headers` on the route if you need to read those values too.
+- `context` comes from your [server context factory](/docs/api/core/server-context). Pass `signal` to a cancellable operation, such as a second fetch. For logs, `route` gives you the route key, HTTP method and full path.
+- `response(200, { id: params.id, name: body.name })` returns the edited profile. TypeScript checks the status, body and optional headers. If you declared [named errors](/docs/api/core/errors), `errors` also gives you a factory for each one.
+
+A handler can use just one of the allowed statuses. A client still has to handle every status in the contract.
 
 ## Mount and inspect one request
 
-`fetchAdapter().mount()` adapts the implementation to the Web `Request` and `Response` boundary.
+The function returned by `fetchAdapter().mount()` takes a Web `Request` and returns a `Response`.
 
-```ts
+```ts {5}
 // src/api/http.ts
 import { fetchAdapter } from '@hulla/api/fetch'
 import { implementation } from './server'
@@ -63,6 +65,6 @@ console.log(result.status) // 200
 console.log(await result.json()) // { id: 'ada', name: 'Ada' }
 ```
 
-The mounted handler matches `GET /api/users/:id`, runs `byId`, and serializes the declared response. In an application, export the handler in the form expected by the host framework. Choose a host integration in [server adapters](/docs/api/servers). To call the same implementation inside one process, use the client and `inProcessTransport()` from the [quick start](/guides/api/quick-start).
+Change the ID to `grace`. You should get a 404 with `{ "message": "User not found" }`. Change the path to `/api/people/grace` and the router can’t find a handler at all. The status alone doesn’t tell those cases apart.
 
-Next, read [server context and middleware](/docs/api/core/server-context) for request-scoped values and policies, [server fragments and composition](/docs/api/core/server-composition) for modular or independently mountable implementations, or [error handling](/docs/api/core/errors) for declared application failures.
+[Call this API from the client](/docs/api/core/clients) or [connect an existing HTTP server](/docs/api/servers).

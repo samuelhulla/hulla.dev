@@ -1,0 +1,63 @@
+---
+title: 'Spinner'
+description: 'A spinner indicates that an operation is still running when there’s no useful percentage to show.'
+---
+
+import CatalogExample from '@/components/docs/catalog/spinner.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A spinner beside “Saving draft” gives feedback when the wait is hard to predict. Once you know the total amount of work, [Progress](/docs/ui/components/progress) can show how much remains.
+
+## Examples
+
+Inside a button, keep the label or reserve its width while the request runs. Otherwise neighbouring actions can move just as someone reaches for them.
+
+<CatalogExample />
+
+## Naming the wait
+
+Use a single status message such as “Saving draft”. Hide a decorative spinner from assistive technology when the same label already explains the wait. Keep a failed save visible after the spinner stops.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="spinner" extras="" />
+
+### Astro example
+
+```astro {5,6}
+---
+import Spinner from '@/components/spinner/spinner.astro'
+---
+
+<div role="status" class="inline-flex items-center gap-2">
+  <Spinner />
+  <span>Saving changes…</span>
+</div>
+```
+
+### React Native
+
+<NativeExample name="Spinner" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {9,10}
+import { Spinner } from '@/components/ui/spinner'
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+
+export default function SpinnerExample() {
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 24 }}>
+        <Spinner accessibilityLabel="Loading" />
+        <Spinner size="large" accessibilityLabel="Loading larger indicator" />
+      </View>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Activity uses the platform indicator.
+      </Text>
+    </View>
+  )
+}
+```

@@ -1,0 +1,95 @@
+---
+title: 'Meter'
+description: 'A meter displays a measurement within a known range, such as storage used out of a quota.'
+---
+
+import CatalogExample from '@/components/docs/catalog/meter.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Storage usage rises as people add files and falls when they delete them. To show how much of a task has finished, use [Progress](/docs/ui/components/progress).
+
+## Examples
+
+The fill depends on the range. With a minimum of zero, 40 GB fills half an 80 GB plan and a quarter of a 160 GB plan. Keep the unit beside the reading.
+
+<CatalogExample />
+
+## What the number means
+
+Use the same unit for the value and maximum. Show the unit in the label or output so “8 of 10 GB” makes sense without the bar. For an operation that will finish, use [Progress](/docs/ui/components/progress).
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="meter" extras="field" />
+
+### Astro example
+
+```astro
+---
+import Field from '@/components/field/field.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Meter from '@/components/meter/meter.astro'
+---
+
+<Field>
+  <FieldLabel for="storage-meter">Storage used</FieldLabel>
+  <Meter
+    id="storage-meter"
+    value={18.4}
+    min={0}
+    max={24}
+    low={12}
+    high={21}
+    optimum={8}>
+    18.4 GB of 24 GB
+  </Meter>
+</Field>
+```
+
+### React Native
+
+<NativeExample name="Meter" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Meter } from '@/components/ui/meter'
+
+export default function MeterExample() {
+  return (
+    <View style={{ gap: 20 }}>
+      <Text>Weekly sessions: 3 of 4</Text>
+      <Meter
+        value={3}
+        max={4}
+        tone="success"
+        accessibilityLabel="Weekly sessions"
+        accessibilityValue={{ text: '3 of 4 sessions' }}
+      />
+      <Text>Perceived effort: 8 of 10</Text>
+      <Meter
+        value={8}
+        min={1}
+        max={10}
+        tone="warning"
+        accessibilityLabel="Perceived effort"
+        accessibilityValue={{ text: '8 of 10, high effort' }}
+      />
+      <Text>Storage: 95 percent used</Text>
+      <Meter
+        value={95}
+        tone="danger"
+        accessibilityLabel="Storage used"
+        accessibilityValue={{ text: '95 percent used' }}
+      />
+      <Text testID="native-description" variant="caption" tone="muted">
+        A meter represents a measurement, rather than task completion. Labels
+        explain every color and range.
+      </Text>
+    </View>
+  )
+}
+```

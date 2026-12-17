@@ -1,0 +1,34 @@
+---
+import { vn, cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+const $variant = vn({
+  pulse: 'animate-skeleton-pulse',
+  shimmer:
+    "before:absolute before:inset-0 before:animate-skeleton-shimmer before:bg-[linear-gradient(105deg,transparent_20%,color-mix(in_oklab,var(--color-surface-raised)_82%,transparent)_50%,transparent_80%)] before:content-['']",
+})
+
+type Props = HTMLAttributes<'div'> & {
+  variant?: typeof $variant.infer
+}
+
+const {
+  class: className,
+  'aria-hidden': ariaHidden = 'true',
+  variant = 'pulse',
+  ...props
+} = Astro.props as Props
+---
+
+<div
+  {...props}
+  aria-hidden={ariaHidden}
+  data-slot="skeleton"
+  data-variant={variant}
+  class={cn(
+    'relative isolate overflow-hidden rounded-md bg-foreground/[0.08] [animation-iteration-count:var(--skeleton-iteration-count,infinite)] before:[animation-iteration-count:var(--skeleton-iteration-count,infinite)] motion-reduce:animate-none motion-reduce:before:animate-none motion-reduce:before:hidden dark:bg-foreground/[0.1]',
+    $variant(variant),
+    className
+  )}>
+  <slot />
+</div>

@@ -14,8 +14,7 @@ export function renderDocGroupMarkdown(
   const hasDecisionGuide =
     group.chooserTitle !== undefined &&
     group.entries.every(
-      (entry) =>
-        entry.chooseWhen !== undefined && entry.applicationOwns !== undefined
+      (entry) => entry.chooseWhen !== undefined && entry.tip !== undefined
     )
   if (!hasDecisionGuide)
     return `## ${group.area === 'reference' ? 'Reference pages' : 'Documentation'}\n\n${guides}`
@@ -23,17 +22,13 @@ export function renderDocGroupMarkdown(
   const rows = group.entries
     .map(
       (entry) =>
-        `| [${entry.title}](${siteOrigin}${entry.href}.md) | ${entry.chooseWhen} | ${entry.applicationOwns} |`
+        `| [${entry.title}](${siteOrigin}${entry.href}.md) | ${entry.chooseWhen} | ${entry.tip} |`
     )
     .join('\n')
 
   return `## ${group.chooserTitle}
 
-| ${group.chooserColumnTitle ?? 'Option'} | Choose it when | The application owns |
+| ${group.chooserColumnTitle ?? 'Option'} | Choose it when | Setup tip |
 | --- | --- | --- |
-${rows}
-
-## Documentation
-
-${guides}`
+${rows}`
 }

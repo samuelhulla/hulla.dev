@@ -5,7 +5,6 @@ import SiteFooter from '@/components/site/SiteFooter.astro'
 import DocsSidebar from '@/components/docs/DocsSidebar.astro'
 import PackageChooser from '@/components/docs/PackageChooser.astro'
 import MobileDocsNav from '@/components/docs/MobileDocsNav.astro'
-import SearchCommand from '@/components/docs/SearchCommand'
 import DocsTutorialOverview from '@/components/docs/DocsTutorialOverview.astro'
 import DocsInlineText from '@/components/docs/DocsInlineText.astro'
 import DocsCopyLink from '@/components/docs/DocsCopyLink.astro'
@@ -15,22 +14,23 @@ import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.ast
 import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 import Breadcrumbs from '@/components/breadcrumbs/breadcrumbs.astro'
 import BreadcrumbItem from '@/components/breadcrumbs/breadcrumb-item.astro'
-import TableOfContents from '@/components/table-of-contents/table-of-contents.astro'
+import DocsOutline from '@/components/docs/DocsOutline.astro'
 import TableOfContentsSection from '@/components/table-of-contents/table-of-contents-section.astro'
 import GitHubIcon from '@/components/site/GitHubIcon.astro'
-import { SquarePen } from '@lucide/astro'
+import { SquarePen, FileText, ArrowRight } from '@lucide/astro'
 import {
   adjacentDocs,
-  flatDocs,
+  versions,
   docPackages,
   findDocPackage,
   findDocGroup,
   findDocGroupPage,
   findDoc,
 } from '@/data/docs'
-import { guides, findGuide, adjacentGuides } from '@/data/guides'
+import { findGuide, adjacentGuides, guidePath } from '@/data/guides'
 import { stripInlineCode } from '@/lib/inline-code'
 type Props = {
+  guideSource?: string
   frontmatter: {
     title: string
     description: string
@@ -41,9 +41,11 @@ type Props = {
     }
   }
 }
-const { frontmatter } = Astro.props
+const { frontmatter, guideSource } = Astro.props
 const pathname = Astro.url.pathname.replace(/\/$/, '')
 const guide = findGuide(pathname)
+const series = guide && guidePath(guide.packageKind)
+const position = guide && series ? series.items.indexOf(guide) : -1
 const { previous, next } = guide
   ? adjacentGuides(pathname)
   : adjacentDocs(pathname)
@@ -53,7 +55,6 @@ const groupPage = findDocGroupPage(pathname)
 const packageMeta =
   findDocPackage(guide ? `/docs/${guide.packageKind}` : pathname) ??
   docPackages[0]!
-const fallback = [...flatDocs, ...guides]
 const contentPath = guide
   ? `src/content/guides/${guide.id}.mdx`
   : pathname === packageMeta.href
@@ -61,15 +62,22 @@ const contentPath = guide
     : groupPage
       ? 'src/data/docs.ts'
       : `src/content/docs/${pathname.slice('/docs/'.length)}.mdx`
+const generated = group?.area === 'reference'
+const referenceHome = `/docs/${packageMeta.kind}/exports`
 const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentPath}`
 ---
 
 <BaseLayout
-  title={frontmatter.title}
+  title={
+    generated && current && pathname !== referenceHome
+      ? `${frontmatter.title} · ${group.title} · ${packageMeta.title}`
+      : frontmatter.title.includes(packageMeta.title)
+        ? frontmatter.title
+        : `${frontmatter.title} · ${packageMeta.title}`
+  }
   description={stripInlineCode(frontmatter.description)}
   markdownUrl={`${pathname}.md`}>
   <SiteHeader>
-    <SearchCommand {fallback} client:load />
     <MobileDocsNav {pathname} />
   </SiteHeader>
   <div class="docs-shell">
@@ -86,31 +94,45 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
               </a>
             </BreadcrumbItem>
             <BreadcrumbItem>
-              <a
-                href={
-                  guide ? `/guides#${guide.packageKind}` : packageMeta.href
-                }>
-                {packageMeta.title}
+              <a href={packageMeta.href}>
+                {series?.title ?? packageMeta.title}
               </a>
             </BreadcrumbItem>
             {group && (
               <BreadcrumbItem>
-                <a href={group.href}>{group.title}</a>
+                <a href={generated ? referenceHome : group.href}>
+                  {group.title}
+                </a>
               </BreadcrumbItem>
             )}
-            {(current || guide) && pathname !== packageMeta.href && (
-              <BreadcrumbItem aria-current="page">
-                {guide?.title ?? current?.title}
-              </BreadcrumbItem>
-            )}
+            {(current || guide) &&
+              pathname !== packageMeta.href &&
+              pathname !== referenceHome && (
+                <BreadcrumbItem aria-current="page">
+                  {guide?.title ?? current?.title}
+                </BreadcrumbItem>
+              )}
           </Breadcrumbs>
           <TableOfContentsSection
             id="docs-page-title"
-            label={frontmatter.title}>
+            label={frontmatter.title}
+            data-doc-depth="1">
             <header class="docs-page-heading">
-              <p class="eyebrow">
-                {guide ? 'Guide' : (group?.title ?? 'Documentation')}
-              </p>
+              <div class="page-meta">
+                <img
+                  src={`/packages/${packageMeta.kind}.svg`}
+                  alt=""
+                  width="24"
+                  height="24"
+                />
+                <a href={packageMeta.href}>{packageMeta.title}</a>
+                <span>v{versions[packageMeta.kind]}</span>
+                {series && (
+                  <span class="ml-auto">
+                    Guide {position + 1} of {series.items.length}
+                  </span>
+                )}
+              </div>
               <h1
                 class="docs-title group/docs-heading"
                 data-pagefind-meta="title">
@@ -126,6 +148,14 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
             <style is:inline>
               hulla-tabs[data-docs-area-tabs] [data-slot='tabs-list'] {
                 display: none;
+              }
+              [data-project-files] [role='tablist'] {
+                display: none;
+              }
+              @layer base {
+                [data-project-files] [role='tabpanel'] {
+                  display: block !important;
+                }
               }
               /* Match the layer of Tailwind's important [hidden] rule. */
               @layer base {
@@ -152,16 +182,27 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
             <Collapsible>
               <CollapsibleTrigger>On this page</CollapsibleTrigger>
               <CollapsibleContent class="px-2 py-3">
-                <TableOfContents for="docs-article" />
+                <DocsOutline />
               </CollapsibleContent>
             </Collapsible>
           </div>
           {frontmatter.tutorial && (
-            <DocsTutorialOverview {...frontmatter.tutorial} />
+            <DocsTutorialOverview
+              {...frontmatter.tutorial}
+              source={guideSource}
+            />
           )}
           <div id="docs-content" class="prose">
             <slot />
           </div>
+          {series && !next && (
+            <div class="mt-12 border-t border-border pt-6">
+              <p class="eyebrow mb-2">More projects</p>
+              <a class="jump" href="/guides">
+                Browse all guides <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </div>
+          )}
           {(previous || next) && (
             <nav class="docs-pagination" aria-label="Documentation pagination">
               {previous ? (
@@ -182,24 +223,30 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
           )}
         </article>
         <aside class="docs-toc-rail">
-          <TableOfContents for="docs-article">
+          <DocsOutline>
             <p class="eyebrow">On this page</p>
-          </TableOfContents>
-          <a
-            class="docs-edit-link"
-            href={editUrl}
-            target="_blank"
-            rel="noreferrer">
-            <span class="docs-edit-icon">
-              <SquarePen size={15} aria-hidden="true" />
-            </span>
-            <span>
-              <strong>Edit this page</strong>
-              <small>
-                on GitHub <GitHubIcon size={12} />
-              </small>
-            </span>
+          </DocsOutline>
+          <a href={`${pathname}.md`} class="markdown-link">
+            <FileText size={15} aria-hidden="true" />
+            View Markdown
           </a>
+          {!generated && (
+            <a
+              class="docs-edit-link"
+              href={editUrl}
+              target="_blank"
+              rel="noreferrer">
+              <span class="docs-edit-icon">
+                <SquarePen size={15} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Edit this page</strong>
+                <small>
+                  on GitHub <GitHubIcon size={12} />
+                </small>
+              </span>
+            </a>
+          )}
         </aside>
       </div>
     </main>

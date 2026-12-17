@@ -1,19 +1,25 @@
 ---
 title: 'Error handling'
-description: 'Handle expected API errors and diagnose unexpected failures.'
+description: 'A server can return an error response even when the HTTP request succeeds. A call can also fail before the client receives any response.'
 ---
+
+import Illustration from '@/components/docs/Illustration.astro'
 
 import Alert from '@/components/alert/alert.astro'
 import AlertDescription from '@/components/alert/alert-description.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 
-A missing user and a broken connection need different handling. Declare expected failures, such as `NOT_FOUND`, in the contract so callers can handle them by name. Unexpected failures reject the call; use [`isAPIError()`](#inspect-operational-failures) to inspect errors reported by the API runtime.
+Declare expected outcomes, such as a missing project, in the [contract](/docs/api/core/contracts). The client can check the status and offer a link back to the project list.
 
-## Declare expected application failures
+Handle a rejected promise separately. If the connection dropped while saving a project, the server may already have saved it. Check the result before offering to repeat the write.
 
-Define an error once, then assign it to a status in the contract:
+## Declared errors
 
-```ts filename="src/api/contract.ts"
+### Declare expected application failures
+
+Give each failure a code the client can check. Here `PROJECT_NOT_FOUND` carries the ID of the missing project, so the page can offer a link back to the list.
+
+```ts filename="src/api/contract.ts" {4,17}
 import { defineContract, defineErrors, response, route } from '@hulla/api'
 import { z } from 'zod'
 
@@ -46,18 +52,18 @@ export const contract = defineContract({
 The declaration key becomes the stable error `code`. `message` is the human-readable default, and `data` holds the typed details that vary per occurrence.
 
 <Alert variant="warning">
-  <AlertTitle>Error data crosses the boundary</AlertTitle>
+  <AlertTitle>What will the caller see?</AlertTitle>
   <AlertDescription>
     Messages and data may reach the client. Do not include secrets, raw database
     errors, access tokens, or internal stack details.
   </AlertDescription>
 </Alert>
 
-## Return the error from a handler
+### Return the error from a handler
 
 The implementation receives only the errors available to that route:
 
-```ts filename="src/api/implementation.ts"
+```ts filename="src/api/implementation.ts" {11}
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -76,7 +82,7 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-Returning and throwing a declared error are both supported. Return it for ordinary branching; throw it when the failure must escape nested application code.
+A handler can return the error directly. If a helper several calls deep discovers the missing project, it can throw the declared error instead. The caller gets the same response either way.
 
 On HTTP, the missing project becomes concise JSON:
 
@@ -90,11 +96,11 @@ On HTTP, the missing project becomes concise JSON:
 
 Several named errors may share one status. Put them in an array under that status, then narrow by both `status` and `body.code` on the client.
 
-## Handle declared errors as values
+### Handle declared errors as values
 
-This is the default client behavior:
+By default, `await api.project(...)` gives you a result even for a missing project. Check the status before reading the name. If several errors share that status, `body.code` identifies the one you received.
 
-```ts filename="src/features/project-page.ts"
+```ts filename="src/features/project-page.ts" {3}
 const result = await api.project({ params: { id } })
 
 if (result.status === 200) {
@@ -106,13 +112,23 @@ if (result.status === 200) {
 }
 ```
 
-The client can see only statuses and error codes declared by its contract selection. Ordinary application control flow stays in the resolved result.
+### Which failures reach `catch`?
 
-## Opt into exception control flow
+The same handler can serve a page that renders a missing project inline and another that uses an error boundary. The clients choose how to handle the reply independently.
+
+<Illustration
+  kind="error-modes"
+  title="One route, two clients"
+  summary="For a declared 404, the default client resolves with a result and throw mode rejects with a declared error. A failing transport rejects both calls before the handler runs."
+/>
+
+Both clients run in this page using the [in-process transport](/docs/api/transports/in-process). The disconnected case replaces the transport with one that throws before dispatch.
+
+## Let an error boundary catch a missing project
 
 Set `errorMode: 'throw'` when the application already centralizes expected failures in an error boundary or interceptor:
 
-```ts filename="src/api/client.ts"
+```ts filename="src/api/client.ts" {11}
 import { isDeclaredError } from '@hulla/api'
 
 const api = createClient(contract, {
@@ -131,7 +147,7 @@ try {
 
 In throw mode, the successful result union no longer includes declared errors. Transport and runtime failures still need their own handling.
 
-## Inspect operational failures
+## What if the server never replied?
 
 Operational errors share the structural `APIError` interface:
 
@@ -146,7 +162,7 @@ Each issue has a `message` and may include a path, vendor code, and boundary loc
 
 Use `isAPIError()` instead of `instanceof`. A structural guard keeps working across duplicated packages and JavaScript realms.
 
-```ts filename="src/api/report-error.ts"
+```ts filename="src/api/report-error.ts" {4}
 import { isAPIError } from '@hulla/api/errors'
 
 export function reportError(error: unknown) {
@@ -160,22 +176,24 @@ export function reportError(error: unknown) {
 }
 ```
 
-The main operational classes answer different questions:
+### Error classes
 
-- `SchemaValidationError`: which Standard Schema check failed?
-- `ContractError`: which HTTP contract location was invalid?
-- `ClientResponseError`: why could the client not accept the transport response?
-- `ServerImplementationError`: which handlers are missing or duplicated?
-- `ServerRuntimeError`: which request/runtime failure maps to an HTTP status?
-- `QueryTransportError`: which query value could not cross the URL boundary?
+The class name identifies where the call failed.
+
+- `SchemaValidationError` identifies the failed schema check.
+- `ContractError` points to an invalid route declaration.
+- `ClientResponseError` explains why the client couldn’t use the response.
+- `ServerImplementationError` lists missing or duplicate handlers.
+- `ServerRuntimeError` associates a failure on the server with an HTTP status.
+- `QueryTransportError` identifies a value that the client couldn’t put in a URL.
 
 Invalid authoring arguments remain ordinary `TypeError` values. The structured interface is for failures an integration or application policy may need to inspect.
 
-## Convert an operational error to a protocol problem
+## Send error details to an HTTP caller
 
 `toAPIProblem()` turns an `APIError` into JSON-safe data. It preserves codes and issue locations while normalizing paths and symbols.
 
-```ts filename="src/api/problem.ts"
+```ts filename="src/api/problem.ts" {4,6}
 import { isAPIError, toAPIProblem } from '@hulla/api/errors'
 
 export function toProblem(error: unknown) {
@@ -188,4 +206,10 @@ export function toProblem(error: unknown) {
 }
 ```
 
-Use that conversion at an application-owned protocol boundary. Do not turn every declared application error into an operational problem; they already have a typed contract representation.
+Use this conversion when writing an HTTP error for a caller outside the typed API. If the route already declares a conflict, return its `409` directly.
+
+## What happens when two calls compete?
+
+A seat can become unavailable between loading the booking page and submitting a reservation. If the caller should always handle that conflict inline, declare `409` in `responses` alongside `201`. Throw mode only changes how the client handles entries in `errors`.
+
+The [reservation guide](/guides/api/reservations) implements both branches and checks that an invalid request never reaches the booking code.

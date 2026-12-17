@@ -1,0 +1,102 @@
+---
+title: 'Breadcrumbs'
+description: 'Breadcrumbs show the current page’s place in the site and link to its parent sections.'
+---
+
+import CatalogExample from '@/components/docs/catalog/breadcrumbs.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Someone following a search result into a nested project needs a way up to the workspace. Breadcrumbs describe the project’s location, so the trail stays the same even if they arrived from a different page.
+
+## Examples
+
+Link each parent to the corresponding level of the site. Mark the current item with `aria-current="page"` so the end of the trail is clear to a screen reader too.
+
+<CatalogExample />
+
+## Long paths
+
+Keep the nearest parent visible. Collapse less useful ancestors with `BreadcrumbEllipsis`. Put `aria-current="page"` on the current item and keep decorative separators out of its accessible name.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="breadcrumbs" extras="" />
+
+### Astro example
+
+```astro {17}
+---
+import BreadcrumbEllipsis from '@/components/breadcrumbs/breadcrumb-ellipsis.astro'
+import BreadcrumbItem from '@/components/breadcrumbs/breadcrumb-item.astro'
+import Breadcrumbs from '@/components/breadcrumbs/breadcrumbs.astro'
+---
+
+<Breadcrumbs>
+  <BreadcrumbItem>
+    <a href="/projects">Projects</a>
+  </BreadcrumbItem>
+  <BreadcrumbItem>
+    <BreadcrumbEllipsis />
+  </BreadcrumbItem>
+  <BreadcrumbItem>
+    <a href="/projects/atlas">Atlas</a>
+  </BreadcrumbItem>
+  <BreadcrumbItem aria-current="page">Settings</BreadcrumbItem>
+</Breadcrumbs>
+```
+
+### React Native
+
+<NativeExample name="Breadcrumbs" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import {
+  Breadcrumbs,
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbText,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumbs'
+import { Text } from '@/components/ui/typography'
+export default function BreadcrumbsExample() {
+  const [destination, setDestination] = useState('Upper body A')
+  return (
+    <>
+      <Breadcrumbs>
+        <BreadcrumbItem>
+          <Breadcrumb
+            onPress={() => setDestination('Templates')}
+            accessibilityLabel="Go to Templates">
+            <BreadcrumbText>Templates</BreadcrumbText>
+          </Breadcrumb>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <Breadcrumb
+            onPress={() => setDestination('Strength')}
+            accessibilityLabel="Go to Strength">
+            <BreadcrumbText>Strength</BreadcrumbText>
+          </Breadcrumb>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <Breadcrumb current accessibilityLabel="Upper body A, current page">
+            <BreadcrumbText current>Upper body A</BreadcrumbText>
+          </Breadcrumb>
+        </BreadcrumbItem>
+      </Breadcrumbs>
+      <Text accessibilityLiveRegion="polite">
+        Selected destination: {destination}
+      </Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Compact hierarchy links retain 48-unit touch targets. Use application
+        navigation callbacks; a back button is often enough on smaller screens.
+      </Text>
+    </>
+  )
+}
+```

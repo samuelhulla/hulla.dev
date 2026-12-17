@@ -1,0 +1,15 @@
+---
+import { lookup, type ReferenceKind, type SymbolEntry } from '@/lib/reference'
+type Props = { kind: ReferenceKind; entry: SymbolEntry; value: string }
+const { kind, entry, value } = Astro.props
+const parts = value.split(
+  /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\b[A-Za-z_$][\w$]*\b)/g
+)
+---
+
+<code class="ref-type">
+  {parts.map((part, index) => {
+    const target = index % 2 === 1 ? lookup(part, entry, kind) : undefined
+    return target ? <a href={target.href}>{part}</a> : part
+  })}
+</code>

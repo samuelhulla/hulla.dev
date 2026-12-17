@@ -1,0 +1,122 @@
+---
+title: 'Checkbox'
+description: 'A checkbox lets someone include or exclude an option independently of the others.'
+---
+
+import CatalogExample from '@/components/docs/catalog/checkbox.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A form can accept several topics or none at all. For a single choice among alternatives, use a [Radio group](/docs/ui/components/radio).
+
+## Examples
+
+Connecting the label to the checkbox makes the text a larger click target. A focused checkbox also responds to Space, so a separate click handler on the row can accidentally toggle it twice.
+
+<CatalogExample />
+
+## Submitting a selection
+
+Give the boxes the same `name` and different `value` strings. Read them with `formData.getAll('topics')`. Unchecked boxes are omitted, so an empty array means the reader cleared every topic. For exactly one choice, use [Radio](/docs/ui/components/radio).
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="field typography"
+  family="checkbox"
+  extras="field"
+/>
+
+### Astro example
+
+```astro {10,17}
+---
+import FieldContent from '@/components/field/field-content.astro'
+import Checkbox from '@/components/checkbox/checkbox.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+---
+
+<Field orientation="horizontal">
+  <Checkbox
+    id="release-notes"
+    name="releaseNotes"
+    aria-describedby="release-notes-help"
+    checked
+  />
+  <FieldContent>
+    <FieldLabel for="release-notes">Review release notes</FieldLabel>
+    <FieldDescription id="release-notes-help">
+      Confirm the copy, destination, and audience.
+    </FieldDescription>
+  </FieldContent>
+</Field>
+```
+
+### React Native
+
+<NativeExample name="Checkbox" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {16,46}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  FieldContent,
+  FieldLabel,
+  FieldDescription,
+} from '@/components/ui/field'
+import { Text } from '@/components/ui/typography'
+
+export default function CheckboxExample() {
+  const [checked, setChecked] = useState(false)
+  const [mixed, setMixed] = useState<boolean | 'mixed'>('mixed')
+  return (
+    <View style={{ gap: 12 }}>
+      <Checkbox
+        checked={checked}
+        onCheckedChange={setChecked}
+        accessibilityLabel="Mark set complete">
+        <FieldContent>
+          <FieldLabel>Mark set complete</FieldLabel>
+          <FieldDescription>Bench press · 8 reps · 60 kg</FieldDescription>
+        </FieldContent>
+      </Checkbox>
+      <Text accessibilityLiveRegion="polite">
+        {checked ? 'Set completed' : 'Set not completed'}
+      </Text>
+      <Checkbox
+        checked={mixed}
+        onCheckedChange={setMixed}
+        accessibilityLabel="Select all exercises">
+        <Text>Select all exercises</Text>
+      </Checkbox>
+      <Checkbox defaultChecked accessibilityLabel="Remember equipment">
+        <Text>Remember equipment</Text>
+      </Checkbox>
+      <Checkbox
+        disabled
+        defaultChecked
+        accessibilityLabel="Locked completed set">
+        <Text tone="muted">Locked completed set</Text>
+      </Checkbox>
+      <Checkbox disabled accessibilityLabel="Unavailable exercise">
+        <Text tone="muted">Unavailable exercise</Text>
+      </Checkbox>
+      <Checkbox
+        invalid
+        accessibilityLabel="Required confirmation"
+        accessibilityHint="Select this option to continue.">
+        <Text>Required confirmation</Text>
+      </Checkbox>
+      <Text testID="native-description" variant="caption" tone="muted">
+        18-unit indicators inside 48-unit touch targets. A mixed selection
+        becomes checked on activation.
+      </Text>
+    </View>
+  )
+}
+```

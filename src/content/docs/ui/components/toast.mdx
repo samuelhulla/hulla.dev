@@ -1,0 +1,119 @@
+---
+title: 'Toast'
+description: 'A toast is a short notification that appears without interrupting the current task.'
+---
+
+import CatalogExample from '@/components/docs/catalog/toast.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A short confirmation works well after saving a draft. For an error that someone needs to address before continuing, keep an [Alert](/docs/ui/components/alert) visible on the page.
+
+## Examples
+
+A notification with an action needs to remain available long enough for someone to reach it. In **Try props**, send a toast and hover over it to see how pausing the timer affects dismissal.
+
+<CatalogExample />
+
+## Offering undo
+
+Mount one `Toaster` near the app root. Keep the deleted item available long enough for Undo to work. A failure that requires action should also appear next to the affected item, often in an [Alert](/docs/ui/components/alert).
+
+## Install and inspect
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="toast"
+  extras="button"
+/>
+
+### Astro example
+
+```astro {7,13}
+---
+import Button from '@/components/button/button.astro'
+import Toaster from '@/components/toast/toaster.astro'
+---
+
+<Button id="save">Save</Button>
+<Toaster position="top-right" duration={5000} />
+
+<script>
+  import { toast } from '@/lib/toast'
+
+  document.querySelector('#save')?.addEventListener('click', () => {
+    toast.push({
+      description: 'Your latest settings are now active.',
+      duration: 3500,
+      title: 'Changes saved',
+      variant: 'success',
+    })
+  })
+</script>
+```
+
+### React Native
+
+<NativeExample name="Toast" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Toast, ToastTitle, ToastDescription } from '@/components/ui/toast'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+export default function ToastExample() {
+  const [notice, setNotice] = useState(0)
+  const [visible, setVisible] = useState(true)
+  const [duration, setDuration] = useState(0)
+  const [status, setStatus] = useState('Your last set was removed.')
+  function show(timed: boolean) {
+    setNotice((value) => value + 1)
+    setDuration(timed ? 2500 : 0)
+    setStatus('Your last set was removed.')
+    setVisible(true)
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <Button onPress={() => show(false)}>
+          <ButtonText>Show notice</ButtonText>
+        </Button>
+        <Button variant="outline" onPress={() => show(true)}>
+          <ButtonText variant="outline">Show timed notice</ButtonText>
+        </Button>
+      </View>
+      <Toast
+        key={notice}
+        visible={visible}
+        duration={duration}
+        onDismiss={() => setVisible(false)}
+        announcement="Set removed. Undo is available.">
+        <ToastTitle>Set removed</ToastTitle>
+        <ToastDescription>Undo restores it to this session.</ToastDescription>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+          <Button
+            variant="outline"
+            onPress={() => {
+              setVisible(false)
+              setStatus('Your set was restored.')
+            }}>
+            <ButtonText variant="outline">Undo removal</ButtonText>
+          </Button>
+          <Button variant="ghost" onPress={() => setVisible(false)}>
+            <ButtonText variant="ghost">Dismiss notice</ButtonText>
+          </Button>
+        </View>
+      </Toast>
+      <Text accessibilityLiveRegion="polite">{status}</Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Notices announce on native devices, pause during focus or touch, and
+        require explicit dismissal with a screen reader. This example owns
+        placement and undo.
+      </Text>
+    </View>
+  )
+}
+```

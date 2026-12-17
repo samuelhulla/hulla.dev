@@ -1,0 +1,51 @@
+---
+import Code from '@/components/code/code.astro'
+import Card from '@/components/card/card.astro'
+import CardHeader from '@/components/card/card-header.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import CardDescription from '@/components/card/card-description.astro'
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview component="Typography" hint="Optional CSS · native Markdown">
+  <div slot="variants" class="prose">
+    <h2>Read the rows you need</h2>
+    <p>
+      Use <Code>contains</Code>, <Code>startsWith</Code>, or{' '}
+      <Code>endsWith</Code> for literal text. SQL patterns use <Code>like</Code>{' '}
+      or <Code>ilike</Code>.
+    </p>
+    <p>
+      Pass <code>{'{ caseSensitive: false }'}</code> to ignore case, as in{' '}
+      <code>
+        {".where('title', 'contains', 'guide', { caseSensitive: false })"}
+      </code>
+      .
+    </p>
+    <ul>
+      <li>Explain the default behavior first.</li>
+      <li>
+        Keep each rule easy to scan.
+        <ul>
+          <li>Use short paragraphs.</li>
+          <li>Put full examples in code blocks.</li>
+        </ul>
+      </li>
+    </ul>
+    <ol start={3}>
+      <li>Choose a table.</li>
+      <li>Add a filter.</li>
+      <li>Await the result.</li>
+    </ol>
+    <div class="not-prose">
+      <Card>
+        <CardHeader>
+          <CardTitle>Shared components keep their typography</CardTitle>
+          <CardDescription>
+            This uses CardDescription, even inside a prose region.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    </div>
+  </div>
+</ComponentPreview>

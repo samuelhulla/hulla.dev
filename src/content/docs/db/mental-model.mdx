@@ -1,53 +1,56 @@
 ---
-title: Choose a database architecture
-description: Decide who owns each row, where handlers execute, and what the application can do without a network connection.
+title: 'Where should the data live?'
+description: 'The database you choose determines which devices can share data and what your app can do without a connection.'
 ---
 
-Start with PostgreSQL for the main application database. A team task goes through the server, which checks who can change it and commits the edit. A draft can stay in SQLite on the device that created it. An app can use either layout on its own or put different records in each.
+import Illustration from '@/components/docs/Illustration.astro'
 
-## Run only on the server
+If you already have a database, start with its [adapter](/docs/db/storage). You can add subscriptions later. If you're starting from scratch, decide who needs to see each change and whether they can wait for a connection.
 
-A server-rendered app or background job can use an adapter directly. For a shared backend serving several application processes, PostgreSQL gives them one database endpoint. Choose it also when you need the supplied HTTP/subscription service, managed migrations, or query features such as live pagination.
+## Choose a primary database
 
-```ts filename="db/server.ts"
-import { postgres } from '@hulla/db-postgres'
-import { schema } from './schema'
+### Several people edit the same records
 
-export const db = postgres({ schema, url: process.env.DATABASE_URL })
-```
+Use [PostgreSQL](/docs/db/postgres) when writes from different devices need to agree. For example, two customers may try to reserve the last seat. A unique constraint in the shared database can prevent both reservations from succeeding. Each device can show its last known availability, but only the server can confirm the booking.
 
-After provisioning, a route can `await db.insert('tasks', { title: 'Book a room' })`. Your route owns authorization. You can omit function registration and generation for direct database access. The [database builders](/docs/db/database) cover filters, writes, and transactions.
+A server route or a scheduled job can [query PostgreSQL directly](/docs/db/database). Add the [query service](/docs/db/runtime) when clients need to call named functions or subscribe to changes. Keep database credentials on the server.
 
-For a single application process with durable disk, SQLite keeps the same call in-process. For example, a small internal tool can use `sqlite({ schema, filename: './tasks.sqlite' })` from `@hulla/db-sqlite` and expose its own routes. Give the process a persistent volume and back up the file. Separate files on two app hosts hold independent rows. See [SQLite storage setup](/docs/db/sqlite).
+### The data belongs to one installation
 
-## Run only on the device
+Use [SQLite](/docs/db/sqlite) for private drafts, local search indexes, or an app that runs on a single machine with persistent storage. Reads and writes work without a network connection. A second installation gets its own database, even if it runs exactly the same code.
 
-A notebook app can initialize SQLite on first launch, save a draft, close, and read the draft on its next launch. It needs no account, service URL, or initial download. Node and Bun can open a file directly. Browsers use an application-provided SQLite WASM connection, and Expo apps can supply an Expo SQLite connection.
+If you deploy several servers, each with a local file, requests can see different records depending on which server handles them. Choose a shared database if those requests need the same data.
 
-A local query or mutation registered on this instance runs against its own `ctx.db`. Its identity is currently `null`. A subscription observes writes committed through the instance. If two people install the app, each has a separate notebook. [Open a local database](/docs/db/sqlite).
+### Your backend runs on Cloudflare
 
-## Give a browser live server results
+Use [D1](/docs/db/d1) if you want Cloudflare to manage the database and your Worker can access it through a binding. Requests from different devices can use the same D1 database. The binding is available in the Worker, so a browser still needs to send requests to your backend.
 
-A shared dashboard can run entirely on PostgreSQL. Its screens call named queries and mutations from the generated client over HTTP. The service verifies the caller and runs the handler against PostgreSQL. After commit, the service reevaluates affected subscriptions and sends their results to browsers. Results can include a computed total or a page of rows.
+For a built-in offline replica of shared data, choose PostgreSQL as the source. The replica service syncs PostgreSQL rows to SQLite on the device.
 
-An open tab may display its previous result while reconnecting. A fresh tab needs the service to get its first result. Optimistic feedback can show a pending edit immediately. Persistence through a restart requires the SQLite path below. [Follow an online write](/guides/db/quick-start).
+## Decide what needs to work offline
 
-## Combine a server with device storage
+### Reading after a restart
 
-A technician can carry a copy of assigned jobs and write private notes between visits. Model the notes as ordinary device tables. Model the jobs as replicas of a server query that filters by the verified technician and selects only the fields needed on site.
+A [live query](/docs/db/live-queries) keeps a screen up to date while it's open. During a short outage you can keep showing the previous result. If the user closes the app, that in-memory result disappears.
 
-| In the same device file | What happens without connectivity?                                             | What happens on reconnect?                                                     |
-| ----------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Local note              | An insert commits immediately.                                                 | It stays on this device.                                                       |
-| Downloaded job          | SQLite can read the rows already downloaded for the active account.            | Fresh authorized query results update the copy.                                |
-| Edit to a shared job    | An opted-in mutation can record a pending call after a prior verified session. | The server checks current permissions and any version guard before committing. |
+A [replica](/docs/db/replication) saves selected rows in a local SQLite database. Use one if the app needs to open without a connection. It takes storage space and an initial download. Limit the download to rows the user needs and has permission to read.
 
-Use PostgreSQL as the source for the supplied managed service and SQLite on devices. PostgreSQL has no device-replica adapter. SQLite on both ends is viable for two independent stores or an application-owned API, but the SDK currently supplies no SQLite-backed HTTP replica host. Pointing a device at another SQLite file or a hosted SQLite URL does not implement the sync protocol. See [how downloads and queued calls work](/docs/db/replication).
+<Illustration
+  kind="offline"
+  title="Reopening the same screen offline"
+  summary="Both devices received the first two rows before going offline. This simulation compares what they can read after a restart and when they next see a server change."
+/>
 
-## Share code between applications
+### Saving edits
 
-An inert schema describes row shapes and exposes `schema.query` and `schema.mutation`. A function receives the database of the instance that registered it through `ctx.db`. Apps using the same schema can register shared declarations and add app-specific ones in a single barrel. Each instance still owns its own data, subscriptions, and lifetime.
+For a private draft, write directly to SQLite. For changes that other people need to see, a [durable queue](/docs/db/replication) can save a mutation for later delivery. The user needs a previously verified session. The server checks permissions again when the device reconnects.
 
-When a handler runs in the managed service, keep email, payment calls, and other external effects in application code. A declared PostgreSQL mutation can retry a serialization conflict. An email sent inside a retried transaction could reach its recipient twice.
+Decide what the user should see if a delayed write fails. A draft can stay on the device for another attempt. A reservation should stay pending until the server confirms the seat is available.
 
-Register an imported module namespace with `functions: operations` on either adapter. Export `db.functions` from the device entrypoint or `client.functions` from the generated HTTP client. A screen calls the same typed query or mutation in either layout. Keep the PostgreSQL URL and database handle in server code. See [local functions](/docs/db/sqlite#run-functions-against-this-instance) or [generated modules](/docs/db/code-generation).
+### Showing changes immediately
+
+If the only problem is a slow round trip, use an [optimistic update](/docs/db/optimistic-writes). It predicts what the screen should look like while a mutation runs. That prediction alone can't recover a pending write after a restart.
+
+## Can I share the same query code?
+
+A function reads from `ctx.db`. Register it on a [local instance](/docs/db/sqlite#run-functions-against-this-instance) and it reads that file. Register it on a [PostgreSQL service](/docs/db/functions) and it reads the server database. Keep authorization checks on the service, where you can verify the caller's identity.

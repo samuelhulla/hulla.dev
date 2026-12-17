@@ -1,20 +1,15 @@
 ---
-title: '2.0 migration reference'
-description: 'Find the 2.0 replacements for 1.x imports, methods, and behavior.'
+title: 'Changes in 2.0'
+description: 'Version 2 separates route definitions from the code that handles requests. This page maps the 1.x API to its 2.x equivalents.'
 ---
 
-Look up the replacement for an API from `@hulla/api` 1.x. For a worked example that migrates one route, start with [Migrate from @hulla/api 1.x](/docs/api/start/migration).
+Use it to resolve import and type errors during an upgrade. For a working example, follow the [migration walkthrough](/docs/api/start/migration).
 
-## Authoring model
+## Where did the procedure go?
 
-Stable 1.x joined a procedure declaration and its behavior. Version 2 splits the work into four explicit values:
+Open the file that used to declare a procedure. Move its input and possible replies to the [contract](/docs/api/core/contracts). Move the code that reads the database to a [handler](/docs/api/core/servers).
 
-1. `defineContract()` declares the shared HTTP boundary.
-2. `defineServer(contract).implement(...)` supplies server-only behavior.
-3. An adapter mounts that implementation in a host.
-4. `createClient(contract, { transport })` builds typed calls for a caller.
-
-Use ordinary functions when no API boundary is needed. Use `inProcessTransport()` when local code should still pass through contract validation, middleware, statuses, errors, and cancellation.
+In a test, [call the handler in process](/docs/api/transports/in-process) so validation still runs. For a browser, [mount the handler and use Fetch](/docs/api/transports/fetch). Both clients import the same contract.
 
 ## Request and response calls
 
@@ -88,13 +83,13 @@ response.json(projectCodec) // encode and decode across the boundary
 
 Ordinary response schemas run on the server. The client receives their serialized output without rerunning the schema.
 
-Use a codec when both sides should work with an application value such as `Date` while the transport carries an ISO string. The old client-wide `responseValidation` switch is gone; validation is declared at the value boundary that needs it.
+Use a [codec](/docs/api/core/value-round-trips) when the client and server both need a `Date` but HTTP carries an ISO string. In 2.x you declare validation on the fields that need it. You can remove the old client-wide `responseValidation` option.
 
 ### Async schemas need no marker
 
 Remove `validation.async()`, `asyncSchema()`, and their marker types. A Standard Schema validator may return a promise directly, and HTTP client calls are already asynchronous.
 
-## Host behavior to audit
+## What to test before switching traffic
 
 ### Request bodies
 
@@ -112,16 +107,10 @@ If old code assumed every header was a scalar, update that branch before mountin
 
 NDJSON and SSE JSON decoders default to a 1 MiB record limit. Configure `maxRecordBytes` when the protocol needs another budget.
 
-Forward the portable request `signal` to downstream work. Successful raw and streaming responses transfer ownership to the caller, which must consume or close them.
+Pass the request’s `signal` to downstream calls so they can stop when the caller disconnects. If your client receives a raw or streaming response, read it to completion or close it.
 
-## Completion checklist
+## Compare the old and new endpoints
 
-- Move one stable 1.x procedure into a shared contract with explicit input locations and statuses.
-- Implement the selected contract with `defineServer().implement(...)`.
-- Mount it through the host adapter and verify one real request.
-- Construct the client with an explicit transport.
-- Replace old Fetch and query package imports.
-- Audit validation direction, codecs, headers, body limits, stream ownership, and cancellation.
-- Keep implementation and adapter imports out of browser-reachable modules.
+Replay a successful request from the old client. Check the URL and the status before comparing the response body. Then request a missing record. Does the UI still distinguish “missing” from “offline”?
 
-Continue with [API contracts](/docs/api/core/contracts), [Implementing the server](/docs/api/core/servers), [Calling the API](/docs/api/core/clients), and [Validation and serialization](/docs/api/core/value-round-trips).
+Finally, send malformed input without the TypeScript client. Confirm that the request fails before a write. If it gets through, check whether you replaced a runtime schema with a [type argument](/docs/api/core/value-round-trips).

@@ -1,20 +1,20 @@
 ---
-title: API commands
-description: 'Look up API generation commands for projects using the legacy API.'
+title: 'Legacy API generator'
+description: 'The legacy API generator produces client files for older @hulla/api projects that define their routes with createApi.'
 ---
 
-The `hulla api` commands generate code for the legacy API. They are incompatible with `@hulla/api` 2.0. For a new API, follow [Build a task API](/guides/api/quick-start).
+In [@hulla/api 2.x](/docs/api/core/contracts), the client imports the contract directly. You can skip generation for those routes. If you’re upgrading an existing app, [migrate one route](/docs/api/start/migration) before removing the old build step.
 
-The commands below document CLI beta `0.0.0-beta.1` for projects that still use that interface.
+If your app already has an `api.config.ts`, check whether it uses `createApi` and the old generator before running these commands. Keep hand-written files outside the generated directory.
 
-## What the legacy commands expect
+## Check what the build calls
 
-The CLI still exposes `hulla api init`, `hulla api generate`, and `hulla api dev`. The initializer detects older framework and database setups and writes missing files such as `api.config.ts`, router modules, a handler, and a framework mount. It leaves existing files alone, but generated imports still target the legacy API surface.
+For an older app, `hulla api init` detects the framework and database, then creates missing files such as `api.config.ts` and the router modules. It leaves existing files alone. Any imports it adds expect the legacy API.
 
-The generate and dev commands load an `api.config.ts` that carries the `hulla.api.client-config` marker, compile it with Bun, and call `runGenerateConfig` exported from the installed `@hulla/api`. Dev mode then watches the config and source inputs reported by the generator. These mechanics only describe that legacy integration boundary; they do not make it compatible with 2.0.
+The generate and dev commands load an `api.config.ts` that carries the `hulla.api.client-config` marker, compile it with Bun, and call `runGenerateConfig` exported from the installed `@hulla/api`. Dev mode then watches the config and source inputs reported by the generator.
 
-## Existing legacy projects
+## Regenerate an older client
 
-If you maintain a project built against the older generator, confirm its exact `@hulla/api` version and generated output contract before invoking the CLI. The current docs do not prescribe a compatible version pin, and no automatic migration from `createApi` or generated clients is provided here.
+Before you regenerate, check the lockfile for the version that last produced a working client. Keep hand-written changes outside the output directory so you can compare the generated diff.
 
-For a 2.0 migration, use the current API documentation for [contracts](/docs/api/core/contracts), [servers](/docs/api/core/servers), and [clients](/docs/api/core/clients). Keep generated legacy files separate from new hand-authored 2.0 modules until the migration is complete.
+To move off the generator, [migrate one procedure](/docs/api/start/migration) and keep the old client available until its callers have switched.

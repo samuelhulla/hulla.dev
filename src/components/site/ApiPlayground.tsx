@@ -1,156 +1,185 @@
-import { createSignal, For, onCleanup } from 'solid-js'
+import { createMemo, createSignal, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
-import {
-  apiProject,
-  type ApiCheck,
-  type ApiDiagnostic,
-  type ApiSources,
-} from '@/lib/demos/api-project'
-import {
-  CodeBlock,
-  CodeBlockActions,
-  CodeBlockBody,
-  CodeBlockHeader,
-} from '@/components/code'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/tabs'
-import CodeMirrorSurface from './CodeMirrorSurface'
-import TypeScriptPanel from './TypeScriptPanel'
-import FileIcon from './FileIcon'
+import { apiProject, type ApiSources } from '@/lib/demos/api-project'
+import { createExampleChecker } from './check-example'
+import DemoEditor from './DemoEditor'
+import { Hint, Presets } from './ExampleControls'
 
+const names = ['/contract.ts', '/server.ts', '/profile.ts'] as const
+const original = apiProject('name', 'name')
+const renamed = apiProject('displayName', 'name')
+const repaired = apiProject('displayName', 'displayName')
+const optional = {
+  ...original,
+  '/contract.ts': original['/contract.ts'].replace(
+    'name: string',
+    'name?: string'
+  ),
+}
+const samples = {
+  Original: original,
+  'Rename field': renamed,
+  'Optional field': optional,
+}
+type Sample = keyof typeof samples
+const options = Object.keys(samples) as Sample[]
+const titles = ['Shared contract', 'Server returns', 'Client reads']
 export default function ApiPlayground() {
-  const [project, setProject] = createSignal<ApiSources>(
-    apiProject('name', 'name')
-  )
-  const [file, setFile] = createSignal<keyof ApiSources>('/contract.ts')
-  const [result, setResult] = createSignal<ApiCheck>()
-  const [checking, setChecking] = createSignal(false)
-  const [selection, setSelection] = createSignal<ApiDiagnostic>()
-  let worker: Worker | undefined
-  let debounce: ReturnType<typeof setTimeout> | undefined
-  let revision = 0
-  const requestCheck = () => {
-    clearTimeout(debounce)
-    revision++
-    setChecking(true)
-    setSelection(undefined)
-    debounce = setTimeout(() => {
-      if (!worker) {
-        worker = new Worker(
-          new URL('../../lib/demos/api-typecheck.worker.ts', import.meta.url),
-          { type: 'module' }
-        )
-        worker.onmessage = (event: MessageEvent<ApiCheck>) => {
-          if (event.data.revision !== revision) return
-          setResult(event.data)
-          setChecking(false)
-        }
-        worker.onerror = () => {
-          setResult({
-            revision,
-            diagnostics: [],
-            error: 'The checker could not load. Edit a file to retry.',
-          })
-          setChecking(false)
-          worker?.terminate()
-          worker = undefined
-        }
-      }
-      worker.postMessage({ revision, project: project() })
-    }, 250)
+  const [project, set] = createSignal<ApiSources>(original)
+  const { check, checking, result } = createExampleChecker()
+  const apply = (files: ApiSources) => {
+    set(files)
+    check({ project: files })
   }
-  const load = (broken: boolean) => {
-    setProject(apiProject('displayName', broken ? 'name' : 'displayName'))
-    setFile('/contract.ts')
-    requestCheck()
-  }
-  onCleanup(() => {
-    clearTimeout(debounce)
-    worker?.terminate()
-  })
+  const mode = () =>
+    options.find(
+      (k) => samples[k]['/contract.ts'] === project()['/contract.ts']
+    )
+  const count = () => result()?.diagnostics.length ?? 0
   return (
     <div
-      class="demo-workspace"
+      class="demo-workspace lab contract-lab"
       data-demo="api"
       aria-label="Live TypeScript project">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Edit any file. TypeScript checks all three together.
-        </p>
-        <div
-          class="flex flex-wrap gap-1"
-          aria-label="Example shortcuts"
-          role="group">
-          <Button size="md" variant="ghost" onClick={() => load(true)}>
-            Break the contract
-          </Button>
-          <Button size="md" variant="ghost" onClick={() => load(false)}>
-            Load repaired example
-          </Button>
-        </div>
+      <Hint>
+        Choose <b>Rename field</b> to change <code>name</code> to{' '}
+        <code>displayName</code>. Fix one file at a time, then try{' '}
+        <b>Optional field</b>.
+      </Hint>
+      <div class="lab-actions">
+        <Presets
+          label="Profile response"
+          values={options}
+          value={mode()}
+          choose={(key) => apply(samples[key])}
+        />
       </div>
-      <Tabs
-        value={file()}
-        onValueChange={(value) => setFile(value as keyof ApiSources)}>
-        <CodeBlock data-demo-editor>
-          <CodeBlockHeader>
-            <TabsList aria-label="Project files">
-              <For
-                each={['/contract.ts', '/server.ts', '/profile.ts'] as const}>
-                {(name) => (
-                  <TabsTrigger value={name}>
-                    <FileIcon filename={name} />
-                    {name.slice(1)}
-                  </TabsTrigger>
-                )}
-              </For>
-            </TabsList>
-            <CodeBlockActions>
-              <span class="text-muted-foreground text-xs">Editable</span>
-            </CodeBlockActions>
-          </CodeBlockHeader>
-          <CodeBlockBody>
-            <For each={['/contract.ts', '/server.ts', '/profile.ts'] as const}>
-              {(name) => (
-                <TabsContent value={name} tabIndex={-1}>
-                  <CodeMirrorSurface
-                    label={`Edit ${name.slice(1)}`}
-                    value={project()[name]}
-                    height={330}
-                    selection={
-                      selection()?.file === name.slice(1)
-                        ? selection()
-                        : undefined
-                    }
-                    diagnostics={
-                      checking()
-                        ? []
-                        : result()?.diagnostics.filter(
-                            (error) => `/${error.file}` === name
-                          )
-                    }
-                    onChange={(source) => {
-                      setProject((files) => ({ ...files, [name]: source }))
-                      requestCheck()
-                    }}
-                  />
-                </TabsContent>
-              )}
-            </For>
-          </CodeBlockBody>
-          <TypeScriptPanel
-            result={result()}
-            checking={checking()}
-            onSelect={(diagnostic) => {
-              setFile(`/${diagnostic.file}` as keyof ApiSources)
-              setSelection({ ...diagnostic })
-            }}
-          />
-        </CodeBlock>
-      </Tabs>
-      <p class="text-muted-foreground mt-3 text-xs leading-6">
-        Real TypeScript and @hulla/api declarations. Code is type-checked
-        locally; no API request or AI agent runs.
-      </p>
+      <div class="lab-files">
+        <For each={names}>
+          {(name, i) => {
+            const prefix = original[name].split('\n\n')[0] + '\n\n'
+            const [selection, select] = createSignal<{
+              start: number
+              length: number
+            }>()
+            const visibleSource = () => project()[name].slice(prefix.length)
+            const errors = createMemo(
+              () =>
+                result()
+                  ?.diagnostics.filter((d) => '/' + d.file === name)
+                  .map((d) => {
+                    const start = Math.max(0, d.start - prefix.length)
+                    const line = visibleSource()
+                      .slice(0, start)
+                      .split('\n').length
+                    return { ...d, start, line }
+                  }) ?? []
+            )
+            const fix = () => {
+              if (
+                errors().length !== 1 ||
+                name === '/contract.ts' ||
+                project()[name] !== original[name]
+              )
+                return
+              if (mode() === 'Rename field') return repaired[name]
+              if (mode() === 'Optional field' && name === '/profile.ts')
+                return original[name].replace(
+                  'name.toUpperCase()',
+                  'name?.toUpperCase()'
+                )
+              return undefined
+            }
+            return (
+              <div class="lab-file">
+                <div class="file-role">
+                  <strong>{titles[i()]}</strong>
+                  <Show when={i() > 0 && checking()}>
+                    <span class="checking-branch" aria-hidden="true" />
+                  </Show>
+                  <Show when={result() && !result()?.error}>
+                    <span class="file-check" data-failed={!!errors().length}>
+                      <span aria-hidden="true">
+                        {errors().length ? '!' : '✓'}
+                      </span>
+                      <span class="sr-only">
+                        {errors().length ? 'Type error' : 'Valid'}
+                      </span>
+                    </span>
+                  </Show>
+                </div>
+                <DemoEditor
+                  compact
+                  filename={name.slice(1)}
+                  label={'Edit ' + name.slice(1)}
+                  value={visibleSource()}
+                  onChange={(value) =>
+                    apply({ ...project(), [name]: prefix + value })
+                  }
+                  selection={selection()}
+                  diagnostics={errors()}
+                />
+                <Show when={errors().length}>
+                  <div class="file-problems">
+                    <For each={errors().slice(0, 3)}>
+                      {(error) => (
+                        <div class="file-problem">
+                          <div class="problem-actions">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Select TS${error.code} in ${name.slice(1)} on line ${error.line}`}
+                              onClick={() =>
+                                select({
+                                  start: error.start,
+                                  length: error.length,
+                                })
+                              }>
+                              TS{error.code} · Line {error.line} ↗
+                            </Button>
+                            <Show when={fix()}>
+                              {(source) => (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    apply({ ...project(), [name]: source() })
+                                  }>
+                                  {mode() === 'Optional field'
+                                    ? 'Use optional chaining'
+                                    : name === '/server.ts'
+                                      ? 'Return displayName'
+                                      : 'Read displayName'}
+                                </Button>
+                              )}
+                            </Show>
+                          </div>
+                          <div>{error.message}</div>
+                        </div>
+                      )}
+                    </For>
+                    <Show when={errors().length > 3}>
+                      <span>
+                        Showing the first 3 of {errors().length} errors.
+                      </span>
+                    </Show>
+                  </div>
+                </Show>
+              </div>
+            )
+          }}
+        </For>
+      </div>
+      <div class="compiler-status" role="status">
+        {checking()
+          ? 'Checking all three files…'
+          : (result()?.error ??
+            (!result()
+              ? 'TypeScript checks all three files as you edit. Imports are hidden.'
+              : count()
+                ? `${count()} type error${count() === 1 ? '' : 's'}`
+                : 'No type errors'))}
+      </div>
     </div>
   )
 }

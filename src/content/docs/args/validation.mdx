@@ -1,48 +1,51 @@
 ---
 title: Validate CLI input
-description: 'Validate command-line values with Zod and handle missing input.'
+description: 'A validation schema checks a command-line value before your program uses it. It can also convert text into another type, such as a number.'
 ---
 
-Give an option or positional argument a Zod schema to check the value a user supplies. The schema can also convert text, such as turning `--count 3` into a number.
+import Illustration from '@/components/docs/Illustration.astro'
+
+A missing value and an invalid value usually need different handling. For example, `serve` can use a default port of 3000. If someone explicitly passes `serve --port nope`, report the error so they know why the server didn’t start.
+
+The examples use Zod to validate [named options and positional arguments](/docs/args/arguments).
 
 ## Validate a supplied value
 
 In `src/cli.ts`, a Zod schema can convert an option's string into a number and reject invalid input. The `detected` check distinguishes an omitted option from a supplied value.
 
-```ts
+```ts {8}
 import { option, parser } from '@hulla/args'
 import { argv } from 'node:process'
 import { z } from 'zod'
 
 const cli = parser({
   name: 'serve',
-  arguments: [option({ name: 'port', schema: z.coerce.number().int().min(1) })],
+  arguments: [
+    option({ name: 'port', schema: z.coerce.number().int().min(1).max(65535) }),
+  ],
 })
 
 const portArg = cli.parse(argv.slice(2)).arguments.port
-const port = portArg.detected ? portArg.value : 3000
+if (portArg.detected && portArg.value === undefined) {
+  throw new Error('Supply a value after --port=')
+}
+const port = portArg.value ?? 3000
 console.log(port)
 ```
 
-Try the command with three inputs:
+One spelling needs a separate check. An empty `--port=` is detected but skips the schema. Without the guard it would silently use 3000.
 
-| Command                      | Result                                      |
-| ---------------------------- | ------------------------------------------- |
-| `bun src/cli.ts --port 8080` | Prints `8080`.                              |
-| `bun src/cli.ts`             | Prints the fallback, `3000`.                |
-| `bun src/cli.ts --port nope` | Throws a `ParserError` from Zod validation. |
-
-> [!WARNING] Equals-form values can lose their casing
-> With the default `caseSensitive: false`, `--label=Sam` becomes `sam` before validation. Space-separated values and positionals keep their spelling, and `raw` keeps the original token. Set `caseSensitive: true` to preserve equals-form values too; argument names will then be case-sensitive.
+<Illustration
+  kind="port"
+  title="Omitted, empty or invalid?"
+  summary="An omitted port uses 3000. The string 8080 becomes a number. The word nope fails validation. An empty --port= is detected with no value and needs an explicit guard."
+/>
 
 ## Require a positional value
 
-> [!IMPORTANT] Schemas only check supplied input
-> An omitted option or positional has `detected: false` and `value: undefined`; its schema isn't called. Check `detected` to require it. Flags always validate a boolean, including `false` when absent.
+A schema only sees a positional value that the user supplied. Check `detected` to catch a missing title, then use `.min(1)` to reject an empty one.
 
-Use `detected` to require that the user supplied a positional. A schema such as `.min(1)` validates a present string, but it cannot reject an omitted positional because the schema is skipped in that case.
-
-```ts
+```ts {8}
 import { ParserError, parser, positional } from '@hulla/args'
 import { argv } from 'node:process'
 import { z } from 'zod'
@@ -76,6 +79,10 @@ try {
 }
 ```
 
-When a title is absent, the CLI's explicit check reports `A title is required`. An empty title is present, so Zod rejects it with `Enter a title`. Catch parser errors at the CLI boundary to choose the message and exit policy; `@hulla/args` does not print help or set the process exit code.
+When a title is absent, the CLI's explicit check reports `A title is required`. An empty title is present, so Zod rejects it with `Enter a title`. The entry script prints the message and sets the exit code.
 
-Zod validates values during parsing; it does not execute command handlers. See [arguments](/docs/args/arguments) for the available input shapes, and [commands](/docs/args/commands) to route a validated result.
+After validation, [dispatch to a command](/docs/args/commands) or [save the result in a notes file](/guides/args/recipes).
+
+## Which default should win?
+
+Read a saved preference only when the option is absent. If the option is present but empty, ask for a value. If it fails validation, report the error. The [label printer guide](/guides/args/labels) applies this rule to a command-line option, an environment variable and a shop default.

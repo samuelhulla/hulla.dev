@@ -1,15 +1,19 @@
 ---
 title: 'Cloudflare Pages Functions'
-description: 'Add your API to a Cloudflare Pages Functions project.'
+description: 'The Pages Functions adapter lets a Cloudflare Pages project serve an API alongside its static files.'
 ---
+
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Serve your API from a file-routed Pages Function with `@hulla/api-cloudflare/pages`. The example adds a catch-all function to an existing Pages project.
+Use it for requests that need server code, such as a profile lookup. The file under `functions/` determines which requests reach the function. Inside that function, the contract selects the handler. For a standalone Worker, see [Cloudflare Workers](/docs/api/runtimes/cloudflare).
 
-For a new project or Pages Advanced Mode, use the [Workers setup](/docs/api/runtimes/cloudflare).
+## Serve your first route
 
-## Install the adapter
+### Install the adapter
 
 This guide assumes the Pages project and its local or dashboard configuration already exist. The example uses Zod for
 request and response schemas.
@@ -23,9 +27,13 @@ request and response schemas.
   }}
 />
 
-## Mount a catch-all API function
+### Add a Pages Function under /api
 
-Declare the HTTP boundary in code shared by the Pages Function and any clients:
+For `GET /api/profiles/ada`, the Pages file path determines which function runs. A catch-all under `functions/api` lets the contract handle the remaining path, including the user ID.
+
+<Collapsible>
+<CollapsibleTrigger>Profile lookup served by the Pages Function</CollapsibleTrigger>
+<CollapsibleContent>
 
 ```ts
 // src/api/contract.ts
@@ -45,8 +53,6 @@ export const contract = defineContract({
 })
 ```
 
-Implement the route in server-only code:
-
 ```ts
 // src/api/server.ts
 import { defineServer } from '@hulla/api/server'
@@ -61,6 +67,9 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
+</CollapsibleContent>
+</Collapsible>
+
 Pages Functions use file-based routing. Because the contract begins at `/api`, mount it in a catch-all function below
 that same prefix:
 
@@ -74,6 +83,8 @@ export const onRequest = cloudflarePagesAdapter().mount(implementation)
 
 The double-bracket file route receives every path below `/api`. Its `hulla` parameter is an array of the captured path
 segments, but contract matching still uses `context.request.url`.
+
+### Test the Pages Function
 
 Verify the mounted function directly before testing Pages routing or deployment:
 
@@ -100,14 +111,18 @@ console.log(await result.json())
 This calls the same `onRequest(context)` function that Pages invokes. It verifies contract matching and response
 encoding in process; use the project's Pages development command to verify Cloudflare's file routing and bindings.
 
+<Collapsible>
+<CollapsibleTrigger>Why am I getting HTML back?</CollapsibleTrigger>
+<CollapsibleContent>
+
+Check that Pages routed the URL to the Function before a static fallback handled it. Log the pathname at the Function entry point, then compare it with the contract path.
+
+</CollapsibleContent>
+</Collapsible>
+
 ## Separate Pages routing from contract routing
 
-Pages first decides whether `functions/api/[[hulla]].ts` should run. Once a request reaches that file, the adapter owns
-the API boundary:
-
-1. The adapter matches the request method and URL pathname against the selected contract routes.
-2. It decodes and validates declared inputs, creates server context, runs server middleware, and calls the handler.
-3. It returns the declared result as a Web `Response`.
+Pages checks the file path first. If `functions/api/[[hulla]].ts` runs, the adapter checks the method and the full pathname against the contract. A request can reach the right file and still miss every API route.
 
 > A contract route miss inside this catch-all returns the adapter's `route-not-found` response with status `404`. The
 > adapter does not call `context.next()` or `env.ASSETS.fetch()` automatically.
@@ -128,7 +143,7 @@ wrangler types --path='./functions/types.d.ts'
 The adapter's generic parameters describe `Env`, the union of file-route parameter names, and middleware-populated
 `data`:
 
-```ts
+```ts {17,38}
 // functions/api/[[hulla]].ts
 import { defineServer } from '@hulla/api/server'
 import { cloudflarePagesAdapter } from '@hulla/api-cloudflare/pages'
@@ -176,7 +191,7 @@ A single-bracket Pages parameter is a string; a double-bracket catch-all is a st
 `adapter.context()` binds the implementation to the `cloudflare-pages` adapter. Mounting it through a Module Worker,
 generic Fetch, or the in-process transport fails during setup rather than supplying incompatible native state.
 
-## Keep request-body ownership explicit
+## Reading the request body once
 
 The adapter reads a contract-declared body from `context.request` before creating server context or calling the
 handler. Read the decoded value from the handler's typed `body` field. For a body route, the native request visible to
@@ -187,9 +202,9 @@ must clone the request before the mounted function reads it. Cloudflare's reques
 
 ## Handle errors, streams, and cancellation
 
-Use `onError` to observe or replace failures inside the adapter boundary:
+Use `onError` to log an adapter failure or send a different response.
 
-```ts
+```ts {2}
 const adapter = cloudflarePagesAdapter<Env, 'hulla', PagesData>({
   onError({ data, defaultResponse, env, error, functionPath, phase, request }) {
     console.error(
@@ -205,7 +220,7 @@ const adapter = cloudflarePagesAdapter<Env, 'hulla', PagesData>({
 })
 ```
 
-The hook receives the complete Pages event context and a clone of the protocol-safe default `Response`. Return another
+The hook receives the complete Pages event context and a clone of the default `Response`. Return another
 `Response` to replace it, or return `undefined` to keep the default. Options passed to `mount()` override adapter
 defaults; `onError: undefined` disables an inherited hook for that mount.
 
@@ -216,16 +231,6 @@ the hook can observe a late stream failure but cannot replace bytes already in f
 
 ## Use the Worker adapter in Advanced Mode
 
-Pages Advanced Mode uses a `_worker.js` Module Worker and ignores the `functions/` directory's file routing and
-middleware. Use the [Cloudflare Workers adapter](/docs/api/runtimes/cloudflare) there, and explicitly forward non-API requests to
-`env.ASSETS.fetch()` as required by the Pages project. See
-[Cloudflare's Advanced Mode guide](https://developers.cloudflare.com/pages/functions/advanced-mode/) for the asset
-fallback boundary.
+In [Advanced Mode](https://developers.cloudflare.com/pages/functions/advanced-mode/), Pages runs `_worker.js` and ignores the file routes and middleware under `functions/`. Use the [Workers adapter](/docs/api/runtimes/cloudflare) there. To serve static files, forward requests outside the API to `env.ASSETS.fetch()`.
 
-## Next steps
-
-- [Server context and middleware](/docs/api/core/server-context) explains portable request context and route policies.
-- [Server fragments and composition](/docs/api/core/server-composition) shows how to mount selected route groups.
-- [Calling the API](/docs/api/core/clients) explains how application code calls the deployed Pages Function through the same contract.
-- [Cloudflare's Pages Functions documentation](https://developers.cloudflare.com/pages/functions/) covers file
-  routing, bindings, middleware, and deployment.
+See also [Cloudflare's Pages Functions documentation](https://developers.cloudflare.com/pages/functions/).

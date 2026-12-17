@@ -1,40 +1,30 @@
 ---
 title: 'Choosing a query cache'
-description: 'Add caching and loading states to your API client with TanStack Query or SWR.'
+description: 'A query cache lets several components share the result of an API call. It can also refresh that result after a write.'
 ---
 
-Your API client fetches data. Add a query library when several components need to share that data, show loading states, or refresh it after a change.
+For example, a profile and a navigation bar might both show a user’s name. If they use the same cache key, you can refresh both after a rename. For data that only one loader reads, [calling the client directly](/docs/api/core/clients) may be enough.
 
-Use the client directly when a framework loader or ordinary function already does what you need.
+Choose the integration for the library that already manages your application’s cache.
 
-| You use                              | Add                                                                  | The helper gives you                      |
-| ------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------- |
-| TanStack Query v5                    | [`@hulla/api-tanstack-query`](/docs/api/integrations/tanstack-query) | Query keys and query/mutation options     |
-| SWR 2                                | [`@hulla/api-swr`](/docs/api/integrations/swr)                       | Keys and fetchers for reads and mutations |
-| A framework loader or plain function | Nothing extra                                                        | Call the client directly                  |
+## Where does the cache key come from?
 
-## The shared mental model
-
-Both integrations create a parallel, contract-shaped view over a client that already exists:
+Use the helper for the cache that already serves your components. The examples below show the alternatives. An application usually needs only one.
 
 ```ts
 const query = createTanStackQuery(client)
 const swr = createSWR(client)
 ```
 
-They do not mutate `client`, add `$` properties, or run hooks during client creation. They also do not own the
-transport, cache policy, retries, hydration, or framework lifecycle. The selected query library owns those policies;
-the integration only derives typed keys and executable helpers from the client's route tree.
+For a user lookup, pass the user ID to the helper. It becomes part of the key, so loading Ada won’t overwrite a cached result for Grace. For a route without inputs, call `queryOptions()` without an argument.
 
-The helper must receive input for a route that declares request data. An input-free route can use
-`queryOptions()` without an argument. In both views, `queryKey` is reserved as an integration name, so a contract
-node with that name cannot be represented in the generated integration tree.
+You can still use the original client directly. Avoid naming a route `queryKey` because both integrations use that name for their own helper.
 
 ## Cache scope and response behavior
 
 Pass a string-only `prefix` when separate clients share one query-library cache:
 
-```ts
+```ts {1,4}
 const query = createTanStackQuery(client, {
   prefix: ['service', tenantId, sessionVersion],
 })
@@ -43,18 +33,12 @@ const swr = createSWR(client, {
 })
 ```
 
-`prefix` is a cache namespace, not a URL prefix. Include the tenant, authentication, or session scope needed to keep
-entries separate, but never put credentials in a key. Recreate the integration when that scope changes and clear
-sensitive cached data when the user signs out.
+Imagine two shops with a customer numbered 42. A key containing just the route and ID can show the first shop’s customer in the second shop. Include the shop ID in `prefix`, recreate the helper when the shop changes and clear private results on sign-out. Keep credentials out of keys.
 
-> A declared 4xx or 5xx response is data by default. Narrow `result.status` before reading its `body`; configure the
-> client with `errorMode: 'throw'` only when named declared errors should reject instead. Operational, transport, and
-> schema failures reject regardless.
+## Why is a 404 in the cache?
 
-Choose the focused guide for the cache owner you selected:
+Query libraries usually treat a resolved promise as a successful read. A declared `404` resolves by default, so the cache can hold a missing-project result. Check `result.status` when rendering it. To use the library’s error state for declared errors, [compare the two client modes](/docs/api/core/errors#try-error-modes).
 
-- [TanStack Query](/docs/api/integrations/tanstack-query) shows query and mutation options, cancellation, and prefix invalidation.
-- [SWR](/docs/api/integrations/swr) shows key/fetcher tuples, mutation tuples, and revalidation.
+## After a rename
 
-For the underlying client call and response contract, see [client authoring](/docs/api/core/clients). For status,
-declared-error, transport, and schema failure behavior, see [errors](/docs/api/core/errors).
+With [TanStack Query](/docs/api/integrations/tanstack-query), invalidate the keys for the affected user. With [SWR](/docs/api/integrations/swr), revalidate the corresponding key. If the save failed, check the [returned status](/docs/api/core/errors) before telling the user that the new name is visible.

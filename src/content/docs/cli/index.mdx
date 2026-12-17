@@ -1,53 +1,41 @@
 ---
 title: hulla CLI
-description: 'Install editable UI components and check package setup across your application workspaces.'
-usefulFor:
-  - You want to install @hulla/ui components as application source.
-  - You need repeatable component updates across local development and CI.
-  - You need local integration checks across application workspaces.
+description: 'The hulla command-line tool installs UI component source files in your project and manages the settings used for later updates.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-import DocsConceptFlow from '@/components/docs/DocsConceptFlow.astro'
+Use the CLI from the directory of the app you want to change. In a new app, [install your first component](/guides/cli/quick-start). If a project already uses Hulla, `hulla doctor` can help you check its setup before you edit any files.
 
-The `hulla` CLI copies UI components into your application. You can read, edit, and commit those files like the rest of your code. Run `hulla doctor` to inspect declared package integrations and configuration across your workspaces.
+## Install a component
 
-The CLI requires Bun. Your installed components build with your app and don't need the CLI at runtime.
+### Preview an install command
 
-Using a coding agent? [Choose and install package skills](/docs/cli/agent-skills) for the packages your application uses.
+Installing a date picker can add a calendar and a button to your project. The CLI follows imports in the selected framework’s registry, so [the same component can bring in different files](/docs/cli/ui#try-install) in Astro and React Native.
+
+The terminal below shows the CLI’s help and simulates component installs in memory. The prompt includes `hulla`. Type `ui add date-picker`, then run `tree` to see the files. Switching frameworks starts a fresh preview project.
 
 <PackageDemoFrame kind="cli" class="my-8" />
 
-## Choose a workflow
+### Start in the right directory
 
-| Goal                                                             | Page                                                                   |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Install the CLI and set up your first UI component               | [Quick start](/guides/cli/quick-start)                                 |
-| Understand `.hulla/hulla.json` and `.hulla/ui.json`              | [Configuration](/docs/cli/configuration)                               |
-| Configure registries and add, update, or remove component source | [UI components](/docs/cli/ui)                                          |
-| Diagnose installed integrations without changing files           | [Integration checks](/docs/cli/reference#check-installed-integrations) |
-| Look up commands, aliases, flags, and config fields              | [Reference](/docs/cli/reference)                                       |
-| Run repeatable commands without prompts                          | [Automation](/docs/cli/automation)                                     |
+If the app lives in `apps/web`, you can work from the repository root. Start with a read-only check.
 
-## From project to component
+```sh
+hulla doctor --cwd apps/web
+hulla ui list button --cwd apps/web
+```
 
-<DocsConceptFlow
-  label="CLI workflow"
-  steps={[
-    {
-      title: 'Initialize the project',
-      description: 'hulla init records project settings.',
-    },
-    {
-      title: 'Configure UI source',
-      description:
-        'hulla ui init sets component destinations and support files.',
-    },
-    {
-      title: 'Add components',
-      description:
-        'hulla ui add copies selected components into your application. Review the changes and run your application checks.',
-    },
-  ]}
-/>
+`doctor` checks [installed integrations](/docs/cli/reference#check-installed-integrations). `list` looks in the registry. Finding a button there doesn’t mean the app already has one.
+
+### Add a component
+
+After [setup](/guides/cli/quick-start), run the following for an Astro app.
+
+```sh
+hulla ui add button --framework astro --cwd apps/web
+```
+
+Look for the copied files under the destination in [the app’s UI settings](/docs/cli/configuration). Import the local component in your page. The [Button examples](/docs/ui/components/button) show what you can do with it.
+
+If you’ve customized that file already, [review the incoming version](/guides/cli/component-review) before using [non-interactive installation](/docs/cli/automation).

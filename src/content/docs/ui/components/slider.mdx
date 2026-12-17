@@ -1,0 +1,145 @@
+---
+title: 'Slider'
+description: 'A slider lets someone adjust a value by moving a handle along a track. Two handles can select a range.'
+---
+
+import CatalogExample from '@/components/docs/catalog/slider.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A volume control gives immediate feedback as the handle moves. Pair a slider with a [Number field](/docs/ui/components/number-field) for precise entry.
+
+## Examples
+
+A range has two independently adjustable ends. Give each thumb a name such as Minimum price or Maximum price, so keyboard users can tell which end they’re moving.
+
+<CatalogExample />
+
+## Showing exact numbers
+
+Label the two handles separately. Keep the [Field](/docs/ui/components/field) output in the same units as the scale. Update the displayed number immediately and defer expensive searches until the user finishes adjusting the filter.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="slider" extras="field" />
+
+### Astro example
+
+```astro {16,25}
+---
+import FieldOutput from '@/components/field/field-output.astro'
+import FieldHeader from '@/components/field/field-header.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import RangeSliderMax from '@/components/slider/range-slider-max.astro'
+import RangeSliderMin from '@/components/slider/range-slider-min.astro'
+import RangeSlider from '@/components/slider/range-slider.astro'
+import Slider from '@/components/slider/slider.astro'
+---
+
+<div class="grid gap-6">
+  <Field>
+    <FieldHeader>
+      <FieldLabel for="volume">Volume</FieldLabel>
+      <FieldOutput id="volume-output" for="volume">
+        60
+      </FieldOutput>
+    </FieldHeader>
+    <Slider id="volume" name="volume" min="0" max="100" step="5" value="60" />
+  </Field>
+
+  <Field>
+    <FieldLabel for="budget-min">Budget range</FieldLabel>
+    <RangeSlider aria-label="Budget range" aria-describedby="budget-help">
+      <RangeSliderMin
+        id="budget-min"
+        name="budgetMin"
+        min="0"
+        max="5000"
+        step="100"
+        value="1200"
+        aria-label="Minimum budget"
+      />
+      <RangeSliderMax
+        id="budget-max"
+        name="budgetMax"
+        min="0"
+        max="5000"
+        step="100"
+        value="3800"
+        aria-label="Maximum budget"
+      />
+    </RangeSlider>
+    <FieldDescription id="budget-help">
+      Each value is submitted as an independent native input.
+    </FieldDescription>
+  </Field>
+</div>
+
+<script>
+  const slider = document.querySelector<HTMLInputElement>('#volume')!
+  const output = document.querySelector<HTMLOutputElement>('#volume-output')!
+  slider.addEventListener('input', () => {
+    output.value = slider.value
+  })
+</script>
+```
+
+### React Native
+
+<NativeExample name="Slider" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import { Slider } from '@/components/ui/slider'
+import { Text } from '@/components/ui/typography'
+export default function SliderExample() {
+  const [rest, setRest] = useState(90)
+  const [committed, setCommitted] = useState(90)
+  return (
+    <>
+      <Text>Rest interval · {rest} seconds</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text variant="caption" tone="muted">
+          30s
+        </Text>
+        <Slider
+          containerStyle={{ flex: 1 }}
+          min={30}
+          max={180}
+          step={15}
+          value={rest}
+          onValueChange={setRest}
+          onSlidingComplete={setCommitted}
+          accessibilityLabel="Rest interval"
+          accessibilityValue={{ text: `${rest} seconds` }}
+        />
+        <Text variant="caption" tone="muted">
+          180s
+        </Text>
+      </View>
+      <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+        Saved interval: {committed} seconds
+      </Text>
+      <Text>Locked target</Text>
+      <Slider
+        min={0}
+        max={10}
+        value={7}
+        disabled
+        accessibilityLabel="Locked target"
+      />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Tap or drag horizontally. Vertical movement stays available to the page.
+        Arrow keys and screen-reader adjustment change one step; cancelling a
+        gesture restores its starting value. containerStyle sizes the gesture
+        wrapper; style customizes the semantic Pressable.
+      </Text>
+    </>
+  )
+}
+```

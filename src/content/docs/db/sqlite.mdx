@@ -1,13 +1,23 @@
 ---
-title: Run a SQLite database
-description: Provision storage, save a draft, and reopen it on Node, Bun, the web, or Expo.
+title: 'SQLite'
+description: 'The SQLite adapter runs queries in your application and can store the data in a local file.'
 ---
 
-A drafts table belongs to the SQLite instance that opens it. Saving a draft can finish while the device is offline, including the first time the app runs. The same setup works for a Node or Bun server that owns a persistent file.
+Use SQLite when the app needs to work offline or a single machine holds all the data. A local file survives a restart. An in-memory database lasts only as long as the connection, which makes it useful in tests.
 
-## Save a draft and reopen the file
+[Install the SQLite packages](/docs/db/installation#sqlite-on-a-device-or-server) for the Node.js or Bun example below. For a browser or mobile app, see [device connections](#choose-a-device-connection). If several devices need to share rows, see [replication](/docs/db/replication).
 
-Install `@hulla/db` and `@hulla/db-sqlite` from the same release line. Put this declaration in a module that both startup code and handlers can import.
+<span
+  id="save-a-draft-and-reopen-the-file"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Create a local database
+
+### Define a drafts table
+
+This example saves a draft, closes the file and reads it back through a new connection. Define the table in a [schema](/docs/db/schemas) that both connections can use.
 
 ```ts filename="db/schema.ts"
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -17,9 +27,11 @@ export const schema = defineSchema({
 })
 ```
 
+### Write a draft and read it back
+
 On Node or Bun, run this script in a writable directory. The first instance provisions the file. The second reads the committed row from disk.
 
-```ts filename="check-drafts.ts"
+```ts filename="check-drafts.ts" {4,9}
 import { sqlite } from '@hulla/db-sqlite'
 import { schema } from './db/schema.ts'
 
@@ -34,11 +46,25 @@ console.log(saved?.title) // Visit notes
 await reopened.close()
 ```
 
+### Check the saved title
+
 Run `bun run check-drafts.ts` or, in a Node 24 ESM project, `node check-drafts.ts`. Both should print `Visit notes`.
 
 In a long-running application, create one instance at startup. Calls wait for it automatically. Use `ready()` to await startup explicitly, or `state` and `subscribe(listener)` to observe initialization and errors. Reserve `close()` for shutdown. To reopen, construct a new instance.
 
 `sqlite.initialize(...)` provisions an empty database and verifies a matching existing one. Ordinary `sqlite(...)` expects provisioned storage and checks the schema. A schema mismatch fails on open. The SQLite adapter currently has no schema migration command. Plan how existing installations will retain their data before shipping a schema change.
+
+## Watch a file shared by two connections
+
+Keep a query subscribed in one window and save a draft from another connection to the same file. The first instance checks SQLite’s `PRAGMA data_version` every 500 ms while it has subscribers. An external commit refreshes all active queries because SQLite cannot identify the changed tables. A private in-memory instance skips this check.
+
+Within one connection, a named query tracks the tables it reads. A commit to an unrelated table usually leaves that query alone. Cascading changes count too. Replica updates and writes with unknown dependencies refresh all active queries. Read-only handlers use deferred transactions so readers can keep a stable snapshot during a write in WAL mode.
+
+For a database hosted by Cloudflare, see [D1 bindings and live streams](/docs/db/d1).
+
+### Is the file really persistent?
+
+Stop the program and open the same file from a new process. If the draft vanishes, check the working directory. A relative filename can point at two different databases when the app launches from two directories.
 
 ## Choose a device connection
 
@@ -46,11 +72,11 @@ In a long-running application, create one instance at startup. Calls wait for it
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Node or Bun | Pass a persistent `filename` to `@hulla/db-sqlite`. The adapter selects the runtime's built-in SQLite driver.                   |
 | Browser     | Provide a dedicated SQLite WASM connection. Set up your WASM runtime and its storage, such as OPFS, in the context it requires. |
-| Expo        | Pass a persistent `filename` to `@hulla/db-sqlite/expo`.                                                |
+| Expo        | Pass a persistent `filename` to `@hulla/db-sqlite/expo`.                                                                        |
 
 For a browser using the SQLite WASM OO1 API, the example assumes your app already initialized `sqlite3` in an OPFS-capable worker. The adapter does not install the WASM runtime.
 
-```ts filename="db/browser.ts"
+```ts filename="db/browser.ts" {4,6}
 import { sqlite, wasmSQLiteDriver } from '@hulla/db-sqlite/browser'
 import { schema } from './schema'
 
@@ -68,7 +94,7 @@ npx expo install expo-sqlite expo-crypto
 
 The Expo adapter opens a dedicated connection and uses Expo Crypto when Web Crypto is unavailable.
 
-```ts filename="db/mobile.ts"
+```ts filename="db/mobile.ts" {4,6}
 import { sqlite } from '@hulla/db-sqlite/expo'
 import { schema } from './schema'
 
@@ -94,7 +120,7 @@ export const listDrafts = schema.query(({ db }) =>
 
 Import the module as a namespace and register it when opening the provisioned file.
 
-```ts filename="db/local.ts"
+```ts filename="db/local.ts" {5,7}
 import { sqlite } from '@hulla/db-sqlite'
 import { schema } from './schema'
 import * as operations from './drafts'
@@ -110,6 +136,10 @@ export const api = db.functions
 
 Import `api` in a screen and pass `api.listDrafts` to your framework's query binding. The callable is available as soon as the instance is created. Its execution waits for storage to open.
 
-Local mutations execute in a transaction. Local query subscriptions observe committed writes through this instance, including replica updates. Writes made by another SQLite connection do not trigger those subscriptions.
+Local mutations execute in a transaction. Local query subscriptions observe committed writes through this instance, including replica updates. For another connection to the same file, allow time for the next data-version check.
 
 SQLite supports scalar filters, ordering, CRUD, upserts, bulk writes, and ungrouped aggregates. It can store JSON, but querying inside JSON, grouped aggregates, pattern matching with `LIKE`, and pagination currently need another approach. For shared records, add [an authorized replica](/docs/db/replication) alongside your drafts.
+
+## What if a second window writes to the file?
+
+[Keep two SQLite windows in sync](/guides/db/shared-file). Watch a second connection commit a change and prove that the first window saw it.

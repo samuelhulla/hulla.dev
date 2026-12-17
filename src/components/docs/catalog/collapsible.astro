@@ -1,0 +1,99 @@
+---
+import Switch from '@/components/switch/switch.astro'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Collapsible"
+  hint="Expand and collapse · immediate content motion"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-4">
+    <p class="m-0 text-sm leading-6 text-muted-foreground">
+      Each disclosure owns its state, so branches can be composed at any depth.
+    </p>
+
+    <Collapsible open>
+      <CollapsibleTrigger>
+        <span class="font-mono text-xs text-primary" aria-hidden="true">
+          01
+        </span>
+        Production readiness
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div class="border-l border-border pl-3">
+          <p class="my-2 text-sm leading-6 text-muted-foreground">
+            Verify the signals that decide whether the rollout continues.
+          </p>
+
+          <Collapsible open>
+            <CollapsibleTrigger>
+              <span class="font-mono text-xs text-primary" aria-hidden="true">
+                01.1
+              </span>
+              Observable signals
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              Latency, error rate, queue depth, and rollback ownership.
+            </CollapsibleContent>
+          </Collapsible>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <Switch variant="subtle" checked data-collapsible-prop-open />
+        <span class="label">Open</span>
+      </label>
+    </div>
+
+    <div class="playground-stage block">
+      <Collapsible open data-playground-collapsible>
+        <CollapsibleTrigger>Deployment details</CollapsibleTrigger>
+        <CollapsibleContent>
+          {' '}
+          Deploys from the main branch after checks pass.{' '}
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
+
+    <code class="prop-readout" data-collapsible-prop-readout aria-live="polite">
+      &lt;Collapsible open&gt;…&lt;/Collapsible&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncCollapsiblePlayground = (preview: HTMLElement) => {
+    const open =
+      preview.querySelector<HTMLInputElement>('[data-collapsible-prop-open]')
+        ?.checked ?? true
+    const collapsible = preview.querySelector<HTMLDetailsElement>(
+      '[data-playground-collapsible]'
+    )
+    if (collapsible) collapsible.open = open
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-collapsible-prop-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<Collapsible${open ? ' open' : ''}>…</Collapsible>`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-collapsible-prop-open]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="collapsible-preview"]'
+    )
+    if (preview) syncCollapsiblePlayground(preview)
+  })
+</script>

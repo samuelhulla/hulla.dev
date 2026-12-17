@@ -1,28 +1,14 @@
 ---
-title: API reference
-description: Look up the entrypoints, result states, configuration defaults and execution limits used by the TypeScript SDK.
+title: 'Options and limits'
+description: 'A database connection can time out while the server is still running a query. The client and the service have separate limits.'
 ---
 
-Look up package entrypoints, query states, configuration defaults, and runtime limits below. For the database query builders themselves, see [Read and write data](/docs/db/database).
+Use the [generated TypeScript reference](/docs/db/exports) to look up an import or overload. If a call stalls, compare [browser timeouts](#browser-configuration-defaults) with [service limits](#execution-limits). Before retrying a failed write, check [what the error guarantees](#errors-and-retry-boundaries).
 
 ## Application entrypoints
 
-| Import                         | Exports you normally use                                         |
-| ------------------------------ | ---------------------------------------------------------------- |
-| `@hulla/db/schema`             | `defineSchema`, `defineTable`, `v`, `sql`                        |
-| `@hulla/db/config`             | `defineConfig`                                                   |
-| `@hulla/db`                    | `Input`, `Output`, `DatabaseError`                               |
-| `@hulla/db-react`              | `useQuery`, `usePaginatedQuery`, `useMutation`                   |
-| `@hulla/db-vue`                | `useQuery`, `usePaginatedQuery`, `useMutation`                   |
-| `@hulla/db-svelte`             | `createQuery`, `createPaginatedQuery`, `createMutation`          |
-| `@hulla/db-solid`              | `createQuery`, `createPaginatedQuery`, `createMutation`          |
-| `@hulla/db/zod`                | `createSelectSchema`, `createInsertSchema`, `createUpdateSchema` |
-| `@hulla/db-better-auth`        | `hullaAdapter`                                                   |
-| `@hulla/db-better-auth/schema` | `betterAuthTables`, `generateAuthSchema`                         |
-| `@hulla/db-studio`             | `startStudio` for an optional local operator workbench           |
+[Search the declarations](/docs/db/exports) by name. When your app imports from `_generated`, check which [entry file the CLI reads](/docs/db/code-generation#which-files-should-i-expect). With the server adapter, import `db` from your own server module. The schema-file setup generates the server module for you.
 
-In the config-based PostgreSQL workflow, schema-bound constructors, callables and the direct database come from your
-[generated modules](/docs/db/code-generation#import-the-generated-surface-for-your-code).
 `Input<typeof fn>` and `Output<typeof fn>` work with declarations, generated
 callables and optimistic wrappers. Output describes resolved data rather than
 an invocation handle; query results are recursively readonly.
@@ -175,12 +161,9 @@ have additional bounds. See [pagination](/docs/db/live-queries#stay-within-a-bou
 
 ## Errors and retry boundaries
 
-Intentional `DatabaseError({ code, message, details? })` instances preserve their
-fields across calls, subscriptions and mutation failure recovery. Details must be
-JSON-safe and the serialized payload must fit in 16 KiB. Larger errors fail with
-`execution_limit`. Stack traces, causes, ordinary exceptions and native database
-diagnostics remain private. Only declare information safe for the caller.
-Application codes never control transport retries or cache identity.
+Use `DatabaseError({ code, message, details? })` for information that’s safe to show a caller. The service returns those fields to calls and subscriptions, including when a client recovers a failed mutation. It keeps internal exceptions, stack traces and database diagnostics private.
+
+Use JSON-compatible values in `details`. The serialized error must fit in 16 KiB or the call fails with `execution_limit`. Your application’s error codes don’t affect retries or which account’s cache the client uses.
 
 Declared mutations can retry confirmed serializable conflicts up to three times
 after the first attempt. Direct `db.transaction` defaults to zero retries; opt in

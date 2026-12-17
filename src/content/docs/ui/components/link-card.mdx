@@ -1,0 +1,104 @@
+---
+title: 'Link card'
+description: 'A link card combines a destination with a title and a short description in one clickable area.'
+---
+
+import CatalogExample from '@/components/docs/catalog/link-card.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Give each destination a short description when a title alone won’t help readers choose. For an item with several independent actions, use a [Card](/docs/ui/components/card).
+
+## Examples
+
+A title and description can share a single link. That gives the whole card one keyboard stop and preserves the browser’s Open in New Tab action.
+
+<CatalogExample />
+
+## One destination
+
+The whole card is an anchor. Keep the description and decorative arrow inside it. If the surface needs a second action, use [Card](/docs/ui/components/card) with separate links or buttons.
+
+## Install and inspect
+
+<ComponentFiles nativeExtras="typography" family="link-card" extras="" />
+
+### Astro example
+
+```astro {8}
+---
+import LinkCard from '@/components/link-card/link-card.astro'
+import LinkCardContent from '@/components/link-card/link-card-content.astro'
+import LinkCardTitle from '@/components/link-card/link-card-title.astro'
+import LinkCardDescription from '@/components/link-card/link-card-description.astro'
+---
+
+<LinkCard href="/guides/api/quick-start">
+  <LinkCardContent>
+    <LinkCardTitle>Build your first route</LinkCardTitle>
+    <LinkCardDescription>
+      Contract, handler, and client in one example.
+    </LinkCardDescription>
+  </LinkCardContent>
+</LinkCard>
+```
+
+### React Native
+
+<NativeExample name="LinkCard" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {29}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { useState } from 'react'
+import {
+  LinkCard,
+  LinkCardContent,
+  LinkCardTitle,
+  LinkCardDescription,
+} from '@/components/ui/link-card'
+
+export default function LinkCardExample() {
+  const [openCount, setOpenCount] = useState(0)
+  return (
+    <View style={{ gap: 20 }}>
+      <LinkCard
+        accessibilityLabel="Open workout history"
+        accessibilityState={{ selected: openCount > 0 }}
+        accessibilityHint="Shows previous sessions."
+        onPress={() => setOpenCount((count) => count + 1)}>
+        <LinkCardContent>
+          <LinkCardTitle selected={openCount > 0}>
+            Workout history
+          </LinkCardTitle>
+          <LinkCardDescription>
+            Review previous sessions and follow your progress.
+          </LinkCardDescription>
+        </LinkCardContent>
+      </LinkCard>
+      <LinkCard disabled accessibilityLabel="Open coach profile">
+        <LinkCardContent>
+          <LinkCardTitle disabled>Coach profile</LinkCardTitle>
+          <LinkCardDescription disabled>
+            No coach is connected yet.
+          </LinkCardDescription>
+        </LinkCardContent>
+      </LinkCard>
+      <Text accessibilityLiveRegion="polite">
+        {openCount > 0
+          ? 'Workout history opened in this preview.'
+          : 'Choose a destination.'}
+      </Text>
+      <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+        Destination opened {openCount} {openCount === 1 ? 'time' : 'times'}.
+      </Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        A navigation surface uses native press events. Connect onPress to your
+        application router or Linking.
+      </Text>
+    </View>
+  )
+}
+```

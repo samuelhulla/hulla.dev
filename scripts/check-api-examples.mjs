@@ -8,7 +8,7 @@ const root = process.cwd()
 const apiRoot = path.resolve(process.env.HULLA_API_ROOT ?? '../api')
 const packagesRoot = path.join(apiRoot, 'packages')
 const coreDist = path.join(packagesRoot, 'core/dist')
-const expectedVersion = '2.0.0'
+const expectedVersion = '2.0.2'
 
 const packageJson = JSON.parse(
   await readFile(path.join(apiRoot, 'packages/core/package.json'), 'utf8')

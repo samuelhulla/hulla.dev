@@ -1,45 +1,32 @@
 ---
 title: 'Build a reading counter'
-description: 'Put Card and Button together on a working Astro page.'
+description: 'Astro can add interactivity to a page with a small browser script. This guide uses a Card and two Buttons from @hulla/ui to build a reading counter.'
 tutorial:
-  outcome: A working reading counter built from Card and Button, with a keyboard-friendly reset action.
+  outcome: Count pages in a reading session and reset the count from the keyboard.
   prerequisites:
     - title: An Astro application with its dependencies installed.
     - title: Bun and the pinned hulla CLI from the CLI quick start.
       href: /guides/cli/quick-start
 ---
 
-import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
+import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
-You'll build a small page with **Read a page** and **Reset** buttons. The component files will live in your app, so you can read and edit the source as you go.
+The buttons change the page count without reloading the document. You’ll use standard click events so the controls work from the keyboard, and a status message so assistive technology can announce the count.
+
+Try the finished counter. Add two pages, then press Tab to reach **Reset** and Enter to start over.
+
+<ReadingCounter />
 
 ## 1. Install the components
 
-From your app's root, initialize UI support if you haven't already, then add the Astro components:
+If you followed the [CLI guide](/guides/cli/quick-start), run just `hulla ui add card`. In an app with the CLI installed but no UI settings, run both commands from the project root.
 
 ```sh
-hulla ui init
+hulla ui init --framework astro --source https://github.com/hulladev/ui/tree/v0.2.3/generated
 hulla ui add --framework astro card button
 ```
 
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install the [`ui` skill](https://github.com/hulladev/skills/tree/main/skills/ui) in your application directory. It helps agents adapt the installed building blocks to your design and preserve behavior such as keyboard navigation and focus.
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill ui',
->     npm: 'npx skills add hulladev/skills --skill ui',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill ui',
->     yarn: 'yarn dlx skills add hulladev/skills --skill ui',
->   }}
-> />
->
-> Choose your agent in the installer and commit the installed skill with your project so other contributors can use it. See [skill compatibility](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).
-
-Keep the generated global stylesheet import in your shared layout. It supplies the colors, typography, focus rings, and other tokens used by the components. Check [CLI configuration](/docs/cli/configuration) if your component paths differ from `src/components`.
+Make sure your layout imports the generated stylesheet, for example `import '../styles.css'` in `src/layouts/Layout.astro`. It supplies the colors, typography, focus rings, and other tokens used by the components. Check [CLI configuration](/docs/cli/configuration) if your component paths differ from `src/components`.
 
 > [!TIP] Start with the default theme
 > Get the page working before changing tokens. Missing styles are easier to diagnose when the theme and components still match.
@@ -68,12 +55,12 @@ Append the page markup below the closing `---` in the same file:
     <h1 class="mb-6 text-2xl font-semibold">Reading counter</h1>
     <Card>
       <CardHeader>
-        <CardTitle aria-level={2}>One page at a time</CardTitle>
-        <CardDescription>Small progress still counts.</CardDescription>
+        <CardTitle aria-level={2}>Reading session</CardTitle>
+        <CardDescription>Reset when you start a new chapter.</CardDescription>
       </CardHeader>
       <CardContent>
         <p role="status" class="mb-4">
-          <span id="page-count">0</span> pages read
+          Pages read <span id="page-count">0</span>
         </p>
         <div class="flex flex-wrap gap-3">
           <Button id="read-page">Read a page</Button>
@@ -87,13 +74,13 @@ Append the page markup below the closing `---` in the same file:
 </Layout>
 ```
 
-The page chooses width, padding, and the gap between buttons. Card and Button choose their own appearance. The outline variant makes reset a quieter action without inventing a second button style.
+Open `/reading` now. You should see a count of zero and two buttons. The outline variant makes Reset quieter than the action you repeat. Neither button changes the count yet.
 
 ## 3. Make the buttons work
 
 Append this script after `</Layout>`. Astro bundles a normal `<script>`; a React or Solid island isn't needed for these two listeners.
 
-```astro filename="src/pages/reading.astro"
+```astro filename="src/pages/reading.astro" {5}
 <script>
   const count = document.querySelector<HTMLSpanElement>('#page-count')!
   let pages = 0
@@ -122,7 +109,11 @@ Start your app with its usual development command, then open `/reading`:
 2. Tab to **Reset** and press Enter. The count returns to `0`.
 3. Reload. It starts at `0` because this demo keeps state in memory.
 
-> [!NOTE] A button inside a form needs an explicit submit type
-> Button defaults to `type="button"`. Use `type="submit"` when it should submit a form. A button that looks right but never submits is a surprisingly quiet bug.
+> [!NOTE] Moving the counter into a form?
+> Button defaults to `type="button"`. Use `type="submit"` when it should submit a form.
 
 Continue with [Composition and themes](/docs/ui/composition) to change the page without overriding component states. Use the [component guide](/docs/ui/components) to choose the next primitive.
+
+## What if a focused button disappears?
+
+[Keep keyboard focus in a reading queue](/guides/ui/reading-queue). Remove the current book, announce what changed and give focus a useful place to land.

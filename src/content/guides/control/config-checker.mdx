@@ -1,6 +1,6 @@
 ---
 title: 'Build a config checker'
-description: 'Check a JSON config and tell the user what needs fixing.'
+description: 'A configuration file can contain invalid JSON or a value the app can’t use. This guide shows how to report those errors separately with @hulla/control.'
 tutorial:
   outcome: A command that accepts JSON config and either prints a server URL or reports why it can't.
   prerequisites:
@@ -9,13 +9,13 @@ tutorial:
       href: /guides/control/quick-start
 ---
 
-A config file can fail twice: the text might not be JSON, or the JSON might contain the wrong values. You'll give both failures one return type, then let the CLI decide how to report them.
+For example, `{` causes `JSON.parse` to throw. The text `{"port":0}` parses successfully, but the port falls outside the range this command accepts. You’ll convert the exception to a [Result](/docs/control/results) and validate the settings only if parsing succeeded.
 
-## 1. Catch the JSON boundary
+## 1. Catch malformed JSON
 
 Create `src/config.ts`. `JSON.parse()` throws on malformed text, so wrap that call with [`tcf()`](/docs/control/attempts). Give its output type `unknown`: valid JSON isn't necessarily valid config.
 
-```ts filename="src/config.ts"
+```ts filename="src/config.ts" {6}
 import { err, ok, tcf, type Result } from '@hulla/control'
 
 type Config = { port: number }
@@ -34,7 +34,7 @@ function parseJson(source: string): Result<unknown, Error> {
 
 Append `readConfig()` in the same file. Return an existing failure immediately; then check the successful value before reading its port:
 
-```ts filename="src/config.ts"
+```ts filename="src/config.ts" {3,18}
 export function readConfig(source: string): Result<Config, Error> {
   const parsed = parseJson(source)
   if (parsed.isErr()) return parsed
@@ -63,9 +63,9 @@ The early return keeps parsing errors intact. Validation failures use `err()` di
 
 ## 3. Transform success and handle failure
 
-Create `src/main.ts`. [`map()`](/docs/control/chaining) turns a valid config into a URL while leaving any error branch alone:
+Create `src/main.ts` or replace the caller from the title lookup. [`map()`](/docs/control/chaining) turns a valid config into a URL while leaving any error branch alone:
 
-```ts filename="src/main.ts"
+```ts filename="src/main.ts" {4,6}
 import { readConfig } from './config'
 
 const source = process.argv[2] ?? '{}'
@@ -79,7 +79,7 @@ if (address.isErr()) {
 }
 ```
 
-The CLI owns the exit status and console output. The config module stays useful in a test, web server, or another command because it only returns values.
+Keeping console output and the exit status in the command makes the configuration module easy to reuse. A test or a web server can inspect the same result without printing anything.
 
 ## 4. Exercise every branch
 
@@ -101,4 +101,12 @@ bun src/main.ts '{"port":0}'
 
 The first command exits successfully. Each invalid input prints its message and exits with status `1`. No stack trace is needed to explain a missing port.
 
-Try returning an extra config field, such as `hostname`, and update the success mapping. The compiler points out which callers need the new value. Read [Results](/docs/control/results) for structured error payloads, or [Async results](/docs/control/async) before adding file or network reads.
+Try `bun src/main.ts '{"port":"3000"}'`. The quotes turn the port into text, so this checker rejects it. A shell flag arrives as text too. If you want to accept `--port 3000`, [convert the string with an argument schema](/docs/args/validation) before calling the checker. Read [Results](/docs/control/results) for structured error payloads, or [Async results](/docs/control/async) before adding file or network reads.
+
+## 5. Check what happens to a valid falsy value
+
+Use `bun src/main.ts '{"port":0}'` again. Your checker has a port, but the port is out of range. It should report the numeric range, not a missing field.
+
+Replace the property check temporarily with a truthiness check on the port. That loses the distinction. Restore the property check and try `null`, `{}` and `{"port":1}`. Only the last should reach the address formatter.
+
+For a file where one bad entry shouldn’t block the rest, [report failures by line](/guides/control/import-lines).

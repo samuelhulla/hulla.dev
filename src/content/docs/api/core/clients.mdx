@@ -1,13 +1,19 @@
 ---
 title: 'Calling the API'
-description: 'Call your API with typed input and handle the response by status.'
+description: 'A client turns the routes in your @hulla/api contract into TypeScript functions that your application can call.'
 ---
 
-`createClient()` turns a [contract](/docs/api/core/contracts) into functions you can call. Pass the route's input, await the response, and check its status before using the body.
+import Illustration from '@/components/docs/Illustration.astro'
 
-## Create a client and make a call
+Create a client with the shared [contract](/docs/api/core/contracts) and a **transport**, which determines how a call reaches the server. Use [Fetch](/docs/api/transports/fetch) for an HTTP endpoint. The caller supplies the input and can check the returned status to see which fields are available.
 
-```ts filename="src/api/client.ts"
+In this example, `users.rename` takes a user ID in the path and the new name in a JSON body. Substitute your server’s URL for the example address.
+
+## Calling a route
+
+### Create a client and make a call
+
+```ts filename="src/api/client.ts" {5,14}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -29,7 +35,7 @@ if (result.status === 200) {
 
 In a browser, you can omit `baseUrl` to call the current origin. In Node.js and other server runtimes, use an absolute URL unless your framework provides a request-aware Fetch. See [Server and browser calls](/docs/api/full-stack/hybrid-rendering) for the two setups.
 
-## Pass input and request options
+### Pass input and request options
 
 Routes without declared request data take only optional request-scoped transport options:
 
@@ -42,7 +48,7 @@ await client.health({ signal: controller.signal })
 
 Routes with declared request data take those options as a second argument:
 
-```ts
+```ts {7}
 const controller = new AbortController()
 const input = {
   params: { id: 'user-1' },
@@ -52,35 +58,29 @@ const input = {
 await client.users.rename(input, { signal: controller.signal })
 ```
 
-## Consuming responses in an application
+### Handle a missing user
 
-Every route call returns a promise for the declared status-discriminated response union. Put that promise inside the
-consumer's native loader, resource, or query API and narrow `status` before reading the corresponding body and headers:
+Await the call inside your loader, resource or query function. Once you check `result.status`, TypeScript knows which fields are available on `result.body`.
 
-```ts
+```ts {4,5}
 export async function getUser(id: string) {
   const result = await client.users.byId({ params: { id } })
 
   if (result.status === 200) return result.body
   if (result.status === 404) return undefined
-  throw new Error(`Could not load user: ${result.status}`)
+  throw new Error(`Unexpected response for ${id}`)
 }
 ```
 
-The client deliberately returns declared 4xx and 5xx responses instead of turning them into transport exceptions. This
-lets a UI distinguish an expected `404` from a rejected network request or invalid response. Abort a stale UI request
-by passing its `AbortSignal` through the request-scoped options.
+A declared `404` resolves normally. A failed connection can reject the promise. Keep “No such user” separate from “Try again” in your UI. See [error handling](/docs/api/core/errors).
 
-Use the framework's own data layer around this function: a route loader in TanStack Router, `query()` and
-`createAsync()` in Solid Router, a Server or Client Component data library in Next.js, or the application's existing
-state layer. The optional [TanStack Query and SWR integrations](/docs/api/integrations/query-libraries) provide keys and executable options without
-changing the underlying client.
+If several screens read this user, [share a query cache](/docs/api/integrations/query-libraries). For one screen, returning this function’s result from a loader is enough.
 
-## Context and middleware
+## Read the access token on each call
 
-A context factory runs once per call with the encoded request and route metadata. Middleware runs in array order and wraps transport execution and response decoding:
+Replace the earlier `createClient` call with this version. The context factory takes a snapshot of the access token for this call. The middleware adds it to the request before passing control to the transport.
 
-```ts filename="src/api/client.ts"
+```ts {3,4}
 const session = { accessToken: 'example-token' }
 
 export const client = createClient(contract, {
@@ -107,11 +107,11 @@ Request headers are mutable. Route identity, method, and path are fixed before m
 
 Use the standalone `clientMiddleware(contract, handler)` typing helper for reusable middleware. It exposes portable route metadata and the selected contract's declared errors. Inline middleware also infers the context from construction options.
 
-## Selecting clients for separate modules
+## Give a module access to one route
 
 Pass the required contract node directly to construction:
 
-```ts filename="src/api/clients.ts"
+```ts filename="src/api/clients.ts" {16,20}
 import { clientMiddleware, createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
 import { contract } from './contract'
@@ -140,22 +140,15 @@ export const users = createClient(contract.routes.users, {
 export const client = { health, users }
 ```
 
-Selections retain inherited paths, parameter schemas, and declared errors through public `$contract` metadata. Each constructor owns its context factory and a snapshot of its middleware array. Construction never modifies another client.
+Selecting a route gives you a callable function. Selecting a router gives you its tree of functions. Both keep the parent path and parameters. Here the health check logs requests while user routes also add credentials.
 
-A selected route produces one callable function; a selected router produces a tree of functions. Clients can cover any subset of endpoints, while a server must implement every route in its selection.
+This example imports the implementation, so keep it [in a server module](/docs/api/full-stack/hybrid-rendering). Selecting fewer routes doesn’t split a bundle.
 
-Selection does not split JavaScript bundles. Use separate modules for code splitting. Names such as `use`, `select`, and `compose` remain ordinary endpoint names; the client has no builder or recomposition operation.
+## When should a failed call throw?
 
-For framework-specific client placement, server-only import guards, and native server-function patterns, see
-[server and browser calls](/docs/api/full-stack/hybrid-rendering).
+A call sends one request. A declared 404 resolves with a body you can display. An unexpected status, an unreadable response or a dropped connection rejects the call.
 
-## Transport boundary
-
-Each client leaf performs exactly one transport invocation. Ordinary schemas expose their input types directly; explicit codecs encode shared application values before the declared representation is handed to the transport. The selected response declaration is then decoded back into its application value.
-
-The client does not throw merely because a transport response has a 4xx or 5xx status. Route responses and contract-level middleware errors are returned as a status-discriminated union. Transport failures, schema failures, content-type mismatches, and statuses absent from both response maps reject the call.
-
-The core does not add retries, caching, deduplication, domain exceptions, loading state, or query-library behavior. Those policies can be ordinary application functions:
+Some loaders already render a fallback when a request throws. For those loaders, turn the missing user into an exception at the call site.
 
 ```ts
 export async function renameUser(
@@ -173,7 +166,7 @@ export async function renameUser(
 
 When the client and server share one JavaScript process, use the same client API with the in-process transport:
 
-```ts
+```ts {6,7}
 import { createClient } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
 import { contract } from './contract'
@@ -184,35 +177,29 @@ const client = createClient(contract, {
 })
 ```
 
-This still runs contract encoding, server validation, middleware, and response decoding, but dispatches by contract key directly and skips HTTP route matching and native Fetch object construction. It is suitable for colocated SSR, tests, and same-process application boundaries—not for communication between separate processes.
+The [local transport](/docs/api/transports/in-process) calls the handler by key. A passing test here tells you that the middleware and handler agree with the contract. To catch a wrong path or content type, [test through Fetch](/docs/api/transports/fetch) as well.
 
-Use `inProcessAdapter().context()` for the server definition only when its context factory needs the encoded
-`ClientTransportRequest`. Otherwise keep the server portable so the same implementation can be mounted through another
-adapter.
-
-For Web Workers, Node worker threads, Electron ports, or a custom ordered desktop IPC bridge, use the multiplexed
-[`@hulla/api-message-port` transport](/docs/api/transports/message-port). It preserves the same client call surface across a process or
-worker boundary and adds request cancellation and pull-driven response streaming.
-
-Use ordinary functions for application logic. Use a selected in-process client when local calls need contract validation and middleware. Client creation does not add custom route implementations or change the generated call surface.
+For code in a worker, [pass a message port](/docs/api/transports/message-port).
 
 ## Response validation
 
-The response declaration determines validation; there is no client-wide validation mode:
+Each route chooses how to check its response. Compare the same user lookup with three declarations.
 
-| Declaration                 | Server                                    | Client                                 |
-| --------------------------- | ----------------------------------------- | -------------------------------------- |
-| `response.json<User>()`     | Serializes native JSON; no shape check.   | Parses JSON; trusts the declared type. |
-| `response.json(userSchema)` | Validates and applies schema transforms.  | Receives the server's parsed output.   |
-| `response.json(userCodec)`  | Validates and encodes application values. | Validates and decodes them.            |
+<Illustration
+  kind="response"
+  title="Where is the reply checked?"
+  summary="A type argument gives no runtime shape check. A response schema validates on the server. A codec also validates and decodes on the client."
+/>
 
 All forms check the declared status, content type, and transport parsing. Ordinary response schemas do not run again on the client. Use a [codec](/docs/api/core/value-round-trips) when the client must decode a richer application value.
 
 Static `headers` objects are captured and normalized when the client is constructed. Supply a function that returns the current headers when values must change per call.
 
-For very large contracts exported from a library that emits `.d.ts` files, give the client an explicit public type:
+## TypeScript can’t emit the client declaration
 
-```ts
+If the editor accepts the client but a library build fails with `TS7056`, give the exported client a nameable type.
+
+```ts {8}
 import { createClient, type ClientFor } from '@hulla/api/client'
 import { inProcessTransport } from '@hulla/api/in-process'
 import { contract } from './contract'
@@ -225,4 +212,4 @@ export const client: ClientFor<typeof contract> = createClient(contract, {
 })
 ```
 
-This preserves endpoint types while allowing TypeScript to name the contract instead of expanding the complete inferred client. The 1,000-route diagnostic reaches TypeScript's inferred declaration serialization limit (`TS7056`) without this annotation; ordinary type checking still succeeds. Selected clients remain useful for keeping application modules focused.
+The declaration file can now refer to `ClientFor<typeof contract>` without spelling out every route.

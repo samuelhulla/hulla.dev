@@ -6,32 +6,29 @@ import {
   Show,
   untrack,
 } from 'solid-js'
-import { EditorState } from '@codemirror/state'
-import {
-  EditorView,
-  drawSelection,
-  keymap,
-  lineNumbers,
-} from '@codemirror/view'
+import { EditorState, type Extension } from '@codemirror/state'
+import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import {
-  HighlightStyle,
   bracketMatching,
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language'
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
-import { tags } from '@lezer/highlight'
+import { componentSyntax } from '@/lib/component-syntax'
+import Snippet from './Snippet'
 
 // CodeMirror owns editing behavior; the surrounding UI is composed from @hulla/ui.
 export default function CodeMirrorSurface(props: {
   value: string
+  extensions?: Extension
   onChange?: (value: string) => void
   label: string
   language?: 'typescript' | 'json' | 'text'
   height?: number
+  compact?: boolean
   readOnly?: boolean
   selection?: { start: number; length: number }
   diagnostics?: readonly { start?: number; length?: number; message: string }[]
@@ -51,9 +48,9 @@ export default function CodeMirrorSurface(props: {
             : props.language === 'text'
               ? []
               : javascript({ typescript: true, jsx: true }),
-          lineNumbers(),
+          props.compact ? EditorView.lineWrapping : lineNumbers(),
+          props.extensions ?? [],
           history(),
-          drawSelection(),
           bracketMatching(),
           indentOnInput(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
@@ -78,20 +75,21 @@ export default function CodeMirrorSurface(props: {
               fontSize: '0.8125rem',
             },
             '&.cm-focused': {
-              outline: '2px solid var(--color-focus-ring)',
+              outline: '2px solid var(--lesson-blue)',
               outlineOffset: '-2px',
             },
             '.cm-scroller': {
               fontFamily: 'var(--font-mono)',
-              lineHeight: '24px',
-              height: `${props.height ?? 300}px`,
+              lineHeight: props.compact ? '20px' : '24px',
+              height: props.compact ? 'auto' : `${props.height ?? 300}px`,
+              maxHeight: props.compact ? `${props.height ?? 340}px` : 'none',
               overflow: 'auto',
             },
             '.cm-content': {
-              padding: '16px 0',
+              padding: props.compact ? '10px 12px' : '16px 0',
               caretColor: 'var(--color-foreground)',
             },
-            '.cm-line': { padding: '0 16px 0 0' },
+            '.cm-line': { padding: props.compact ? '0' : '0 16px 0 0' },
             '.cm-gutters': {
               backgroundColor: 'transparent',
               color:
@@ -103,9 +101,6 @@ export default function CodeMirrorSurface(props: {
               boxSizing: 'content-box',
               padding: '0 20px 0 18px',
             },
-            '.cm-cursor': { borderLeftColor: 'var(--color-foreground)' },
-            '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
-              { backgroundColor: 'var(--color-selected-surface)' },
             '.cm-tooltip': {
               backgroundColor: 'var(--color-surface-raised)',
               color: 'var(--color-foreground)',
@@ -114,37 +109,7 @@ export default function CodeMirrorSurface(props: {
             '.cm-diagnostic': { fontSize: '14px', lineHeight: '1.6' },
             '.cm-diagnostic-error': { borderLeftColor: 'var(--color-danger)' },
           }),
-          syntaxHighlighting(
-            HighlightStyle.define([
-              {
-                tag: tags.keyword,
-                color: 'var(--hulla-code-token-keyword)',
-              },
-              {
-                tag: [tags.string, tags.special(tags.string)],
-                color: 'var(--hulla-code-token-string)',
-              },
-              {
-                tag: [
-                  tags.number,
-                  tags.bool,
-                  tags.null,
-                  tags.definition(tags.variableName),
-                  tags.standard(tags.typeName),
-                ],
-                color: 'var(--hulla-code-token-constant)',
-              },
-              { tag: tags.comment, color: 'var(--hulla-code-token-comment)' },
-              {
-                tag: [tags.operator, tags.punctuation, tags.typeName],
-                color: 'var(--hulla-code-token-punctuation)',
-              },
-              {
-                tag: [tags.function(tags.variableName)],
-                color: 'var(--hulla-code-token-function)',
-              },
-            ])
-          ),
+          syntaxHighlighting(componentSyntax),
         ],
       }),
     })
@@ -195,9 +160,13 @@ export default function CodeMirrorSurface(props: {
       <Show when={!ready()}>
         <pre
           class="m-0 overflow-auto bg-[var(--hulla-code-background)] p-4 font-mono text-[0.8125rem] leading-6 text-[var(--hulla-code-foreground)]"
-          style={{ 'max-height': `${props.height ?? 300}px` }}
-          textContent={props.value}
-        />
+          style={{ 'max-height': `${props.height ?? 300}px` }}>
+          {props.language === 'json' || props.language === 'text' ? (
+            props.value
+          ) : (
+            <Snippet code={props.value} />
+          )}
+        </pre>
       </Show>
       <div
         ref={(node) => {

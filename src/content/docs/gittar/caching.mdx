@@ -1,17 +1,19 @@
 ---
 title: Caching and copying
-description: Pick a freshness policy, copy a subdirectory, and keep snapshots separate.
+description: 'The cache stores downloaded repository snapshots. The output directory holds the files your application can edit.'
 ---
 
-A download has two destinations: the cache stores the whole repository; `outDir` receives the files you want to use. Keep them separate when a user will edit the copied files.
+import Illustration from '@/components/docs/Illustration.astro'
 
-Start with the script from the [template downloader tutorial](/guides/gittar/quick-start). Each example below changes its configuration.
+Use `subpath` to copy only one folder from a template. Set `update` to control when gittar checks for a newer snapshot. For a repeatable build, choose a specific commit so the requested files stay the same even if a branch moves.
+
+These examples use the imports from the [template downloader](/guides/gittar/quick-start).
 
 ## Copy a folder
 
 Set `subpath` to a directory relative to the repository root. For this repository, `src` exists:
 
-```ts filename="download.ts"
+```ts filename="download.ts" {4,6}
 const snapshot = await gittar({
   url: 'hulladev/gittar',
   branch: 'master',
@@ -21,23 +23,36 @@ const snapshot = await gittar({
 })
 ```
 
-The copy contains `index.ts` directly under `downloaded-source/`; it does not add a surrounding `src/` directory. The cache still contains the full repository. Filtering saves copying work, not download size.
+After a successful run the two directories look like this. Notice where `index.ts` lands.
+
+```text
+.cache/gittar/master/      downloaded-source/
+├── package.json           └── index.ts
+└── src/
+    └── index.ts
+```
+
+The tree shows just the relevant files. `subpath` limits the copy. The download still includes the whole repository.
 
 If you omit `outDir`, the returned paths point into the cache. Editing those files changes the snapshot future calls will reuse.
 
 ## Decide when to check the remote
 
-| `update` | Existing snapshot                                                                         | Cache miss or another revision    |
-| -------- | ----------------------------------------------------------------------------------------- | --------------------------------- |
-| `commit` | Resolves the requested ref and refreshes when its commit changed.                         | Downloads the requested revision. |
-| `always` | Skips local cache reads and downloads again.                                              | Downloads the requested revision. |
-| `never`  | Reuses a snapshot identified as the requested revision, without a remote freshness check. | Downloads the requested revision. |
+Choose `commit` for a moving branch when checking the remote is cheaper than downloading the archive. Choose `never` when a previously cached revision is acceptable. Choose `always` when you need a fresh archive on every run.
 
-With `commit`, a failed remote lookup can reuse cached files only when their metadata identifies the requested revision. A cache for a different ref, or one without revision metadata, is not a fallback. A successful cached call still does not prove the remote was reachable.
+<Illustration
+  kind="cache"
+  title="When does a copy need a download?"
+  summary="commit checks the remote and reuses an unchanged snapshot. always downloads every time. never reuses a matching snapshot without a freshness check. All three download on a cache miss."
+/>
+
+Suppose you cached `main` yesterday and lose your connection today. With `commit`, a failed lookup can reuse yesterday’s files if the metadata identifies the same revision. Switching to `release` while offline fails because the cache describes a different ref.
+
+Even `never` can use the network on a cache miss. If your tool must work offline, prepare the requested snapshot before disconnecting.
 
 To require a download on every call, set `update: 'always'`:
 
-```ts filename="download.ts"
+```ts filename="download.ts" {4}
 const snapshot = await gittar({
   url: 'hulladev/gittar',
   branch: 'master',
@@ -48,21 +63,21 @@ const snapshot = await gittar({
 
 `always` still writes the downloaded snapshot and metadata to the cache for later reuse. It bypasses cache reads rather than disabling cache storage.
 
-## Select a branch, tag or commit
+### Select a branch, tag or commit
 
 The `branch` option accepts branch names, lightweight or annotated tag names, and full 40-character commit SHAs. For example, download a tagged revision:
 
 ```ts filename="download.ts"
 const snapshot = await gittar({
   url: 'hulladev/gittar',
-  branch: 'v0.0.6',
+  branch: 'v0.0.7',
   outDir: resolve('downloaded-source'),
 })
 ```
 
-A branch takes precedence when a branch and tag share a name. Use `refs/tags/v0.0.6` to select the tag explicitly. The archive is downloaded by the resolved commit SHA, while `snapshot.branch` retains the requested ref name. A full SHA identifies its commit directly.
+A branch takes precedence when a branch and tag share a name. Use `refs/tags/v0.0.7` to select the tag explicitly. The archive is downloaded by the resolved commit SHA, while `snapshot.branch` retains the requested ref name. A full SHA identifies its commit directly.
 
-## Keep refs in separate caches
+### Keep refs in separate caches
 
 The default location is `~/.cache/hulla/gittar/{owner}/{repo}`. It does not encode the host or ref. Revision checks do not create separate storage, and switching refs replaces the directory's contents. Give different hosts, independently retained snapshots, or concurrent downloads their own `cacheDir`:
 
@@ -90,4 +105,6 @@ try {
 }
 ```
 
-The function copies files. It doesn't install packages, merge edits, or clean obsolete files. Build those decisions into your tool after reviewing the returned snapshot.
+## What if the starter changes?
+
+Refreshing the cache updates the source for the next copy. It won’t merge new files into an existing project or remove files that disappeared upstream. If the destination contains user edits, [stage the new snapshot separately](/guides/gittar/review) and review the diff before copying anything.

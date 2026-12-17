@@ -1,0 +1,66 @@
+---
+title: 'Typography'
+description: 'Typography applies a shared set of text styles and spacing rules to a block of content.'
+---
+
+import CatalogExample from '@/components/docs/catalog/typography.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Markdown and CMS articles often arrive as plain HTML. A typography wrapper gives the elements inside an article consistent spacing without adding classes to each paragraph.
+
+## Examples
+
+The space above a heading separates it from the previous topic. A smaller gap below keeps the heading close to its first paragraph. Lists need their own spacing so related items still read as a group.
+
+<CatalogExample />
+
+## Embedding controls
+
+Import the prose stylesheet through the CLI and wrap the article in `class="prose"`. Put a form or code editor inside a `not-prose` wrapper to preserve its component styles.
+
+## Install and inspect
+
+<ComponentFiles family="typography" extras="button" />
+
+### Astro example
+
+```astro {5}
+---
+import Button from '@/components/button/button.astro'
+---
+
+<article class="prose">
+  <h2>Before you leave</h2>
+  <p>Your changes are still local.</p>
+  <div class="not-prose">
+    <Button>Save changes</Button>
+  </div>
+</article>
+```
+
+### React Native
+
+<NativeExample name="Typography" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {7,14}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+
+export default function TypographyExample() {
+  return (
+    <View style={{ gap: 16 }}>
+      <Text variant="heading">A clear hierarchy</Text>
+      <Text testID="native-description">
+        A familiar voice for everyday interfaces.
+      </Text>
+      <Text variant="caption" tone="muted">
+        Supporting information stays quiet and readable.
+      </Text>
+      <Text variant="code">0123456789 · 48 / 128</Text>
+    </View>
+  )
+}
+```

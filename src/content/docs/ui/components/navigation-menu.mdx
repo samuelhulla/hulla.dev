@@ -1,0 +1,61 @@
+---
+title: 'Navigation menu'
+description: 'A navigation menu groups links to the main sections of a site.'
+---
+
+import CatalogExample from '@/components/docs/catalog/navigation-menu.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A site with several product areas can group links under a few section names. For a list of actions on the current page, use a [Dropdown menu](/docs/ui/components/dropdown-menu).
+
+## Examples
+
+The trigger opens a group of destinations. The links inside should remain ordinary links so readers can tab through them or open one in a background tab.
+
+<CatalogExample />
+
+## Grouping destinations
+
+Put the section name on the trigger. Inside the content, combine a link title with one short description that explains where it goes. For commands that modify the current item, use [Dropdown menu](/docs/ui/components/dropdown-menu).
+
+## Install and inspect
+
+<ComponentFiles family="navigation-menu" extras="" />
+
+### Astro example
+
+```astro {13}
+---
+import NavigationMenuLinkDescription from '@/components/navigation-menu/navigation-menu-link-description.astro'
+import NavigationMenuLinkTitle from '@/components/navigation-menu/navigation-menu-link-title.astro'
+import NavigationMenuLinkContent from '@/components/navigation-menu/navigation-menu-link-content.astro'
+import NavigationMenuContent from '@/components/navigation-menu/navigation-menu-content.astro'
+import NavigationMenuItem from '@/components/navigation-menu/navigation-menu-item.astro'
+import NavigationMenuLink from '@/components/navigation-menu/navigation-menu-link.astro'
+import NavigationMenuList from '@/components/navigation-menu/navigation-menu-list.astro'
+import NavigationMenuTrigger from '@/components/navigation-menu/navigation-menu-trigger.astro'
+import NavigationMenu from '@/components/navigation-menu/navigation-menu.astro'
+---
+
+<NavigationMenu aria-label="Primary navigation">
+  <NavigationMenuList>
+    <NavigationMenuItem value="product">
+      <NavigationMenuTrigger>Product</NavigationMenuTrigger>
+      <NavigationMenuContent>
+        <NavigationMenuLink href="/product/atlas">
+          <NavigationMenuLinkContent>
+            <NavigationMenuLinkTitle>Atlas</NavigationMenuLinkTitle>
+            <NavigationMenuLinkDescription>
+              Plan across teams.
+            </NavigationMenuLinkDescription>
+          </NavigationMenuLinkContent>
+        </NavigationMenuLink>
+        <NavigationMenuLink href="/product/signals">Signals</NavigationMenuLink>
+      </NavigationMenuContent>
+    </NavigationMenuItem>
+    <NavigationMenuItem>
+      <NavigationMenuLink href="/pricing">Pricing</NavigationMenuLink>
+    </NavigationMenuItem>
+  </NavigationMenuList>
+</NavigationMenu>
+```
