@@ -1,4 +1,4 @@
-import { For, Show, type JSX } from 'solid-js'
+import { createSignal, For, onMount, Show, type JSX } from 'solid-js'
 import { Button } from '@/components/button'
 
 // Presets describe the current example. Keep actions (reset, submit, etc.)
@@ -11,8 +11,14 @@ export function Presets<T extends string>(props: {
   disabled?: boolean
   showLabel?: boolean
 }) {
+  const [ready, setReady] = createSignal(false)
+  onMount(() => setReady(true))
   return (
-    <div role="group" aria-label={props.label} class="example-presets">
+    <div
+      role="group"
+      aria-busy={!ready()}
+      aria-label={props.label}
+      class="example-presets">
       <Show when={props.showLabel}>
         <strong>{props.label}</strong>
       </Show>
@@ -22,7 +28,7 @@ export function Presets<T extends string>(props: {
             <Button
               variant={props.value === option ? 'inverted' : 'ghost'}
               size="sm"
-              disabled={props.disabled}
+              disabled={!ready() || props.disabled}
               aria-pressed={props.value === option}
               onClick={() => props.choose(option)}>
               <Show when={props.value === option}>

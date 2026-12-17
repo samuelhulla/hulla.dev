@@ -23,6 +23,16 @@
   font-weight: 600;
   letter-spacing: -0.012em;
 }
+.lesson-figure .figure-loading {
+  display: none;
+  color: var(--color-muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.lesson-figure:has(astro-island[ssr]) .figure-loading {
+  display: inline;
+}
 .lesson-figure figcaption svg {
   color: var(--ink);
   flex: none;

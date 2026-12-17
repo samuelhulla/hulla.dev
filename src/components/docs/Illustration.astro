@@ -58,32 +58,43 @@ const { kind, title, summary } = Astro.props
   <figcaption>
     <MousePointerClick size={16} aria-hidden="true" />
     {title}
+    <span class="figure-loading" role="status">
+      Loading…
+    </span>
     <a href={`#try-${kind}`} aria-label={`Link to ${title}`}>
       <Link2 size={16} aria-hidden="true" />
     </a>
   </figcaption>
-  {kind === 'conflict' && <Conflict client:visible />}
-  {kind === 'live' && <Live client:visible />}
-  {kind === 'ranges' && <Ranges client:visible />}
-  {kind === 'prediction' && <Prediction client:visible />}
-  {kind === 'offline' && <Offline client:visible />}
-  {kind === 'contract' && <Contract client:visible />}
-  {kind === 'caller' && <Caller client:visible />}
-  {kind === 'profile' && <ProfileRequest client:visible />}
-  {kind === 'dates' && <Dates client:visible />}
-  {kind === 'classes' && <Classes client:visible />}
-  {kind === 'variants' && <Variants client:visible />}
-  {kind === 'registry' && <Registry client:visible />}
-  {kind === 'theming' && <Theming client:visible />}
-  {kind === 'arguments' && <Arguments client:visible />}
-  {kind === 'branch' && <Branch client:visible />}
-  {kind === 'cache' && <Cache client:visible />}
-  {kind === 'port' && <Port client:visible />}
-  {kind === 'service' && <Service client:visible />}
-  {kind === 'paths' && <Paths client:visible />}
-  {kind === 'response' && <ResponseType client:visible />}
+  {kind === 'conflict' && <Conflict client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'live' && <Live client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'ranges' && <Ranges client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'prediction' && (
+    <Prediction client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'offline' && <Offline client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'contract' && <Contract client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'caller' && <Caller client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'profile' && (
+    <ProfileRequest client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'dates' && <Dates client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'classes' && <Classes client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'variants' && <Variants client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'registry' && <Registry client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'theming' && <Theming client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'arguments' && (
+    <Arguments client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'branch' && <Branch client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'cache' && <Cache client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'port' && <Port client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'service' && <Service client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'paths' && <Paths client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'response' && (
+    <ResponseType client:visible={{ rootMargin: '320px' }} />
+  )}
   {(kind === 'swr' || kind === 'query') && (
-    <QueryKey library={kind} client:visible />
+    <QueryKey library={kind} client:visible={{ rootMargin: '320px' }} />
   )}
   <noscript>
     <p class="fig-note">{summary}</p>
