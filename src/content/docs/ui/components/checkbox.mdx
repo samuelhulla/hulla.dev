@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/checkbox.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use checkboxes for a form that can accept several answers or none at all. For a single choice among alternatives, use a [Radio group](/docs/ui/components/radio).
+A form can accept several topics or none at all. For a single choice among alternatives, use a [Radio group](/docs/ui/components/radio).
 
 ## Examples
 
-Press Space on a focused box. Click the label to check that the entire row is usable.
+Connecting the label to the checkbox makes the text a larger click target. A focused checkbox also responds to Space, so a separate click handler on the row can accidentally toggle it twice.
 
 <CatalogExample />
 

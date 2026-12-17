@@ -5,8 +5,6 @@ description: 'The cache stores downloaded repository snapshots. The output direc
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 Use `subpath` to copy only one folder from a template. Set `update` to control when gittar checks for a newer snapshot. For a repeatable build, choose a specific commit so the requested files stay the same even if a branch moves.
 
 These examples use the imports from the [template downloader](/guides/gittar/quick-start).
@@ -40,7 +38,7 @@ If you omit `outDir`, the returned paths point into the cache. Editing those fil
 
 ## Decide when to check the remote
 
-For a moving branch like `main`, a cached copy can be older than the remote. Use `commit` if you need the latest revision and can afford a remote check. Use `never` to reuse an existing snapshot without checking for changes.
+Choose `commit` for a moving branch when checking the remote is cheaper than downloading the archive. Choose `never` when a previously cached revision is acceptable. Choose `always` when you need a fresh archive on every run.
 
 <Illustration
   kind="cache"
@@ -107,10 +105,6 @@ try {
 }
 ```
 
-The function copies files. It doesn't install packages, merge edits, or clean obsolete files. Build those decisions into your tool after reviewing the returned snapshot.
-
 ## What if the starter changes?
 
-<PackageDemoFrame kind="gittar" compact scene class="my-7" />
-
-[Stage a template update for review](/guides/gittar/review). Compare a pinned snapshot with a local file and protect edits when importing it.
+Refreshing the cache updates the source for the next copy. It won’t merge new files into an existing project or remove files that disappeared upstream. If the destination contains user edits, [stage the new snapshot separately](/guides/gittar/review) and review the diff before copying anything.

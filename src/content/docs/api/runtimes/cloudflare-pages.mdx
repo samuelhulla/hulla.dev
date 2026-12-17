@@ -29,8 +29,10 @@ request and response schemas.
 
 ### Add a Pages Function under /api
 
+For `GET /api/profiles/ada`, the Pages file path determines which function runs. A catch-all under `functions/api` lets the contract handle the remaining path, including the user ID.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Profile lookup served by the Pages Function</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

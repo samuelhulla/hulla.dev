@@ -6,11 +6,11 @@ description: 'A backdrop dims the page behind an open overlay.'
 import CatalogExample from '@/components/docs/catalog/backdrop.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it to show that a [Dialog](/docs/ui/components/dialog) or [Drawer](/docs/ui/components/drawer) is active. The overlay still needs to manage focus and decide how a click outside should behave.
+When a [Dialog](/docs/ui/components/dialog) or [Drawer](/docs/ui/components/drawer) opens, dimming the page helps the reader see which layer is active.
 
 ## Examples
 
-Open the example and compare the background with the foreground.
+The backdrop sits between the page and the panel. Apply opacity to that layer alone. Applying it to a wrapper around both layers also fades the text and controls.
 
 <CatalogExample />
 

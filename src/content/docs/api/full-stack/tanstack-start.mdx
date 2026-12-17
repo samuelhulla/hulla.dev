@@ -30,8 +30,10 @@ The adapter declares `@tanstack/react-start ^1.160.0` as a peer dependency. Keep
 
 ### Register a wildcard route
 
+A wildcard lets the file router hand several paths to one module. The adapter still sees the full URL. Keep `/api` in the contract so the health check matches `GET /api/health`.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Routes for checking health and creating a user</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

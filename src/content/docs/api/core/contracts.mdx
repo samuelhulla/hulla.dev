@@ -9,21 +9,18 @@ Both the [server](/docs/api/core/servers) and the [client](/docs/api/core/client
 
 For example, a user lookup can return a profile or a `404`. Declaring both responses means the caller can check the status before reading fields that only exist on a profile.
 
-## Check a change before you ship it
-
-Rename `name` in the contract and check the two errors. Fixing the handler makes the server return the new field. The client also needs to read it.
-
-<Illustration
-  kind="contract"
-  title="Rename a response field"
-  summary="Changing name to displayName in the contract breaks the handler’s return value and the client’s property access. Updating just one file leaves the other error in place."
+<span id="try-contract" class="block scroll-mt-24" aria-hidden="true" />
+<span
+  id="check-a-change-before-you-ship-it"
+  class="block scroll-mt-24"
+  aria-hidden="true"
 />
 
 ## Read one route
 
-Follow `users.byId` in the file below. Its name gives you `client.users.byId(...)`. Its path comes from three strings, `/api`, `/users` and `/:id`. For Ada, that makes `GET /api/users/ada`.
+A route has two names. Your TypeScript code calls `client.users.byId(...)`. An HTTP client calls `GET /api/users/ada`. You can rename a method without changing the address a deployed app uses, or move an endpoint without changing the method.
 
-The other two routes let you check that the server is up and change a name.
+The example below defines a lookup and an update under the same `/users` prefix. They share the ID schema and the response for a missing user.
 
 ```ts filename="src/api/contract.ts" {20,27}
 import { defineContract, request, response, route, router } from '@hulla/api'
@@ -69,6 +66,8 @@ export const contract = defineContract({
 Importing this file doesn’t start a server. It gives [handlers](/docs/api/core/servers) and [callers](/docs/api/core/clients) the same map of routes.
 
 ### How route names become URLs
+
+The key `byId` names the method. The base path `/api`, router prefix `/users` and pattern `/:id` determine the URL. Compare moving the URL with renaming the key. To see the compiler check a changed response, [edit a shared contract](/docs/api#try-contract).
 
 <Illustration
   kind="paths"

@@ -5,8 +5,6 @@ description: 'A validation schema checks a command-line value before your progra
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 A missing value and an invalid value usually need different handling. For example, `serve` can use a default port of 3000. If someone explicitly passes `serve --port nope`, report the error so they know why the server didn’t start.
 
 The examples use Zod to validate [named options and positional arguments](/docs/args/arguments).
@@ -87,6 +85,4 @@ After validation, [dispatch to a command](/docs/args/commands) or [save the resu
 
 ## Which default should win?
 
-<PackageDemoFrame kind="args" compact class="my-7" />
-
-[Plan a label print run](/guides/args/labels). Combine flags, an environment variable and a default without hiding a bad quantity.
+Read a saved preference only when the option is absent. If the option is present but empty, ask for a value. If it fails validation, report the error. The [label printer guide](/guides/args/labels) applies this rule to a command-line option, an environment variable and a shop default.

@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/popover.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it for a compact editor or a few related links. If the user must make a decision before returning to the page, use a [Dialog](/docs/ui/components/dialog).
+A compact editor can open beside the value it changes. If the user must make a decision before returning to the page, use a [Dialog](/docs/ui/components/dialog).
 
 ## Examples
 
-Open the popover and tab through its contents. Click outside it, then reopen it and press Escape.
+An outside click may move focus to another control. Returning focus to the opener makes sense after Escape, but doing it after every outside click can steal focus from the next field.
 
 <CatalogExample />
 

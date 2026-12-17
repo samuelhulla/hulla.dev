@@ -28,8 +28,10 @@ The example assumes an existing Vercel project and uses Zod for its request and 
 
 ### Use a standalone Vercel Function
 
+Here `GET /api/profile` maps to a single function file. Adding another route to the contract will require a matching file or a rewrite that also sends the new URL to this function.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Contract and handler for GET /api/profile</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

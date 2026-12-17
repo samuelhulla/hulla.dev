@@ -9,7 +9,7 @@ Choose the integration for the library that already manages your application’s
 
 ## Where does the cache key come from?
 
-Pick the helper for your library and pass it your existing client.
+Use the helper for the cache that already serves your components. The examples below show the alternatives. An application usually needs only one.
 
 ```ts
 const query = createTanStackQuery(client)
@@ -37,7 +37,7 @@ Imagine two shops with a customer numbered 42. A key containing just the route a
 
 ## Why is a 404 in the cache?
 
-The caller received a valid reply. Check `result.status` before displaying the body. With `errorMode: 'throw'`, named errors reject instead. A dropped connection rejects in either mode.
+Query libraries usually treat a resolved promise as a successful read. A declared `404` resolves by default, so the cache can hold a missing-project result. Check `result.status` when rendering it. To use the library’s error state for declared errors, [compare the two client modes](/docs/api/core/errors#try-error-modes).
 
 ## After a rename
 

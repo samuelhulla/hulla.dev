@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/progress.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it for a job with measurable work, such as uploading a file of known size. When the total is unknown, show a [Spinner](/docs/ui/components/spinner) and describe the current operation.
+A file upload has a known total once you know the file size. When the total is unknown, show a [Spinner](/docs/ui/components/spinner) and describe the current operation.
 
 ## Examples
 
-Change the value and compare the filled track with the numeric output.
+Derive the track and the percentage from the same byte count. If the server processes a file after upload, label that as a separate phase so 100% has a clear meaning.
 
 <CatalogExample />
 

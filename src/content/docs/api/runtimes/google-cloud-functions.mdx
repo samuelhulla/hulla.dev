@@ -31,8 +31,10 @@ schemas.
 
 ### Register the HTTP function
 
+The function’s public address can include a service prefix. Define the profile route against the pathname the function receives. In this example the adapter expects `GET /api/profiles/:id`.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Profile lookup inside the HTTP function</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

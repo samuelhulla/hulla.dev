@@ -28,8 +28,10 @@ Start with an existing SvelteKit 2 application. The adapter supports `@sveltejs/
 
 ### Export a SvelteKit endpoint
 
+One `+server.ts` file can serve both `GET /api/health` and `POST /api/rename`. SvelteKit selects the exported function for the request method, then the adapter matches the path.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Health check and rename handlers</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

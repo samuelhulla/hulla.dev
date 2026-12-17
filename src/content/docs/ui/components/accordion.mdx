@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/accordion.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it for a list of questions or settings. Allow several sections to stay open when readers may need to compare answers. For a single optional section, use a [Collapsible](/docs/ui/components/collapsible).
+An FAQ usually works best when opening a second answer leaves the first available for comparison. In a narrow settings panel, you may prefer to keep just one section open. For a single optional section, use a [Collapsible](/docs/ui/components/collapsible).
 
 ## Examples
 
-Open two questions in succession. Compare the behavior of independent and grouped items.
+Independent items each track whether they’re open. Grouping items lets the group decide what happens to the previous answer when you expand the next one.
 
 <CatalogExample />
 

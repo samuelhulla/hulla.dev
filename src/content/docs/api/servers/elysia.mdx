@@ -28,8 +28,10 @@ The Elysia adapter supports Elysia 1.4 and later. This example uses Zod for its 
 
 ### Add a PATCH handler to Elysia
 
+A rename takes the user ID from `PATCH /api/users/:id` and the new name from JSON. Register the implementation on the same Elysia app that will receive the request so the route can use its extensions.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Rename handler and request schema</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

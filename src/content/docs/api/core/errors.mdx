@@ -3,7 +3,7 @@ title: 'Error handling'
 description: 'A server can return an error response even when the HTTP request succeeds. A call can also fail before the client receives any response.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+import Illustration from '@/components/docs/Illustration.astro'
 
 import Alert from '@/components/alert/alert.astro'
 import AlertDescription from '@/components/alert/alert-description.astro'
@@ -17,7 +17,7 @@ Handle a rejected promise separately. If the connection dropped while saving a p
 
 ### Declare expected application failures
 
-Define an error once, then assign it to a status in the contract:
+Give each failure a code the client can check. Here `PROJECT_NOT_FOUND` carries the ID of the missing project, so the page can offer a link back to the list.
 
 ```ts filename="src/api/contract.ts" {4,17}
 import { defineContract, defineErrors, response, route } from '@hulla/api'
@@ -82,7 +82,7 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-Returning and throwing a declared error are both supported. Return it for ordinary branching; throw it when the failure must escape nested application code.
+A handler can return the error directly. If a helper several calls deep discovers the missing project, it can throw the declared error instead. The caller gets the same response either way.
 
 On HTTP, the missing project becomes concise JSON:
 
@@ -98,7 +98,7 @@ Several named errors may share one status. Put them in an array under that statu
 
 ### Handle declared errors as values
 
-Try a lookup for `docs` and repeat it for an unknown project. Both promises resolve. Only the first reply has a project name.
+By default, `await api.project(...)` gives you a result even for a missing project. Check the status before reading the name. If several errors share that status, `body.code` identifies the one you received.
 
 ```ts filename="src/features/project-page.ts" {3}
 const result = await api.project({ params: { id } })
@@ -112,7 +112,17 @@ if (result.status === 200) {
 }
 ```
 
-The client can see only statuses and error codes declared by its contract selection. Ordinary application control flow stays in the resolved result.
+### Which failures reach `catch`?
+
+The same handler can serve a page that renders a missing project inline and another that uses an error boundary. The clients choose how to handle the reply independently.
+
+<Illustration
+  kind="error-modes"
+  title="One route, two clients"
+  summary="For a declared 404, the default client resolves with a result and throw mode rejects with a declared error. A failing transport rejects both calls before the handler runs."
+/>
+
+Both clients run in this page using the [in-process transport](/docs/api/transports/in-process). The disconnected case replaces the transport with one that throws before dispatch.
 
 ## Let an error boundary catch a missing project
 
@@ -200,8 +210,6 @@ Use this conversion when writing an HTTP error for a caller outside the typed AP
 
 ## What happens when two calls compete?
 
-A conflict can be a normal return value. When a booking route declares `409` in `responses`, the caller can check `reply.status` and use `reply.body.taken` to highlight the unavailable seat. An invalid seat number fails earlier, before either declared response can be returned.
+A seat can become unavailable between loading the booking page and submitting a reservation. If the caller should always handle that conflict inline, declare `409` in `responses` alongside `201`. Throw mode only changes how the client handles entries in `errors`.
 
-<PackageDemoFrame kind="api" compact class="my-7" />
-
-The [reservation guide](/guides/api/reservations) shows how to return a `409` when someone has already booked the seat and how to test the response over HTTP.
+The [reservation guide](/guides/api/reservations) implements both branches and checks that an invalid request never reaches the booking code.

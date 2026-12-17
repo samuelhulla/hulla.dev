@@ -42,8 +42,10 @@ Import endpoint APIs from `@hulla/api-sveltekit/server` and the remote transport
 
 ## Call a handler from a remote function
 
+The health check reads data and the rename operation changes it. Mapping them to a SvelteKit query and command lets the page call the same handlers you could also expose through an [HTTP endpoint](/docs/api/full-stack/sveltekit).
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Implementation shared by the query and command</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

@@ -6,13 +6,12 @@ description: '@hulla/ui is a collection of components for Astro, React, Solid an
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 import PathPicker from '@/components/docs/PathPicker.astro'
-import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
 Choose a component in the [catalog](/docs/ui/components) and select your framework under **Install and inspect**. The [CLI](/guides/cli/quick-start) adds the files to your project, where you can review them in Git. If you customize a component, review the diff before accepting an update that touches the same files.
 
 ## How components work together
 
-A Button can open a Dialog and receive focus when the dialog closes. Edit the props to change the trigger, then press Escape in the form. You can continue using the keyboard from the same button.
+A dialog needs a trigger to open it and somewhere to return focus when it closes. In this example you can change the trigger’s appearance without changing how the form handles keyboard input.
 
 <PackageDemoFrame kind="ui" class="my-8" />
 
@@ -24,18 +23,14 @@ A Button can open a Dialog and receive focus when the dialog closes. Edit the pr
 
 ### Compose the controls
 
-Here's the [reading counter](/guides/ui/quick-start) built with Astro. Try adding a page with the keyboard. The count changes without a page reload.
-
-<ReadingCounter />
-
-The Card groups the count and actions. Button supplies keyboard activation. A short script [updates the count](/guides/ui/quick-start#3-make-the-buttons-work). To change which action stands out, [choose a Button variant](/docs/ui/composition#choose-a-variant-before-adding-css).
+An Astro component renders HTML on the server. A Button can submit an ordinary form without a client script. For an action that updates the current page, attach the event listener in a `<script>` block. The [reading counter guide](/guides/ui/quick-start) shows how to announce changes to a screen reader as well.
 
 ### Keep the shared styles together
 
-On the web, install the stylesheets and components from the same registry revision. The components rely on the fonts and theme variables in those files.
+Install the component source and stylesheets from the same registry revision. A component can depend on a theme variable that an older stylesheet doesn’t define.
 
 ### Color themes
 
-Switch themes in the header and try the counter again. The buttons use the same semantic colors as the rest of the page, so the script never has to check which theme is active. For a project-wide change, [set the theme once](/docs/ui/composition#keep-the-theme-in-one-place).
+Use a [variant](/docs/ui/composition#choose-a-variant-before-adding-css) to change one button’s emphasis. For a new brand color across the app, [change the theme](/docs/ui/composition#try-theming) so every primary control inherits it.
 
 If you maintain a registry for other teams, the [`@hulla/ui` package](/docs/ui/exports) includes tools for generating component source. An app that uses those components imports its local files directly.

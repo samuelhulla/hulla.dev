@@ -32,8 +32,10 @@ Start with an existing Next.js App Router application, then add the API packages
 
 ### Look up and rename a user
 
+The same URL handles two operations. `GET /api/users/ada` reads the profile and `PATCH /api/users/ada` changes the name. Next.js checks the method exports on the route file before the adapter sees the request.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Contract and handlers for reading and renaming a user</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

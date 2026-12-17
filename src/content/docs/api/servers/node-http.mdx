@@ -29,8 +29,10 @@ response schemas.
 
 ### Give Node a request listener
 
+The rename endpoint accepts `PATCH /api/users/:id`. If the Node server also serves a website, decide which requests go to the API listener before passing them on. Otherwise a request for a page can receive the API’s 404.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Rename handler and JSON body schema</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

@@ -43,8 +43,10 @@ If the project uses `deno.json` instead of `package.json`, map the same packages
 
 ### Serve the profile route with Deno
 
+The profile endpoint needs a Fetch handler. Keeping it separate from `Deno.serve` lets a test import the handler and call it with a `Request` without starting a second listener.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Contract and implementation for GET /api/profiles/:id</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/drawer.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it for a longer form, such as editing an item in a list. A short confirmation usually fits in a [Dialog](/docs/ui/components/dialog).
+Editing a record in a drawer leaves its position in a list visible. A short confirmation usually fits in a [Dialog](/docs/ui/components/dialog).
 
 ## Examples
 
-Open from two different edges. Try the nested dialog and close one layer at a time.
+A confirmation opened from a drawer creates two layers. Dismissing the confirmation should bring you back to the draft. Only the next dismissal should take you back to the list.
 
 <CatalogExample />
 

@@ -6,11 +6,11 @@ description: 'A number field lets people enter an exact number or adjust it one 
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it for quantities with a clear unit, like the number of copies to print. A [Slider](/docs/ui/components/slider) is useful when exploring a range matters more than precision.
+An exact quantity such as a print count is easiest to enter as a number. A [Slider](/docs/ui/components/slider) works well for exploring a range.
 
 ## Examples
 
-Set the repetitions to the minimum. Try a decimal step in the weight field, then clear the text and blur.
+Repetitions need whole numbers, while a weight may change in fractions. Set the step for each unit separately and allow a temporary blank while someone replaces the value.
 
 <NativeExample name="NumberField" />
 

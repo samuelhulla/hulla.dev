@@ -3,8 +3,6 @@ title: '@hulla/control'
 description: '@hulla/control is a TypeScript library for handling errors as return values. A Result contains either a successful value or a reason an operation failed.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 Use a [Result](/docs/control/results) when callers need to decide how to recover from an expected failure. The function can report what happened without having to know where its output will be displayed.
 
 <span
@@ -29,7 +27,7 @@ function findTitle(id: string): Result<string, Error> {
 
 ### Choose a fallback title
 
-The catalog can show a placeholder.
+A catalog still needs a label for every entry. Both callbacks passed to `match` return a string, so the view can render the result directly.
 
 ```ts
 const label = findTitle('missing').match(
@@ -38,13 +36,20 @@ const label = findTitle('missing').match(
 )
 ```
 
-The [command-line version](/guides/control/quick-start) can stop the print run and report the missing ID.
+### Stop the print job
 
-### Handle a file with missing titles
+Printing a placeholder would waste a cover. The same lookup can stop the job before the printer receives anything.
 
-For an import, you can return a separate result for each line. That lets you save the valid books and tell the user exactly which lines to fix.
+```ts
+function printCover(id: string, print: (title: string) => void) {
+  const title = findTitle(id)
+  if (title.isErr()) return title
+  print(title.value)
+  return ok(id)
+}
+```
 
-<PackageDemoFrame kind="control" compact class="my-8" />
+The [command-line guide](/guides/control/quick-start) shows how to include the missing ID in the error. For a batch job, you can [apply this check once per row](/guides/control/import-lines) and keep the successes.
 
 ## Choose how to consume the result
 

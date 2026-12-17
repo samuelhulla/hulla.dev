@@ -29,8 +29,10 @@ schemas.
 
 ### Register an HTTP trigger
 
+With the default Azure prefix, a trigger for `{*path}` already receives requests under `/api`. The lookup below expects `GET /api/profiles/:id`, so adding `api/` to the trigger template would duplicate the prefix.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract for the profile lookup</CollapsibleTrigger>
+<CollapsibleTrigger>Profile contract with the default Azure prefix</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

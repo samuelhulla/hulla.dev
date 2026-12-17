@@ -28,8 +28,10 @@ The example uses Zod for its request and response schemas. No Bun-specific `@hul
 
 ### Serve a profile with Bun
 
+For `GET /api/profiles/ada`, Bun supplies a standard `Request`. The mounted function extracts `ada` from the URL and returns a `Response` that Bun can send directly.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Contract and implementation for the profile lookup</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

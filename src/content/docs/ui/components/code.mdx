@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/code.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use inline code for an identifier and a block for a runnable example. For syntax colors, pair the block with [Shiki](/docs/ui/components/code-highlighter-shiki) or the [TanStack highlighter](/docs/ui/components/code-highlighter-tanstack).
+An identifier fits inline with a sentence. A runnable example needs a block. For syntax colors, pair the block with [Shiki](/docs/ui/components/code-highlighter-shiki) or the [TanStack highlighter](/docs/ui/components/code-highlighter-tanstack).
 
 ## Examples
 
-Change files, then use the copy action. Compare the pasted text with the highlighted lines.
+In a block with multiple files, the filename, highlighted lines and clipboard contents should all follow the active file. Line numbers belong to the display and should stay out of the pasted code.
 
 <CatalogExample />
 

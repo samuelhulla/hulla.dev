@@ -30,8 +30,10 @@ The adapter supports Express 4.18 and later, including Express 5.
 
 ### Register the rename route
 
+Express needs to parse the JSON before the rename handler can read the new name. With `express.json()` in place, the contract can validate that value separately from the ID in `PATCH /api/users/:id`.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Request body and handler for renaming a user</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

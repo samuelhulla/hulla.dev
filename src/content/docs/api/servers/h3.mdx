@@ -31,8 +31,10 @@ This example uses Zod for request and response schemas.
 
 ### Pass an H3 event to the handler
 
+The URL `/api/users/user%201` contains an encoded space. The rename handler should use `params.id`, which already contains `user 1`. Decoding the raw event path again can change IDs that contain a literal percent sign.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Path and body schemas for PATCH /api/users/:id</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

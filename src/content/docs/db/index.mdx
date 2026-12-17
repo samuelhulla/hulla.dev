@@ -11,11 +11,11 @@ You define your tables in TypeScript. The database uses those definitions to che
 
 ## Watch a live query
 
-A live query returns the rows that match its filter. You can edit an item directly in the SQLite table or change it from the app. Press Enter to save a name. The app updates through its subscription, so you don't need a second query after the write.
+A kitchen display should show the orders still waiting to be baked. The register keeps every order, including finished ones. One table can serve both views because the kitchen subscribes to a filtered query.
 
 <PackageDemoFrame kind="db" class="my-8" />
 
-The database runs in memory in this tab. Changing the query replaces the subscription and leaves the stored rows untouched. A [mutation](/docs/db/functions#write-atomically) can make several changes together. If it throws, SQLite rolls them all back and the [subscriber](/docs/db/live-queries) never sees the partial result.
+This example uses SQLite in memory. A new filter changes the rows you see without rewriting any stored orders. A [mutation](/docs/db/functions#write-atomically) can change several rows together. If it throws, SQLite rolls them all back. [Compare a subscription with an ordinary read](/docs/db/live-queries#try-live).
 
 ## Choose where your data lives
 

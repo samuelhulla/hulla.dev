@@ -8,13 +8,11 @@ tutorial:
       href: /docs/db/installation#sqlite-on-a-device-or-server
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 In this example, a cashier adds orders and a baker watches the queue on the same laptop. You’ll open the file twice to check that a subscription sees changes made through a different connection.
 
-Try the subscription with a single in-memory connection first. Then run the script below to check what happens when the writer opens a separate connection.
+A write through the same connection can notify a subscriber directly. A second connection can commit without calling any of the first window’s code. The reader checks SQLite’s data version periodically to discover these changes.
 
-<PackageDemoFrame kind="db" compact class="my-7" />
+The test below checks the ID of a newly inserted ticket. Checking the number of callbacks would be unreliable because the reader can see several writes in one update.
 
 ## 1. Open two connections to the same file
 
@@ -91,4 +89,4 @@ Change the cashier line to `sqlite.initialize({ ...file, filename: 'other.sqlite
 
 Restore the original filename and run the script again. The baseline includes the tickets already on disk, so the next successful run must observe a new ID. Matching only the text “Two rye loaves” would let a stale result pass.
 
-With one shared file, an active subscriber checks SQLite’s data version periodically. Two quick sales may arrive in the same [query result](/docs/db/sqlite#watch-a-file-shared-by-two-connections). Draw the board from those rows. Counting callbacks as individual sales would lose orders.
+If both windows use the same filename and the test still times out, check their working directories. Relative paths can point to different files. Use the same [absolute path on both connections](/docs/db/sqlite#watch-a-file-shared-by-two-connections) to rule that out.

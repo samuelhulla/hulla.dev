@@ -7,7 +7,7 @@ import Illustration from '@/components/docs/Illustration.astro'
 
 import FamilyFinder from '@/components/docs/FamilyFinder'
 
-Search by name or filter by framework. If you’re new to the registry, [install a Button](/guides/cli/quick-start) to set up the CLI in your app.
+Search by name or by what you want to do. Choose a framework to see only the components available for that target. If you’re new to the registry, [install a Button](/guides/cli/quick-start) to set up the CLI in your app.
 
 ## Browse components
 
@@ -29,6 +29,8 @@ For the commands to refresh an existing installation, see [component updates](/d
 
 Web examples run the Astro source. Open **Try props** to change a setting and see the markup. Under **Install and inspect**, switch to the framework you use for the exact command and links to the files.
 
-The [CLI](/docs/cli/ui) follows imports between components. The Astro and React Native commands include the extra components used by their snippets. Expand **Props** to see the types for an individual part. Adjust the import paths if you chose a different output directory.
+The [CLI](/docs/cli/ui#try-install) follows imports automatically. A date picker can pull in an input through its time picker, for example. The example may also need unrelated components such as a Button that opens a Dialog. The install panel distinguishes those extras from required imports.
+
+Before changing a shared component, check which other families import it in your framework. Expand **Props** to see the types a change could affect.
 
 For mobile screens, the preview runs the [React Native](/docs/ui/native) example in React Native Web. Check gestures, screen readers and the onscreen keyboard on a device.

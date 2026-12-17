@@ -6,11 +6,11 @@ description: 'An empty state explains why a view has no items and what someone c
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it once loading has finished. A new workspace might offer to create a project, while an empty search can offer to clear the filters.
+Wait for loading to finish before suggesting that someone create their first project. A momentary empty list while a request is pending can look like lost work.
 
 ## Examples
 
-Compare the title and the action in the mobile preview.
+On a small screen, put the reason for the empty view close to the action that fixes it. If filters excluded every result, offer to clear them while keeping the search text.
 
 <NativeExample name="EmptyState" />
 

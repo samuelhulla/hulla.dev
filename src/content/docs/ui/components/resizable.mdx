@@ -6,11 +6,11 @@ description: 'Resizable divides a view into panes with a movable handle between 
 import CatalogExample from '@/components/docs/catalog/resizable.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it when people need to adjust how much space each side gets, such as a code editor next to a preview. Set limits that keep both panes usable.
+An editor and preview often compete for horizontal space. Let readers move the divider without shrinking either pane past its usable width.
 
 ## Examples
 
-Drag the handle and watch the dimensions. Focus the handle and resize with the keyboard.
+A divider has two limits. Growing the editor must leave enough room for the preview’s minimum width. Apply the same limits to keyboard adjustments and pointer movement.
 
 <CatalogExample />
 

@@ -28,8 +28,10 @@ Use Node.js 22 or newer with Koa 3 and `@types/koa` 3. Install the API packages 
 
 ### Serve a greeting through Koa
 
+The greeting is served at `GET /greeting`. Register middleware that populates `ctx.state` before the mounted API so the same greeting can later use a name from the session.
+
 <Collapsible>
-<CollapsibleTrigger>Create src/api/contract.ts and src/api/server.ts</CollapsibleTrigger>
+<CollapsibleTrigger>Greeting contract and handler</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts filename="src/api/contract.ts"

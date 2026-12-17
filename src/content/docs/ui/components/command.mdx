@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/command.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it when many actions are available from the same screen. For a few actions tied to one row, a [Dropdown menu](/docs/ui/components/dropdown-menu) keeps the target clear.
+A command palette gives frequent users a shortcut to actions scattered across the app. For actions specific to one row, a [Dropdown menu](/docs/ui/components/dropdown-menu) keeps the target clear.
 
 ## Examples
 
-Filter the list and choose a match with Enter. Try a word that matches nothing.
+After filtering, Enter should run the highlighted match. Clear the active item when the last match disappears so a stale selection can’t run an invisible command.
 
 <CatalogExample />
 

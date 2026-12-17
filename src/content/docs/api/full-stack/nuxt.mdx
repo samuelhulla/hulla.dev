@@ -30,8 +30,10 @@ The file paths below use Nuxt 4's `app/` directory. In Nuxt 3, put the composabl
 
 ### Load and rename a user
 
+The profile page loads with `GET /api/users/:id` and submits edits with `POST` to the same URL. Both calls go through Nitro, so the server-rendered page and the browser can share a contract.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Health check, profile lookup and rename handler</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

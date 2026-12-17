@@ -30,8 +30,10 @@ The adapter's peer dependency is `@solidjs/start` `^2.0.0`. It does not support 
 
 ### Read and write through an API route
 
+The catch-all route serves both `GET /api/health` and a `POST` that creates a user. SolidStart chooses a method export first. The adapter then uses the rest of the URL to choose the handler.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Health check and user creation contract</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

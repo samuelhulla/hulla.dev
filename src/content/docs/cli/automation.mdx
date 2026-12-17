@@ -3,8 +3,6 @@ title: Automation
 description: 'The hulla CLI can run without interactive prompts in a build or continuous integration job.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 Use this mode to check an existing setup or reproduce a component install. Commit the reviewed project settings first. Since `--yes` accepts confirmations, specify the exact components and framework in the job so the install is predictable.
 
 ## Does this job need to write files?
@@ -45,19 +43,18 @@ Finish with the project’s normal type check and build. For a read-only job, sk
 
 ## Diagnose an incomplete install
 
-If a command fails, start with the missing input or file named in its message:
+### The CLI still asks a question
 
-| Symptom                           | What to check                                                                                                                                                                                                                                                                |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A choice is required with `--yes` | Pass explicit component names and `--framework`; initialize UI paths before running in CI.                                                                                                                                                                                   |
-| Registry cannot be loaded         | Check that the configured local path or pinned GitHub tree contains the generated `ui.config.ts` and manifests.                                                                                                                                                              |
-| Copied components have no styles  | Check the copied global stylesheet import and Tailwind host integration. In Astro, put the import in a shared layout.                                                                                                                                                        |
-| Old registry content appears      | Rerun `hulla ui init` to resolve the selected source again. If its record is still stale, delete only `<cli.cacheDir>/ui.cache.json` (default `.hulla/.cache/ui.cache.json`) and rerun `hulla ui add`; remote downloads are separately cached under `~/.cache/hulla/gittar`. |
+Supply both `--framework` and the names of the components. The `--yes` flag accepts confirmations, but it can’t choose the component or infer which target you want in a multi-framework registry.
 
-For interactive setup and component update behavior, see [UI components](/docs/cli/ui).
+### The registry is missing or out of date
+
+Check the configured source for a generated `ui.config.ts` and component manifests. A local path must exist on the CI runner. For a remote source, verify the revision before [refreshing the registry cache](/docs/cli/ui#refresh-or-remove-a-component).
+
+### The component renders without styles
+
+Check the global stylesheet import in the app entry point. In Astro that usually means the shared layout. If the stylesheet loads, check the [Tailwind integration](/docs/cli/ui#check-an-existing-astro-setup).
 
 ## How do I keep local edits?
 
-<PackageDemoFrame kind="cli" compact scene class="my-7" />
-
-[Review a component refresh in isolation](/guides/cli/component-review). Separate a clean registry install from local edits and catch changes outside the component folder.
+Run installation checks on a disposable checkout. A clean install can pass the build while silently replacing an intentional change. Use [a separate review directory](/guides/cli/component-review) to compare incoming source with the copy you intend to ship.

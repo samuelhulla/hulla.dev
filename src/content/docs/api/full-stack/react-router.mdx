@@ -30,8 +30,10 @@ This guide adds one read and one mutation beneath `/api`.
 
 ### Add a resource route
 
+React Router sends a read to the resource route’s `loader` and a form submission to its `action`. The adapter supplies both. The health check exercises the loader and creating a user exercises the action.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>Health check and user creation handlers</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

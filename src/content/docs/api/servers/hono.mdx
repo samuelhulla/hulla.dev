@@ -28,8 +28,10 @@ The adapter supports Hono `^4.12.31`. This example uses Zod for request and resp
 
 ### Mount the route after middleware
 
+Hono registers the rename route at the point where you call `mount()`. Put middleware that needs to run for `PATCH /api/users/:id` before that call, including any code that supplies the current user.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Contract and implementation for renaming a user</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

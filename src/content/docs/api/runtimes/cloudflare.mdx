@@ -29,8 +29,10 @@ and response schemas.
 
 ### Export a Worker fetch handler
 
+A request for `GET /api/profiles/ada` gives the handler `params.id`. A D1 binding comes from the Worker environment instead. You can try the path parameter first, then connect a binding without changing the URL.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Profile lookup without a database binding</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

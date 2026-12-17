@@ -6,11 +6,11 @@ description: 'The Shiki highlighter converts source text into syntax-highlighted
 import CatalogExample from '@/components/docs/catalog/code-highlighter-shiki.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it when you can prepare snippets as part of a documentation build. Readers receive the formatted example without waiting for the browser to load a grammar.
+When the snippets are known at build time, Shiki can generate the markup before the first request. Readers can see syntax colors without waiting for the browser to load a grammar.
 
 ## Examples
 
-Compare the highlighted TypeScript with the original snippet below.
+The source string stays intact. Pass it to the copy action and render the highlighted result in the code block. Copying the rendered markup would include the spans Shiki added.
 
 <CatalogExample />
 

@@ -30,8 +30,10 @@ This guide assumes a Netlify project already exists. The example uses Zod for it
 
 ### Give the function a public URL
 
+A file named `api.mts` identifies the function. Its `config.path` determines whether a request for `GET /api/profiles/ada` reaches that function. The contract handles the profile ID once Netlify passes the request through.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Profile route and Netlify adapter</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

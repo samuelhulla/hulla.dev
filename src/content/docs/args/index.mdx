@@ -3,19 +3,15 @@ title: '@hulla/args'
 description: '@hulla/args is a TypeScript library for reading command-line arguments. It turns the strings you receive from the terminal into values your program can use.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 Describe the arguments your command accepts, then pass the user’s input to `parse()`. The result tells you which arguments were present. You can also attach a schema to convert or validate the input.
 
 ## Parsing a number
 
 A label printer needs a positive number of copies. The terminal passes `--count 2` as two strings. The parser can turn the second string into a number before the printer starts.
 
-A missing count means the printer can use its usual setting. If the user supplies an invalid count, falling back silently could print the wrong number of labels.
+If someone omits `--count`, a printer can use its usual setting. If they type an invalid count, a fallback could print the wrong number of labels. Keep the two cases separate by checking whether the option was present.
 
-<PackageDemoFrame kind="args" compact class="my-8" />
-
-## What does the parser return?
+### What does the parser return?
 
 ```ts {7}
 import { option, parser } from '@hulla/args'
@@ -32,7 +28,9 @@ const count = labels.parse(['--count', '2']).arguments.count
 console.log(count.raw, count.value) // '--count 2', 2
 ```
 
-[An option](/docs/args/arguments) consumes the word after its name. The schema turns that word into a number. With no `--count`, `count.detected` is false and [the schema never runs](/docs/args/validation#try-port). That’s where you can look up a saved preference.
+[An option](/docs/args/arguments) consumes the word after its name. The schema turns that word into a number. With no `--count`, `count.detected` is false and [the schema never runs](/docs/args/validation#try-port). That’s where you can [look up the printer’s saved preference](/guides/args/labels).
+
+## Commands and subcommands
 
 For `labels print` and `labels preview`, [declare two commands](/docs/args/commands) and check which one matched.
 

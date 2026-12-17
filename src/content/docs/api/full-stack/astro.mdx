@@ -33,8 +33,10 @@ This guide assumes an Astro application with Node.js 22 or newer. `@hulla/api-as
 
 ### Serve a profile from an Astro endpoint
 
+A request for `GET /api/users/ada` needs to reach Astro at request time. If you prerender the endpoint, the build would have to know every possible user ID in advance.
+
 <Collapsible>
-<CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
+<CollapsibleTrigger>User lookup and its 404 response</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

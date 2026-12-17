@@ -7,21 +7,23 @@ import Illustration from '@/components/docs/Illustration.astro'
 
 Use a subscription for a list that should reflect other people’s edits while it’s open. Each update contains the current result. The view can replace its list without working out which rows changed.
 
-For a one-time read, such as a report, `await api.list()` is enough. The examples below use [generated functions](/docs/db/code-generation) in plain JavaScript. If a component controls the subscription’s lifetime, you can use a [framework binding](/docs/db/framework-bindings).
+For a one-time read, such as a report, `await api.list()` is enough. If a component controls the subscription’s lifetime, you can use a [framework binding](/docs/db/framework-bindings).
 
 ## Keep a result current
 
-The query determines which rows reach the app. A write can change the result even if the table still contains the same number of rows. For example, changing `baked` from `false` to `true` removes a row from the waiting list.
+`await db.queue()` returns the orders that are waiting at the time of the read. If you hold onto that array, a later write won’t change it. With `db.queue.subscribe(...)` the database calls you again with the updated list.
+
+This example runs both reads against one in-memory SQLite database. The query selects orders where `baked` is false.
 
 <Illustration
   kind="live"
-  title="Watch a filtered query in SQLite"
-  summary="The kitchen subscribes to orders where baked is false. Finishing an order changes that row and removes it from the result. A failed mutation rolls back. Stopping the subscription leaves the last result on screen."
+  title="One read and a subscription"
+  summary="When order 41 is baked, the original array still includes it. The subscription receives a replacement array without it. Reading again brings the first view up to date."
 />
 
 A [subscription](/guides/db/shared-file) reports the current result. It can skip intermediate states, so use a separate event log if every change matters. For a remote database, [follow the same exchange through a server](/docs/db/runtime#do-i-need-the-service).
 
-[Configure the browser client](/docs/db/runtime), then import the generated [list query](/docs/db/functions). It takes no input in this example. Start the subscription when the view opens and stop it when the view closes.
+[Configure the browser client](/docs/db/runtime), then import the [generated client](/docs/db/code-generation) for the [list query](/docs/db/functions). It takes no input in this example. Start the subscription when the view opens and stop it when the view closes.
 
 ```ts {3,10}
 import { api } from './db'
@@ -90,7 +92,7 @@ While a page loads, `status` changes to `'pending'` and earlier rows stay visibl
 
 ### Keep boundaries stable as rows change
 
-Suppose you load two pages of two titles each. The database remembers where each page ended. Try one edit at a time and watch which range gets the row.
+With live pagination the requested size controls the first read. Later updates keep the original range of keys. Inserting a title near the start can grow page one without pushing another row onto page two.
 
 <Illustration
   kind="ranges"
@@ -98,7 +100,7 @@ Suppose you load two pages of two titles each. The database remembers where each
   summary="The original page boundaries stay at B and D. Inserting AA grows the first page. Deleting B leaves C on the second page. Renaming A to CC moves one row to the second page."
 />
 
-The number of rows on each page can change. Keeping the same range of keys prevents duplicate or missing rows when items move. The last range is open-ended so it can include new items.
+When a title moves across a boundary, its old page drops it and the new page picks it up. After you reach the end of the list, the last range stays open to include new items.
 
 Ordering defaults to primary key. A custom order adds a primary-key tiebreaker. Cursors bind to the database source, scope, schema, filters, and ordering; pass them back unchanged. Each refresh still runs the query's current authorization checks.
 

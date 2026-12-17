@@ -28,8 +28,10 @@ The current adapter supports Fastify `^5.12.1`.
 
 ### Register the greeting before the server starts
 
+If a greeting needs a signed-in user, register `POST /api/greetings` inside the Fastify plugin that checks the session. A route on the root instance can miss hooks that only run inside that plugin.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Greeting schema and handler</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

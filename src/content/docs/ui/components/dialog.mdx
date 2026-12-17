@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/dialog.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it when someone needs to finish or cancel an action before continuing. For optional tools that can sit beside a control, use a [Popover](/docs/ui/components/popover).
+A confirmation interrupts the current task until someone accepts or cancels. For optional tools that can sit beside a control, use a [Popover](/docs/ui/components/popover).
 
 ## Examples
 
-Open the compact dialog, move through its controls with Tab and dismiss it with Escape. Check where focus returns.
+While a modal is open, Tab should stay inside it. Escape dismisses the top layer and usually returns focus to the button that opened it. This matters when several rows have identical Edit buttons.
 
 <CatalogExample />
 

@@ -11,7 +11,7 @@ Use the CLI from the directory of the app you want to change. In a new app, [ins
 
 ### Preview an install command
 
-The same component name can resolve to different source files depending on the target framework. If you’ve already changed those files, [preview what an update would overwrite](/docs/cli/ui#try-registry) or [review a refresh outside your working tree](/guides/cli/component-review).
+The target determines which files the CLI copies. An Astro app gets `.astro` files, while a React app gets `.tsx` files. The preview lists the requested families. For composed components, [check which other families come with them](/docs/cli/ui#try-install).
 
 <PackageDemoFrame kind="cli" class="my-8" />
 

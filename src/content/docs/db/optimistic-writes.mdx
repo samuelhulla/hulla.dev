@@ -177,11 +177,11 @@ preventing the real mutation from executing.
 
 ## Understand how predictions end
 
-Imagine checking two tasks quickly. The second save succeeds before the first call finishes. This simulation lets you choose what happens to that first call.
+Two edits can finish out of order. When the second save succeeds first, the app needs to keep that change even if the first save fails. The simulation starts while the first write is still pending.
 
 <Illustration
   kind="prediction"
-  title="Two checkmarks, one rejected write"
+  title="Which edit survives a failed write?"
   summary="A prediction stays until the query sees the commit. A rejected or disconnected write loses its prediction. A disconnect starts recovery. Changing accounts clears both cached data and predictions."
 />
 

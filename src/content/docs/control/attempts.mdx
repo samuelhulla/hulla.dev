@@ -3,8 +3,6 @@ title: Catching exceptions with tcf
 description: 'The tcf helper turns a thrown exception or a rejected promise into a Result that the caller can inspect.'
 ---
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
-
 Use it when a library signals failure by throwing and the rest of your code returns [results](/docs/control/results). For instance, `JSON.parse` throws when the input is malformed. Valid JSON can still be missing a required field, so the example checks the parsed value separately.
 
 ## Convert a synchronous throw
@@ -79,6 +77,4 @@ For a missing or invalid field, [return `err()` directly](/docs/control/results)
 
 ## Import a file with some bad rows
 
-<PackageDemoFrame kind="control" compact class="my-7" />
-
-[Keep the good rows in a broken import](/guides/control/import-lines). Read a batch line by line and send the editor a repair list with the original line numbers.
+Wrap the parse for each line separately. If you put the whole loop inside a single `tcf` call, the first syntax error ends the loop and the remaining lines never run. The [batch import guide](/guides/control/import-lines) returns the rejected lines with their original line numbers.

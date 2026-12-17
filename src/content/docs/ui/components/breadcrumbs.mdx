@@ -7,11 +7,11 @@ import CatalogExample from '@/components/docs/catalog/breadcrumbs.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use them when readers may arrive from search and need to explore the surrounding section. The path should stay the same regardless of how they arrived.
+Someone following a search result into a nested project needs a way up to the workspace. Breadcrumbs describe the project’s location, so the trail stays the same even if they arrived from a different page.
 
 ## Examples
 
-Follow the trail from the parent to the current page. Notice which parts are links.
+Link each parent to the corresponding level of the site. Mark the current item with `aria-current="page"` so the end of the trail is clear to a screen reader too.
 
 <CatalogExample />
 

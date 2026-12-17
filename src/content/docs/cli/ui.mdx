@@ -62,37 +62,33 @@ hulla ui add button dialog --cwd '<app-path>' --framework react-native
 
 ### What happens if a file already exists?
 
-Without names, interactive `add` opens a component selector. With `--yes`, supply one or more component names. It resolves each component's manifest, dependencies, aliases, and copy files. It reports changed file paths; review those diffs and run your app checks. Repeating the command with the same source revision should produce no meaningful source change.
+A second `add` compares the incoming files with your local copies. Review the paths before accepting replacements, especially if several components use the same helper. Running it twice against unchanged files and the same registry revision should leave your Git diff empty.
 
-If any requested family is unknown, `add` fails before copying component families and suggests matches from that registry. It does not silently substitute a family or skip a requested component. First-use setup validates after library/framework selection, before writing aliases or bootstrap files and installing dependencies; project configuration and empty destination directories may already exist.
+If the CLI can’t find one of the requested names, it suggests matches and stops before copying the component families. On a first install, setup may already have created a configuration file or empty directories. Use `hulla ui list` to check names before [running unattended](/docs/cli/automation).
 
 ## Which dependencies get copied?
 
-When a family imports another component family, `add` copies that source too, including further dependencies. With a native registry configured, install a date picker by naming its public family:
+The CLI follows imports in the selected framework’s registry. If two components both need Button, the CLI copies its source once. The same component can pull in different files on the web and on a phone.
 
-```sh
-hulla ui add --framework react-native date-picker
-```
-
-The native date picker imports Button, Calendar, Drawer, and Select. The CLI includes those families once each, even when several imports need the same component. It keeps the dependency lookup inside the selected registry and framework; it cannot borrow a missing native component from the web target.
+<Illustration
+  kind="install"
+  title="Compare the files behind one command"
+  summary="Astro’s date picker uses a time picker that imports Input. The native version uses Drawer and Select. Shared imports are copied once per installation."
+/>
 
 Existing dependency files receive the same overwrite review as explicitly requested components. Declining an overwrite keeps your customized file. External package dependencies go through the package installation step.
 
 ### Install support files as needed
 
-The native registry installs `lib/theme.tsx` and `lib/tokens.ts` during setup. Adding Calendar installs `lib/date.ts`; adding Input installs `lib/text-input-style.ts`. Composed components receive the same support dependencies through their parts. Existing support files are preserved, including local edits, and relocated imports follow the configured support root.
+The native registry installs `lib/theme.tsx` and `lib/tokens.ts` during setup. Calendar needs `lib/date.ts` and Input needs `lib/text-input-style.ts`. Composed components receive the same support dependencies through their parts. Existing support files are preserved, including local edits, and relocated imports follow the configured support root.
 
 Registry authors mark component-specific `copyFiles` entries with `onDemand: true`. The generator follows relative and `@/` imports, including transitive and type-only dependencies, and writes the component consumer list for the CLI. Entries without that setting are installed during setup. See [authoring support files](https://github.com/hulladev/ui/blob/master/docs/component-authoring.md#install-support-files-on-demand).
 
 ## Refresh or remove a component
 
-The CLI can replace an installed component when you run `add` again. If you’ve customized it, [compare it with a clean install](/guides/cli/component-review) before accepting the replacement. The preview uses the published Button filenames and a sample change to its padding.
+<span id="try-registry" class="block scroll-mt-24" aria-hidden="true" />
 
-<Illustration
-  kind="registry"
-  title="Preview a Button update"
-  summary="Library generation produces framework-specific source. Adding a family copies files into the app. Local edits can differ from a newer registry revision. Compare incoming files with your local version before accepting a replacement."
-/>
+A registry release leaves installed components untouched. To keep your own changes, [compare a clean install in another directory](/guides/cli/component-review) before updating the working copy. You can [preview a local edit and an incoming change](/docs/ui/components#try-registry) in the catalog.
 
 Before updating, commit the changes you want to keep. Review incoming diffs against that baseline, especially if you have edited a shared dependency.
 

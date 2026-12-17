@@ -27,13 +27,13 @@ This is equivalent to passing `process.argv.slice(2)` to a parser with default s
 
 ## Choose matching behavior
 
-Try spelling the same label two ways with the default settings. Compare the parsed `value` with the original `raw` text.
+By default, the parser lowercases the token containing the option name. That can change the spelling of a label passed with `=`. In a separate token, the value keeps its original case.
 
 <WorkedExample kind="spelling" />
 
 For a filename, a person’s name or anything else where capitalization matters, set `caseSensitive: true`.
 
-### Parser defaults
+## Parser defaults
 
 | Setting            | Default  | Effect                                                                 |
 | ------------------ | -------- | ---------------------------------------------------------------------- |

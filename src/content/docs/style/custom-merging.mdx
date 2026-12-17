@@ -4,7 +4,6 @@ description: 'A composer decides how @hulla/style combines classes. You can supp
 ---
 
 import WorkedExample from '@/components/docs/WorkedExample.astro'
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 For example, a component might set `px-2` and its caller might supply `px-4`. By default, both appear in the class string and CSS determines which one takes effect. If the caller should control the padding, configure `tailwind-merge` to remove the earlier class.
 
@@ -34,7 +33,7 @@ Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. The same composer is us
 
 ## Why does the breakpoint survive?
 
-Compare what the two composers return when you pass one more class. The unprefixed utility sets the padding below `md`. To change it at `md` too, the caller needs to override that rule separately.
+`px-4` and `md:px-6` can both apply to the same element. Tailwind uses the second rule only at medium widths and above. To replace it, supply another `md:` class.
 
 <WorkedExample kind="merging" />
 
@@ -44,6 +43,4 @@ See the [serializer examples](/docs/style/reference) if your class disappears be
 
 ## Can a caller override a default?
 
-<PackageDemoFrame kind="style" compact class="my-7" />
-
-[Let a caller change one spacing rule](/guides/style/overrides). Resolve conflicting padding while preserving responsive rules, state and variant types.
+Put the caller’s classes last when you want them to take precedence. For a component with multiple variants, [keep the override separate from the variant definitions](/guides/style/overrides) so one screen can adjust spacing without changing every instance.

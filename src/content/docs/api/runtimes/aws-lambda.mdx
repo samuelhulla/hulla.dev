@@ -31,8 +31,10 @@ schemas. `@types/aws-lambda` supplies the event and invocation-context types req
 
 ### Export a Lambda handler
 
+For `GET /api/profiles/ada` the Lambda event needs to contain `/api/profiles/ada` in `rawPath`. If a gateway rewrites the URL, use the path that reaches the function when defining the contract.
+
 <Collapsible>
-<CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
+<CollapsibleTrigger>Profile lookup for a payload v2 event</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts

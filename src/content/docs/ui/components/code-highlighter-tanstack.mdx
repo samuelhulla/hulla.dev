@@ -6,11 +6,11 @@ description: 'The TanStack highlighter turns source text into tokens that the Co
 import CatalogExample from '@/components/docs/catalog/code-highlighter-tanstack.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Use it when you want to register just the languages your examples need. Choose the grammar for the code in the block, including JSX support for a TSX example.
+A documentation site with a handful of languages can register just those grammars. The grammar determines how the highlighter interprets each token.
 
 ## Examples
 
-Inspect the highlighted TSX, then compare it with the original expression.
+A tag inside a TSX expression looks like HTML, but its attributes can contain JavaScript. Choose a TSX grammar so both parts of the expression get the right colors.
 
 <CatalogExample />
 

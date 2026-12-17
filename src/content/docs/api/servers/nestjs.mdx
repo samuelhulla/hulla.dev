@@ -33,8 +33,10 @@ The application must also install one Nest platform package: `@nestjs/platform-e
 
 ### Register an item controller
 
+Nest needs a controller in a module before it can serve `GET /items/42`. The adapter can build that controller from an existing implementation, including the mapping from `42` to `params.id`.
+
 <Collapsible>
-<CollapsibleTrigger>Create src/api/contract.ts and src/api/server.ts</CollapsibleTrigger>
+<CollapsibleTrigger>Contract and handler for GET /items/:id</CollapsibleTrigger>
 <CollapsibleContent>
 
 ```ts filename="src/api/contract.ts"

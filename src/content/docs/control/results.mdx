@@ -61,7 +61,7 @@ const message = parseCount('twelve').match(
 )
 ```
 
-Try zero, then a negative count. Watch what `unwrap()` gives back on the second call.
+A truthiness check on `unwrap()` gets both edge cases wrong. Zero is falsy, while an error message is usually truthy.
 
 <WorkedExample kind="count" />
 
