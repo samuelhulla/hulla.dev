@@ -104,3 +104,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.catalog-screen .prop-playground > .prop-readout {
+  display: block;
+  background: var(--hulla-code-background);
+  border-radius: 0.6rem;
+  color: var(--color-foreground);
+  padding: 1rem;
+  min-width: 0;
+}
+@container (min-width: 39rem) {
+  .catalog-screen
+    .prop-playground:has(> .prop-controls + .playground-stage + .prop-readout) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    gap: 1rem 1.5rem;
+    & > .prop-controls {
+      grid-column: 1;
+      align-items: end;
+    }
+    & > .playground-stage {
+      grid-area: 1 / 2 / 3 / 3;
+      border-radius: 0.75rem;
+    }
+    & > .prop-readout {
+      grid-column: 1;
+      align-self: start;
+    }
+  }
+}

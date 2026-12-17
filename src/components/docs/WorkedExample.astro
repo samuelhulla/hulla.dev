@@ -1,62 +1,13 @@
 ---
-import Tabs from '@/components/tabs/tabs.astro'
-import TabsList from '@/components/tabs/tabs-list.astro'
-import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
-import TabsContent from '@/components/tabs/tabs-content.astro'
-import { examples } from '@/data/worked-examples'
-import { CornerDownRight } from '@lucide/astro'
+import { Spelling, Count, Merging } from './figures/Worked'
+import type { examples } from '@/data/worked-examples'
+import '@/styles/figures.css'
 type Props = { kind: keyof typeof examples }
 const { kind } = Astro.props
-const cases = examples[kind]
 ---
 
-<div class="docs-example my-7" data-component-boundary>
-  <Tabs defaultValue={cases[0]!.label}>
-    <TabsList aria-label="Compare inputs">
-      {cases.map(({ label }) => (
-        <TabsTrigger value={label}>{label}</TabsTrigger>
-      ))}
-    </TabsList>
-    {cases.map(({ label, input, output, note }) => (
-      <TabsContent value={label}>
-        <div class="trace">
-          <div class="expression">{input}</div>
-          <div class="output">
-            <CornerDownRight aria-hidden="true" size={16} />
-            <samp>{output}</samp>
-          </div>
-          <p>{note}</p>
-        </div>
-      </TabsContent>
-    ))}
-  </Tabs>
+<div data-component-boundary class="lesson-figure py-5">
+  {kind === 'spelling' && <Spelling client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'count' && <Count client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'merging' && <Merging client:visible={{ rootMargin: '320px' }} />}
 </div>
-<style>
-  .trace {
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--color-border);
-    font-size: 0.95rem;
-    line-height: 1.55;
-  }
-  .expression,
-  samp {
-    font:
-      500 0.85rem/1.8 'IBM Plex Mono',
-      monospace;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .expression {
-    color: var(--color-primary-text);
-  }
-  .output {
-    display: grid;
-    grid-template-columns: 1rem 1fr;
-    gap: 0.8rem;
-    margin: 0.5rem 0 1rem;
-  }
-  .output svg {
-    margin-top: 0.25rem;
-    color: var(--color-muted-foreground);
-  }
-</style>

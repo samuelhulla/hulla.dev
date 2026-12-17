@@ -21,6 +21,8 @@
         "@fontsource/inter": "^5.3.0",
         "@fontsource/playfair-display": "^5.3.0",
         "@hulla/api": "2.0.2",
+        "@hulla/api-swr": "2.0.2",
+        "@hulla/api-tanstack-query": "2.0.2",
         "@hulla/args": "0.0.6",
         "@hulla/control": "0.1.1",
         "@hulla/db": "0.5.0",
@@ -305,6 +307,10 @@
     "@fontsource/playfair-display": ["@fontsource/playfair-display@5.3.0", "", {}, "sha512-uJSABalvdWc10fEPppQjQocamT21LEyRfzzWfRfqbkPz+sRv+kKpYDKyluBUskvJREkJTos9epj1WjQROGu99Q=="],
 
     "@hulla/api": ["@hulla/api@2.0.2", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-zvJRTjimJnn09Jq8YyedZpuToopdleQLUISf1vTPfy46mAFG3xLdTDzJykiUE8vOU+oJ98VigwXKVDQMjUh7Og=="],
+
+    "@hulla/api-swr": ["@hulla/api-swr@2.0.2", "", { "peerDependencies": { "@hulla/api": "^2.0.2" } }, "sha512-fi6K7OMZbOGK+ClHdHlFGuGNK0RXxhFNuQv5ZhmFkwzLMJmmxOh/XdElX9Kdc9mAng/5gCbf7oomrahC7OHspw=="],
+
+    "@hulla/api-tanstack-query": ["@hulla/api-tanstack-query@2.0.2", "", { "peerDependencies": { "@hulla/api": "^2.0.2" } }, "sha512-roE0pYONpUqhYOMYYcdkz4C8k//CClItczE9xT16QUGFkouXMLtbFSPOm+iAFDV+Q7t07zoCGkdIdtAAm++YIQ=="],
 
     "@hulla/args": ["@hulla/args@0.0.6", "", { "peerDependencies": { "zod": ">=3.0.0" } }, "sha512-/mclK7JYW/AQTCJ/SC41enTdmP2HiNj5YQgHkUzdqa314lf+ozuxNUJDY9mdCrrzN+4f9wGEgFB61ONYbfSlgQ=="],
 

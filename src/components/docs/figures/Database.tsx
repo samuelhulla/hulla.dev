@@ -2,12 +2,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { Input } from '@/components/input'
 import { Button } from '@/components/button'
 import { Choice, Feedback, Route } from './Parts'
-import DatabasePlayground from '@/components/site/DatabasePlayground'
 import '@/styles/playgrounds.css'
-
-export function Live() {
-  return <DatabasePlayground />
-}
 
 export function Ranges() {
   const [change, set] = createSignal('Original')
@@ -60,7 +55,13 @@ export function Ranges() {
   )
 }
 export function Prediction() {
-  const [stage, set] = createSignal(0)
+  const [stage, set] = createSignal(2)
+  const stages = [
+    'Before edits',
+    'First pending',
+    'Second saved',
+    'First resolved',
+  ]
   const [outcome, choose] = createSignal('Reject')
   const pending = () => stage() === 1 || stage() === 2
   const confirmed = () => stage() === 3 && outcome() === 'Commit'
@@ -74,19 +75,18 @@ export function Prediction() {
           value={outcome()}
           choose={(v) => {
             choose(v)
-            set(0)
+            set(3)
           }}
+          showLabel
         />
-        <Button size="sm" onClick={() => set((s) => (s + 1) % 4)}>
-          {
-            [
-              'Check the first task',
-              'Save the second task',
-              'Resolve the first write',
-              'Start over',
-            ][stage()]
-          }
-        </Button>
+      </div>
+      <div class="mb-4">
+        <Choice
+          label="Concurrent writes"
+          values={stages}
+          value={stages[stage()]}
+          choose={(v) => set(stages.indexOf(v))}
+        />
       </div>
       <div class="fig-split fig-ledger">
         <For each={['Last confirmed', 'What you see']}>
@@ -111,11 +111,11 @@ export function Prediction() {
       </div>
       <Feedback>
         {stage() === 0
-          ? 'Pick how the first write will end. Step through two overlapping edits.'
+          ? 'Neither task has been checked. The list still matches the last confirmed result.'
           : stage() === 1
             ? 'The browser draws the first checkmark before the server replies.'
             : stage() === 2
-              ? 'The second task is now confirmed. The first checkmark is still a prediction.'
+              ? 'The server has saved Print labels while Pack prints is pending. Choose an outcome for the first write to see which checkmark survives.'
               : outcome() === 'Commit'
                 ? 'Once the query sees the first commit, the confirmed row replaces the prediction.'
                 : outcome() === 'Reject'

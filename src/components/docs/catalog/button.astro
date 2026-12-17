@@ -109,7 +109,7 @@ const buttonVariants = [
     </div>
 
     <code class="prop-readout" data-prop-readout aria-live="polite">
-      &lt;Button variant="primary" size="md" /&gt;
+      &lt;Button variant="primary" size="md"&gt;Preview action&lt;/Button&gt;
     </code>
   </div>
 </ComponentPreview>
@@ -137,7 +137,12 @@ const buttonVariants = [
 
     const readout = preview.querySelector<HTMLElement>('[data-prop-readout]')
     if (readout) {
-      readout.textContent = `<Button variant="${variant}" size="${size}"${disabled ? ' disabled' : ''} />`
+      readout.textContent = `<Button
+  variant="${variant}"
+  size="${size}"${disabled ? '\n  disabled' : ''}
+>
+  Preview action
+</Button>`
     }
   }
 

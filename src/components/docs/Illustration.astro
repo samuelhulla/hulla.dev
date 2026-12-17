@@ -1,21 +1,25 @@
 ---
+import { profileKeys } from '@/lib/demos/query-keys'
+import QueryKey from './figures/QueryKey'
 import {
   Conflict,
   Service,
-  Live,
   Ranges,
   Prediction,
   Offline,
 } from './figures/Database'
 import {
-  QueryKey,
   Paths,
   ResponseType,
   Contract,
+  ErrorModes,
   Caller,
   ProfileRequest,
   Dates,
 } from './figures/Requests'
+import ReadModes from './figures/ReadModes'
+import InstallGraph from './figures/InstallGraph'
+import { componentImports } from '@/lib/component-imports'
 import { Classes, Variants, Registry, Theming } from './figures/Design'
 import { Arguments, Branch, Cache, Port } from './figures/Values'
 import { MousePointerClick, Link2 } from '@lucide/astro'
@@ -28,6 +32,8 @@ type Props = {
     | 'service'
     | 'paths'
     | 'response'
+    | 'error-modes'
+    | 'install'
     | 'live'
     | 'ranges'
     | 'prediction'
@@ -48,6 +54,17 @@ type Props = {
   summary: string
 }
 const { kind, title, summary } = Astro.props
+const plans =
+  kind === 'install' &&
+  Object.fromEntries(
+    ['date-picker', 'time-picker', 'dialog', 'select'].map((name) => [
+      name,
+      {
+        astro: componentImports(name, 'astro').parts,
+        'react-native': componentImports(name, 'react-native').parts,
+      },
+    ])
+  )
 ---
 
 <figure
@@ -66,7 +83,13 @@ const { kind, title, summary } = Astro.props
     </a>
   </figcaption>
   {kind === 'conflict' && <Conflict client:visible={{ rootMargin: '320px' }} />}
-  {kind === 'live' && <Live client:visible={{ rootMargin: '320px' }} />}
+  {plans && (
+    <InstallGraph plans={plans} client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'error-modes' && (
+    <ErrorModes client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'live' && <ReadModes client:visible={{ rootMargin: '320px' }} />}
   {kind === 'ranges' && <Ranges client:visible={{ rootMargin: '320px' }} />}
   {kind === 'prediction' && (
     <Prediction client:visible={{ rootMargin: '320px' }} />
@@ -94,7 +117,11 @@ const { kind, title, summary } = Astro.props
     <ResponseType client:visible={{ rootMargin: '320px' }} />
   )}
   {(kind === 'swr' || kind === 'query') && (
-    <QueryKey library={kind} client:visible={{ rootMargin: '320px' }} />
+    <QueryKey
+      library={kind}
+      keys={profileKeys(kind)}
+      client:visible={{ rootMargin: '320px' }}
+    />
   )}
   <noscript>
     <p class="fig-note">{summary}</p>

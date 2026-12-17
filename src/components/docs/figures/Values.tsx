@@ -2,16 +2,15 @@ import { createSignal, createMemo, For, Show } from 'solid-js'
 import { err, ok, type Result } from '@hulla/control'
 import { flag, option, parser, positional } from '@hulla/args'
 import { z } from 'zod'
-import { Button } from '@/components/button'
-import { Input } from '@/components/input'
-import { Choice, Feedback, Route } from './Parts'
+import { EditInput, SampleCode } from './Comparison'
+import { Choice, Feedback } from './Parts'
 
 export function Branch() {
-  const [id, pick] = createSignal('User 1')
+  const [id, pick] = createSignal('Found')
   const trace = createMemo(() => {
     const calls: string[] = []
     const found: Result<{ name: string }, Error> =
-      id() === 'User 1' ? ok({ name: ' Sam ' }) : err(new Error('Unknown ID'))
+      id() === 'Found' ? ok({ name: ' Sam ' }) : err(new Error('Unknown ID'))
     const result = found
       .map((user) => {
         calls.push('map')
@@ -33,13 +32,20 @@ export function Branch() {
     <>
       <div class="fig-row">
         <Choice
-          values={['User 1', 'User 2']}
+          values={['Found', 'Missing']}
           value={id()}
           choose={pick}
           label="Look up a user"
         />
-        <code>findUser({id() === 'User 1' ? 1 : 2})</code>
+        <code>findUser({id() === 'Found' ? 1 : 2})</code>
       </div>
+      <SampleCode
+        label="Transform the lookup"
+        code={`const id = ${id() === 'Found' ? 1 : 2}
+findUser(id)
+  .map(user => user.name.trim())
+  .mapErr(error => 'User ' + id + ': ' + error.message)`}
+      />
       <div class="fig-fork fig-paper">
         <For each={['map', 'mapErr']}>
           {(call, i) => (
@@ -56,7 +62,7 @@ export function Branch() {
         <samp>{trace().value}</samp>
       </div>
       <Feedback>
-        {id() === 'User 1'
+        {id() === 'Found'
           ? 'The lookup succeeded. map trims the name and mapErr passes that success through.'
           : 'The lookup failed. map never touches the missing user. mapErr changes the message and keeps the error branch.'}
       </Feedback>
@@ -100,29 +106,29 @@ export function Arguments() {
   })
   return (
     <>
-      <div class="fig-row">
-        <code>copy</code>
-        <Input
-          aria-label="Arguments to copy"
-          class="min-w-0 flex-1 font-mono"
-          value={text()}
-          onInput={(e) => edit(e.currentTarget.value)}
-        />
-      </div>
-      <div class="fig-row-tools mb-3">
-        <For
-          each={[
-            'draft.txt --output final.txt -q',
-            'draft.txt --output=copy.txt',
-            'draft.txt',
-          ]}>
-          {(v, i) => (
-            <Button size="sm" variant="outline" onClick={() => edit(v)}>
-              {['All three', 'Inline value', 'Source only'][i()]}
-            </Button>
-          )}
-        </For>
-      </div>
+      <EditInput
+        label="Arguments after copy"
+        value={text()}
+        edit={edit}
+        samples={{
+          'All three': 'draft.txt --output final.txt -q',
+          'Inline value': 'draft.txt --output=copy.txt',
+          'Source only': 'draft.txt',
+        }}
+      />
+      <SampleCode
+        label="Parser declarations"
+        code={`const copy = parser({
+  name: 'copy',
+  arguments: [
+    positional({ name: 'source' }),
+    option({ name: 'output' }),
+    flag({ name: 'quiet' }),
+  ],
+  settings: { caseSensitive: true },
+})
+copy.parse(${JSON.stringify(text().trim() ? text().trim().split(/\s+/) : [])})`}
+      />
       <Show
         when={parsed().tokens}
         fallback={<Feedback>{parsed().error}</Feedback>}>
@@ -132,7 +138,7 @@ export function Arguments() {
               {([kind, name, argument]) => (
                 <div>
                   <code data-blue>
-                    {kind}('{name}')
+                    {kind} · {name}
                   </code>
                   <samp>{argument.detected ? argument.raw : 'omitted'}</samp>
                   <code data-good>→ {String(argument.value)}</code>
@@ -143,8 +149,9 @@ export function Arguments() {
         )}
       </Show>
       <Feedback>
-        Each space starts a new token in this example. The parser reads the
-        arguments here without copying a file.
+        The middle column shows the words consumed by each declaration. An
+        omitted flag becomes false, while an omitted option has no value. This
+        example splits on whitespace and never copies a file.
       </Feedback>
     </>
   )
@@ -198,68 +205,43 @@ export function Port() {
   )
 }
 export function Cache() {
-  const [policy, set] = createSignal('commit')
   const [state, choose] = createSignal('Branch moved')
   const hit = () => state() !== 'Empty cache'
-  const refresh = () =>
-    !hit() ||
-    policy() === 'always' ||
-    (policy() === 'commit' && state() === 'Branch moved')
   const head = () => (state() === 'Branch moved' ? 'b72' : 'a31')
-  const check = () => policy() === 'commit' && hit()
+  const downloads = (policy: string) =>
+    !hit() || policy === 'always' || (policy === 'commit' && head() !== 'a31')
   return (
     <>
-      <div class="fig-row">
-        <Choice
-          label="Previously cached branch"
-          values={['Unchanged', 'Branch moved', 'Empty cache']}
-          choose={choose}
-          value={state()}
-        />
-        <code>update: '{policy()}'</code>
-      </div>
-      <Route
-        points={[
-          {
-            title: 'Remote',
-            detail: 'main · ' + head(),
-            icon: 'server',
-            muted: !check() && !refresh(),
-          },
-          {
-            title: 'Cache',
-            icon: 'folder',
-            detail: refresh()
-              ? (hit() ? 'replace · ' : 'save · ') + head()
-              : 'reuse · a31',
-          },
-          {
-            title: 'Output',
-            icon: 'file',
-            detail: 'copy · ' + (refresh() ? head() : 'a31'),
-          },
-        ]}
-        edges={[refresh() ? 'download' : check() ? 'check' : '', 'copy']}
+      <Choice
+        label="Snapshot available"
+        values={['Unchanged', 'Branch moved', 'Empty cache']}
+        choose={choose}
+        value={state()}
       />
       <div class="fig-row">
-        <Choice
-          label="Update policy"
-          values={['commit', 'always', 'never']}
-          value={policy()}
-          choose={set}
-        />
-        <samp>{refresh() ? '1 download' : '0 downloads'}</samp>
+        <code>Cached · {hit() ? 'a31' : 'empty'}</code>
+        <code>Remote main · {head()}</code>
+      </div>
+      <div class="fig-stack" aria-live="polite">
+        <For each={['never', 'commit', 'always']}>
+          {(policy) => (
+            <div>
+              <code>update: '{policy}'</code>
+              <span>
+                {policy === 'commit' && hit() ? 'Check SHA → ' : ''}
+                {downloads(policy) ? 'Download' : 'Reuse'}
+              </span>
+              <samp data-blue>Copy {downloads(policy) ? head() : 'a31'}</samp>
+            </div>
+          )}
+        </For>
       </div>
       <Feedback>
         {!hit()
-          ? 'No snapshot exists. All three policies need the network for this first download.'
-          : policy() === 'always'
-            ? 'The old snapshot is ignored. Even an unchanged branch downloads again.'
-            : policy() === 'never'
-              ? 'The saved snapshot of main is copied without checking whether the branch moved.'
-              : refresh()
-                ? 'The remote commit differs from a31. The cache and the new copy both use b72.'
-                : 'Checking main returned a31, so the existing files can be reused.'}
+          ? 'An empty cache requires a download even with never. This option cannot guarantee offline operation.'
+          : head() === 'a31'
+            ? 'Only always downloads the archive again. The commit check still contacts the remote.'
+            : 'The simulation starts with the same snapshot for all three calls. Only never copies the older revision.'}
       </Feedback>
     </>
   )

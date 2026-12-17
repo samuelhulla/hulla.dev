@@ -1,4 +1,5 @@
-import { createSignal, For } from 'solid-js'
+import { Compare, Side, SampleCode } from './Comparison'
+import { createSignal, createResource, Show, For } from 'solid-js'
 import { Choice, Feedback, Route } from './Parts'
 import CodeMirrorSurface from '@/components/site/CodeMirrorSurface'
 import ApiPlayground from '@/components/site/ApiPlayground'
@@ -195,6 +196,16 @@ export function Paths() {
         value={op()}
         choose={set}
       />
+      <div class="mt-3">
+        <SampleCode
+          label="Router in contract.ts"
+          code={`users: router('${route()}', {
+  routes: {
+    ${key()}: route.get('/:id', { params: userParams, responses }),
+  },
+})`}
+        />
+      </div>
       <div class="fig-split fig-ledger mt-3">
         <div>
           <span class="fig-label">Client call</span>
@@ -226,62 +237,59 @@ export function Paths() {
   )
 }
 
-export function QueryKey(props: { library: 'swr' | 'query' }) {
-  const levels = ['Prefix', 'Router', 'Route', 'Input'] as const
-  const [level, setLevel] = createSignal<(typeof levels)[number]>('Input')
-  const [user, choose] = createSignal('user-1')
-  const index = () => levels.indexOf(level())
-  const segments = () => [
-    "'api'",
-    "'users'",
-    "'byId'",
-    "{ params: { id: '" + user() + "' } }",
-  ]
-  const expression = () =>
-    [props.library, 'users', 'byId'].slice(0, index() + 1).join('.') +
-    '.queryKey(' +
-    (index() === 3 ? segments()[3] : '') +
-    ')'
-  const notes = () =>
-    [
-      "The prefix names this cache. It won't appear in the request URL.",
-      'All the users routes share these first two segments, including rename.',
-      'Both profiles use the same route. Choose Input to see how the cache distinguishes them.',
-      'A different ID changes the last segment. The cache can keep both profiles even though the same function loaded them.',
-    ][index()]
+export function ErrorModes() {
+  const [scenario, choose] = createSignal('Missing project')
+  const [pair] = createResource(scenario, async (value) => {
+    const { compareErrors } = await import('@/lib/demos/error-modes')
+    return compareErrors(
+      value === 'Missing project' ? 'missing' : 'docs',
+      value === 'Disconnected'
+    )
+  })
   return (
     <>
-      <div class="fig-row">
-        <Choice
-          label="Build a key through"
-          values={levels}
-          value={level()}
-          choose={setLevel}
-        />
-        <Choice
-          label="Profile"
-          values={['user-1', 'user-2']}
-          value={user()}
-          choose={choose}
-          disabled={index() !== 3}
+      <Choice
+        label="Lookup"
+        value={scenario()}
+        choose={choose}
+        values={['Found', 'Missing project', 'Disconnected']}
+      />
+      <div class="mt-4">
+        <SampleCode
+          label="Shared call"
+          code={`const result = await api.project({ params: { id: '${scenario() === 'Missing project' ? 'missing' : 'docs'}' } })`}
         />
       </div>
-      <div class="fig-paper p-4">
-        <code>{expression()}</code>
-        <div class="fig-segments">
-          <samp>[</samp>
-          <For each={segments().slice(0, index() + 1)}>
-            {(item, i) => (
-              <samp classList={{ 'fig-match': i() === index() }}>
-                {item}
-                {i() === index() ? '' : ','}
-              </samp>
-            )}
-          </For>
-          <samp>]</samp>
-        </div>
-      </div>
-      <Feedback>{notes()}</Feedback>
+      <Compare>
+        <For each={['Default client', 'Throw mode']}>
+          {(label, i) => {
+            const row = () => (pair.loading ? undefined : pair()?.[i()])
+            return (
+              <Side
+                label={label}
+                code={
+                  i()
+                    ? `createClient(contract, {\n  transport,\n  errorMode: 'throw',\n})`
+                    : 'createClient(contract, { transport })'
+                }
+                result={row()?.label ?? 'Calling…'}>
+                <Show when={row()}>
+                  {(r) => (
+                    <SampleCode label={'Values in ' + label} code={r().code} />
+                  )}
+                </Show>
+              </Side>
+            )
+          }}
+        </For>
+      </Compare>
+      <Feedback>
+        {scenario() === 'Missing project'
+          ? 'The handler returned the same declared 404 to both clients. Read the ID on result.body.data in the first client or on the caught error in the second.'
+          : scenario() === 'Disconnected'
+            ? 'This transport throws before reaching the handler. Neither client gets an HTTP status, so a status check alone would miss this failure.'
+            : 'Both clients resolve with a project. Throw mode changes what TypeScript lets you assume on the next line because declared errors go to catch.'}
+      </Feedback>
     </>
   )
 }

@@ -40,10 +40,22 @@ const id = component.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-') + '-preview'
   <slot />
 </div>
 <script>
+  const pending = new Set(
+    document.querySelectorAll<HTMLElement>('.catalog-screen .prop-readout')
+  )
   for (const tabs of document.querySelectorAll('[data-example-tabs]')) {
     tabs.addEventListener('hulla-tabs-value-change', (event) => {
       if (event.target !== tabs) return
       const mode = (event as CustomEvent).detail.value
+      if (mode === 'props') {
+        for (const output of pending) {
+          if (!tabs.contains(output)) continue
+          pending.delete(output)
+          void import('@/lib/preview-code').then(({ highlightPreview }) =>
+            highlightPreview(output)
+          )
+        }
+      }
       tabs.dispatchEvent(
         new CustomEvent('previewmodechange', {
           bubbles: true,

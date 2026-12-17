@@ -1,11 +1,18 @@
 import { For, createSignal, Show } from 'solid-js'
 import { Input } from '@/components/input'
-import { Checkbox } from '@/components/checkbox'
+import { Presets } from '@/components/site/ExampleControls'
 import registry from '@/data/generated/registry.json'
 import { componentGroups } from '@/data/component-groups'
 export default function FamilyFinder() {
   const [term, search] = createSignal('')
-  const [native, setNative] = createSignal(false)
+  const targets = {
+    All: 'all',
+    Astro: 'astro',
+    React: 'react',
+    Solid: 'solid',
+    'React Native': 'react-native',
+  } as const
+  const [platform, setPlatform] = createSignal<keyof typeof targets>('All')
   const filtered = () =>
     componentGroups
       .map((group) => ({
@@ -13,8 +20,9 @@ export default function FamilyFinder() {
         items: group.entries.filter((item) => {
           const id = item.href.split('/').pop()!
           return (
-            (!native() || id in registry['react-native']) &&
-            (item.title + ' ' + id)
+            (targets[platform()] === 'all' ||
+              id in registry[targets[platform()] as keyof typeof registry]) &&
+            (item.title + ' ' + id + ' ' + item.description)
               .toLowerCase()
               .replace(/[- ]/g, '')
               .includes(term().trim().toLowerCase().replace(/[- ]/g, ''))
@@ -29,34 +37,36 @@ export default function FamilyFinder() {
           <Input
             type="search"
             aria-label="Find a component"
-            placeholder="Find a component…"
+            placeholder="Search by name or use, e.g. date…"
             value={term()}
             onInput={(e) => search(e.currentTarget.value)}
           />
         </div>
-        <label class="inline-flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={native()}
-            onChange={(e) => setNative(e.currentTarget.checked)}
-          />
-          Supports React Native
-        </label>
+        <Presets
+          label="Framework"
+          values={Object.keys(targets) as (keyof typeof targets)[]}
+          value={platform()}
+          choose={setPlatform}
+        />
       </div>
       <Show when={!filtered().length}>
-        No match. Clear the filter to browse every family.
+        No components match. Try another term or choose All.
       </Show>
       <For each={filtered()}>
         {(group) => (
           <section class="border-border border-t py-5">
             <strong class="font-semibold">{group.title}</strong>
-            <div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+            <div class="mt-4 grid gap-x-5 gap-y-4 sm:grid-cols-2">
               <For each={group.items}>
                 {(item) => (
                   <a
                     href={item.href}
-                    title={item.description}
+
                     class="text-primary-text text-sm underline-offset-4 hover:underline">
                     {item.title}
+                    <span class="text-muted-foreground mt-1 block text-[0.82rem] leading-5">
+                      {item.description}
+                    </span>
                   </a>
                 )}
               </For>

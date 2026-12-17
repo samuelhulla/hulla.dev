@@ -1,3 +1,6 @@
+import { compareErrors } from '../src/lib/demos/error-modes'
+import { profileKeys } from '../src/lib/demos/query-keys'
+import { componentImports } from '../src/lib/component-imports'
 import { inspectProfile } from '../src/lib/demos/profile'
 import { checkQuery } from '../src/lib/demos/query-editor'
 import { describe, expect, test } from 'bun:test'
@@ -246,5 +249,42 @@ describe('package benefit demonstrations', () => {
       expect(previewArguments(args).error).toBeTruthy()
       expect(previewArguments(args).values).toBeUndefined()
     }
+  })
+})
+
+describe('side-by-side examples', () => {
+  test('a declared failure resolves only on the default client', async () => {
+    const labels = async (id: string, disconnected = false) =>
+      (await compareErrors(id, disconnected)).map((r) => r.label)
+    expect(await labels('docs')).toEqual(['Resolved · 200', 'Resolved · 200'])
+    expect(await labels('missing')).toEqual([
+      'Resolved · 404',
+      'Rejected · declared error',
+    ])
+    expect(await labels('docs', true)).toEqual([
+      'Rejected · transport',
+      'Rejected · transport',
+    ])
+  })
+  test('the two integrations generate distinct read keys under one prefix', () => {
+    for (const library of ['swr', 'query'] as const) {
+      const keys = profileKeys(library)
+      expect(keys.route).toEqual(['api', 'users', 'byId'])
+      expect(keys.first).toEqual([...keys.route, { params: { id: 'user-1' } }])
+      expect(keys.second).toEqual([...keys.route, { params: { id: 'user-2' } }])
+    }
+  })
+  test('the date picker counts shared dependencies once per target', () => {
+    const web = componentImports('date-picker', 'astro').parts
+    expect(web.filter((p) => p.name === 'button')).toEqual([
+      { name: 'button', via: ['date-picker', 'time-picker'] },
+    ])
+    expect(web).toContainEqual({ name: 'input', via: ['time-picker'] })
+    expect(
+      componentImports('date-picker', 'react-native').parts.some(
+        (p) => p.name === 'time-picker'
+      )
+    ).toBe(false)
+    expect(componentImports('input', 'astro').parents).toContain('time-picker')
   })
 })
