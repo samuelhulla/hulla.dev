@@ -113,7 +113,10 @@ const editUrl = `https://github.com/samuelhulla/hulla.dev/edit/master/${contentP
                 </BreadcrumbItem>
               )}
           </Breadcrumbs>
-          <TableOfContentsSection id="docs-page-title" label="Overview">
+          <TableOfContentsSection
+            id="docs-page-title"
+            label={frontmatter.title}
+            data-doc-depth="1">
             <header class="docs-page-heading">
               <div class="page-meta">
                 <img
