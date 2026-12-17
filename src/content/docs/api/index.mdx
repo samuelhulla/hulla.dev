@@ -1,58 +1,52 @@
 ---
 title: '@hulla/api'
-description: '@hulla/api is a TypeScript library for building HTTP APIs. The client and server share a description of each route called a contract.'
+description: '@hulla/api lets you define an HTTP route once and use it to type-check both the server that handles requests and the client that calls it.'
 ---
 
 import Illustration from '@/components/docs/Illustration.astro'
-
 import PathPicker from '@/components/docs/PathPicker.astro'
 
-import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+Suppose your profile page reads `user.name`. If the server starts returning `displayName` instead, the page can break even though both projects still compile.
 
-A [contract](/docs/api/core/contracts) describes what callers can send and which responses they can receive. If you rename a field, TypeScript points out the places in both applications that still use the old name. You can also add a schema to check incoming data at runtime.
-
-## How validation works
-
-In this example, a booking endpoint accepts a seat number. The server checks that the number is valid before it tries to reserve the seat. A valid number can still refer to a seat someone else booked.
-
-The JSON string `"7"` fails validation. The number `7` reaches the handler, which can return a ticket or report a conflict. Change the upper limit to `6` to see how the same number fails before the handler runs.
-
-<PackageDemoFrame kind="api" compact class="my-8" />
-
-### Handling different responses
-
-Here’s how the caller handles the two outcomes. The status tells TypeScript which field it can read.
-
-```ts {3}
-const reply = await client.reserve({ body: { seat: 7 } })
-
-if (reply.status === 201) {
-  console.log('Ticket', reply.body.ticket)
-} else {
-  console.log('Already booked', reply.body.taken)
-}
-```
-
-Try reading `reply.body.ticket` in the second branch. TypeScript catches the mistake because the route declares a different body for each status. [Build the booking endpoint](/guides/api/reservations) to see how the server makes that promise.
+With `@hulla/api`, the two projects import the same [contract](/docs/api/core/contracts). It’s a TypeScript object that describes the request and the response for each route. When you change the contract, TypeScript shows you which parts of each project need to change.
 
 ## Changing a shared contract
 
-Suppose you rename the `name` field of a profile to `displayName`. The handler still returns the old field, and a client still tries to read it. Both applications import the same [contract](/docs/api/core/contracts), so TypeScript can flag both mistakes before either application runs.
-
 <Illustration
   kind="contract"
-  title="Edit the profile response"
-  summary="Rename the field in the contract. TypeScript flags the old name in server.ts and profile.ts until both use the new field."
+  title="GET /profile"
+  summary="Rename name to displayName in the response. The handler must return the new field and the client must read it. Making the field optional instead only affects the client."
 />
 
-Type checking only covers code you compile against that version of the contract. If older clients are still in use, keep the old field available until they’ve upgraded.
+### Which changes break a caller?
 
-## Choosing a connection
+Renaming `name` affects both files. The [handler](/docs/api/core/servers) returns an object with the wrong key, and the [client](/docs/api/core/clients) reads a property that no longer exists.
 
-<PathPicker kind="api" />
+Making `name` optional has a different effect. The server can keep returning a name. The client now needs to handle a profile without one before calling `toUpperCase()`.
+
+> [!TIP] Shipping a rename in stages
+> A client already installed on someone’s phone still reads `name`. Return both fields while you update callers. Remove the old field once those clients have upgraded.
+
+<span id="how-validation-works" class="block scroll-mt-24" aria-hidden="true" />
 
 ## Checking incoming data
 
-Use a [schema](/docs/api/core/request-transport) for input you receive from another process. A TypeScript type alone can’t check the contents of an HTTP body. When you need the caller to get a real `Date` back from a JSON response, add a [codec](/docs/api/core/value-round-trips).
+TypeScript checks code you compile. Anyone can still send arbitrary JSON to a public endpoint. A [request schema](/docs/api/mental-model) lets the server check that JSON before passing it to your function. You can also use a schema to [convert the input](/docs/api/core/request-transport), for example to trim a display name before saving it.
 
-Start with [a booking request](/docs/api/mental-model) or [install the core package](/docs/api/installation). For an existing 1.x project, see [migrating a route to 2.x](/docs/api/start/migration).
+<span
+  id="handling-different-responses"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Handling different responses
+
+One route can return different data for each status. For example, a successful reservation returns a ticket, while a conflict identifies the seat that’s taken. [Try both outcomes](/guides/api/reservations) to see how checking the status changes the fields available to the caller.
+
+## Choosing a connection
+
+The contract stays the same whether you call a handler in a test or from a browser. Choose a connection based on where the code runs.
+
+<PathPicker kind="api" />
+
+[Install the package](/docs/api/installation) or [build a task API](/guides/api/quick-start). If you already use 1.x, see [migrating a route to 2.x](/docs/api/start/migration).

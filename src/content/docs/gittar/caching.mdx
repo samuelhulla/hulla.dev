@@ -40,7 +40,7 @@ If you omit `outDir`, the returned paths point into the cache. Editing those fil
 
 ## Decide when to check the remote
 
-In this simulation, the cached copy of `main` came from commit `a31`. Compare the policies after someone pushes `b72`, then try the same copy with an empty cache.
+For a moving branch like `main`, a cached copy can be older than the remote. Use `commit` if you need the latest revision and can afford a remote check. Use `never` to reuse an existing snapshot without checking for changes.
 
 <Illustration
   kind="cache"

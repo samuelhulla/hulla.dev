@@ -9,7 +9,7 @@ Use it in a project generator when you need the files from a template without th
 
 ## How the cache works
 
-Make two copies in the simulation. Change `update` to `always` and check the download count. For an existing folder, [protect edits on the next import](/guides/gittar/review).
+The `update` option controls how often a download happens. For example, `commit` checks whether the branch has moved before reusing a snapshot. That check says nothing about files you’ve edited in the destination. [Protect those edits separately](/guides/gittar/review).
 
 <PackageDemoFrame kind="gittar" class="my-8" />
 

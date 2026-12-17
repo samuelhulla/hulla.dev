@@ -349,7 +349,7 @@ function packageDemo(node: LooseNode): LooseNode[] {
         strong([text('Interactive example: ')]),
         text(
           kind === 'api'
-            ? 'Send seat 0, then book seat 7 twice. Compare 400, 201 and 409.'
+            ? 'Reserve A7 twice. Status 201 gives the caller a ticket and 409 identifies the taken seat. Seat 13 fails validation before the handler runs.'
             : ((
                 {
                   control:
@@ -367,7 +367,7 @@ function packageDemo(node: LooseNode): LooseNode[] {
     ? [{ type: 'code', lang: preview.language, value: preview.code }]
     : []
   const boundaries: Record<string, string> = {
-    api: 'The Fetch handler checks the request in this tab. It makes no network request to an API. A separate profile example uses a real TypeScript compiler. Both shortcuts replace the editor contents.',
+    api: 'A real TypeScript compiler checks the profile handler and the client against the response contract. It makes no network request to an API. The presets replace all three files.',
     db: 'Edit a row in SQLite or change the filter. This example uses an in-memory database and does not connect to PostgreSQL. Reloading clears the orders.',
     style:
       'The editor runs the style module in a worker using @hulla/style and cn. If an edit fails, the preview keeps its last working result.',

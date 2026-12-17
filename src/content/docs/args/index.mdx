@@ -11,7 +11,7 @@ Describe the arguments your command accepts, then pass the user’s input to `pa
 
 A label printer needs a positive number of copies. The terminal passes `--count 2` as two strings. The parser can turn the second string into a number before the printer starts.
 
-Clear the count option to try the printer default. An invalid count should stop the job even when a default is available.
+A missing count means the printer can use its usual setting. If the user supplies an invalid count, falling back silently could print the wrong number of labels.
 
 <PackageDemoFrame kind="args" compact class="my-8" />
 

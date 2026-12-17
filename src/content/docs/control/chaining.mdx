@@ -9,7 +9,7 @@ Use these methods when a caller needs a different representation of an existing 
 
 ## Which callback runs?
 
-User 1 has a name with extra spaces. User 2 doesn’t exist. Switch IDs to see which callback runs.
+The lookup can return either a name or an error. You can trim the name with `map` and add context to the error with `mapErr`. Only one callback runs for each lookup.
 
 <Illustration
   kind="branch"

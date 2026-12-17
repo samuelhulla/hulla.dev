@@ -200,6 +200,8 @@ Use this conversion when writing an HTTP error for a caller outside the typed AP
 
 ## What happens when two calls compete?
 
+A conflict can be a normal return value. When a booking route declares `409` in `responses`, the caller can check `reply.status` and use `reply.body.taken` to highlight the unavailable seat. An invalid seat number fails earlier, before either declared response can be returned.
+
 <PackageDemoFrame kind="api" compact class="my-7" />
 
 The [reservation guide](/guides/api/reservations) shows how to return a `409` when someone has already booked the seat and how to test the response over HTTP.

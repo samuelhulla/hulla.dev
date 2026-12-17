@@ -9,9 +9,7 @@ Use `cn()` to combine classes that depend on the current state. When several com
 
 ## How a variant changes the output
 
-A variant can supply a default like `px-4`. If a caller also passes `px-6`, the composer determines which classes reach the element. The example uses a [Tailwind-aware composer](/docs/style/custom-merging) that keeps the last conflicting value.
-
-Change the compact spacing or remove the composer by replacing `style({ composer: mergeClasses })` with `style()`. Compare the output before and after the caller overrides the padding.
+Suppose a compact button uses `px-4`, and a table cell needs `px-6` instead. With a [Tailwind-aware composer](/docs/style/custom-merging), the caller’s `px-6` replaces `px-4`. Without one, both classes reach the element and the order of the CSS rules determines its padding.
 
 <PackageDemoFrame kind="style" class="my-8" />
 

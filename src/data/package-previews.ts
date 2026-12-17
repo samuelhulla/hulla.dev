@@ -16,25 +16,20 @@ export const packagePreviews: Record<DocPackage['kind'], PackagePreview> = {
   api: {
     purpose: 'HTTP contracts',
     summary: 'Define a route once and type-check both the server and client.',
-    headline: 'Which requests reach the handler?',
+    headline: 'Change a profile response',
     description:
-      'The booking route checks seat numbers before it looks up a reservation.',
+      'The handler returns a profile and the client displays the name. TypeScript checks both against the same route.',
     useCase: 'APIs shared by web apps, services, and desktop processes.',
     caption:
-      'Change the validation rule for a booking or rename a field in the profile contract.',
+      'See which code breaks when a field is renamed and which still works when that field becomes optional.',
     demo: 'api',
     language: 'ts',
-    code: `import { defineContract, request, response, route } from '@hulla/api'
-import { z } from 'zod'
+    code: `import { defineContract, response, route } from '@hulla/api'
 
 export const contract = defineContract({
   routes: {
-    reserve: route.post('/seats', {
-      body: request.json(z.object({seat:z.number().int().min(1).max(12)})),
-      responses: {
-        201: response.json<{ ticket: string }>(),
-        409: response.json<{ taken: number }>(),
-      },
+    profile: route.get('/profile', {
+      responses: { 200: response.json<{ name: string }>() },
     }),
   },
 })`,

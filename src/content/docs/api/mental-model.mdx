@@ -1,69 +1,93 @@
 ---
 title: How a request works
-description: 'When a request arrives, @hulla/api checks it against the route’s schema before running your handler. The handler decides how to respond.'
+description: 'A route’s contract determines what the client can send and what the handler receives. A schema can make those two values different.'
 ---
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Put rules that apply to every request in the [contract](/docs/api/core/contracts). Keep decisions that depend on the current state of your application in the [handler](/docs/api/core/servers).
+A profile form sends `{ "name": "  Ada  " }`. Your application wants to save `"Ada"` as `displayName`. You can describe that conversion in the contract, so every caller uses the same public field and the handler receives a value ready to save.
 
-## Example of a seat reservation
+<span id="try-seats" class="block scroll-mt-24" aria-hidden="true" />
 
-In a row with twelve seats, the schema can reject seat 13 immediately. To decide whether seat 7 is available, the handler has to look up existing bookings. Try an invalid number and then reserve the same available seat twice.
+## What reaches the handler?
 
 <Illustration
-  kind="seats"
-  title="Follow a reservation through the server"
-  summary="Seat 13 fails validation before the handler runs. A first request for seat 7 returns 201. Repeating it reaches the handler and returns 409."
+  kind="profile"
+  title="Compare three declarations for PATCH /profile"
+  summary="A TypeScript type leaves the JSON unchanged. A schema trims the name and rejects numbers or blank names. A transform gives the handler a displayName field while the client still sends name."
 />
+
+### Type only
+
+`request.json<{ name: string }>()` tells TypeScript which field the client must supply. The type disappears when the code runs. A request from a script or an older app can still put a number in that field. Use a type alone when another layer has already checked the input.
 
 ### Request validation
 
-Here’s the part of the [contract](/docs/api/core/contracts) that describes the request body.
+With `request.json(schema)`, the server runs the schema before it calls the handler. Here `trim()` removes the extra spaces. The minimum length check then rejects a name made entirely of spaces.
 
-```ts filename="contract.ts"
-const seat = z.number().int().min(1).max(12)
-const body = request.json(z.object({ seat }))
+### Changing the field the handler sees
+
+A transform can change the shape of the data after validation. The client still sends `name`. TypeScript infers `body.displayName` in the handler from what the transform returns.
+
+```ts filename="contract.ts" {5-7}
+import { defineContract, request, response, route } from '@hulla/api'
+import { z } from 'zod'
+
+const schema = z.object({ name: z.string().trim().min(1) })
+const profile = schema.transform(({ name }) => ({
+  displayName: name,
+}))
+
+export const contract = defineContract({
+  routes: {
+    update: route.patch('/profile', {
+      body: request.json(profile),
+      responses: { 200: response.json<{ updated: boolean }>() },
+    }),
+  },
+})
 ```
 
-When a request hits `POST /seats`, the [Fetch adapter](/docs/api/transports/fetch) reads the JSON. The server checks the result against the schema before calling `reserve`. Both `0` and `"7"` fail. One is outside the range and the other is a string.
+<span
+  id="how-the-handler-checks-availability"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Even a perfectly typed app can receive a request from an old client. That’s why the check runs on the server. Writing `request.json<{ seat: number }>()` alone would give you a TypeScript type and skip the range check entirely.
+## Where application code runs
 
-### How the handler checks availability
+The [handler](/docs/api/core/servers) can use `body.displayName` directly. It still has to check whether the current user can edit this profile. A schema can check the format of a name, but it can’t tell you who signed in.
 
-Send `{"seat":7}` twice after a reset. The first call adds 7 to `sold`. On the second call the number still passes validation, but now `sold.has(7)` is true.
+```ts filename="server.ts" {6}
+import { defineServer } from '@hulla/api/server'
+import { contract } from './contract'
 
-```ts filename="server.ts" {5}
-const sold = new Set([2, 5, 8, 11])
-
-const server = defineServer(contract).implement({
-  reserve({ body, response }) {
-    if (sold.has(body.seat)) return response(409, { taken: body.seat })
-    sold.add(body.seat)
-    return response(201, { ticket: 'A' + body.seat })
+export const server = defineServer(contract).implement({
+  update({ body, response }) {
+    console.log(body.displayName) // 'Ada'
+    return response(200, { updated: true })
   },
+})
+```
+
+This handler logs the value so you can inspect it. In an application, return success after the database write completes.
+
+## Sending the request over HTTP
+
+A [Fetch adapter](/docs/api/transports/fetch) matches an incoming HTTP request to the server route. In the browser, the client uses the same contract to turn `update()` into `PATCH /profile`.
+
+```ts filename="client.ts" {8}
+import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
+import { contract } from './contract'
+
+const client = createClient(contract, { transport: fetchTransport() })
+
+const reply = await client.update({
+  body: { name: '  Ada  ' },
 })
 ```
 
 ### How the client reads the response
 
-The checkout page imports `contract.ts`. It never needs a copy of `sold`. A `201` gives it a ticket to print. A `409` gives it the seat to mark unavailable.
-
-```ts filename="checkout.ts" {3}
-const reply = await client.reserve({ body: { seat: 7 } })
-
-if (reply.status === 201) {
-  showTicket(reply.body.ticket)
-} else {
-  suggestAnotherSeat(reply.body.taken)
-}
-```
-
-A declared `409` resolves normally. Try reading `ticket` in the second branch and TypeScript will point out that a conflict has no ticket. A lost connection is a [different kind of failure](/docs/api/core/errors). The buyer might already have a reservation.
-
-## Sending the request over HTTP
-
-The playground hands a Web `Request` straight to the mounted handler. It never opens a port. A browser calling a remote server uses a [Fetch transport](/docs/api/transports/fetch) to send that request over the network.
-
-In a test where you can import the server directly, [call it in process](/docs/api/transports/in-process). To see both approaches with the complete contract, [build the booking endpoint](/guides/api/reservations).
+The client can now read `reply.body.updated` because the contract declares that field for status `200`. When a route can return several statuses, [check the status before reading the body](/docs/api/core/clients). A [codec](/docs/api/core/value-round-trips) can convert values in both directions when the client and server both need an application type such as `Date`.

@@ -75,25 +75,19 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Introduction',
             href: '/docs/api',
             description:
-              '@hulla/api is a TypeScript library for building HTTP APIs. The client and server share a description of each route called a contract.',
+              '@hulla/api lets you define an HTTP route once and use it to type-check both the server that handles requests and the client that calls it.',
           },
           {
             title: 'How a request works',
             href: '/docs/api/mental-model',
             description:
-              'When a request arrives, @hulla/api checks it against the route’s schema before running your handler. The handler decides how to respond.',
+              'A route’s contract determines what the client can send and what the handler receives. A schema can make those two values different.',
           },
           {
             title: 'Installation',
             href: '/docs/api/installation',
             description:
               'The @hulla/api package includes the contract, client and server APIs, plus support for HTTP through Fetch.',
-          },
-          {
-            title: 'Which import do I need?',
-            href: '/docs/api/reference/exports',
-            description:
-              'The @hulla/api package has separate import paths for code shared with the browser and code that runs only on the server.',
           },
         ],
       },
@@ -126,6 +120,12 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             href: '/docs/api/core/errors',
             description:
               'A server can return an error response even when the HTTP request succeeds. A call can also fail before the client receives any response.',
+          },
+          {
+            title: 'Sharing a contract',
+            href: '/docs/api/reference/exports',
+            description:
+              'A frontend can use the same contract as the server without importing the code that handles requests.',
           },
           {
             title: 'Contract internals',

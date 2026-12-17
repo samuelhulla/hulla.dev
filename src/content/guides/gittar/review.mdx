@@ -12,7 +12,7 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 The example uses a README that your team has customized. You’ll download the new version into a temporary directory, compare the two files and require an explicit choice before importing anything.
 
-Try creating two copies from the same cached snapshot below.
+Downloading into a temporary directory protects the original during review. At the final copy, `COPYFILE_EXCL` makes the operation fail if the destination already exists.
 
 <PackageDemoFrame kind="gittar" compact scene class="my-7" />
 

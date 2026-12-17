@@ -15,7 +15,7 @@ This page configures the service created in [Build a live task list](/guides/db/
 
 A script that [opens PostgreSQL directly](/docs/db/postgres) can run on its own. A web page that calls generated functions needs a reachable service. If server rendering works but the list never changes in a browser, check [the browser endpoint](#connect-browser-functions) first.
 
-Step through this simulated exchange between two tabs and a PostgreSQL service. The first tab listens for tasks. The second adds one. Try the same write again with a rollback.
+When two tabs share a task list, the tab that creates a task can finish writing before the other tab receives the updated list. The service refreshes the subscription only after the transaction commits. If the transaction rolls back, the subscriber keeps its previous result.
 
 <Illustration
   kind="service"

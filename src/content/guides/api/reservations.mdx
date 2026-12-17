@@ -12,7 +12,7 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 When two people request the same seat, only one should receive a ticket. The other needs to choose a different seat. You’ll declare both responses in the [contract](/docs/api/core/contracts) and test the behavior with a typed client and with raw HTTP requests.
 
-In the example, try an invalid number first. Then book the same available seat twice and compare the responses.
+The example runs a Fetch handler in this tab. Seats with stripes are already booked. Reset restores the original bookings.
 
 <PackageDemoFrame kind="api" compact class="my-7" />
 

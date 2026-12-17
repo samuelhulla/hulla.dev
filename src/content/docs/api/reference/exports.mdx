@@ -1,34 +1,70 @@
 ---
-title: 'Which import do I need?'
-description: 'The @hulla/api package has separate import paths for code shared with the browser and code that runs only on the server.'
+title: 'Sharing a contract between projects'
+description: 'A frontend can use the same contract as the server without importing the code that handles requests.'
 ---
 
-Use this page to find the module for a particular task. For exact signatures and type parameters, see the [generated TypeScript reference](/docs/api/exports).
+A profile page needs to know what `GET /profile` returns. The server needs that information too, along with a way to look up the user. If you export both from the same file, a browser build can end up trying to load a database driver.
 
-For example, a browser calling its own origin needs only these imports.
+Keep the [route definitions](/docs/api/core/contracts) in a module that both projects can import. The code below uses one directory, but the same split works across repositories.
 
-```ts
+## Shared contract
+
+A contract is a value that the client reads at runtime to construct a request. Share the actual definition, including any schemas it uses. A file containing only TypeScript types won’t give the client a URL or method.
+
+```ts filename="api/contract.ts"
+import { defineContract, response, route } from '@hulla/api'
+
+export const contract = defineContract({
+  routes: {
+    profile: route.get('/profile', {
+      responses: { 200: response.json<{ name: string }>() },
+    }),
+  },
+})
+```
+
+## Server
+
+Only the server imports the [implementation](/docs/api/core/servers). Replace the example profile with a database lookup here. The browser never has to resolve that dependency.
+
+```ts filename="api/server.ts" {2,5}
+import { defineServer } from '@hulla/api/server'
+import { contract } from './contract'
+
+export const server = defineServer(contract).implement({
+  profile: ({ response }) => response(200, { name: 'Ada' }),
+})
+```
+
+[Mount the server](/docs/api/transports/fetch) where your framework receives requests. In this example the browser expects `/profile` on the same origin.
+
+## Caller
+
+The browser imports the contract directly. Calling `client.profile()` sends an HTTP request to the server.
+
+```ts filename="api/client.ts" {3,6}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
 
-export const client = createClient(contract, { transport: fetchTransport() })
+export const client = createClient(contract, {
+  transport: fetchTransport(),
+})
 ```
 
-There’s no server import here. If your bundle includes a database driver, check whether `./contract` also re-exports a server module. [Look up a symbol](/docs/api/exports) to find its direct import path.
+> [!TIP] If the browser build asks for a server dependency
+> Follow the imports from `contract.ts`. Look for an index file that also re-exports `server.ts` or a schema that imports a server service. Move the shared definitions into their own file and import them directly.
 
-## Shared contract
+## Separate repositories
 
-Define routes with `@hulla/api`. Add `@hulla/api/validation` for [codecs](/docs/api/core/value-round-trips) or `@hulla/api/stream` for streaming formats.
+Publish the contract as a shared package and install it in both projects. A new package version lets you type-check each project against a proposed change. It won’t update clients already in use.
 
-## Caller
+For a field rename, deploy a server that returns both fields first. Update the browser to read the new one. Remove the old field once older clients have stopped using it.
 
-Import `createClient` from `@hulla/api/client`. Use `@hulla/api/fetch` across HTTP or `@hulla/api/in-process` when the [implementation can stay on the server](/docs/api/transports/in-process).
+<span
+  id="result-returning-clients"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-## Server
-
-Import `defineServer` from `@hulla/api/server`. [Choose a host](/docs/api/servers) to connect its request type. For low-level tooling, see [compiled routes](/docs/api/reference/architecture) and [adapter requirements](/docs/api/reference/adapter-conformance).
-
-## Result-returning clients
-
-`@hulla/api-control` adapts each typed client call to a resolved `Result`, while preserving the route's success and declared-error response types. See [Result-returning clients](/docs/api/integrations/control) for the complete setup, failure categories, and query-library tradeoff.
+If one client prefers [Result-based calls](/docs/api/integrations/control), configure that wrapper in the client project. Other applications can continue using the same contract.
