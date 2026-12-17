@@ -9,7 +9,7 @@ Use `cn()` to combine classes that depend on the current state. When several com
 
 ## How a variant changes the output
 
-Suppose a compact button uses `px-4`, and a table cell needs `px-6` instead. With a [Tailwind-aware composer](/docs/style/custom-merging), the caller’s `px-6` replaces `px-4`. Without one, both classes reach the element and the order of the CSS rules determines its padding.
+The roomy button variant uses `px-6`. To fit it in a toolbar, you pass `px-4`. With a [Tailwind-aware composer](/docs/style/custom-merging), `px-4` replaces `px-6`. Without one, both classes reach the element and the order of the CSS rules determines its padding.
 
 <PackageDemoFrame kind="style" class="my-8" />
 

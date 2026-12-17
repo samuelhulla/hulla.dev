@@ -1,5 +1,6 @@
 import {
   createSignal,
+  untrack,
   createComponent,
   For,
   Show,
@@ -20,6 +21,7 @@ import { InviteDialog } from './InviteDialog'
 import formSource from './InviteDialog.tsx?raw'
 import { parseInvite, invitation, type InvitePart } from '@/lib/demos/invite'
 import { ExampleError } from '@/lib/demos/source'
+import { inviteInspector } from './InviteInspector'
 import DemoEditor from './DemoEditor'
 import { Hint } from './ExampleControls'
 
@@ -102,10 +104,23 @@ export default function Invitation() {
     }
   }
   let poster!: HTMLDivElement
+  const inspector = inviteInspector(
+    () => untrack(() => (error() ? [] : preview().parts)),
+    (id) => {
+      poster
+        .querySelector('[data-inspecting]')
+        ?.removeAttribute('data-inspecting')
+      if (id !== undefined)
+        poster
+          .querySelector('[data-invite-part="' + id + '"]')
+          ?.setAttribute('data-inspecting', '')
+    }
+  )
   function display(part: InvitePart): JSX.Element {
     if (part.name === 'img')
       return (
         <img
+          data-invite-part={part.from}
           class={layout.img}
           src={String(part.props.src ?? '') || undefined}
           alt={String(part.props.alt ?? '')}
@@ -160,17 +175,8 @@ export default function Invitation() {
         }
       )
     }
-    const tag = source().slice(part.from, source().indexOf('>', part.from))
-    const match = tag.match(/variant\s*=\s*(['"])(.+?)\1/)
-    select(
-      match
-        ? {
-            start:
-              part.from + match.index! + match[0].length - match[2]!.length - 1,
-            length: match[2]!.length,
-          }
-        : { start: part.from, length: part.to - part.from }
-    )
+    const range = part.tokens.find((t) => t.prop === 'variant')?.value ?? part
+    select({ start: range.from, length: range.to - range.from })
   }
   return (
     <div class="bench-shell invite-lab" data-demo="ui">
@@ -180,7 +186,14 @@ export default function Invitation() {
             ref={(el) => {
               poster = el
             }}
-            class="event-poster">
+            class="event-poster"
+            onMouseOver={(e) => {
+              const id = (e.target as Element).closest<HTMLElement>(
+                '[data-invite-part]'
+              )?.dataset.invitePart
+              inspector.point(id ? Number(id) : undefined)
+            }}
+            onMouseLeave={() => inspector.point(undefined)}>
             {display(preview().root)}
           </div>
         </section>
@@ -220,6 +233,7 @@ export default function Invitation() {
             height={438}
             label="Edit the invitation JSX"
             filename="invite.tsx"
+            extensions={inspector.extensions}
             value={source()}
             selection={selection()}
             onChange={apply}
@@ -229,9 +243,9 @@ export default function Invitation() {
             when={error()}
             fallback={
               <Hint>
-                Try <code>outline</code> on Card or <code>success</code> on
-                Badge. Move a component or edit its text. <code>openForm</code>{' '}
-                opens the RSVP dialog.
+                Hover over a component to find its JSX. Point to{' '}
+                <code>variant</code> to try another value, or press{' '}
+                <kbd>Ctrl</kbd> + <kbd>I</kbd> with the cursor on a prop.
               </Hint>
             }>
             {(e) => (

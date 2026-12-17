@@ -370,7 +370,7 @@ function packageDemo(node: LooseNode): LooseNode[] {
     api: 'A real TypeScript compiler checks the profile handler and the client against the response contract. It makes no network request to an API. The presets replace all three files.',
     db: 'Each keystroke writes to SQLite in this tab. The example does not connect to PostgreSQL. The app receives the updated list through a subscription. Baking an order runs a mutation that sets baked to true. Reloading clears this in-memory database.',
     style:
-      'The editor runs the style module in a worker using @hulla/style and cn. The stripes show the padding applied by the browser. If an edit fails, the preview keeps its last working result.',
+      'The editor runs the style module in a worker using @hulla/style and cn. The guides measure the padding on each side of the button. If an edit fails, the preview keeps its last working result.',
     ui: 'The Solid JSX example composes Card, Badge and Button. The button opens a Dialog with Input and Checkbox controls. Saving updates the reservation in CardFooter.',
     control:
       'The editor uses @hulla/control to report invalid JSON and out-of-range replica counts. Nothing is deployed.',

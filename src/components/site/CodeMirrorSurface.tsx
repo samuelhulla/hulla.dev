@@ -6,7 +6,7 @@ import {
   Show,
   untrack,
 } from 'solid-js'
-import { EditorState } from '@codemirror/state'
+import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
@@ -23,6 +23,7 @@ import { tags } from '@lezer/highlight'
 // CodeMirror owns editing behavior; the surrounding UI is composed from @hulla/ui.
 export default function CodeMirrorSurface(props: {
   value: string
+  extensions?: Extension
   onChange?: (value: string) => void
   label: string
   language?: 'typescript' | 'json' | 'text'
@@ -48,6 +49,7 @@ export default function CodeMirrorSurface(props: {
               ? []
               : javascript({ typescript: true, jsx: true }),
           props.compact ? EditorView.lineWrapping : lineNumbers(),
+          props.extensions ?? [],
           history(),
           bracketMatching(),
           indentOnInput(),
@@ -133,7 +135,7 @@ export default function CodeMirrorSurface(props: {
                 color: 'var(--hulla-code-token-punctuation)',
               },
               {
-                tag: [tags.function(tags.variableName)],
+                tag: [tags.function(tags.variableName), tags.tagName],
                 color: 'var(--hulla-code-token-function)',
               },
             ])

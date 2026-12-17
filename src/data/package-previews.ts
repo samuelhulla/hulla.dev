@@ -102,7 +102,7 @@ for (const row of rows) {
       'Choose which padding wins when a component and its caller supply different classes.',
     useCase: 'Typed size, tone, and state props in any component framework.',
     caption:
-      'Edit the compact variant or replace the composer to see which classes reach the page.',
+      'Turn off class merging and watch the space on either side of the button label. The browser decides which padding wins.',
     demo: 'style',
     language: 'ts',
     code: `import { style } from '@hulla/style'

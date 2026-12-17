@@ -25,27 +25,19 @@ export function evaluateStyle(source: string, benchmark = false): StyleOutput {
   const preview = exports.preview as Record<string, unknown> | undefined
   if (
     !preview ||
-    !['notice', 'activity', 'cell'].every(
+    !['variant', 'override', 'classes'].every(
       (key) => typeof preview[key] === 'string'
     )
   )
     throw new Error(
-      'Export preview with notice, activity, and cell class strings.'
+      'Export preview with three strings named variant, override and classes.'
     )
   const result: StyleOutput = {
     preview: {
-      notice: String(preview.notice).slice(0, 2000),
-      activity: String(preview.activity).slice(0, 2000),
-      cell: String(preview.cell).slice(0, 2000),
+      variant: String(preview.variant).slice(0, 2000),
+      override: String(preview.override).slice(0, 2000),
+      classes: String(preview.classes).slice(0, 2000),
     },
-    trace: Object.fromEntries(
-      Object.entries((exports.trace ?? {}) as object)
-        .filter(
-          (entry): entry is [string, string] => typeof entry[1] === 'string'
-        )
-        .slice(0, 6)
-        .map(([key, value]) => [key.slice(0, 80), value.slice(0, 2000)])
-    ),
   }
   if (benchmark) {
     if (typeof exports.compose !== 'function')

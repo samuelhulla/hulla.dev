@@ -90,20 +90,17 @@ describe('package benefit demonstrations', () => {
 
   test('editable style source executes both custom logic and the configured processor', () => {
     const basic = evaluateStyle(styleSource)
-    expect(basic.trace.variant).toBe('px-4')
+    expect(basic.preview.variant).toBe('px-6')
+    expect(basic.preview.classes).toContain('px-4')
+    expect(basic.preview.classes).not.toContain('px-6')
     const edited = evaluateStyle(
-      styleSource
-        .replace('text-primary-text', 'text-danger')
-        .replace("compose('px-6')", "compose('px-8')")
+      styleSource.replace("override = 'px-4'", "override = 'px-8'")
     )
-    expect(edited.preview.notice).toContain('text-danger')
-    expect(edited.preview.cell).toContain('px-8')
-    expect(edited.trace.override).toBe(edited.preview.cell)
+    expect(edited.preview.classes).toContain('px-8')
     const unmerged = evaluateStyle(
       styleSource.replace('style({ composer: mergeClasses })', 'style()')
     )
-    expect(unmerged.trace.variant).toBe('px-2 px-4')
-    expect(unmerged.preview.cell).toContain('px-2 px-4 px-6')
+    expect(unmerged.preview.classes).toContain('px-6 px-4')
     const timing = evaluateStyle(styleSource, true)
     expect(timing.elapsed).toBeGreaterThanOrEqual(0)
     expect(timing.characters).toBeGreaterThan(10000)

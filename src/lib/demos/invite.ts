@@ -23,6 +23,7 @@ export const variants = {
   Button: ['primary', 'secondary', 'outline', 'inverted', 'ghost', 'danger'],
   Badge: ['neutral', 'primary', 'success', 'warning', 'danger'],
 } as const
+export const sizes = ['sm', 'md', 'lg'] as const
 const tags = [
   'Card',
   'CardHeader',
@@ -34,7 +35,14 @@ const tags = [
   'Button',
   'img',
 ] as const
+export type InviteToken = {
+  from: number
+  to: number
+  prop?: string
+  value?: { from: number; to: number }
+}
 export type InvitePart = {
+  tokens: InviteToken[]
   name: (typeof tags)[number]
   props: Record<string, string | boolean>
   body: (InvitePart | string | null)[]
@@ -59,11 +67,24 @@ export function parseInvite(source: string) {
     const end = node.getChild('JSXCloseTag')
     if (end && text(end).slice(2, -1).trim() !== name)
       problem(end, 'Close this component with </' + name + '>.')
+    const tokens: InviteToken[] = [{ from: label.from, to: label.to }]
+    const close = end?.getChild('JSXIdentifier')
+    if (close) tokens.push({ from: close.from, to: close.to })
     const props: InvitePart['props'] = {}
     for (const attr of children(tag).slice(2, -1)) {
       if (attr.name !== 'JSXAttribute')
         problem(attr, 'Write each prop directly on the component.')
       const key = text(attr.firstChild!)
+      const literal = attr.lastChild!
+      tokens.push({
+        from: attr.from,
+        to: attr.to,
+        prop: key,
+        value:
+          literal.name === 'JSXAttributeValue'
+            ? { from: literal.from + 1, to: literal.to - 1 }
+            : undefined,
+      })
       const raw =
         attr.lastChild === attr.firstChild ? '{true}' : text(attr.lastChild!)
       if (Object.hasOwn(props, key))
@@ -101,7 +122,7 @@ export function parseInvite(source: string) {
         key === 'variant' && Object.hasOwn(variants, name)
           ? variants[name as keyof typeof variants]
           : key === 'size' && ['Badge', 'Button'].includes(name)
-            ? ['sm', 'md', 'lg']
+            ? sizes
             : undefined
       if (!options)
         problem(
@@ -121,6 +142,7 @@ export function parseInvite(source: string) {
       name,
       props,
       body: [],
+      tokens,
       from: label.from,
       to: label.to,
     }
@@ -138,9 +160,10 @@ export function parseInvite(source: string) {
       } else if (
         child.name === 'JSXEscape' &&
         text(child).replace(/\s+/g, '') === '{reservation()}'
-      )
+      ) {
+        tokens.push({ from: child.from, to: child.to, prop: 'reservation' })
         part.body.push(null)
-      else
+      } else
         problem(child, 'Use text, another component or {reservation()} here.')
     }
     return part

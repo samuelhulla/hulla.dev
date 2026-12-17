@@ -53,23 +53,18 @@ test('style source runs custom edits, preserves the last good preview, and recov
     exact: true,
   })
   await editor.fill(
-    styleSource
-      .replace('text-primary-text', 'text-danger')
-      .replaceAll("compose('px-6')", "compose('px-8')")
+    styleSource.replace("override = 'px-4'", "override = 'px-8'")
   )
-  await expect(app.getByLabel('Composition output')).toContainText(
-    'text-danger px-8'
-  )
-  const notice = app.getByText('Your deployment is ready.', { exact: true })
-  await expect(notice).toHaveClass(/text-danger/)
+  const padding = app.locator('.spacing-guide samp').first()
+  await expect(padding).toHaveText('32px')
   await editor.fill('export const =')
   await expect(
     app.getByText(/The preview keeps the last working result/)
   ).toBeVisible()
-  await expect(notice).toHaveClass(/text-danger/)
+  await expect(padding).toHaveText('32px')
   await app.getByRole('button', { name: 'Reset', exact: true }).click()
   await expect(app.getByText('Up to date', { exact: true })).toBeVisible()
-  await expect(notice).toHaveClass(/text-primary-text/)
+  await expect(padding).toHaveText('16px')
   await app.getByRole('button', { name: 'Measure 10,000 compositions' }).click()
   await expect(app.getByText(/ms in this browser/)).toBeVisible()
 })
