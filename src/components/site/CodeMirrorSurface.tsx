@@ -12,13 +12,13 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
 import {
-  HighlightStyle,
   bracketMatching,
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language'
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
-import { tags } from '@lezer/highlight'
+import { componentSyntax } from '@/lib/component-syntax'
+import Snippet from './Snippet'
 
 // CodeMirror owns editing behavior; the surrounding UI is composed from @hulla/ui.
 export default function CodeMirrorSurface(props: {
@@ -109,37 +109,7 @@ export default function CodeMirrorSurface(props: {
             '.cm-diagnostic': { fontSize: '14px', lineHeight: '1.6' },
             '.cm-diagnostic-error': { borderLeftColor: 'var(--color-danger)' },
           }),
-          syntaxHighlighting(
-            HighlightStyle.define([
-              {
-                tag: tags.keyword,
-                color: 'var(--hulla-code-token-keyword)',
-              },
-              {
-                tag: [tags.string, tags.special(tags.string)],
-                color: 'var(--hulla-code-token-string)',
-              },
-              {
-                tag: [
-                  tags.number,
-                  tags.bool,
-                  tags.null,
-                  tags.definition(tags.variableName),
-                  tags.standard(tags.typeName),
-                ],
-                color: 'var(--hulla-code-token-constant)',
-              },
-              { tag: tags.comment, color: 'var(--hulla-code-token-comment)' },
-              {
-                tag: [tags.operator, tags.punctuation, tags.typeName],
-                color: 'var(--hulla-code-token-punctuation)',
-              },
-              {
-                tag: [tags.function(tags.variableName), tags.tagName],
-                color: 'var(--hulla-code-token-function)',
-              },
-            ])
-          ),
+          syntaxHighlighting(componentSyntax),
         ],
       }),
     })
@@ -190,9 +160,13 @@ export default function CodeMirrorSurface(props: {
       <Show when={!ready()}>
         <pre
           class="m-0 overflow-auto bg-[var(--hulla-code-background)] p-4 font-mono text-[0.8125rem] leading-6 text-[var(--hulla-code-foreground)]"
-          style={{ 'max-height': `${props.height ?? 300}px` }}
-          textContent={props.value}
-        />
+          style={{ 'max-height': `${props.height ?? 300}px` }}>
+          {props.language === 'json' || props.language === 'text' ? (
+            props.value
+          ) : (
+            <Snippet code={props.value} />
+          )}
+        </pre>
       </Show>
       <div
         ref={(node) => {

@@ -2,6 +2,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { style } from '@hulla/style'
 import { Button } from '@/components/button'
 import { Choice, Feedback, Route } from './Parts'
+import Snippet from '@/components/site/Snippet'
 import registry from '@/data/generated/registry.json'
 
 const { vn, cn } = style()
@@ -56,27 +57,29 @@ export function Variants() {
         <div>
           <span class="fig-label">Notice.tsx</span>
           <pre>
-            {'const $tone = vn({\n'}
-            <For each={keys()}>
-              {(key) => (
-                <span classList={{ 'fig-match': key === active() }}>
-                  {'  ' + key + ": '" + tone(key) + "',\n"}
-                </span>
-              )}
-            </For>
-            {'})'}
+            <Snippet
+              activeLine={keys().indexOf(active()) + 2}
+              code={[
+                'const $tone = vn({',
+                ...keys().map((k) => '  ' + k + ": '" + tone(k) + "',"),
+                '})',
+              ].join('\n')}
+            />
           </pre>
         </div>
         <div class="fig-center">
           <aside class={cn('rounded p-4', tone(active()))}>
             {label[active()]}
           </aside>
-          <code>{'<Notice tone="' + active() + '" />'}</code>
+          <code>
+            <Snippet code={'<Notice tone="' + active() + '" />'} />
+          </code>
         </div>
       </div>
       <div class="fig-code">
         <code>
-          type Tone = typeof $tone.infer{'  // '}
+          <Snippet code="type Tone = typeof $tone.infer" />
+          {'  // '}
           <b data-blue>
             {keys()
               .map((k) => JSON.stringify(k))
@@ -126,13 +129,14 @@ export function Classes() {
       <div class="fig-split fig-paper">
         <div>
           <pre>
-            {"cn(\n  'inline-flex rounded',\n  "}
-            <span data-good>{"$tone('" + color() + "')"}</span>
-            {',\n  '}
-            <span data-blue>{"$size('" + scale() + "')"}</span>
-            {',\n  { uppercase: '}
-            <b data-emphasis>{String(upper())}</b>
-            {' }\n)'}
+            <Snippet
+              code={`cn(
+  'inline-flex rounded',
+  $tone('${color()}'),
+  $size('${scale()}'),
+  { uppercase: ${upper()} }
+)`}
+            />
           </pre>
         </div>
         <div class="fig-center">
@@ -235,13 +239,13 @@ export function Theming() {
       </div>
       <div class="fig-code">
         <pre>
-          {'<div style="--color-primary: ' +
-            color() +
-            '"\n     class="flex ' +
-            (layout() === 'Inline' ? '' : 'flex-col ') +
-            'gap-2">\n  <Button variant="' +
-            variant() +
-            '">Save</Button>\n  <Button>Join</Button>\n</div>'}
+          <Snippet
+            code={`<div style="--color-primary: ${color()}"
+     class="flex ${layout() === 'Inline' ? '' : 'flex-col '}gap-2">
+  <Button variant="${variant()}">Save</Button>
+  <Button>Join</Button>
+</div>`}
+          />
         </pre>
       </div>
       <Feedback>

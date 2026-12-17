@@ -11,6 +11,8 @@ import Trigger from '@/components/tabs/tabs-trigger.astro'
 import Panel from '@/components/tabs/tabs-content.astro'
 import { FolderOpen, FileCode, Package, CornerDownRight } from '@lucide/astro'
 import Code from './DocsCodeBlock.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import { componentCode } from '@/lib/component-syntax'
 import { versions } from '@/data/docs'
 type Props = {
   family: keyof typeof dependencies
@@ -184,7 +186,11 @@ const details = targets.map((target) => {
                       href={url + file}>
                       {file}
                     </a>
-                    <pre class="font-mono text-xs leading-6 my-2 whitespace-pre-wrap break-words">{declaration}</pre>
+                    <CodeBlockContent
+                      highlighted={componentCode(declaration, 'ts')}
+                      class="my-2 rounded-lg border border-border"
+                      wrap
+                    />
                   </div>
                 ))}
               </Content>

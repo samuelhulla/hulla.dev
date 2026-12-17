@@ -1,7 +1,4 @@
-import { createTanStackCodeHighlighter } from '@/components/code-highlighter-tanstack/code-highlighter-tanstack'
-import { tsx } from '@tanstack/highlight/languages/tsx'
-
-const syntax = createTanStackCodeHighlighter({ languages: [tsx] })
+import { componentCode } from './component-syntax'
 
 // Preview controls write plain text. Keep them independent of the highlighter
 // and preserve that exact text for copying, including user-entered labels.
@@ -10,7 +7,7 @@ export function highlightPreview(node: HTMLElement) {
   const observer = new MutationObserver(render)
   function render() {
     const source = node.textContent ?? ''
-    const tokens = syntax.highlight(source, { language: 'tsx' })
+    const tokens = componentCode(source)
     const fragment = document.createDocumentFragment()
     tokens.lines.forEach(({ tokens }, line) => {
       if (line) fragment.append('\n')

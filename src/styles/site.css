@@ -630,3 +630,31 @@
   text-decoration-color: currentColor;
   background: color-mix(in srgb, var(--lesson-blue) 17%, transparent);
 }
+
+/* Shared by Markdown examples, live snippets and CodeMirror. */
+.syntax-tag {
+  color: var(--hulla-code-token-constant);
+  font-weight: 550;
+}
+.syntax-keyword {
+  color: var(--hulla-code-token-keyword);
+}
+.syntax-function {
+  color: var(--hulla-code-token-function);
+}
+.syntax-property {
+  color: var(--hulla-code-token-parameter);
+}
+.syntax-constant {
+  color: var(--hulla-code-token-constant);
+}
+.syntax-punctuation {
+  color: var(--hulla-code-token-punctuation);
+}
+.syntax-string {
+  color: var(--hulla-code-token-string);
+}
+.syntax-comment {
+  color: var(--hulla-code-token-comment);
+  font-style: italic;
+}

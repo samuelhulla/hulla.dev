@@ -12,6 +12,7 @@ import CodeBlockHeader from '@/components/code/code-block-header.astro'
 import CodeBlockPath from '@/components/code/code-block-path.astro'
 import CodeBlockTitle from '@/components/code/code-block-title.astro'
 import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
+import { componentCode } from '@/lib/component-syntax'
 import { exampleLinks, terminalExample } from '@/lib/example-links'
 import { Copy, SquareTerminal } from '@lucide/astro'
 import FileIcon from '@/components/site/FileIcon.astro'
@@ -112,18 +113,22 @@ const diffLanguage =
   language === 'diff' ? languageFromFilename(filename) : undefined
 const syntaxLanguage = diffLanguage ?? language
 const known = syntaxLanguage in bundledLanguages
-const highlighter = known
-  ? await createShikiCodeHighlighter({
-      languages: [syntaxLanguage as BundledLanguage],
-    })
-  : undefined
-const highlighted = highlighter
-  ? diffLanguage
-    ? highlighter.highlightDiff(source, { language: diffLanguage })
-    : highlighter.highlight(source, {
-        language: syntaxLanguage as BundledLanguage,
+const jsx = !diffLanguage && ['tsx', 'jsx'].includes(syntaxLanguage)
+const highlighter =
+  known && !jsx
+    ? await createShikiCodeHighlighter({
+        languages: [syntaxLanguage as BundledLanguage],
       })
-  : undefined
+    : undefined
+const highlighted = jsx
+  ? componentCode(source, syntaxLanguage)
+  : highlighter
+    ? diffLanguage
+      ? highlighter.highlightDiff(source, { language: diffLanguage })
+      : highlighter.highlight(source, {
+          language: syntaxLanguage as BundledLanguage,
+        })
+    : undefined
 const command = terminalExample(source)
 const label =
   filename ??
