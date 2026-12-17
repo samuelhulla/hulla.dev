@@ -517,6 +517,25 @@
   --lesson-blue: #94beff;
   --lesson-tint: color-mix(in srgb, #619fff 15%, transparent);
 }
+/* Use one native selection across token spans, including CodeMirror. */
+@media (forced-colors: none) {
+  :is([data-demo-editor-surface], [data-slot='code-block-content']) {
+    --selected-code: #fff;
+    --selected-code-bg: #1955a5;
+  }
+  :root[data-theme='dark']
+    :is([data-demo-editor-surface], [data-slot='code-block-content']) {
+    --selected-code: #091932;
+    --selected-code-bg: #9dcaff;
+  }
+  :is([data-demo-editor-surface], [data-slot='code-block-content'])::selection,
+  :is([data-demo-editor-surface], [data-slot='code-block-content'])
+    *::selection {
+    color: var(--selected-code);
+    background-color: var(--selected-code-bg);
+    text-shadow: none;
+  }
+}
 [data-code-line][data-highlighted]:not(
     [data-deleted],
     [data-inserted],

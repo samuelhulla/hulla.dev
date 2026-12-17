@@ -245,17 +245,6 @@
   border-left: 2px solid currentColor;
   overflow-wrap: anywhere;
 }
-.lab-files {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.8rem;
-}
-.lab-files > div:first-child {
-  grid-column: 1/-1;
-}
-.lab-files > div {
-  min-width: 0;
-}
 .lab .bench-pair > section {
   padding: 1rem;
 }
@@ -302,59 +291,137 @@
   min-width: 0;
   max-width: 100%;
 }
-@container (width < 35rem) {
-  .lab-files {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.lab-files {
+  --column-gap: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem var(--column-gap);
 }
 .lab-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-}
-.file-role,
-.compiler-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.875rem;
+  row-gap: 0.6rem;
+  align-content: start;
 }
 .file-role {
-  gap: 0.4rem;
-  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }
-.file-role span {
+.file-role strong {
+  font-weight: 600;
+}
+.file-check {
+  display: grid;
+  place-items: center;
   color: var(--color-success);
-  font-size: 0.79rem;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+  width: 1.15rem;
+  height: 1.15rem;
 }
-.file-role [data-failed='true'] {
+.file-check[data-failed='true'] {
   color: var(--color-danger);
 }
 .compiler-status {
   color: var(--color-muted-foreground);
-  padding-block: 0.75rem;
+  font-size: 0.85rem;
+  padding-block: 0.8rem;
 }
-.lab-files > .lab-file:first-child {
-  position: relative;
-  margin-bottom: 1.15rem;
+.lab-file [data-demo-editor] {
+  background: var(--hulla-code-background);
+  display: grid;
+  grid-template-rows: auto 1fr;
 }
-@container (min-width:35rem) {
-  .lab-files > .lab-file:first-child::before,
-  .lab-files > .lab-file:first-child::after {
+.lab-file
+  :is(
+    [data-demo-editor-surface],
+    [data-demo-editor-surface] > div,
+    .cm-editor
+  ) {
+  height: 100%;
+}
+.lab-file .cm-editor .cm-scroller {
+  min-height: 100%;
+}
+@container (min-width: 38rem) {
+  .lab-files {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 0;
+  }
+  .lab-file:first-child {
+    grid-column: 1/-1;
+    position: relative;
+    margin-bottom: 2.55rem;
+  }
+  .lab-file:not(:first-child) {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .lab-file:not(:first-child) .file-role {
+    justify-self: center;
+    position: relative;
+    margin-bottom: 0.65rem;
+  }
+  .lab-file:not(:first-child) .file-check {
+    position: absolute;
+    left: calc(100% + 0.5rem);
+  }
+  /* From each outside edge, the branch ends half a column in. */
+  .lab-file:first-child::before,
+  .lab-file:first-child::after {
     content: '';
     position: absolute;
-    left: 50%;
-    height: 0.95rem;
+    pointer-events: none;
     top: 100%;
+    left: 50%;
+    height: 1rem;
     border-left: 1.5px solid var(--lesson-blue);
   }
-  .lab-files > .lab-file:first-child::after {
-    top: calc(100% + 0.95rem);
-    width: 51%;
-    left: 24.5%;
-    height: 0.85rem;
+  .lab-file:first-child::after {
+    top: calc(100% + 1rem);
+    inset-inline: calc((100% - var(--column-gap)) / 4);
+    height: 1.1rem;
     border-top: 1.5px solid var(--lesson-blue);
     border-right: 1.5px solid var(--lesson-blue);
-    border-radius: 0.5rem 0.5rem 0 0;
+    border-radius: 0.6rem 0.6rem 0 0;
   }
+}
+.file-problems {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  margin-top: 0.65rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.file-problem {
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--color-danger) 5%, var(--color-surface));
+  padding: 0.65rem 0.85rem 0.85rem;
+  color: var(--color-foreground);
+}
+.problem-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+.problem-actions button:first-child {
+  color: var(--color-danger);
+  font-family: var(--font-mono);
+  margin-left: -0.5rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
 }
 .lab-error {
   margin-top: 0.55rem;
@@ -597,9 +664,6 @@
   background: var(--lesson-tint);
   border-radius: 0.5rem;
   margin-bottom: 0.75rem;
-}
-.lab-files > .lab-file:first-child {
-  margin-bottom: 1.15rem;
 }
 .compare-row .cm-editor {
   border-radius: 0.55rem;

@@ -7,12 +7,7 @@ import {
   untrack,
 } from 'solid-js'
 import { EditorState } from '@codemirror/state'
-import {
-  EditorView,
-  drawSelection,
-  keymap,
-  lineNumbers,
-} from '@codemirror/view'
+import { EditorView, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
@@ -54,7 +49,6 @@ export default function CodeMirrorSurface(props: {
               : javascript({ typescript: true, jsx: true }),
           props.compact ? EditorView.lineWrapping : lineNumbers(),
           history(),
-          drawSelection(),
           bracketMatching(),
           indentOnInput(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
@@ -79,7 +73,7 @@ export default function CodeMirrorSurface(props: {
               fontSize: '0.8125rem',
             },
             '&.cm-focused': {
-              outline: '2px solid var(--color-focus-ring)',
+              outline: '2px solid var(--lesson-blue)',
               outlineOffset: '-2px',
             },
             '.cm-scroller': {
@@ -105,12 +99,6 @@ export default function CodeMirrorSurface(props: {
               boxSizing: 'content-box',
               padding: '0 20px 0 18px',
             },
-            '.cm-cursor': { borderLeftColor: 'var(--color-foreground)' },
-            '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
-              {
-                backgroundColor:
-                  'color-mix(in srgb,var(--lesson-blue) 30%,transparent)',
-              },
             '.cm-tooltip': {
               backgroundColor: 'var(--color-surface-raised)',
               color: 'var(--color-foreground)',

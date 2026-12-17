@@ -32,8 +32,11 @@ export const contract = defineContract({ routes: { profile } })`,
 import { contract } from './contract'
 
 defineServer(contract).implement({
-  profile: ({ response }) =>
-    response(200, { ${consumerField}: 'Ada Lovelace' }),
+  profile: ({ response }) => {
+    return response(200, {
+      ${consumerField}: 'Ada Lovelace',
+    })
+  },
 })`,
     '/profile.ts': `import type { Client } from '@hulla/api/client'
 import { contract } from './contract'

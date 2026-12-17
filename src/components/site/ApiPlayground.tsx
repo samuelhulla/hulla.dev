@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
 import { apiProject, type ApiSources } from '@/lib/demos/api-project'
 import { createExampleChecker } from './check-example'
@@ -42,8 +42,9 @@ export default function ApiPlayground() {
       data-demo="api"
       aria-label="Live TypeScript project">
       <Hint>
-        Try <b>Rename field</b> or edit <code>name</code> in the contract. Fix
-        either file below and see which error remains.
+        Choose <b>Rename field</b> to change <code>name</code> to{' '}
+        <code>displayName</code>. Fix one file at a time, then try{' '}
+        <b>Optional field</b>.
       </Hint>
       <div class="lab-actions">
         <Presets
@@ -57,16 +58,26 @@ export default function ApiPlayground() {
         <For each={names}>
           {(name, i) => {
             const prefix = original[name].split('\n\n')[0] + '\n\n'
-            const errors = () =>
-              result()
-                ?.diagnostics.filter((d) => '/' + d.file === name)
-                .map((d) => ({
-                  ...d,
-                  start: Math.max(0, d.start - prefix.length),
-                })) ?? []
+            const [selection, select] = createSignal<{
+              start: number
+              length: number
+            }>()
+            const visibleSource = () => project()[name].slice(prefix.length)
+            const errors = createMemo(
+              () =>
+                result()
+                  ?.diagnostics.filter((d) => '/' + d.file === name)
+                  .map((d) => {
+                    const start = Math.max(0, d.start - prefix.length)
+                    const line = visibleSource()
+                      .slice(0, start)
+                      .split('\n').length
+                    return { ...d, start, line }
+                  }) ?? []
+            )
             const fix = () => {
               if (
-                !errors().length ||
+                errors().length !== 1 ||
                 name === '/contract.ts' ||
                 project()[name] !== original[name]
               )
@@ -84,8 +95,13 @@ export default function ApiPlayground() {
                 <div class="file-role">
                   <strong>{titles[i()]}</strong>
                   <Show when={result() && !result()?.error}>
-                    <span data-failed={!!errors().length}>
-                      {errors().length ? 'Needs an edit' : '✓ Valid'}
+                    <span class="file-check" data-failed={!!errors().length}>
+                      <span aria-hidden="true">
+                        {errors().length ? '!' : '✓'}
+                      </span>
+                      <span class="sr-only">
+                        {errors().length ? 'Type error' : 'Valid'}
+                      </span>
                     </span>
                   </Show>
                 </div>
@@ -93,37 +109,56 @@ export default function ApiPlayground() {
                   compact
                   filename={name.slice(1)}
                   label={'Edit ' + name.slice(1)}
-                  value={project()[name].slice(prefix.length)}
+                  value={visibleSource()}
                   onChange={(value) =>
                     apply({ ...project(), [name]: prefix + value })
                   }
+                  selection={selection()}
                   diagnostics={errors()}
                 />
                 <Show when={errors().length}>
-                  <div class="lab-error">
+                  <div class="file-problems">
                     <For each={errors().slice(0, 3)}>
                       {(error) => (
-                        <div>
-                          TS{error.code} · {error.message}
+                        <div class="file-problem">
+                          <div class="problem-actions">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Select TS${error.code} in ${name.slice(1)} on line ${error.line}`}
+                              onClick={() =>
+                                select({
+                                  start: error.start,
+                                  length: error.length,
+                                })
+                              }>
+                              TS{error.code} · Line {error.line} ↗
+                            </Button>
+                            <Show when={fix()}>
+                              {(source) => (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    apply({ ...project(), [name]: source() })
+                                  }>
+                                  {mode() === 'Optional field'
+                                    ? 'Use optional chaining'
+                                    : name === '/server.ts'
+                                      ? 'Return displayName'
+                                      : 'Read displayName'}
+                                </Button>
+                              )}
+                            </Show>
+                          </div>
+                          <div>{error.message}</div>
                         </div>
                       )}
                     </For>
-                    <Show when={fix()}>
-                      {(source) => (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          class="mt-2"
-                          onClick={() =>
-                            apply({ ...project(), [name]: source() })
-                          }>
-                          {mode() === 'Optional field'
-                            ? 'Use optional chaining'
-                            : name === '/server.ts'
-                              ? 'Return displayName'
-                              : 'Read displayName'}
-                        </Button>
-                      )}
+                    <Show when={errors().length > 3}>
+                      <span>
+                        Showing the first 3 of {errors().length} errors.
+                      </span>
                     </Show>
                   </div>
                 </Show>
