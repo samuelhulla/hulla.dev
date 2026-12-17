@@ -371,13 +371,13 @@ function packageDemo(node: LooseNode): LooseNode[] {
     db: 'Edit a row in SQLite or change the filter. This example uses an in-memory database and does not connect to PostgreSQL. Reloading clears the orders.',
     style:
       'The editor runs the style module in a worker using @hulla/style and cn. If an edit fails, the preview keeps its last working result.',
-    ui: 'The RSVP form combines Button, Dialog, Input and Checkbox from the Solid registry.',
+    ui: 'The Solid JSX example composes Card, Badge and Button. The button opens a Dialog with Input and Checkbox controls. Saving updates the reservation in CardFooter.',
     control:
       'The editor uses @hulla/control to report invalid JSON and out-of-range replica counts. Nothing is deployed.',
     args: 'The terminal runs @hulla/args and Zod on whitespace-separated tokens. Invalid input and omitted options remain distinct. No shell command or preview server runs.',
     gittar:
       'A local filesystem model shows separate editable project copies and an unchanged cached template. No repository is downloaded or files written.',
-    cli: 'An install-plan preview shows framework-specific commands and component source paths. No CLI command is executed or files written.',
+    cli: 'The browser terminal shows the CLI help and models UI commands in memory. Run hulla ui list card, then hulla ui add date-picker --framework solid to inspect the component files and their imports.',
   }
   const boundary = boundaries[kind]!
   return [

@@ -9,7 +9,9 @@ Use it in a project generator when you need the files from a template without th
 
 ## How the cache works
 
-The `update` option controls how often a download happens. For example, `commit` checks whether the branch has moved before reusing a snapshot. That check says nothing about files you’ve edited in the destination. [Protect those edits separately](/guides/gittar/review).
+When a generator creates two apps from the same starter, it can reuse the archive it downloaded for the first app. `subpath` picks a folder inside that archive and `outDir` names the new copy. Editing a project leaves the cached starter unchanged.
+
+The `update` option controls when gittar checks for a newer archive. It can’t tell whether you’ve edited a file in the destination. [Protect those edits separately](/guides/gittar/review).
 
 <PackageDemoFrame kind="gittar" class="my-8" />
 

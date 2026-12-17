@@ -38,12 +38,12 @@ export const contract = defineContract({
     purpose: 'Interface components',
     summary:
       'Copy editable components into Astro, React, Solid or React Native.',
-    headline: 'Build an RSVP dialog',
+    headline: 'Compose an event card',
     description:
-      'Edit the Button props and try the same controls in a working form.',
+      'The card and its RSVP dialog use the Solid components you can install in your own project.',
     useCase: 'Product teams sharing a design system across different apps.',
     caption:
-      'Change the button size or variant. Open the RSVP form and try navigating with Tab and Escape.',
+      'Edit the JSX to rearrange the card. Save an RSVP to see how the dialog updates the footer.',
     demo: 'ui',
     language: 'ts',
     code: '',
@@ -134,20 +134,20 @@ export const queue = schema.query(({ db }) => db.select('orders').where({ baked:
     purpose: 'Project tooling',
     summary:
       'Install UI source, run database commands and check project setup.',
-    headline: 'What will the CLI install?',
+    headline: 'Explore the Hulla CLI',
     description:
-      'Inspect the component files for your framework before installing.',
+      'Look up a component, then add it to a temporary project and inspect the files it brings in.',
     useCase:
       'Installing @hulla/ui and repeating component workflows across projects.',
     caption:
-      'Edit the command to preview the files from the registry. This example leaves your project untouched.',
+      'Try hulla ui add date-picker to see which components it imports. Change the target with --framework solid.',
     language: 'sh',
     code: `# Record your project settings
 hulla init
 
 # Configure your component source
 hulla ui init
-hulla ui add --framework astro button`,
+hulla ui add --framework astro date-picker`,
   },
   args: {
     demo: 'args',

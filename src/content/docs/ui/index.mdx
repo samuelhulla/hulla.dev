@@ -11,9 +11,42 @@ Choose a component in the [catalog](/docs/ui/components) and select your framewo
 
 ## How components work together
 
-A dialog needs a trigger to open it and somewhere to return focus when it closes. In this example you can change the trigger’s appearance without changing how the form handles keyboard input.
+An event invitation uses a [Card](/docs/ui/components/card) to group the date and title. Its footer contains a [Button](/docs/ui/components/button) that opens a [Dialog](/docs/ui/components/dialog). Saving the form changes the guest list on the card.
+
+The editor renders a subset of Solid JSX. You can move the badge into `CardFooter`, edit the text or change a variant. The preview supplies `openForm` and `reservation()` so you can change the layout without wiring up the form.
 
 <PackageDemoFrame kind="ui" class="my-8" />
+
+### Use the same components in Solid
+
+```sh
+hulla ui add --framework solid card badge button dialog input checkbox
+```
+
+Import the parts from the files the CLI copies into your project. In a Solid component, a signal can hold the reservation while the dialog is closed.
+
+```tsx
+import { createSignal } from 'solid-js'
+import { Card, CardHeader, CardTitle, CardFooter } from '@/components/card'
+import { Button } from '@/components/button'
+
+export function Invitation() {
+  const [reservation, setReservation] = createSignal('')
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Prague after dark</CardTitle>
+      </CardHeader>
+      <CardFooter>
+        <Button onClick={() => setReservation('Going')}>RSVP</Button>
+        {reservation()}
+      </CardFooter>
+    </Card>
+  )
+}
+```
+
+This version confirms immediately. To collect a name first, open the dialog on click and call `setReservation` on submit. The [dialog example](/docs/ui/components/dialog#closing-safely) covers cancellation and focus.
 
 ## Choose a target
 
