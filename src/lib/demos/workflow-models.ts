@@ -29,14 +29,15 @@ export function templateOptions(source: string): {
 export const installSource = 'hulla ui add --framework astro button'
 export function installPlan(source: string) {
   const tokens = source.trim().split(/\s+/)
-  if (tokens.slice(0, 4).join(' ') !== 'hulla ui add --framework')
+  const index = tokens.indexOf('--framework', 3)
+  if (tokens.slice(0, 3).join(' ') !== 'hulla ui add' || index === -1)
     throw new Error('Use hulla ui add --framework <framework> <component>.')
-  const framework = tokens[4]
+  const [, framework] = tokens.splice(index, 2)
   if (!framework || !Object.hasOwn(registry, framework))
     throw Error('Choose astro, react, solid or react-native.')
   const available: Record<string, string[]> =
     registry[framework as keyof typeof registry]
-  const components = [...new Set(tokens.slice(5))]
+  const components = [...new Set(tokens.slice(3))]
   if (!components.length)
     throw Error('Supply at least one family, such as button.')
   return components.flatMap((name) => {

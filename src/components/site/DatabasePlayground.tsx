@@ -1,3 +1,4 @@
+import { Hint, Presets } from './ExampleControls'
 import { createSignal, onMount, onCleanup, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
 import { Input } from '@/components/input'
@@ -8,9 +9,16 @@ import DemoEditor from './DemoEditor'
 type Store = Awaited<ReturnType<typeof kitchen>>
 type Row = Awaited<ReturnType<Store['read']>>[number]
 const initial = `db.select('orders')
-  .where({ baked: false })
+  .where({ baked: false }) // edit this filter
   .orderBy('number', 'asc')
   .limit(10)`
+const queries = {
+  Waiting: initial,
+  Baked: initial.replace('false', 'true'),
+  'All by name': "db.select('orders').orderBy('item')",
+  'Type error': initial.replace('false', "'false'"),
+}
+const options = Object.keys(queries) as (keyof typeof queries)[]
 export default function DatabasePlayground() {
   const [source, write] = createSignal(initial)
   const [rows, read] = createSignal<readonly Row[]>([])
@@ -64,7 +72,9 @@ export default function DatabasePlayground() {
       read(await db.read())
       if (disposed) return
       subscribe()
-      tell('Edit an item in SQLite or mark an order as baked in the app.')
+      tell(
+        'SQLite is running in this tab. The subscription is listening for committed writes.'
+      )
     } catch {
       fail(true)
       tell('Couldn’t open SQLite. Check that WebAssembly is available.')
@@ -128,29 +138,18 @@ export default function DatabasePlayground() {
   })
   return (
     <div data-demo="db" class="demo-workspace lab">
+      <Hint>
+        Change <code>baked</code> in SQLite to update the kitchen queue. Use{' '}
+        <b>Bake</b> in the app to write back to the same row.
+      </Hint>
       <div class="lab-actions">
-        <strong>Live query</strong>
-        <Button size="sm" variant="ghost" onClick={() => change(initial)}>
-          Waiting
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => change(initial.replace('false', 'true'))}>
-          Baked
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => change("db.select('orders').orderBy('item')")}>
-          All by name
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => change(initial.replace('false', "'false'"))}>
-          Type error
-        </Button>
+        <Presets
+          label="Live query"
+          showLabel
+          values={options}
+          value={options.find((k) => queries[k] === source())}
+          choose={(k) => change(queries[k])}
+        />
       </div>
       <DemoEditor
         compact
@@ -160,12 +159,15 @@ export default function DatabasePlayground() {
         onChange={change}
         diagnostics={result()?.diagnostics}
       />
-      <div class="lab-status" role="status">
+      <div
+        class="lab-status"
+        classList={{ 'lab-error': !!result()?.diagnostics.length }}
+        role="status">
         {checking()
           ? 'Checking query…'
           : (result()?.error ??
             result()?.diagnostics[0]?.message ??
-            'Filter by number, item or baked. Use literal values with where, orderBy and limit.')}
+            'Use number, item or baked with where and orderBy. Add limit to cap the result.')}
         <Show when={result()?.diagnostics.length || result()?.error}>
           {' '}
           Showing the last valid query.
@@ -175,7 +177,20 @@ export default function DatabasePlayground() {
         <div class="bench-pair">
           <section>
             <div class="bench-label">
-              <strong>SQLite</strong>
+              <strong class="flex items-center gap-2">
+                <svg
+                  width="18"
+                  height="19"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="var(--lesson-blue)"
+                  stroke-width="1.6"
+                  aria-hidden="true">
+                  <ellipse cx="10" cy="4" rx="8" ry="3" />
+                  <path d="M2 4v12c0 4 16 4 16 0V4M2 10c0 4 16 4 16 0" />
+                </svg>
+                SQLite
+              </strong>
               <span>orders · {rows().length}</span>
             </div>
             <div class="bench-scroll">
@@ -230,11 +245,24 @@ export default function DatabasePlayground() {
               </table>
             </div>
           </section>
-          <section>
+          <section class="bakery">
             <div class="bench-label">
-              <strong>Kitchen app</strong>
+              <strong class="flex items-center gap-2">
+                <svg
+                  width="23"
+                  height="19"
+                  viewBox="0 0 26 20"
+                  fill="none"
+                  stroke="var(--color-primary-text)"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  aria-hidden="true">
+                  <path d="M2 14C2 4 11 3 14 3s10 2 10 11q0 3-3 3H5q-3 0-3-3ZM8 4l2 5m3-6 2 5m3-4 2 4" />
+                </svg>
+                Kitchen queue
+              </strong>
               <span classList={{ 'text-success': !paused() }}>
-                {paused() ? 'Paused' : '● Result ' + revision()}
+                {paused() ? 'Paused' : '● Live · v' + revision()}
               </span>
             </div>
             <div class="bench-scroll" aria-live="polite">
@@ -252,7 +280,7 @@ export default function DatabasePlayground() {
                     <Show when={!row.baked} fallback={<span>✓ Baked</span>}>
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="inverted"
                         disabled={busy() || paused()}
                         onClick={() => mutate('bake', row)}
                         aria-label={'Bake order ' + row.number}>
@@ -263,15 +291,22 @@ export default function DatabasePlayground() {
                 )}
               </For>
             </div>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm">
+                {live().length} matching{' '}
+                {live().length === 1 ? 'order' : 'orders'}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy() || error()}
+                onClick={() => mutate('insert')}>
+                + Add order
+              </Button>
+            </div>
           </section>
         </div>
-        <div class="lab-actions px-4">
-          <Button
-            size="sm"
-            disabled={busy() || error()}
-            onClick={() => mutate('insert')}>
-            + Add order
-          </Button>
+        <div class="lab-actions border-border border-t px-4">
           <Button
             size="sm"
             variant="outline"
@@ -281,7 +316,7 @@ export default function DatabasePlayground() {
           </Button>
           <Button
             size="sm"
-            variant="ghost"
+            variant={paused() ? 'primary' : 'outline'}
             disabled={busy() || error()}
             onClick={() => {
               stop?.()

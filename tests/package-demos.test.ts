@@ -1,3 +1,4 @@
+import { inspectProfile } from '../src/lib/demos/profile'
 import { checkQuery } from '../src/lib/demos/query-editor'
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -105,6 +106,23 @@ describe('package benefit demonstrations', () => {
     expect(() => evaluateStyle('export const preview = {}')).toThrow()
   })
 
+  test('the handler sees unchecked JSON, a normalized value or transformed fields according to its contract', async () => {
+    const invalid = JSON.stringify({ name: 42 })
+    expect((await inspectProfile('Type only', invalid)).received).toEqual(
+      invalid
+    )
+    expect(await inspectProfile('Validate', invalid)).toMatchObject({
+      status: 400,
+      received: undefined,
+    })
+    const input = JSON.stringify({ name: '  Ada  ' })
+    expect((await inspectProfile('Validate', input)).received).toEqual(
+      '{"name":"Ada"}'
+    )
+    expect((await inspectProfile('Transform', input)).received).toEqual(
+      '{"displayName":"Ada"}'
+    )
+  })
   test('a rejected request never reaches the booking handler', async () => {
     const send = boxOffice()
     expect(await send('{"seat":"7"}')).toMatchObject({ status: 400, calls: 0 })
@@ -170,6 +188,9 @@ describe('package benefit demonstrations', () => {
     expect(
       installPlan('hulla ui add --framework solid button dialog')
     ).toContain('src/components/dialog/dialog.tsx')
+    expect(installPlan('hulla ui add button --framework astro')).toEqual(
+      installPlan('hulla ui add --framework astro button')
+    )
     expect(installPlan('hulla ui add --framework astro button')).toContain(
       'src/components/button/button.astro'
     )
@@ -217,6 +238,7 @@ describe('package benefit demonstrations', () => {
     for (const args of [
       '',
       'storefront --port nope',
+      'storefront --port=',
       'storefront --port 0',
       'storefront --port 65536',
       'storefront --unknown',

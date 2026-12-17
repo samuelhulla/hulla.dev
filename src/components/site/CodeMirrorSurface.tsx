@@ -107,7 +107,10 @@ export default function CodeMirrorSurface(props: {
             },
             '.cm-cursor': { borderLeftColor: 'var(--color-foreground)' },
             '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection':
-              { backgroundColor: 'var(--color-selected-surface)' },
+              {
+                backgroundColor:
+                  'color-mix(in srgb,var(--lesson-blue) 30%,transparent)',
+              },
             '.cm-tooltip': {
               backgroundColor: 'var(--color-surface-raised)',
               color: 'var(--color-foreground)',

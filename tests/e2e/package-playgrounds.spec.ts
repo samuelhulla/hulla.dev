@@ -21,7 +21,7 @@ test('arbitrary API edits are type-checked across all project files', async ({
     .getByRole('textbox', { name: 'Edit contract.ts', exact: true })
     .fill(project['/contract.ts'])
   await expect(
-    app.getByRole('status').filter({ hasText: '2 errors' })
+    app.getByRole('status').filter({ hasText: '2 type errors' })
   ).toBeVisible({
     timeout: 15000,
   })

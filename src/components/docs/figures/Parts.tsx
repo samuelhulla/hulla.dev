@@ -1,30 +1,5 @@
 import { For, type JSX } from 'solid-js'
-import { Button } from '@/components/button'
-
-export function Choice<T extends string>(props: {
-  label: string
-  values: readonly T[]
-  value: T
-  choose: (v: T) => void
-  disabled?: boolean
-}) {
-  return (
-    <div class="fig-pick" role="group" aria-label={props.label}>
-      <For each={props.values}>
-        {(v) => (
-          <Button
-            variant={props.value === v ? 'secondary' : 'ghost'}
-            size="sm"
-            disabled={props.disabled}
-            aria-pressed={props.value === v}
-            onClick={() => props.choose(v)}>
-            {v}
-          </Button>
-        )}
-      </For>
-    </div>
-  )
-}
+export { Presets as Choice } from '@/components/site/ExampleControls'
 export function Feedback(props: { children: JSX.Element }) {
   return (
     <div class="fig-note" role="status">

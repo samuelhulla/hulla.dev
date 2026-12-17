@@ -1,152 +1,9 @@
-import { createSignal, For, Show } from 'solid-js'
-import { Button } from '@/components/button'
+import { createSignal, For } from 'solid-js'
 import { Choice, Feedback, Route } from './Parts'
+import CodeMirrorSurface from '@/components/site/CodeMirrorSurface'
 import ApiPlayground from '@/components/site/ApiPlayground'
 import '@/styles/playgrounds.css'
-import type { boxOffice } from '@/lib/demos/seats'
-
-export function Seats() {
-  type Send = ReturnType<typeof boxOffice>
-  let send: Send | undefined
-  const [seat, pick] = createSignal(7)
-  const [sold, book] = createSignal([2, 5, 8, 11])
-  const [busy, work] = createSignal(false)
-  const [failed, fail] = createSignal(false)
-  const [result, reply] = createSignal<Awaited<ReturnType<Send>>>()
-  const [rev, tick] = createSignal(0)
-  const choose = (n: number) => {
-    pick(n)
-    reply(undefined)
-    fail(false)
-  }
-  async function reserve(n: number) {
-    choose(n)
-    work(true)
-    try {
-      send ??= (await import('@/lib/demos/seats')).boxOffice()
-      const r = await send(JSON.stringify({ seat: n }))
-      if (r.status === 201) book((prev) => [...prev, n])
-      reply(r)
-      tick((x) => x + 1)
-    } catch {
-      fail(true)
-    } finally {
-      work(false)
-    }
-  }
-  return (
-    <>
-      <div class="fig-venue">
-        <span class="fig-label">Row A</span>
-        <div class="fig-seats">
-          <For each={Array.from({ length: 12 }, (_, i) => i + 1)}>
-            {(n) => (
-              <Button
-                size="sm"
-                variant="outline"
-                aria-pressed={seat() === n}
-                aria-label={
-                  'Seat ' +
-                  n +
-                  (sold().includes(n) ? ', booked' : ', available')
-                }
-                disabled={busy()}
-                data-sold={sold().includes(n) || undefined}
-                onClick={() => choose(n)}>
-                {n}
-              </Button>
-            )}
-          </For>
-        </div>
-        <div class="fig-row">
-          <code>POST /seats {'{ "seat": ' + seat() + ' }'}</code>
-          <div class="fig-row-tools">
-            <Button
-              size="sm"
-              disabled={busy()}
-              onClick={() => void reserve(seat())}>
-              Send request
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy()}
-              onClick={() => void reserve(13)}>
-              Try 13
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy()}
-              onClick={() => {
-                send = undefined
-                book([2, 5, 8, 11])
-                choose(7)
-                tick(0)
-              }}>
-              Reset
-            </Button>
-          </div>
-        </div>
-      </div>
-      <Route
-        pulse={result() ? rev() : 0}
-        points={[
-          { title: 'Fetch adapter', icon: 'screen', detail: 'JSON body' },
-          {
-            title: 'Schema',
-            icon: 'check',
-            detail: result()
-              ? result()?.ran
-                ? 'valid'
-                : 'out of range'
-              : '1 to 12',
-          },
-          {
-            title: 'Handler',
-            icon: 'server',
-            detail: result()
-              ? result()?.ran
-                ? result()?.status === 201
-                  ? 'ticket issued'
-                  : 'already sold'
-                : 'skipped'
-              : 'reserve()',
-            muted: result()?.ran === false,
-          },
-        ]}
-        edges={['parse', result()?.ran === false ? 'stop' : 'call']}
-        blocked={result()?.ran === false ? 1 : undefined}
-      />
-      <Feedback>
-        <Show
-          when={result()}
-          fallback={
-            failed()
-              ? 'The local handler failed to load. Send another request to retry.'
-              : busy()
-                ? 'Sending…'
-                : 'Striped seats are taken. Pick any seat and send the request, or try a number outside the row.'
-          }>
-          {(r) => (
-            <>
-              <b data-emphasis>{r().status}</b>{' '}
-              <code>
-                {r().ran ? r().body.replace(/\s+/g, ' ') : 'Invalid seat'}
-              </code>{' '}
-              ·{' '}
-              {r().ran
-                ? r().status === 201
-                  ? 'Now send it again. The same number still passes validation.'
-                  : 'The handler checked existing bookings and found this seat.'
-                : 'The server rejected the number before asking about availability.'}
-            </>
-          )}
-        </Show>
-      </Feedback>
-    </>
-  )
-}
+export { default as ProfileRequest } from '@/components/site/ProfileRequest'
 export function Contract() {
   return <ApiPlayground />
 }
@@ -234,8 +91,31 @@ export function Dates() {
           edges={[client() ? 'encode' : 'send', server() ? 'decode' : 'read']}
         />
       </div>
-      <div class="fig-code">
-        <code>at: "2030-01-01T12:00:00.000Z"</code>
+      <div class="mt-3">
+        <CodeMirrorSurface
+          compact
+          readOnly
+          label="Request body in the contract"
+          value={
+            mode() === 'Type only'
+              ? 'request.json<{ at: string }>()'
+              : mode() === 'Schema'
+                ? 'request.json(z.object({ at: z.iso.datetime() }))'
+                : client()
+                  ? `const dateCodec = codec(
+  z.object({ at: z.iso.datetime() }),
+  z.object({ at: z.date() }),
+  {
+    decode: ({ at }) => ({ at: new Date(at) }),
+    encode: ({ at }) => ({ at: at.toISOString() }),
+  }
+)
+request.json(dateCodec)`
+                  : `request.json(z.object({
+  at: z.iso.datetime().transform(value => new Date(value))
+}))`
+          }
+        />
       </div>
       <Feedback>
         {mode() === 'Type only'
@@ -244,7 +124,7 @@ export function Dates() {
             ? 'The schema checks the ISO format. Both sides still see a string.'
             : client()
               ? 'You can call getTime() at either end. The codec converts the Date before sending JSON and rebuilds it on receipt.'
-              : 'Only the handler can call getTime(). The server converts the incoming string and sends a string back.'}
+              : 'The handler receives a Date. To send a string back, define a separate transform on the response.'}
       </Feedback>
     </>
   )

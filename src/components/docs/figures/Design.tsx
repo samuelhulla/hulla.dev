@@ -237,7 +237,8 @@ export function Theming() {
 type Target = 'react' | 'astro' | 'solid'
 export function Registry() {
   const [framework, pick] = createSignal<Target>('astro')
-  const [phase, set] = createSignal(0)
+  const [phase, set] = createSignal(4)
+  const stages = ['Source', 'Generate', 'Install', 'Customize', 'Update']
   const [decision, decide] = createSignal<'local' | 'accepted' | 'merged'>(
     'local'
   )
@@ -268,13 +269,25 @@ export function Registry() {
       <Choice
         values={['astro', 'react', 'solid'] as const}
         label="Target framework"
+        showLabel
         value={framework()}
         choose={(f) => {
           pick(f)
           decide('local')
-          set(0)
         }}
       />
+      <div class="mt-3">
+        <Choice
+          label="Component lifecycle"
+          showLabel
+          values={stages}
+          value={stages[phase()]}
+          choose={(name) => {
+            decide('local')
+            set(stages.indexOf(name))
+          }}
+        />
+      </div>
       <div class="mt-3">
         <Route
           points={[
@@ -323,7 +336,7 @@ export function Registry() {
                 ? 'hulla ui add --framework ' + framework() + ' button'
                 : phase() === 3
                   ? 'src/components/button/'
-                  : 'hulla ui init → hulla ui add button'}
+                  : 'hulla ui add --framework ' + framework() + ' button'}
         </code>
         <Button
           size="sm"

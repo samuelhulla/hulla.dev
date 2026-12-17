@@ -1,3 +1,4 @@
+import { Presets } from './ExampleControls'
 import DemoEditor from './DemoEditor'
 import { createSignal, createUniqueId, For, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
@@ -76,50 +77,26 @@ export default function UiPlayground() {
             <strong>Button props</strong>
             <span>Solid</span>
           </div>
-          <div
-            role="group"
-            aria-label="Button variant"
-            class="flex flex-wrap gap-1">
-            <For each={variants}>
-              {(value) => (
-                <Button
-                  size="sm"
-                  variant={variant() === value ? 'inverted' : 'outline'}
-                  aria-pressed={variant() === value}
-                  onClick={() =>
-                    apply(
-                      JSON.stringify({ variant: value, size: size() }, null, 2)
-                    )
-                  }>
-                  {value}
-                </Button>
-              )}
-            </For>
-          </div>
-          <div
-            role="group"
-            aria-label="Button size"
-            class="flex flex-wrap gap-1">
-            <For each={sizes}>
-              {(value) => (
-                <Button
-                  size="sm"
-                  variant={size() === value ? 'inverted' : 'outline'}
-                  aria-pressed={size() === value}
-                  onClick={() =>
-                    apply(
-                      JSON.stringify(
-                        { variant: variant(), size: value },
-                        null,
-                        2
-                      )
-                    )
-                  }>
-                  {value}
-                </Button>
-              )}
-            </For>
-          </div>
+          <Presets
+            label="Variant"
+            showLabel
+            value={variant()}
+            values={variants}
+            choose={(value) =>
+              apply(JSON.stringify({ variant: value, size: size() }, null, 2))
+            }
+          />
+          <Presets
+            label="Size"
+            showLabel
+            value={size()}
+            values={sizes}
+            choose={(value) =>
+              apply(
+                JSON.stringify({ variant: variant(), size: value }, null, 2)
+              )
+            }
+          />
           <DemoEditor
             compact
             filename="props.json"
@@ -141,7 +118,7 @@ export default function UiPlayground() {
             readOnly
             filename="invite.tsx"
             label="Button usage"
-            value={`<Button {...props}
+            value={`<Button variant="${variant()}" size="${size()}"
  onClick={() => toggle(true)}>
  ${booked() ? 'Edit RSVP' : 'RSVP'}
 </Button>`}

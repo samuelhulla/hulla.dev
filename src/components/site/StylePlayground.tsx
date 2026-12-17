@@ -1,3 +1,4 @@
+import { Presets, Hint } from './ExampleControls'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { Button } from '@/components/button'
 import { cn } from '@/lib/style'
@@ -12,6 +13,15 @@ const initial: StyleOutput = {
   },
   trace: { variant: 'px-4', override: 'py-2 text-primary-text px-6' },
 }
+const styles = {
+  'With merger': styleSource,
+  'Without merger': styleSource.replace(
+    'style({ composer: mergeClasses })',
+    'style()'
+  ),
+  'Green accent': styleSource.replace('text-primary-text', 'text-success'),
+}
+const keys = Object.keys(styles) as (keyof typeof styles)[]
 export default function StylePlayground() {
   const [source, setSource] = createSignal(styleSource)
   const [output, setOutput] = createSignal<StyleOutput>(initial)
@@ -83,39 +93,21 @@ export default function StylePlayground() {
   })
   return (
     <div class="demo-workspace" data-demo="style">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Edit the source. One processor drives all three previews.
-        </p>
-        <div
-          class="flex flex-wrap gap-1"
-          role="group"
-          aria-label="Style example shortcuts">
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() =>
-              edit(styleSource.replace('text-primary-text', 'text-success'))
-            }>
-            Use a green accent
-          </Button>
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() =>
-              edit(
-                styleSource.replace(
-                  'style({ composer: mergeClasses })',
-                  'style()'
-                )
-              )
-            }>
-            Remove the merger
-          </Button>
-          <Button size="md" variant="ghost" onClick={() => edit(styleSource)}>
-            Reset
-          </Button>
-        </div>
+      <Hint>
+        The compact variant sets two paddings. Compare the output with and
+        without the merger, then edit <code>px-6</code> to change the caller’s
+        override.
+      </Hint>
+      <div class="lab-actions">
+        <Presets
+          label="Example"
+          values={keys}
+          value={keys.find((key) => styles[key] === source())}
+          choose={(key) => edit(styles[key])}
+        />
+        <Button size="sm" variant="outline" onClick={() => edit(styleSource)}>
+          Reset
+        </Button>
       </div>
       <div class="demo-split">
         <DemoEditor
@@ -148,7 +140,7 @@ export default function StylePlayground() {
                   ['activity', 'Activity', 'Production updated by Ada'],
                   [
                     'cell',
-                    'Table cell · local px-6 override',
+                    'Table cell · caller override',
                     'Release v2.0 · healthy',
                   ],
                 ] as const

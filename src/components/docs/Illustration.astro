@@ -13,7 +13,7 @@ import {
   ResponseType,
   Contract,
   Caller,
-  Seats,
+  ProfileRequest,
   Dates,
 } from './figures/Requests'
 import { Classes, Variants, Registry, Theming } from './figures/Design'
@@ -34,7 +34,7 @@ type Props = {
     | 'offline'
     | 'contract'
     | 'caller'
-    | 'seats'
+    | 'profile'
     | 'dates'
     | 'classes'
     | 'variants'
@@ -69,7 +69,7 @@ const { kind, title, summary } = Astro.props
   {kind === 'offline' && <Offline client:visible />}
   {kind === 'contract' && <Contract client:visible />}
   {kind === 'caller' && <Caller client:visible />}
-  {kind === 'seats' && <Seats client:visible />}
+  {kind === 'profile' && <ProfileRequest client:visible />}
   {kind === 'dates' && <Dates client:visible />}
   {kind === 'classes' && <Classes client:visible />}
   {kind === 'variants' && <Variants client:visible />}

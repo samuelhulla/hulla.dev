@@ -75,8 +75,7 @@
 .fig-note :is(code, b, strong) {
   color: var(--color-foreground);
 }
-.fig-row,
-.fig-pick {
+.fig-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -89,21 +88,6 @@
 }
 .fig-row + .fig-note {
   padding-top: 0.1rem;
-}
-.fig-pick {
-  gap: 0.15rem;
-  min-width: 0;
-}
-.fig-pick button[aria-pressed='true'] {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-}
-.fig-pick button {
-  white-space: normal;
-  height: auto;
-  min-height: 1.9rem;
-  line-height: 1.25;
-  padding-block: 0.3rem;
 }
 .fig-label {
   color: var(--color-muted-foreground);
@@ -268,7 +252,7 @@
   .fig-row {
     justify-content: flex-start;
   }
-  .fig-pick button {
+  .example-options button {
     min-height: 2.2rem;
   }
 }
@@ -346,39 +330,6 @@
     opacity: 0.2;
   }
 }
-.fig-venue > .fig-label {
-  text-align: center;
-  display: block;
-  margin: 0.15rem 0 0.65rem;
-}
-.fig-seats {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 0.5rem;
-  padding: 0.1rem 0.25rem 0.5rem;
-}
-.fig-seats button {
-  border-radius: 40% 40% 0.4rem 0.4rem;
-  height: 2.5rem;
-  padding: 0;
-  box-shadow: 0 3px var(--color-border);
-  font:
-    500 0.83rem/1 'IBM Plex Mono',
-    monospace;
-}
-.fig-seats button[data-sold] {
-  background: repeating-linear-gradient(
-    45deg,
-    transparent 0 3px,
-    var(--grid) 3px 4px
-  );
-}
-.fig-seats button[aria-pressed='true'] {
-  border-color: var(--ink);
-  box-shadow: 0 3px var(--ink);
-  color: var(--ink);
-  background-color: color-mix(in srgb, var(--color-primary) 12%, transparent);
-}
 .fig-schema {
   padding: 0 1rem 1rem;
   text-align: center;
@@ -424,11 +375,7 @@
   background: var(--wash);
   margin: 0.8rem 0 0;
 }
-@container (max-width:32rem) {
-  .fig-seats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-}
+
 .fig-center {
   display: flex;
   flex-direction: column;

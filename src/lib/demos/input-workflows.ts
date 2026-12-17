@@ -59,6 +59,11 @@ export function previewArguments(source: string) {
     if (!parsed.arguments.project.detected)
       return { error: 'Supply a project slug before starting the preview.' }
     const { project, port, open } = parsed.arguments
+    if (port.detected && port.value === undefined)
+      return {
+        error:
+          'The parser detected --port= without a value. Supply a port or omit the option.',
+      }
     return {
       values: {
         project: project.value,

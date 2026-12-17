@@ -211,7 +211,7 @@ export function Offline() {
 }
 
 export function Service() {
-  const [step, go] = createSignal(0)
+  const [step, go] = createSignal(3)
   const [outcome, set] = createSignal('Commit')
   const writes = () => outcome() === 'Commit'
   const saved = () => step() >= 3 && writes()
@@ -266,14 +266,20 @@ export function Service() {
           values={['Commit', 'Roll back']}
           label="Mutation outcome"
           value={outcome()}
-          choose={(v) => {
-            set(v)
-            go(0)
-          }}
+          showLabel
+          choose={set}
         />
         <span class="fig-label">
           {step() + 1} / 6 · {event()[0]}
         </span>
+      </div>
+      <div class="mb-3">
+        <Choice
+          label="Query service events"
+          values={events().map((e) => e[0])}
+          value={event()[0]}
+          choose={(v) => go(events().findIndex((e) => e[0] === v))}
+        />
       </div>
       <Route
         pulse={step() + 1}

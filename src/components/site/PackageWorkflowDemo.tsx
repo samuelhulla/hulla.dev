@@ -1,3 +1,4 @@
+import { Hint, Presets } from './ExampleControls'
 import workflow from '@/lib/demos/input-workflows.ts?raw'
 import {
   createMemo,
@@ -19,39 +20,57 @@ import {
 } from '@/lib/demos/workflow-models'
 import DemoEditor from './DemoEditor'
 
+const configs = {
+  Valid: JSON.stringify({ replicas: 3 }, null, 2),
+  'Invalid JSON': '{ "replicas": }',
+  'Zero replicas': JSON.stringify({ replicas: 0 }, null, 2),
+}
+const commands = {
+  'With port': 'storefront --port 8080 --open',
+  Omitted: 'storefront',
+  Invalid: 'storefront --port nope',
+  Empty: 'storefront --port=',
+}
+const installs = {
+  Astro: installSource,
+  React: 'hulla ui add --framework react button dialog',
+  Solid: 'hulla ui add --framework solid button dialog',
+  'React Native': 'hulla ui add --framework react-native button',
+}
+function Samples(props: {
+  label: string
+  options: Record<string, string>
+  source: string
+  choose: (source: string) => void
+}) {
+  const options = () => Object.keys(props.options)
+  return (
+    <div class="lab-actions">
+      <Presets
+        label={props.label}
+        showLabel
+        values={options()}
+        value={options().find((key) => props.options[key] === props.source)}
+        choose={(key) => props.choose(props.options[key]!)}
+      />
+    </div>
+  )
+}
 function ControlDemo() {
-  const [source, setSource] = createSignal('{\n  "replicas": 3\n}')
+  const [source, setSource] = createSignal(configs.Valid)
   const outcome = createMemo(() => deploymentConfig(source()))
   return (
     <div class="demo-workspace" data-demo="control">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Edit the config and see where the deployment stops.
-        </p>
-        <div
-          class="flex flex-wrap gap-1"
-          role="group"
-          aria-label="Config shortcuts">
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() => setSource('{\n  "replicas":\n}')}>
-            Break the JSON
-          </Button>
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() => setSource('{\n  "replicas": 0\n}')}>
-            Use zero replicas
-          </Button>
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() => setSource('{\n  "replicas": 3\n}')}>
-            Reset
-          </Button>
-        </div>
-      </div>
+      <Hint>
+        Compare a thrown <code>SyntaxError</code> with a validation failure.
+        Both return <code>Err</code>, but only one reaches the replica check.
+      </Hint>
+      <Samples
+        label="Config"
+        options={configs}
+        source={source()}
+        choose={setSource}
+      />
       <div class="demo-split">
         <div class="grid min-w-0 content-start gap-2">
           <DemoEditor
@@ -124,32 +143,20 @@ function ControlDemo() {
 }
 
 function ArgsDemo() {
-  const [source, setSource] = createSignal('storefront --port 8080 --open')
+  const [source, setSource] = createSignal(commands['With port'])
   const outcome = createMemo(() => previewArguments(source()))
   return (
     <div class="demo-workspace" data-demo="args">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Type arguments for your preview command.
-        </p>
-        <div
-          class="flex flex-wrap gap-1"
-          role="group"
-          aria-label="Argument shortcuts">
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() => setSource('storefront --port nope')}>
-            Try an invalid port
-          </Button>
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() => setSource('storefront')}>
-            Omit the port
-          </Button>
-        </div>
-      </div>
+      <Hint>
+        Compare an omitted port with <code>--port=</code>. Both have no value.
+        Only one should fall back to port 3000.
+      </Hint>
+      <Samples
+        label="Port"
+        options={commands}
+        source={source()}
+        choose={setSource}
+      />
       <label class="grid gap-2 text-sm">
         preview{' '}
         <Input
@@ -184,7 +191,7 @@ function ArgsDemo() {
                 </h4>
                 <p class="text-sm leading-6">{outcome().error}</p>
                 <p class="text-muted-foreground mt-2 text-sm">
-                  The handler never receives this invalid input.
+                  Fix the argument before starting the server.
                 </p>
               </>
             }>
@@ -213,8 +220,8 @@ function ArgsDemo() {
         </div>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
-        Runs @hulla/args + Zod. Space-separated tokens; no shell quoting or
-        server startup.
+        This example passes space-separated arguments to @hulla/args. It never
+        starts a server.
       </p>
     </div>
   )
@@ -223,17 +230,46 @@ function ArgsDemo() {
 function GittarDemo() {
   const [source, setSource] = createSignal(templateSource)
   const [projects, setProjects] = createSignal<
-    { directory: string; title: string }[]
+    { directory: string; title: string; revision: number }[]
   >([])
   const [downloads, setDownloads] = createSignal(0)
+  const [remote, advance] = createSignal(1)
+  const [cached, cache] = createSignal(0)
+  const [decision, report] = createSignal('The cache is empty.')
+  const current = createMemo(() => {
+    try {
+      return templateOptions(source())
+    } catch {
+      return undefined
+    }
+  })
   const [error, setError] = createSignal('')
   const copy = () => {
     try {
       const options = templateOptions(source())
-      if (downloads() === 0 || options.update === 'always')
+      const fresh =
+        !cached() ||
+        options.update === 'always' ||
+        (options.update === 'commit' && remote() !== cached())
+      if (fresh) {
+        report(
+          !cached()
+            ? 'First download'
+            : options.update === 'always'
+              ? 'Forced a download'
+              : 'New commit found'
+        )
+        cache(remote())
         setDownloads((count) => count + 1)
+      } else
+        report(
+          options.update === 'never'
+            ? 'Reused the cache without checking the remote'
+            : 'Same commit, no download'
+        )
       const project = {
         directory: options.outDir,
+        revision: cached(),
         title: `${options.subpath} starter`,
       }
       setProjects((items) =>
@@ -250,13 +286,30 @@ function GittarDemo() {
   }
   return (
     <div class="demo-workspace" data-demo="gittar">
+      <Hint>
+        Copy the template, then advance the remote branch. Change{' '}
+        <code>update</code> and copy again to see which revision reaches each
+        folder. This simulation stays in memory.
+      </Hint>
       <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Edit options for the local acme/starters template.
-        </p>
+        <Presets
+          label="update"
+          values={['never', 'commit', 'always']}
+          value={current()?.update}
+          choose={(update) => {
+            setSource(
+              JSON.stringify(
+                { ...(current() ?? JSON.parse(templateSource)), update },
+                null,
+                2
+              )
+            )
+            setError('')
+          }}
+        />
         <Button
           size="md"
-          variant="ghost"
+          variant="outline"
           onClick={() => {
             try {
               setSource(
@@ -277,7 +330,7 @@ function GittarDemo() {
         </Button>
       </div>
       <div class="demo-split" data-layout="equal">
-        <div>
+        <div class="grid content-start gap-2">
           <DemoEditor
             compact
             filename="download.options.json"
@@ -298,13 +351,24 @@ function GittarDemo() {
           />
         </div>
         <div>
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="revision-line">
+            <strong>Remote · r{remote()}</strong>
+            <span>→</span>
+            <strong>Cache · {cached() ? 'r' + cached() : 'empty'}</strong>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
             <Button size="md" onClick={copy}>
               Copy starter
             </Button>
+            <Button
+              size="md"
+              variant="outline"
+              onClick={() => advance((n) => n + 1)}>
+              Advance remote
+            </Button>
             <p class="text-muted-foreground text-sm" role="status">
-              Cache: {downloads()} simulated downloads · full web/ + api/
-              snapshot
+              {decision()} · {downloads()}{' '}
+              {downloads() === 1 ? 'download' : 'downloads'}
             </p>
           </div>
           <Show when={error()}>
@@ -323,7 +387,9 @@ function GittarDemo() {
               }>
               {(project, index) => (
                 <label class="grid gap-2 text-sm">
-                  <span class="font-mono">{project().directory}</span>
+                  <span class="font-mono">
+                    {project().directory} · r{project().revision}
+                  </span>
                   <Input
                     controlSize="md"
                     aria-label={`Project ${index + 1} title`}
@@ -345,8 +411,8 @@ function GittarDemo() {
         </div>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
-        This simulation keeps the copies in memory. Reusing a destination
-        replaces its local edits.
+        Each folder starts with the title from its copy of the template. Copying
+        into an existing folder replaces your local edits.
       </p>
     </div>
   )
@@ -363,27 +429,16 @@ function CliDemo() {
   })
   return (
     <div class="demo-workspace" data-demo="cli">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Edit the command to change the install plan.
-        </p>
-        <div class="flex flex-wrap gap-1">
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() =>
-              setSource('hulla ui add --framework react button dialog')
-            }>
-            Try React + dialog
-          </Button>
-          <Button
-            size="md"
-            variant="ghost"
-            onClick={() => setSource(installSource)}>
-            Reset
-          </Button>
-        </div>
-      </div>
+      <Hint>
+        Edit the component names or choose a framework. The preview reads the
+        registry file list without writing to your project.
+      </Hint>
+      <Samples
+        label="Framework"
+        options={installs}
+        source={source()}
+        choose={setSource}
+      />
       <div class="demo-split" data-layout="equal">
         <DemoEditor
           compact

@@ -78,9 +78,11 @@ const highlighter = await createShikiCodeHighlighter({
               />
             </CodeBlock>
           )}
-          <figcaption class="text-muted-foreground text-sm leading-6">
-            {preview.caption}
-          </figcaption>
+          {!preview.demo && (
+            <figcaption class="text-muted-foreground text-sm leading-6">
+              {preview.caption}
+            </figcaption>
+          )}
         </figure>
 
         <p class="package-use-case text-muted-foreground text-xs leading-5">

@@ -1,3 +1,4 @@
+import { Presets, Hint } from './ExampleControls'
 import DemoEditor from './DemoEditor'
 import { createSignal, createMemo, For, Index, Show, onMount } from 'solid-js'
 import { Button } from '@/components/button'
@@ -23,7 +24,8 @@ function Books() {
       .map((_, n) => n)
       .filter((n) => !finished().includes(books[n]!))
     const next = left.find((n) => n > i) ?? left.at(-1)
-    ;(next === undefined ? again : refs[next])?.focus()
+    const target = next === undefined ? again : refs[next]
+    target?.focus()
     announce('Finished ' + books[i] + '. ' + left.length + ' left.')
   }
   return (
@@ -38,6 +40,20 @@ function Books() {
         </div>
       </div>
       <div class="desk">
+        <Hint>
+          Use Tab and Enter to finish a book. When its button disappears, focus
+          moves to another book or to Start again.
+        </Hint>
+        <DemoEditor
+          compact
+          readOnly
+          label="Focus after removing a book"
+          filename="queue.tsx"
+          value={`const target = next === undefined
+  ? again
+  : refs[next]
+target?.focus()`}
+        />
         <strong>Reading queue</strong>
         <For each={books}>
           {(title, i) => (
@@ -117,6 +133,10 @@ function Library() {
 })
 if (value.isErr()) return err(value.error.message)`}
         />
+        <Hint>
+          Edit any JSON line. A syntax error comes from <code>tcf</code>. A
+          missing title comes from the check after parsing.
+        </Hint>
         <strong>Import shelf · {ready()} of 3 ready</strong>
         <Index each={rows()}>
           {(source, i) => (
@@ -134,7 +154,7 @@ if (value.isErr()) return err(value.error.message)`}
               <span class="verdict">
                 {results()[i]!.match(
                   (title) => 'Ok · ' + title,
-                  (error) => error
+                  (error) => 'Err · ' + error
                 )}
               </span>
             </div>
@@ -157,11 +177,6 @@ if (value.isErr()) return err(value.error.message)`}
             {ready() === 3 ? 'Restore errors' : 'Repair all'}
           </Button>
         </div>
-        <output>
-          {results()
-            .map((row, i) => (row.isErr() ? 'Err(' + (i + 1) + ')' : 'Ok'))
-            .join(' · ')}
-        </output>
       </div>
     </>
   )
@@ -182,6 +197,13 @@ function Labels() {
     ],
   })
   const [input, edit] = createSignal('--count 2')
+  const counts = {
+    Explicit: '--count 2',
+    Omitted: '',
+    Empty: '--count=',
+    Zero: '--count 0',
+  }
+  const names = Object.keys(counts) as (keyof typeof counts)[]
   const [printer, local] = createSignal(true)
   const plan = createMemo(() => {
     try {
@@ -223,29 +245,30 @@ function Labels() {
     .pipe(z.number().max(48)),
 })`}
         />
-        <strong>Label printer · Ab7</strong>
-        <p>
-          Clear the flag to use the printer setting. Try --count= or zero to
-          stop the job.
-        </p>
+        <Presets
+          label="Count option"
+          values={names}
+          value={names.find((name) => counts[name] === input())}
+          choose={(key) => edit(counts[key])}
+        />
+        <Hint>
+          Only an omitted option uses the printer setting. Without it, the shop
+          default is six copies.
+        </Hint>
         <Input
           aria-label="Count flag"
-          placeholder="--count 2"
+          placeholder="No count supplied"
           value={input()}
           onInput={(e) => edit(e.currentTarget.value)}
         />
-        <div class="actions">
-          <Button
-            variant="outline"
-            aria-pressed={printer()}
-            onClick={() => local(!printer())}>
-            {printer() ? 'Unset LABEL_COUNT' : 'Set LABEL_COUNT=3'}
-          </Button>
-          <Button variant="ghost" onClick={() => edit('')}>
-            Clear flag
-          </Button>
-        </div>
-        <output>
+        <Presets
+          label="LABEL_COUNT"
+          showLabel
+          values={['Unset', '3']}
+          value={printer() ? '3' : 'Unset'}
+          choose={(v) => local(v === '3')}
+        />
+        <output data-invalid={!plan()}>
           {plan()
             ? 'Copies: ' + plan()!.count + ' · from ' + plan()!.by
             : 'Invalid · use --count 1 to 48'}
@@ -290,19 +313,24 @@ const spacing = vn({
 cn(spacing('${pass()}'), ${roll()} && 'px-2')
 // ${classes()}`}
         />
-        <strong>Tram pass · {day() ? 'Day' : 'Weekend'}</strong>
-        <p>
-          Override the base padding. The wider screen rule stays in the class
-          list. The ticket previews the base size.
-        </p>
-        <div class="actions">
-          <Button onClick={() => narrow(!roll())}>
-            {roll() ? 'Remove override' : 'Add px-2'}
-          </Button>
-          <Button variant="outline" onClick={() => change(!day())}>
-            {day() ? 'Weekend pass' : 'Day pass'}
-          </Button>
-        </div>
+        <Presets
+          label="Pass"
+          showLabel
+          values={['Day', 'Weekend']}
+          value={day() ? 'Day' : 'Weekend'}
+          choose={(v) => change(v === 'Day')}
+        />
+        <Presets
+          label="Override"
+          showLabel
+          values={['None', 'px-2']}
+          value={roll() ? 'px-2' : 'None'}
+          choose={(v) => narrow(v === 'px-2')}
+        />
+        <Hint>
+          The ticket shows the base padding. A <code>px-2</code> override leaves
+          the <code>sm:</code> rule intact.
+        </Hint>
         <output>{classes()}</output>
       </div>
     </>
@@ -311,7 +339,7 @@ cn(spacing('${pass()}'), ${roll()} && 'px-2')
 function Workshop() {
   const [astro, switchTo] = createSignal(true)
   const [local, custom] = createSignal(true)
-  const [fresh, refresh] = createSignal(false)
+  const framework = () => (astro() ? 'astro' : 'react')
   const folder = () =>
     installPlan(
       'hulla ui add --framework ' + (astro() ? 'astro' : 'react') + ' button'
@@ -322,32 +350,43 @@ function Workshop() {
         <div class="monitor">{astro() ? '.astro' : '.tsx'}</div>
       </div>
       <div class="desk">
-        <strong>Review a Button refresh</strong>
-        <p>
-          Compare a clean install with a local edit. This preview leaves your
-          files alone.
-        </p>
-        <code>{folder()}</code>
-        <div class="actions">
-          <Button onClick={() => refresh(true)}>Compare</Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              switchTo(!astro())
-              refresh(false)
-            }}>
-            {astro() ? 'React' : 'Astro'}
-          </Button>
-          <Button variant="ghost" onClick={() => custom(!local())}>
-            {local() ? 'Undo edit' : 'Edit locally'}
-          </Button>
-        </div>
+        <Presets
+          label="Button target"
+          values={['Astro', 'React']}
+          value={astro() ? 'Astro' : 'React'}
+          choose={(v) => switchTo(v === 'Astro')}
+        />
+        <DemoEditor
+          compact
+          readOnly
+          language="text"
+          label="Compare the Button files"
+          filename="Terminal"
+          value={`# Install in the temporary copy
+(cd "$review" && hulla ui add --framework ${framework()} button)
+# Compare from the original project
+git diff --no-index -- ${folder()} "$review/${folder()}"`}
+        />
+        <Hint>
+          A clean install in a separate directory lets you spot a local change
+          before replacing Button. This diff uses sample styles.
+        </Hint>
+        <Presets
+          label="Local copy"
+          values={['Unchanged', 'Focus edit']}
+          value={local() ? 'Focus edit' : 'Unchanged'}
+          choose={(v) => custom(v === 'Focus edit')}
+        />
         <output>
-          {fresh()
-            ? local()
-              ? 'Diff · local focus style changed'
-              : 'No differences'
-            : 'hulla ui add button'}
+          {local() ? (
+            <>
+              <span class="block">App · focus-visible:ring-4</span>
+              <span class="block">Clean · focus-visible:ring-2</span>
+              git diff → 1 (files differ)
+            </>
+          ) : (
+            'git diff → 0 (files match)'
+          )}
         </output>
       </div>
     </>
@@ -365,11 +404,22 @@ function Post() {
         </div>
       </div>
       <div class="desk">
-        <strong>Template delivery · v0.0.7</strong>
-        <p>
-          Import a README, edit the local copy, then try importing again. This
-          simulates the guide’s exclusive copy step.
-        </p>
+        <DemoEditor
+          compact
+          readOnly
+          label="Protect the local copy"
+          filename="review.ts"
+          value={`await gittar({ url: 'hulladev/gittar',
+  branch: 'v0.0.7', outDir: stage })
+const source = join(stage, 'README.md')
+await copyFile(source, 'starter-notes.md',
+  constants.COPYFILE_EXCL)`}
+        />
+        <Hint>
+          Edit the imported README and try importing again. The exclusive copy
+          protects your file even when the download succeeds. This runs as a
+          simulation.
+        </Hint>
         <Show when={imported()}>
           <Input
             aria-label="Your copy of starter-notes.md"

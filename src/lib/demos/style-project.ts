@@ -15,7 +15,7 @@ export const compose = (extra = '') =>
 export const preview = {
   notice: compose(),
   activity: compose('font-semibold'),
-  cell: compose('px-6'),
+  cell: compose('px-6'), // edit the override
 }
 
 export const trace = {
