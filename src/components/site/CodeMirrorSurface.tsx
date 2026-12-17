@@ -32,6 +32,7 @@ export default function CodeMirrorSurface(props: {
   label: string
   language?: 'typescript' | 'json' | 'text'
   height?: number
+  compact?: boolean
   readOnly?: boolean
   selection?: { start: number; length: number }
   diagnostics?: readonly { start?: number; length?: number; message: string }[]
@@ -51,7 +52,7 @@ export default function CodeMirrorSurface(props: {
             : props.language === 'text'
               ? []
               : javascript({ typescript: true, jsx: true }),
-          lineNumbers(),
+          props.compact ? EditorView.lineWrapping : lineNumbers(),
           history(),
           drawSelection(),
           bracketMatching(),
@@ -83,15 +84,16 @@ export default function CodeMirrorSurface(props: {
             },
             '.cm-scroller': {
               fontFamily: 'var(--font-mono)',
-              lineHeight: '24px',
-              height: `${props.height ?? 300}px`,
+              lineHeight: props.compact ? '20px' : '24px',
+              height: props.compact ? 'auto' : `${props.height ?? 300}px`,
+              maxHeight: props.compact ? `${props.height ?? 340}px` : 'none',
               overflow: 'auto',
             },
             '.cm-content': {
-              padding: '16px 0',
+              padding: props.compact ? '10px 12px' : '16px 0',
               caretColor: 'var(--color-foreground)',
             },
-            '.cm-line': { padding: '0 16px 0 0' },
+            '.cm-line': { padding: props.compact ? '0' : '0 16px 0 0' },
             '.cm-gutters': {
               backgroundColor: 'transparent',
               color:

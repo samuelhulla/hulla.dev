@@ -21,7 +21,7 @@ export const packagePreviews: Record<DocPackage['kind'], PackagePreview> = {
       'The booking route checks seat numbers before it looks up a reservation.',
     useCase: 'APIs shared by web apps, services, and desktop processes.',
     caption:
-      'Send a string instead of a number. Then try the TypeScript editor to see what breaks when a field changes.',
+      'Change the validation rule for a booking or rename a field in the profile contract.',
     demo: 'api',
     language: 'ts',
     code: `import { defineContract, request, response, route } from '@hulla/api'
@@ -79,13 +79,13 @@ const snapshot = await gittar({
     demo: 'control',
     purpose: 'Typed results',
     summary: 'Handle expected errors as typed return values in TypeScript.',
-    headline: 'Handle errors during an import',
+    headline: 'Handle a broken config file',
     description:
-      'An import can keep valid titles while sending just the broken rows back for repair.',
+      'A JSON syntax error can throw. A valid JSON document can still ask for too many replicas.',
     useCase:
       'Missing records, invalid input, and recoverable application errors.',
     caption:
-      'Edit the three JSON lines. Each gets its own result, even if a neighbor fails.',
+      'Remove the value to trigger a syntax error, then try zero to test the deployment rule.',
     language: 'ts',
     code: `import { tcf } from '@hulla/control'
 
@@ -102,12 +102,12 @@ for (const row of rows) {
   style: {
     purpose: 'Class composition',
     summary: 'Give components typed variants for size, color and state.',
-    headline: 'Override a ticket’s padding',
+    headline: 'Resolve conflicting styles',
     description:
-      'A variant sets padding. A caller can override the base size while preserving the breakpoint.',
+      'Choose which padding wins when a component and its caller supply different classes.',
     useCase: 'Typed size, tone, and state props in any component framework.',
     caption:
-      'Change the pass and override its padding. Watch the printed ticket and the class list.',
+      'Edit the compact variant or replace the composer to see which classes reach the page.',
     demo: 'style',
     language: 'ts',
     code: `import { style } from '@hulla/style'
@@ -127,7 +127,7 @@ cn(spacing('day'), 'px-2') // 'sm:px-8 px-2'`,
     useCase:
       'Local tools, live dashboards, and field apps with offline access.',
     caption:
-      'Pause the query, add an order and resume. Try rolling back the next insert. SQLite runs in this tab.',
+      'Edit a row, mark an order as baked, or change the filter. SQLite runs in this tab.',
     demo: 'db',
     language: 'ts',
     code: `import { defineSchema, defineTable, v } from '@hulla/db'
@@ -158,13 +158,13 @@ hulla ui add --framework astro button`,
     demo: 'args',
     purpose: 'Argument parsing',
     summary: 'Parse command-line options and validate their values with Zod.',
-    headline: 'How many labels will print?',
+    headline: 'Parse a preview command',
     description:
-      'A supplied count takes priority over printer settings. Invalid input stops the print job.',
+      'A port arrives as text. Validate the range and convert it to a number before starting a server.',
     useCase:
       'Developer tools that need validated input and control over their output.',
     caption:
-      'Clear the flag, then unset the printer default. Enter --count 0 to see why validation comes first.',
+      'Compare an omitted port with an invalid one. Only the omitted port gets the default.',
     language: 'ts',
     code: `import { parser, option } from '@hulla/args'
 import { z } from 'zod'

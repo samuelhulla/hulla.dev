@@ -1,11 +1,6 @@
 ---
 import PackageDemo, { type DemoKind } from './PackageDemo'
 import StreetLab from './StreetLab'
-import Tabs from '@/components/tabs/tabs.astro'
-import List from '@/components/tabs/tabs-list.astro'
-import Trigger from '@/components/tabs/tabs-trigger.astro'
-import Panel from '@/components/tabs/tabs-content.astro'
-import ApiPlayground from './ApiPlayground'
 type Props = {
   kind: DemoKind
   class?: string
@@ -14,49 +9,14 @@ type Props = {
 }
 const { kind, class: className, compact = false, scene = false } = Astro.props
 const interactive = kind === 'args' || kind === 'style' || kind === 'control'
-const labels = {
-  args: 'Parse a command',
-  style: 'Edit TypeScript',
-  control: 'Handle a thrown error',
-  api: 'TypeScript · Rename a field',
-  cli: '',
-  db: '',
-  ui: '',
-  gittar: '',
-}
 ---
 
 <div
   class:list={['min-w-0 [overflow-wrap:anywhere]', className]}
   data-component-boundary>
-  {scene ? (
-    <StreetLab {kind} client:visible />
-  ) : (interactive || kind === 'api') && !compact ? (
-    <Tabs defaultValue="example">
-      <List aria-label="Experiment" class="flex-wrap">
-        <Trigger value="example">
-          {kind === 'api' ? 'HTTP · Validate a booking' : 'Example'}
-        </Trigger>
-        <Trigger value="code">{labels[kind]}</Trigger>
-      </List>
-      <Panel value="example">
-        {interactive ? (
-          <StreetLab {kind} client:visible />
-        ) : (
-          <PackageDemo {kind} client:visible />
-        )}
-      </Panel>
-      <Panel value="code">
-        {kind === 'api' ? (
-          <ApiPlayground client:visible />
-        ) : (
-          <PackageDemo {kind} client:visible />
-        )}
-      </Panel>
-    </Tabs>
-  ) : interactive ? (
+  {scene || (compact && interactive) ? (
     <StreetLab {kind} client:visible />
   ) : (
-    <PackageDemo {kind} client:visible />
+    <PackageDemo {kind} {compact} client:visible />
   )}
 </div>

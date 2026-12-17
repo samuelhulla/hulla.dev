@@ -1,223 +1,14 @@
-import { createSignal, onMount, onCleanup, For, Show } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 import { Input } from '@/components/input'
 import { Button } from '@/components/button'
 import { Choice, Feedback, Route } from './Parts'
-import type { kitchen } from '@/lib/demos/orders'
+import DatabasePlayground from '@/components/site/DatabasePlayground'
+import '@/styles/playgrounds.css'
 
-type Store = Awaited<ReturnType<typeof kitchen>>
-type Order = Awaited<ReturnType<Store['read']>>[number]
 export function Live() {
-  const [snapshot, show] = createSignal<readonly Order[]>([])
-  const [rows, read] = createSignal<readonly Order[]>([])
-  const [version, tick] = createSignal(0)
-  const [watching, watch] = createSignal(false)
-  const [busy, work] = createSignal(true)
-  const [message, tell] = createSignal(
-    'Opening a temporary SQLite database in this tab…'
-  )
-  const [ready, setReady] = createSignal(false)
-  const [failed, fail] = createSignal(false)
-  let db: Store | undefined,
-    stop: (() => void) | undefined,
-    closed = false
-  const connect = () => {
-    if (!db) return
-    watch(true)
-    stop = db.queue.subscribe((s) => {
-      if (closed) return
-      if (s.status === 'success' && s.data) {
-        show(s.data)
-        tick((n) => n + 1)
-      }
-      if (s.status === 'error')
-        tell(
-          'Reading the queue failed. Stop and restart the subscription to try again.'
-        )
-    })
-  }
-  async function start() {
-    work(true)
-    fail(false)
-    try {
-      db = await (await import('@/lib/demos/orders')).kitchen()
-      if (closed) {
-        await db.close()
-        return
-      }
-      read(await db.read())
-      if (closed) return
-      connect()
-      setReady(true)
-      tell(
-        'The query selects orders with baked: false. Finish an order and compare the stored rows with the new result.'
-      )
-    } catch {
-      fail(true)
-      tell(
-        'SQLite could not open. Check that the browser can load WebAssembly.'
-      )
-    } finally {
-      work(false)
-    }
-  }
-  onMount(() => {
-    void start()
-  })
-  onCleanup(() => {
-    closed = true
-    stop?.()
-    void db?.close()
-  })
-  async function change(action: 'bake' | 'cancel' | 'add') {
-    if (!db || busy()) return
-    const next = rows().find((o) => !o.baked)
-    const number = 41 + rows().length
-    work(true)
-    try {
-      if (action === 'bake' && next) {
-        read(await db.bake(next.id))
-        tell(
-          'Order ' +
-            next.number +
-            ' is still in SQLite. It no longer matches the filter.' +
-            (!watching()
-              ? ' The last result stays on screen until you subscribe again.'
-              : '')
-        )
-      } else {
-        read(
-          await db.place({
-            item: ['Focaccia', 'Rye loaf', 'Brioche', 'Baguette'][number % 4]!,
-            number,
-            cancel: action === 'cancel',
-          })
-        )
-        tell(
-          watching()
-            ? 'The mutation committed. The callback receives the whole queue, including earlier orders still waiting.'
-            : 'The write committed while the subscription was stopped. Subscribe again to read the current queue.'
-        )
-      }
-    } catch (e) {
-      tell(
-        String(e).includes('Cancel order')
-          ? 'The mutation threw after inserting the row. SQLite rolled back the write, so there’s no new order to deliver.'
-          : 'The write failed. Try another operation.'
-      )
-    } finally {
-      work(false)
-    }
-  }
-  return (
-    <>
-      <Route
-        points={[
-          { title: 'Order desk', icon: 'screen', detail: 'mutation' },
-          {
-            title: 'SQLite',
-            icon: 'database',
-            detail: ready() ? rows().length + ' stored' : '…',
-          },
-          {
-            title: 'Kitchen',
-            icon: 'screen',
-            detail: watching() ? 'snapshot ' + version() : 'stopped',
-            muted: !watching(),
-          },
-        ]}
-        edges={['write', watching() ? 'result' : 'off']}
-        blocked={watching() ? undefined : 1}
-        pulse={version()}
-      />
-      <div class="fig-row">
-        <div class="fig-row-tools">
-          <Button
-            size="sm"
-            disabled={busy() || !rows().some((o) => !o.baked)}
-            onClick={() => void change('bake')}>
-            Finish next
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!ready() || busy() || rows().length >= 16}
-            onClick={() => void change('add')}>
-            Add order
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={!ready() || busy()}
-            onClick={() => void change('cancel')}>
-            Roll back
-          </Button>
-        </div>
-        <Show
-          when={ready()}
-          fallback={
-            failed() && (
-              <Button size="sm" onClick={() => void start()}>
-                Retry
-              </Button>
-            )
-          }>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy()}
-            onClick={() => {
-              if (watching()) {
-                stop?.()
-                stop = undefined
-                watch(false)
-                tell(
-                  'stop() removed the listener. Change the orders to see what the kitchen misses.'
-                )
-              } else {
-                connect()
-                tell(
-                  'A new subscription reads the current result. It doesn’t replay every missed edit.'
-                )
-              }
-            }}>
-            {watching() ? 'Stop listening' : 'Subscribe again'}
-          </Button>
-        </Show>
-      </div>
-      <div class="fig-split fig-ledger">
-        <div>
-          <code>db.select('orders')</code>
-          <For each={rows()}>
-            {(order) => (
-              <div>
-                <samp>#{order.number}</samp>
-                {order.item}
-                <small>{order.baked ? 'baked' : 'waiting'}</small>
-              </div>
-            )}
-          </For>
-        </div>
-        <div>
-          <code>{watching() ? 'queue.subscribe(render)' : 'stop()'}</code>
-          <For
-            each={snapshot()}
-            fallback={ready() && version() > 0 && <div>All caught up</div>}>
-            {(order) => (
-              <div>
-                <samp>#{order.number}</samp>
-                {order.item}
-              </div>
-            )}
-          </For>
-        </div>
-      </div>
-      <Feedback>
-        {message()}{' '}
-        {rows().length >= 16 ? 'Reload to start a fresh batch.' : ''}
-      </Feedback>
-    </>
-  )
+  return <DatabasePlayground />
 }
+
 export function Ranges() {
   const [change, set] = createSignal('Original')
   const left = () =>
@@ -337,68 +128,83 @@ export function Prediction() {
   )
 }
 export function Offline() {
-  const [mode, set] = createSignal('Live query')
-  const [step, advance] = createSignal(0)
-  const disk = () => mode() === 'SQLite replica'
-  const online = () => !step() || step() === 3
+  const [online, connect] = createSignal(false)
+  const [server, write] = createSignal(3)
+  const [disk, save] = createSignal(2)
+  const [memory, cache] = createSignal(0)
+  function sync() {
+    cache(server())
+    save(server())
+  }
   return (
     <>
-      <Choice
-        label="Device storage"
-        values={['Live query', 'SQLite replica']}
-        value={mode()}
-        choose={set}
-      />
-      <div class="mt-3">
-        <Route
-          points={[
-            { title: 'Dispatcher', detail: '3 jobs assigned', icon: 'screen' },
-            {
-              title: 'PostgreSQL',
-              detail: online() ? 'available' : 'unreachable',
-              icon: 'database',
-            },
-            {
-              title: 'Technician',
-              detail:
-                step() === 2 && !disk()
-                  ? 'no result'
-                  : disk()
-                    ? '3 on disk'
-                    : '3 in memory',
-              icon: 'phone',
-            },
-          ]}
-          pulse={online() ? step() : 0}
-          edges={['assign', online() ? 'sync' : 'offline']}
-          blocked={online() ? undefined : 1}
-        />
+      <div class="sync-map fig-paper" data-online={online()}>
+        <div class="sync-source">
+          <strong>PostgreSQL</strong>
+          <code>{server()} rows</code>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              write((n) => n + 1)
+              if (online()) sync()
+            }}>
+            Insert row
+          </Button>
+        </div>
+        <div class="sync-path">
+          <span>{online() ? 'Connected' : 'Offline'}</span>
+        </div>
+        <div class="sync-devices">
+          <For each={['Live query', 'SQLite replica']}>
+            {(title, i) => {
+              const count = () => (i() ? disk() : memory())
+              return (
+                <div>
+                  <strong>{title}</strong>
+                  <div class="sync-data" aria-hidden="true">
+                    <For
+                      each={Array.from(
+                        { length: Math.min(server(), 8) },
+                        (_, i) => i
+                      )}>
+                      {(n) => <i data-present={n < count()} />}
+                    </For>
+                  </div>
+                  <code>
+                    {count()
+                      ? count() + ' rows ' + (i() ? 'on disk' : 'in memory')
+                      : 'No result'}
+                  </code>
+                </div>
+              )
+            }}
+          </For>
+        </div>
       </div>
       <div class="fig-row">
-        <code>
-          {
-            [
-              'Initial download',
-              'No signal',
-              'Reopened offline',
-              'Reconnected',
-            ][step()]
-          }
-        </code>
-        <Button size="sm" onClick={() => advance((s) => (s + 1) % 4)}>
-          {['Go offline', 'Restart the app', 'Reconnect', 'Start over'][step()]}
+        <Button
+          size="sm"
+          onClick={() => {
+            connect(!online())
+            if (online()) sync()
+          }}>
+          {online() ? 'Go offline' : 'Reconnect'}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => cache(online() ? server() : 0)}>
+          Restart app
         </Button>
       </div>
       <Feedback>
-        {step() === 0
-          ? 'Both devices are online. The technician has loaded the three jobs.'
-          : step() === 1
-            ? 'The open screen can still show the last result. Restart the app to test what survives.'
-            : step() === 2
-              ? disk()
-                ? 'The replica can read previously downloaded rows from the local file. It cannot fetch new assignments yet.'
-                : 'A browser subscription loses its in-memory result on restart. Switch to a SQLite replica to compare.'
-              : 'The service can check access again and send the current assignments.'}
+        {online()
+          ? 'Both devices have the latest rows. Go offline and insert a row on the server to see when each device receives it.'
+          : memory()
+            ? 'Both screens still show the last result. Restart the app to clear the in-memory copy.'
+            : 'The live query needs a connection to load its first result. SQLite can open the saved rows.'}{' '}
+        {disk() < server() ? `${server() - disk()} new on the server.` : ''}
       </Feedback>
     </>
   )

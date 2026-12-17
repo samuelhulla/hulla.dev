@@ -6,12 +6,13 @@ test('arbitrary API edits are type-checked across all project files', async ({
   page,
 }) => {
   await page.goto('/docs/api')
-  await page
-    .locator('main')
-    .getByRole('tab', { name: /TypeScript · Rename/ })
-    .click()
   const app = page.locator('main [data-demo="api"]')
+  await app.scrollIntoViewIfNeeded()
   const project = apiProject('name', 'name')
+  for (const name of Object.keys(project) as (keyof typeof project)[]) {
+    project[name] = project[name].split('\n\n').slice(1).join('\n\n')
+  }
+  await expect(app.getByRole('textbox')).toHaveCount(3)
   project['/contract.ts'] = project['/contract.ts'].replace(
     'name: string',
     'email: number'
@@ -20,16 +21,14 @@ test('arbitrary API edits are type-checked across all project files', async ({
     .getByRole('textbox', { name: 'Edit contract.ts', exact: true })
     .fill(project['/contract.ts'])
   await expect(
-    app.getByRole('status').filter({ hasText: 'TypeScript · 2 errors' })
+    app.getByRole('status').filter({ hasText: '2 errors' })
   ).toBeVisible({
     timeout: 15000,
   })
   await expect(app.getByText(/Property 'name' does not exist/)).toBeVisible()
-  await app.getByRole('tab', { name: 'server.ts', exact: true }).click()
   await app
     .getByRole('textbox', { name: 'Edit server.ts', exact: true })
     .fill(project['/server.ts'].replace("name: 'Ada Lovelace'", 'email: 42'))
-  await app.getByRole('tab', { name: 'profile.ts', exact: true }).click()
   await app
     .getByRole('textbox', { name: 'Edit profile.ts', exact: true })
     .fill(
@@ -39,10 +38,7 @@ test('arbitrary API edits are type-checked across all project files', async ({
       )
     )
   await expect(
-    app.getByText('The contract, handler, and client agree.', { exact: true })
-  ).toBeVisible()
-  await expect(
-    app.getByRole('status').filter({ hasText: 'TypeScript · 0 errors' })
+    app.getByRole('status').filter({ hasText: 'No type errors' })
   ).toBeVisible()
 })
 
@@ -50,11 +46,8 @@ test('style source runs custom edits, preserves the last good preview, and recov
   page,
 }) => {
   await page.goto('/docs/style')
-  await page
-    .locator('main')
-    .getByRole('tab', { name: 'Edit TypeScript' })
-    .click()
   const app = page.locator('main [data-demo="style"]')
+  await app.scrollIntoViewIfNeeded()
   const editor = app.getByRole('textbox', {
     name: 'Edit style code',
     exact: true,
@@ -85,11 +78,8 @@ test('a runaway style edit is stopped without freezing the interface', async ({
   page,
 }) => {
   await page.goto('/docs/style')
-  await page
-    .locator('main')
-    .getByRole('tab', { name: 'Edit TypeScript' })
-    .click()
   const app = page.locator('main [data-demo="style"]')
+  await app.scrollIntoViewIfNeeded()
   await app
     .getByRole('textbox', { name: 'Edit style code', exact: true })
     .fill('while (true) {}')
@@ -105,10 +95,7 @@ test('the mobile editor stays readable and keyboard focus can leave it', async (
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/docs/api')
-  await page
-    .locator('main')
-    .getByRole('tab', { name: /TypeScript · Rename/ })
-    .click()
+  await page.locator('main [data-demo="api"]').scrollIntoViewIfNeeded()
   const editor = page
     .locator('main')
     .getByRole('textbox', { name: 'Edit contract.ts', exact: true })
@@ -120,61 +107,12 @@ test('the mobile editor stays readable and keyboard focus can leave it', async (
   expect(width!.width).toBeLessThanOrEqual(390)
 })
 
-test('API problems open the affected file and file tabs support keyboard navigation', async ({
-  page,
-}) => {
-  await page.goto('/docs/api')
-  await page
-    .locator('main')
-    .getByRole('tab', { name: /TypeScript · Rename/ })
-    .click()
-  const app = page.locator('main [data-demo="api"]')
-  await app
-    .getByRole('button', { name: 'Rename in contract', exact: true })
-    .click()
-  const problems = app.getByRole('region', { name: 'TypeScript diagnostics' })
-  await expect(problems.getByRole('status')).toHaveText(
-    'TypeScript · 2 errors',
-    { timeout: 15000 }
-  )
-  const problem = problems.getByRole('button').filter({ hasText: 'profile.ts' })
-  await problem.click()
-  await expect(
-    app.getByRole('tab', { name: 'profile.ts', exact: true })
-  ).toHaveAttribute('aria-selected', 'true')
-  const editor = app.getByRole('textbox', {
-    name: 'Edit profile.ts',
-    exact: true,
-  })
-  await expect(editor).toBeFocused()
-  await expect
-    .poll(() => page.evaluate(() => window.getSelection()?.toString()))
-    .toBe('name')
-  const contract = app.getByRole('tab', { name: 'contract.ts', exact: true })
-  await contract.focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(
-    app.getByRole('tab', { name: 'server.ts', exact: true })
-  ).toBeFocused()
-  await expect(
-    app.getByRole('textbox', { name: 'Edit server.ts', exact: true })
-  ).toBeVisible()
-  await app
-    .getByRole('button', { name: 'Update all three files', exact: true })
-    .click()
-  await expect(problems.getByRole('status')).toHaveText('TypeScript · 0 errors')
-  await expect(problems.getByRole('button')).toHaveCount(0)
-})
-
 test('editable and static code share their theme and typography', async ({
   page,
 }) => {
   await page.goto('/docs/api')
-  await page
-    .locator('main')
-    .getByRole('tab', { name: /TypeScript · Rename/ })
-    .click()
   const app = page.locator('main [data-demo="api"]')
+  await app.scrollIntoViewIfNeeded()
   await expect(app.locator('.cm-editor').first()).toBeVisible()
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => {
@@ -191,13 +129,6 @@ test('editable and static code share their theme and typography', async ({
       )
       await expect(editableCode).toHaveCSS(property, expected)
     }
-    const lineHeight = await staticCode.evaluate(
-      (element) => getComputedStyle(element).lineHeight
-    )
-    await expect(app.locator('.cm-scroller').first()).toHaveCSS(
-      'line-height',
-      lineHeight
-    )
     const staticHeader = page
       .locator('main .docs-example [data-slot="code-block-header"]')
       .first()

@@ -616,3 +616,87 @@
 .lesson-figure figcaption a:is(:hover, :focus-visible) svg {
   color: var(--ink);
 }
+.sync-map {
+  padding: 1.2rem 0.5rem;
+  text-align: center;
+}
+.sync-source,
+.sync-devices > div {
+  background: var(--color-background);
+  border-radius: 0.65rem;
+  border: 1px solid var(--color-border);
+  padding: 0.8rem;
+}
+.sync-source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  max-width: fit-content;
+  margin: auto;
+}
+.sync-path {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 4.5rem;
+  color: var(--ink);
+  font: 500 0.8rem var(--font-mono);
+}
+.sync-path:before,
+.sync-path:after {
+  content: '';
+  position: absolute;
+  height: 50%;
+  border: 2px dashed currentColor;
+}
+.sync-path:before {
+  top: 0;
+  border-width: 0 0 0 2px;
+}
+.sync-path:after {
+  bottom: 0;
+  width: 51%;
+  border-bottom: 0;
+  border-radius: 0.8rem 0.8rem 0 0;
+}
+.sync-path span {
+  position: relative;
+  z-index: 1;
+  background: var(--color-background);
+  border: 1px solid currentColor;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+}
+.sync-map[data-online='true'] .sync-path {
+  color: var(--sea);
+}
+.sync-map[data-online='true'] .sync-path:before,
+.sync-map[data-online='true'] .sync-path:after {
+  border-style: solid;
+}
+.sync-devices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.sync-data {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: center;
+  margin: 0.7rem auto;
+}
+.sync-data i {
+  width: 1rem;
+  height: 1.35rem;
+  border: 1px dashed var(--color-muted-foreground);
+  border-radius: 3px;
+}
+.sync-data i[data-present='true'] {
+  background: var(--sky);
+  border-color: transparent;
+}
+.sync-devices > div + div i[data-present='true'] {
+  background: var(--sea);
+}

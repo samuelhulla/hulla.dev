@@ -3,8 +3,8 @@ import { defineServer } from '@hulla/api/server'
 import { fetchAdapter } from '@hulla/api/fetch'
 import { z } from 'zod'
 
-export function boxOffice() {
-  const seat = z.number().int().min(1).max(12)
+export function boxOffice(min = 1, max = 12, sold = new Set([2, 5, 8, 11])) {
+  const seat = z.number().int().min(min).max(max)
   const contract = defineContract({
     routes: {
       reserve: route.post('/seats', {
@@ -16,7 +16,6 @@ export function boxOffice() {
       }),
     },
   })
-  const sold = new Set([2, 5, 8, 11])
   let calls = 0
   const server = defineServer(contract).implement({
     reserve({ body, response }) {

@@ -1,3 +1,4 @@
+import { checkQuery } from '../src/lib/demos/query-editor'
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, readdirSync } from 'node:fs'
 import { apiProject } from '../src/lib/demos/api-project'
@@ -31,6 +32,20 @@ describe('package benefit demonstrations', () => {
         ])
     )
     const check = createApiChecker(libraries)
+    const query = checkQuery(
+      "db.select('orders').where({ baked: false }).orderBy('item').limit(1)",
+      check
+    )
+    expect(query).toMatchObject({
+      query: { where: { baked: false }, order: 'item', limit: 1 },
+    })
+    expect(
+      checkQuery("db.select('orders').where({ baked: 'false' })", check)
+        .diagnostics
+    ).not.toHaveLength(0)
+    expect(
+      checkQuery("db.select('orders'); throw new Error()", check).diagnostics
+    ).not.toHaveLength(0)
     expect(check(apiProject('name', 'name'))).toEqual([])
     const custom = apiProject('name', 'name')
     custom['/contract.ts'] = custom['/contract.ts'].replace(
@@ -95,6 +110,30 @@ describe('package benefit demonstrations', () => {
     expect(await send('{"seat":"7"}')).toMatchObject({ status: 400, calls: 0 })
     expect(await send('{"seat":7}')).toMatchObject({ status: 201, calls: 1 })
     expect(await send('{"seat":7}')).toMatchObject({ status: 409, calls: 2 })
+  })
+  test('a table edit changes the sorted subscription and a mutation returns the committed table', async () => {
+    const db = await kitchen()
+    const rows = await db.read()
+    const next = Promise.withResolvers<string>()
+    const ready = Promise.withResolvers<void>()
+    const stop = db.filter.subscribe(
+      { where: { baked: false }, order: 'item', direction: 'asc', limit: 1 },
+      (result) => {
+        if (result.data?.[0]?.item === 'Rye loaf') ready.resolve()
+        if (result.data?.[0]?.item === 'Apple pie')
+          next.resolve(result.data[0].id)
+      }
+    )
+    try {
+      await ready.promise
+      const edited = await db.edit(rows[0]!.id, { item: 'Apple pie' })
+      expect(edited[0]?.item).toBe('Apple pie')
+      const after = await db.bake(await next.promise)
+      expect(after[0]?.baked).toBe(true)
+    } finally {
+      stop()
+      await db.close()
+    }
   })
   test('a committed order leaves the queue without a second read racing the live query', async () => {
     const db = await kitchen()

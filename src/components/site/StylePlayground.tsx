@@ -119,6 +119,7 @@ export default function StylePlayground() {
       </div>
       <div class="demo-split">
         <DemoEditor
+          compact
           value={source()}
           onChange={edit}
           filename="style.ts"

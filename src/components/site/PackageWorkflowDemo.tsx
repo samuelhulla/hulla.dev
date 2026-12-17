@@ -1,3 +1,4 @@
+import workflow from '@/lib/demos/input-workflows.ts?raw'
 import {
   createMemo,
   createSignal,
@@ -52,14 +53,30 @@ function ControlDemo() {
         </div>
       </div>
       <div class="demo-split">
-        <DemoEditor
-          filename="deploy.json"
-          label="Edit deployment config"
-          language="json"
-          value={source()}
-          onChange={setSource}
-          height={170}
-        />
+        <div class="grid min-w-0 content-start gap-2">
+          <DemoEditor
+            compact
+            filename="deploy.json"
+            label="Edit deployment config"
+            language="json"
+            value={source()}
+            onChange={setSource}
+            height={170}
+          />
+          <DemoEditor
+            compact
+            filename="parse.ts"
+            readOnly
+            label="Capture a JSON error"
+            value={workflow
+              .slice(
+                workflow.indexOf('const parsed = tcf'),
+                workflow.indexOf("  steps.push('Validate")
+              )
+              .trim()
+              .replaceAll('\n  ', '\n')}
+          />
+        </div>
         <section class="demo-output" aria-label="Deployment result">
           <div class="demo-output-heading">
             <h4>Deployment pipeline</h4>
@@ -144,41 +161,56 @@ function ArgsDemo() {
           onInput={(event) => setSource(event.currentTarget.value)}
         />
       </label>
-      <div class="border-border mt-5 border-t pt-5" role="status">
-        <Show
-          when={outcome().values}
-          fallback={
-            <>
-              <h4 class="text-danger mb-2 text-base font-medium">
-                Preview not started
-              </h4>
-              <p class="text-sm leading-6">{outcome().error}</p>
-              <p class="text-muted-foreground mt-2 text-sm">
-                The handler never receives this invalid input.
-              </p>
-            </>
-          }>
-          {(values) => (
-            <>
-              <h4 class="text-success mb-3 text-base font-medium">
-                Ready to start {values().project}
-              </h4>
-              <DemoEditor
-                filename="Parsed arguments"
-                label="Parsed arguments"
-                language="json"
-                readOnly
-                value={JSON.stringify(values(), null, 2)}
-                height={150}
-              />
-              <p class="text-muted-foreground mt-4 text-sm leading-6">
-                {outcome().metadata?.portDetected
-                  ? `The supplied port is a number. Original input: ${outcome().metadata?.rawPort}.`
-                  : 'No port supplied. Your application chooses the 3000 fallback.'}
-              </p>
-            </>
-          )}
-        </Show>
+      <div class="demo-split mt-4">
+        <DemoEditor
+          compact
+          filename="preview.ts"
+          label="Argument definitions"
+          readOnly
+          value={workflow
+            .slice(
+              workflow.indexOf('const cli = parser'),
+              workflow.indexOf('export function previewArguments')
+            )
+            .trim()}
+        />
+        <div role="status">
+          <Show
+            when={outcome().values}
+            fallback={
+              <>
+                <h4 class="text-danger mb-2 text-base font-medium">
+                  Preview not started
+                </h4>
+                <p class="text-sm leading-6">{outcome().error}</p>
+                <p class="text-muted-foreground mt-2 text-sm">
+                  The handler never receives this invalid input.
+                </p>
+              </>
+            }>
+            {(values) => (
+              <>
+                <h4 class="text-success mb-3 text-base font-medium">
+                  Ready to start {values().project}
+                </h4>
+                <DemoEditor
+                  compact
+                  filename="Parsed arguments"
+                  label="Parsed arguments"
+                  language="json"
+                  readOnly
+                  value={JSON.stringify(values(), null, 2)}
+                  height={150}
+                />
+                <p class="text-muted-foreground mt-4 text-sm leading-6">
+                  {outcome().metadata?.portDetected
+                    ? `The supplied port is a number. Original input: ${outcome().metadata?.rawPort}.`
+                    : 'No port supplied. Your application chooses the 3000 fallback.'}
+                </p>
+              </>
+            )}
+          </Show>
+        </div>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
         Runs @hulla/args + Zod. Space-separated tokens; no shell quoting or
@@ -244,60 +276,77 @@ function GittarDemo() {
           Use a new destination
         </Button>
       </div>
-      <DemoEditor
-        filename="download.options.json"
-        label="Edit template options"
-        language="json"
-        value={source()}
-        onChange={setSource}
-        height={170}
-      />
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <Button size="md" onClick={copy}>
-          Copy starter
-        </Button>
-        <p class="text-muted-foreground text-sm" role="status">
-          Cache: {downloads()} simulated downloads · full web/ + api/ snapshot
-        </p>
-      </div>
-      <Show when={error()}>
-        <p class="text-danger mt-3 text-sm" role="status">
-          {error()}
-        </p>
-      </Show>
-      <div class="mt-5 grid max-h-80 gap-4 overflow-auto">
-        <Index
-          each={projects()}
-          fallback={
-            <p class="text-muted-foreground text-sm leading-6">
-              Copy a starter, change its title, then use a new destination. The
-              next copy starts from the unchanged cache.
+      <div class="demo-split" data-layout="equal">
+        <div>
+          <DemoEditor
+            compact
+            filename="download.options.json"
+            label="Edit template options"
+            language="json"
+            value={source()}
+            onChange={setSource}
+            height={170}
+          />
+          <DemoEditor
+            compact
+            readOnly
+            filename="copy.ts"
+            label="Copy the template"
+            value={
+              "import gittar from '@hulla/gittar'\nimport options from './download.options.json'\n\nawait gittar({\n  url: 'acme/starters',\n  ...options,\n})"
+            }
+          />
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <Button size="md" onClick={copy}>
+              Copy starter
+            </Button>
+            <p class="text-muted-foreground text-sm" role="status">
+              Cache: {downloads()} simulated downloads · full web/ + api/
+              snapshot
             </p>
-          }>
-          {(project, index) => (
-            <label class="grid gap-2 text-sm">
-              <span class="font-mono">{project().directory}</span>
-              <Input
-                controlSize="md"
-                aria-label={`Project ${index + 1} title`}
-                value={project().title}
-                maxLength={60}
-                onInput={(event) => {
-                  const title = event.currentTarget.value
-                  setProjects((items) =>
-                    items.map((item, i) =>
-                      i === index ? { ...item, title } : item
-                    )
-                  )
-                }}
-              />
-            </label>
-          )}
-        </Index>
+          </div>
+          <Show when={error()}>
+            <p class="text-danger mt-3 text-sm" role="status">
+              {error()}
+            </p>
+          </Show>
+          <div class="mt-5 grid max-h-80 gap-4 overflow-auto">
+            <Index
+              each={projects()}
+              fallback={
+                <p class="text-muted-foreground text-sm leading-6">
+                  Copy a starter, change its title, then use a new destination.
+                  The next copy starts from the unchanged cache.
+                </p>
+              }>
+              {(project, index) => (
+                <label class="grid gap-2 text-sm">
+                  <span class="font-mono">{project().directory}</span>
+                  <Input
+                    controlSize="md"
+                    aria-label={`Project ${index + 1} title`}
+                    value={project().title}
+                    maxLength={60}
+                    onInput={(event) => {
+                      const title = event.currentTarget.value
+                      setProjects((items) =>
+                        items.map((item, i) =>
+                          i === index ? { ...item, title } : item
+                        )
+                      )
+                    }}
+                  />
+                </label>
+              )}
+            </Index>
+          </div>
+        </div>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
-        Local filesystem model; no downloads or files written. Reusing a
-        destination replaces that copy, as a real copy operation would.
+        This simulation keeps the copies in memory. Reusing a destination
+        replaces its local edits.
       </p>
     </div>
   )
@@ -335,33 +384,37 @@ function CliDemo() {
           </Button>
         </div>
       </div>
-      <DemoEditor
-        filename="Terminal"
-        label="Edit install command"
-        language="text"
-        value={source()}
-        onChange={setSource}
-        height={90}
-      />
-      <div class="mt-5">
-        <Show
-          when={plan().files}
-          fallback={
-            <p class="text-danger text-sm leading-6" role="status">
-              {plan().error}
-            </p>
-          }>
-          {(files) => (
-            <DemoEditor
-              filename="Source entering your repository"
-              label="Files to install"
-              language="text"
-              value={files().join('\n')}
-              readOnly
-              height={200}
-            />
-          )}
-        </Show>
+      <div class="demo-split" data-layout="equal">
+        <DemoEditor
+          compact
+          filename="Terminal"
+          label="Edit install command"
+          language="text"
+          value={source()}
+          onChange={setSource}
+          height={90}
+        />
+        <div>
+          <Show
+            when={plan().files}
+            fallback={
+              <p class="text-danger text-sm leading-6" role="status">
+                {plan().error}
+              </p>
+            }>
+            {(files) => (
+              <DemoEditor
+                compact
+                filename="Files to install"
+                label="Files to install"
+                language="text"
+                value={files().join('\n')}
+                readOnly
+                height={200}
+              />
+            )}
+          </Show>
+        </div>
       </div>
       <p class="text-muted-foreground mt-5 text-sm leading-6">
         This preview lists the selected families at their default paths. The CLI

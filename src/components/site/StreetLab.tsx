@@ -1,3 +1,4 @@
+import DemoEditor from './DemoEditor'
 import { createSignal, createMemo, For, Index, Show, onMount } from 'solid-js'
 import { Button } from '@/components/button'
 import { Input } from '@/components/input'
@@ -105,6 +106,17 @@ function Library() {
         </div>
       </div>
       <div class="desk">
+        <DemoEditor
+          compact
+          readOnly
+          filename="read.ts"
+          label="Library example"
+          value={`const value = tcf({
+  try: () => JSON.parse(source),
+  catch: () => new Error('Broken JSON'),
+})
+if (value.isErr()) return err(value.error.message)`}
+        />
         <strong>Import shelf · {ready()} of 3 ready</strong>
         <Index each={rows()}>
           {(source, i) => (
@@ -199,6 +211,18 @@ function Labels() {
         </div>
       </div>
       <div class="desk">
+        <DemoEditor
+          compact
+          readOnly
+          filename="count.ts"
+          label="Labels example"
+          value={`option({
+  name: 'count',
+  schema: z.string().regex(/^[1-9]\\d*$/)
+    .transform(Number)
+    .pipe(z.number().max(48)),
+})`}
+        />
         <strong>Label printer · Ab7</strong>
         <p>
           Clear the flag to use the printer setting. Try --count= or zero to
@@ -253,6 +277,19 @@ function Tram() {
         </div>
       </div>
       <div class="desk">
+        <DemoEditor
+          compact
+          readOnly
+          filename="spacing.ts"
+          label="Tram example"
+          value={`const { cn, vn } = style({ composer: twMerge })
+const spacing = vn({
+  day: 'px-6 sm:px-8',
+  weekend: 'px-4 sm:px-6',
+})
+cn(spacing('${pass()}'), ${roll()} && 'px-2')
+// ${classes()}`}
+        />
         <strong>Tram pass · {day() ? 'Day' : 'Weekend'}</strong>
         <p>
           Override the base padding. The wider screen rule stays in the class

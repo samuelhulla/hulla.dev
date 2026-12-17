@@ -1,157 +1,90 @@
-import { createSignal, For, onCleanup } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
-import {
-  apiProject,
-  type ApiCheck,
-  type ApiDiagnostic,
-  type ApiSources,
-} from '@/lib/demos/api-project'
-import {
-  CodeBlock,
-  CodeBlockActions,
-  CodeBlockBody,
-  CodeBlockHeader,
-} from '@/components/code'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/tabs'
-import CodeMirrorSurface from './CodeMirrorSurface'
-import TypeScriptPanel from './TypeScriptPanel'
-import FileIcon from './FileIcon'
+import { apiProject, type ApiSources } from '@/lib/demos/api-project'
+import { createExampleChecker } from './check-example'
+import DemoEditor from './DemoEditor'
 
+const names = ['/contract.ts', '/server.ts', '/profile.ts'] as const
+const initial = apiProject('name', 'name')
 export default function ApiPlayground() {
-  const [project, setProject] = createSignal<ApiSources>(
-    apiProject('name', 'name')
-  )
-  const [file, setFile] = createSignal<keyof ApiSources>('/contract.ts')
-  const [result, setResult] = createSignal<ApiCheck>()
-  const [checking, setChecking] = createSignal(false)
-  const [selection, setSelection] = createSignal<ApiDiagnostic>()
-  let worker: Worker | undefined
-  let debounce: ReturnType<typeof setTimeout> | undefined
-  let revision = 0
-  const requestCheck = () => {
-    clearTimeout(debounce)
-    revision++
-    setChecking(true)
-    setSelection(undefined)
-    debounce = setTimeout(() => {
-      if (!worker) {
-        worker = new Worker(
-          new URL('../../lib/demos/api-typecheck.worker.ts', import.meta.url),
-          { type: 'module' }
-        )
-        worker.onmessage = (event: MessageEvent<ApiCheck>) => {
-          if (event.data.revision !== revision) return
-          setResult(event.data)
-          setChecking(false)
-        }
-        worker.onerror = () => {
-          setResult({
-            revision,
-            diagnostics: [],
-            error: 'The checker could not load. Edit a file to retry.',
-          })
-          setChecking(false)
-          worker?.terminate()
-          worker = undefined
-        }
-      }
-      worker.postMessage({ revision, project: project() })
-    }, 250)
+  const [project, set] = createSignal<ApiSources>(initial)
+  const { check, checking, result } = createExampleChecker()
+  const apply = (files: ApiSources) => {
+    set(files)
+    check({ project: files })
   }
-  const load = (broken: boolean) => {
-    setProject(apiProject('displayName', broken ? 'name' : 'displayName'))
-    setFile('/contract.ts')
-    requestCheck()
-  }
-  onCleanup(() => {
-    clearTimeout(debounce)
-    worker?.terminate()
-  })
   return (
     <div
-      class="demo-workspace"
+      class="demo-workspace lab"
       data-demo="api"
       aria-label="Live TypeScript project">
-      <div class="demo-toolbar">
-        <p class="text-muted-foreground text-sm">
-          Change <code>name</code> to <code>displayName</code> in the profile
-          response. Select an error to jump to the line that needs to change.
-        </p>
-        <div
-          class="flex flex-wrap gap-1"
-          aria-label="Example shortcuts"
-          role="group">
-          <Button size="md" variant="ghost" onClick={() => load(true)}>
-            Rename in contract
-          </Button>
-          <Button size="md" variant="ghost" onClick={() => load(false)}>
-            Update all three files
-          </Button>
-        </div>
+      <div class="lab-actions">
+        <Button
+          size="sm"
+          onClick={() => apply(apiProject('displayName', 'name'))}>
+          Rename in contract
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => apply(apiProject('displayName', 'displayName'))}>
+          Update all three files
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => apply(initial)}>
+          Reset
+        </Button>
+        <span role="status">
+          {checking()
+            ? 'Checking…'
+            : (result()?.error ??
+              (!result()
+                ? 'Imports omitted'
+                : result()?.diagnostics.length
+                  ? result()?.diagnostics.length === 1
+                    ? '1 error'
+                    : `${result()?.diagnostics.length} errors`
+                  : 'No type errors'))}
+        </span>
       </div>
-      <Tabs
-        value={file()}
-        onValueChange={(value) => setFile(value as keyof ApiSources)}>
-        <CodeBlock data-demo-editor>
-          <CodeBlockHeader>
-            <TabsList aria-label="Project files">
-              <For
-                each={['/contract.ts', '/server.ts', '/profile.ts'] as const}>
-                {(name) => (
-                  <TabsTrigger value={name}>
-                    <FileIcon filename={name} />
-                    {name.slice(1)}
-                  </TabsTrigger>
-                )}
-              </For>
-            </TabsList>
-            <CodeBlockActions>
-              <span class="text-muted-foreground text-xs">Editable</span>
-            </CodeBlockActions>
-          </CodeBlockHeader>
-          <CodeBlockBody>
-            <For each={['/contract.ts', '/server.ts', '/profile.ts'] as const}>
-              {(name) => (
-                <TabsContent value={name} tabIndex={-1}>
-                  <CodeMirrorSurface
-                    label={`Edit ${name.slice(1)}`}
-                    value={project()[name]}
-                    height={330}
-                    selection={
-                      selection()?.file === name.slice(1)
-                        ? selection()
-                        : undefined
-                    }
-                    diagnostics={
-                      checking()
-                        ? []
-                        : result()?.diagnostics.filter(
-                            (error) => `/${error.file}` === name
-                          )
-                    }
-                    onChange={(source) => {
-                      setProject((files) => ({ ...files, [name]: source }))
-                      requestCheck()
-                    }}
-                  />
-                </TabsContent>
-              )}
-            </For>
-          </CodeBlockBody>
-          <TypeScriptPanel
-            result={result()}
-            checking={checking()}
-            onSelect={(diagnostic) => {
-              setFile(`/${diagnostic.file}` as keyof ApiSources)
-              setSelection({ ...diagnostic })
-            }}
-          />
-        </CodeBlock>
-      </Tabs>
-      <p class="text-muted-foreground mt-3 text-xs leading-6">
-        The editor type-checks your changes locally. Both shortcuts replace the
-        three files with a fresh example.
-      </p>
+      <div class="lab-files">
+        <For each={names}>
+          {(name) => {
+            const prefix = initial[name].split('\n\n')[0] + '\n\n'
+            const errors = () =>
+              result()
+                ?.diagnostics.filter((d) => '/' + d.file === name)
+                .map((d) => ({
+                  ...d,
+                  start: Math.max(0, d.start - prefix.length),
+                })) ?? []
+            return (
+              <div>
+                <DemoEditor
+                  compact
+                  filename={name.slice(1)}
+                  label={'Edit ' + name.slice(1)}
+                  value={project()[name].slice(prefix.length)}
+                  onChange={(value) =>
+                    apply({ ...project(), [name]: prefix + value })
+                  }
+                  diagnostics={errors()}
+                />
+                <Show when={errors().length}>
+                  <div class="lab-error" role="status">
+                    <For each={errors().slice(0, 3)}>
+                      {(error) => (
+                        <div>
+                          TS{error.code} · {error.message}
+                        </div>
+                      )}
+                    </For>
+                  </div>
+                </Show>
+              </div>
+            )
+          }}
+        </For>
+      </div>
     </div>
   )
 }

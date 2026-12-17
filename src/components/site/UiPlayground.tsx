@@ -1,3 +1,4 @@
+import DemoEditor from './DemoEditor'
 import { createSignal, createUniqueId, For, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { Button } from '@/components/button'
@@ -21,14 +22,28 @@ export default function UiPlayground() {
   const [guest, addGuest] = createSignal(false)
   const [booked, save] = createSignal('')
   const title = createUniqueId()
-  const snippet = () =>
-    '<Button variant="' +
-    variant() +
-    '" size="' +
-    size() +
-    '"\n  onClick={() => toggle(true)}>\n  ' +
-    (booked() ? 'Edit RSVP' : 'RSVP') +
-    '\n</Button>'
+  const [source, write] = createSignal('{ "variant": "primary", "size": "md" }')
+  const [error, warn] = createSignal('')
+  function apply(value: string) {
+    write(value)
+    try {
+      const props = JSON.parse(value)
+      if (
+        !props ||
+        !variants.includes(props.variant) ||
+        !sizes.includes(props.size) ||
+        Object.keys(props).length !== 2
+      ) {
+        warn('Choose one of the variants and sizes above.')
+        return
+      }
+      setVariant(props.variant)
+      setSize(props.size)
+      warn('')
+    } catch {
+      warn('Enter valid JSON to update the button.')
+    }
+  }
   return (
     <div class="bench-shell" data-demo="ui">
       <div class="bench-pair">
@@ -71,7 +86,11 @@ export default function UiPlayground() {
                   size="sm"
                   variant={variant() === value ? 'inverted' : 'outline'}
                   aria-pressed={variant() === value}
-                  onClick={() => setVariant(value)}>
+                  onClick={() =>
+                    apply(
+                      JSON.stringify({ variant: value, size: size() }, null, 2)
+                    )
+                  }>
                   {value}
                 </Button>
               )}
@@ -87,13 +106,46 @@ export default function UiPlayground() {
                   size="sm"
                   variant={size() === value ? 'inverted' : 'outline'}
                   aria-pressed={size() === value}
-                  onClick={() => setSize(value)}>
+                  onClick={() =>
+                    apply(
+                      JSON.stringify(
+                        { variant: variant(), size: value },
+                        null,
+                        2
+                      )
+                    )
+                  }>
                   {value}
                 </Button>
               )}
             </For>
           </div>
-          <div class="bench-line whitespace-pre-wrap" textContent={snippet()} />
+          <DemoEditor
+            compact
+            filename="props.json"
+            language="json"
+            label="Edit Button props"
+            value={source()}
+            onChange={apply}
+            diagnostics={
+              error() ? [{ message: error(), length: source().length }] : []
+            }
+          />
+          <Show when={error()}>
+            <div role="status" class="lab-error">
+              {error()}
+            </div>
+          </Show>
+          <DemoEditor
+            compact
+            readOnly
+            filename="invite.tsx"
+            label="Button usage"
+            value={`<Button {...props}
+ onClick={() => toggle(true)}>
+ ${booked() ? 'Edit RSVP' : 'RSVP'}
+</Button>`}
+          />
         </section>
       </div>
       <div class="bench-note flex flex-wrap items-center gap-4">

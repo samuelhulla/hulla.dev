@@ -1,11 +1,8 @@
-import { createSignal, onCleanup, For, Show } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 import { Button } from '@/components/button'
 import { Choice, Feedback, Route } from './Parts'
-import {
-  apiProject,
-  type ApiCheck,
-  type ContractField,
-} from '@/lib/demos/api-project'
+import ApiPlayground from '@/components/site/ApiPlayground'
+import '@/styles/playgrounds.css'
 import type { boxOffice } from '@/lib/demos/seats'
 
 export function Seats() {
@@ -151,124 +148,9 @@ export function Seats() {
   )
 }
 export function Contract() {
-  const [server, write] = createSignal<ContractField>('name')
-  const [client, read] = createSignal<ContractField>('name')
-  const [field, rename] = createSignal<ContractField>('name')
-  const [checking, wait] = createSignal(false)
-  const [report, set] = createSignal<ApiCheck>()
-  let worker: Worker | undefined,
-    revision = 0
-  function check() {
-    wait(true)
-    set(undefined)
-    revision++
-    function error() {
-      worker?.terminate()
-      worker = undefined
-      wait(false)
-      set({
-        revision,
-        diagnostics: [],
-        error: 'Could not start TypeScript. Try again.',
-      })
-    }
-    try {
-      if (!worker) {
-        worker = new Worker(
-          new URL(
-            '../../../lib/demos/api-typecheck.worker.ts',
-            import.meta.url
-          ),
-          { type: 'module' }
-        )
-        worker.onmessage = (event: MessageEvent<ApiCheck>) => {
-          if (event.data.revision !== revision) return
-          wait(false)
-          set(event.data)
-        }
-        worker.onerror = error
-      }
-      const project = apiProject(field(), server())
-      project['/profile.ts'] = apiProject(field(), client())['/profile.ts']
-      worker.postMessage({ revision, project })
-    } catch {
-      error()
-    }
-  }
-  onCleanup(() => worker?.terminate())
-  return (
-    <>
-      <div class="fig-schema fig-paper">
-        <div class="fig-row">
-          <span class="fig-label">contract.ts · GET /profile</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              rename(field() === 'name' ? 'displayName' : 'name')
-              check()
-            }}>
-            Rename to {field() === 'name' ? 'displayName' : 'name'}
-          </Button>
-        </div>
-        <code>
-          200: response.json&lt;{'{ '}
-          <b data-emphasis>{field()}</b>: string {'}'}&gt;()
-        </code>
-      </div>
-      <div class="fig-split fig-consumers">
-        <For each={['server.ts', 'profile.ts']}>
-          {(file, i) => {
-            const key = file === 'profile.ts' ? client : server
-            const issue = () =>
-              report()?.diagnostics.find((d) => d.file === file)
-            return (
-              <div>
-                <div class="fig-label">{file}</div>
-                <pre>
-                  {i() ? 'result.body.' : 'response(200, {\n  '}
-                  <b classList={{ broken: !!issue() }}>{key()}</b>
-                  {i() ? '.toUpperCase()' : ": 'Ada Lovelace'\n})"}
-                </pre>
-                <Show when={issue()}>
-                  {(d) => (
-                    <div class="fig-diagnostic">
-                      TS{d().code} · {d().message}
-                    </div>
-                  )}
-                </Show>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={key() === field()}
-                  onClick={() => {
-                    ;(i() ? read : write)(field())
-                    check()
-                  }}>
-                  {key() === field()
-                    ? 'Names match'
-                    : 'Update ' + (i() ? 'client' : 'handler')}
-                </Button>
-              </div>
-            )
-          }}
-        </For>
-      </div>
-      <Feedback>
-        {checking()
-          ? 'Checking all three files in TypeScript…'
-          : report()?.error ||
-            (!report()
-              ? 'Rename the field, then fix one file at a time. TypeScript runs in your browser.'
-              : report()?.diagnostics.length
-                ? report()!.diagnostics.length +
-                  ' remaining TypeScript ' +
-                  (report()!.diagnostics.length === 1 ? 'error.' : 'errors.')
-                : 'All three files compile. Only the property changed. The URL is still /profile.')}
-      </Feedback>
-    </>
-  )
+  return <ApiPlayground />
 }
+
 export function Caller() {
   const [mode, set] = createSignal('Browser')
   const [pulse, tick] = createSignal(0)

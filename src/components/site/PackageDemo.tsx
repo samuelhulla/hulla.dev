@@ -1,3 +1,4 @@
+import ApiPlayground from './ApiPlayground'
 import { createSignal, Match, Switch, lazy, Suspense, onMount } from 'solid-js'
 import UiPlayground from './UiPlayground'
 import ApiRequest from './ApiRequest'
@@ -8,7 +9,10 @@ import '@/styles/playgrounds.css'
 const PackageWorkflowDemo = lazy(() => import('./PackageWorkflowDemo'))
 export type DemoKind =
   'api' | 'ui' | 'db' | 'style' | 'control' | 'args' | 'gittar' | 'cli'
-export default function PackageDemo(props: { kind: DemoKind }) {
+export default function PackageDemo(props: {
+  kind: DemoKind
+  compact?: boolean
+}) {
   const [ready, setReady] = createSignal(false)
   onMount(() => setReady(true))
   return (
@@ -19,6 +23,17 @@ export default function PackageDemo(props: { kind: DemoKind }) {
       <Switch>
         <Match when={props.kind === 'api'}>
           <ApiRequest />
+          {!props.compact && (
+            <div class="border-border mt-6 border-t pt-5">
+              <strong>What happens when the contract changes?</strong>
+              <p class="my-2 text-sm">
+                Rename the profile field in the contract. TypeScript checks both
+                the handler that returns it and the client that reads it. You
+                can edit all three files.
+              </p>
+              <ApiPlayground />
+            </div>
+          )}
         </Match>
         <Match when={props.kind === 'db'}>
           <DatabasePlayground />

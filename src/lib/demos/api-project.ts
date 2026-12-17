@@ -23,13 +23,9 @@ export function apiProject(field: ContractField, consumerField: ContractField) {
     '/contract.ts': `import { defineContract, route, response } from '@hulla/api'
 
 export const contract = defineContract({
-  routes: {
-    profile: route.get('/profile', {
-      responses: {
-        200: response.json<{ ${field}: string }>(),
-      },
-    }),
-  },
+  routes: { profile: route.get('/profile', {
+    responses: { 200: response.json<{ ${field}: string }>() },
+  }) },
 })`,
     '/server.ts': `import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'

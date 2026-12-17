@@ -12,6 +12,30 @@ const schema = defineSchema({
 const queue = schema.query(({ db }) =>
   db.select('orders').where({ baked: false }).orderBy('number')
 )
+const criteria = z.object({
+  where: z.object({
+    baked: z.boolean().optional(),
+    number: z.number().optional(),
+    item: z.string().optional(),
+  }),
+  order: z.enum(['number', 'item', 'baked']),
+  direction: z.enum(['asc', 'desc']),
+  limit: z.number().int().positive().optional(),
+})
+export type OrderQuery = z.infer<typeof criteria>
+const filter = schema.query({
+  input: criteria,
+  async handler({ db }, input) {
+    const base = db.select('orders')
+    const filtered = Object.keys(input.where).length
+      ? base.where(input.where)
+      : base
+    const sorted = filtered.orderBy(input.order, input.direction)
+    return input.limit === undefined
+      ? await sorted
+      : await sorted.limit(input.limit)
+  },
+})
 const place = schema.mutation({
   input: z.object({
     item: z.string(),
@@ -40,7 +64,7 @@ export async function kitchen() {
   const store = sqlite.initialize({
     schema,
     open: () => wasmSQLiteDriver(new sqlite3.oo1.DB(':memory:', 'c')),
-    functions: { queue, place, bake },
+    functions: { queue, place, bake, filter },
   })
   try {
     await store.ready()
@@ -52,6 +76,11 @@ export async function kitchen() {
     await store.functions.place({ number: 42, item: 'Rye loaf', cancel: false })
     return {
       ...store.functions,
+      edit: (id: string, patch: { item?: string; baked?: boolean }) =>
+        store.transaction(async (tx) => {
+          await tx.update('orders', patch).where({ id }).expectRows(1)
+          return await tx.select('orders').orderBy('number')
+        }),
       read: async () => await store.select('orders').orderBy('number'),
       close: () => store.close(),
     }

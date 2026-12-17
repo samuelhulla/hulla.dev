@@ -21,7 +21,7 @@ export default function DemoEditor(
         </CodeBlockTitle>
         <CodeBlockActions>
           <span class="text-muted-foreground text-xs">
-            {props.readOnly ? 'Generated output' : 'Editable'}
+            {props.readOnly ? 'Read only' : 'Editable'}
           </span>
         </CodeBlockActions>
       </CodeBlockHeader>

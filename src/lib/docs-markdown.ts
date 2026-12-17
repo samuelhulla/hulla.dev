@@ -350,7 +350,15 @@ function packageDemo(node: LooseNode): LooseNode[] {
         text(
           kind === 'api'
             ? 'Send seat 0, then book seat 7 twice. Compare 400, 201 and 409.'
-            : preview.caption
+            : ((
+                {
+                  control:
+                    'Each JSON line produces a separate result. A broken line leaves the other titles available.',
+                  args: 'An explicit count takes precedence over printer settings. Invalid counts stop the print job.',
+                  style:
+                    'Change the pass and override its padding. Responsive spacing still applies at the breakpoint.',
+                } as Record<string, string>
+              )[kind] ?? preview.caption)
         ),
       ]),
     ]
@@ -360,13 +368,13 @@ function packageDemo(node: LooseNode): LooseNode[] {
     : []
   const boundaries: Record<string, string> = {
     api: 'The Fetch handler checks the request in this tab. It makes no network request to an API. A separate profile example uses a real TypeScript compiler. Both shortcuts replace the editor contents.',
-    db: 'Mutations run against in-memory SQLite. A subscription returns unbaked orders after each change. This demo does not connect to PostgreSQL.',
+    db: 'Edit a row in SQLite or change the filter. This example uses an in-memory database and does not connect to PostgreSQL. Reloading clears the orders.',
     style:
-      'The ticket uses a Tailwind-aware composer. The optional editor executes the editable TypeScript style module in a disposable worker using installed @hulla/style helpers and cn. Failed edits retain the last working preview. Its 10,000-composition timing is a local measurement, not a comparison benchmark.',
+      'The editor runs the style module in a worker using @hulla/style and cn. If an edit fails, the preview keeps its last working result.',
     ui: 'The RSVP form combines Button, Dialog, Input and Checkbox from the Solid registry.',
     control:
-      'The import reports failure per line. The optional editor runs @hulla/control to convert a JSON exception and invalid deployment config into explicit failure results. Nothing is deployed.',
-    args: 'The label printer checks flags before local defaults. The terminal runs @hulla/args and Zod on whitespace-separated tokens. Invalid input and omitted options remain distinct. No shell command or preview server runs.',
+      'The editor uses @hulla/control to report invalid JSON and out-of-range replica counts. Nothing is deployed.',
+    args: 'The terminal runs @hulla/args and Zod on whitespace-separated tokens. Invalid input and omitted options remain distinct. No shell command or preview server runs.',
     gittar:
       'A local filesystem model shows separate editable project copies and an unchanged cached template. No repository is downloaded or files written.',
     cli: 'An install-plan preview shows framework-specific commands and component source paths. No CLI command is executed or files written.',
