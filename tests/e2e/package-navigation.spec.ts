@@ -156,3 +156,24 @@ for (const width of [1280, 390]) {
     }
   })
 }
+
+test('nearby links at the end of a short article reach distinct headings', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1400 })
+  await page.goto('/docs/api/reference/exports#caller')
+  const outline = page.getByRole('navigation', { name: 'On this page' })
+  const current = outline.locator('a[aria-current="location"]')
+  await expect(current).toHaveText('Caller')
+  for (const [label, hash] of [
+    ['Separate repositories', '#separate-repositories'],
+    ['Caller', '#caller'],
+  ] as const) {
+    await outline.getByRole('link', { name: label, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(hash + '$'))
+    await expect(current).toHaveText(label)
+    const target = page.locator(hash).getByRole('heading')
+    await expect(target).toBeInViewport()
+    expect((await target.boundingBox())!.y).toBeLessThan(160)
+  }
+})

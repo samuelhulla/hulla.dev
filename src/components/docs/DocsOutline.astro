@@ -9,6 +9,76 @@ import TableOfContents from '@/components/table-of-contents/table-of-contents.as
 </div>
 
 <script>
+  // A native fragment can only scroll as far as the bottom of the document.
+  // Leave room for the requested heading below the sticky header, even when
+  // several sections fit in the last viewport. Keep ordinary page loads compact.
+  const shell = document.querySelector<HTMLElement>('.docs-shell')
+  const footer = document.querySelector<HTMLElement>('.site-footer')
+  function positionFragment(align: boolean) {
+    if (!shell) return
+    // On a direct visit the URL is available before the browser applies :target.
+    let target: HTMLElement | null = null
+    if (location.hash) {
+      try {
+        target = document.getElementById(
+          decodeURIComponent(location.hash.slice(1))
+        )
+      } catch {
+        // Ignore malformed URL fragments.
+      }
+    }
+    if (
+      !target?.matches(
+        '#docs-article [data-slot="table-of-contents-section"]'
+      ) ||
+      target.closest('[data-toc-scope]') ||
+      !target.getClientRects().length
+    ) {
+      shell.style.removeProperty('--fragment-height')
+      return
+    }
+    const top = target.getBoundingClientRect().top
+    const offset = parseFloat(getComputedStyle(target).scrollMarginTop)
+    // Keep a few pixels of scroll available. At the absolute end the shared
+    // outline deliberately selects the last visible section.
+    const extra =
+      Math.ceil(
+        top -
+          shell.getBoundingClientRect().top -
+          offset -
+          (footer?.offsetHeight ?? 0)
+      ) + 4
+    shell.style.setProperty('--fragment-height', `calc(100dvh + ${extra}px)`)
+    if (align && Math.abs(top - offset) > 1)
+      target.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+  window.addEventListener('hashchange', () => positionFragment(true))
+  window.addEventListener('resize', () => positionFragment(false))
+  positionFragment(false)
+  // The copy buttons and web fonts can resize earlier headings after the
+  // browser follows a direct link. Keep it aligned until the reader takes over.
+  const article = document.getElementById('docs-article')
+  if (article && location.hash) {
+    const navigation = new AbortController()
+    const layout = new ResizeObserver(() => positionFragment(true))
+    layout.observe(article)
+    function stopFollowing() {
+      layout.disconnect()
+      navigation.abort()
+    }
+    for (const event of [
+      'pointerdown',
+      'keydown',
+      'wheel',
+      'touchstart',
+      'hashchange',
+    ])
+      window.addEventListener(event, stopFollowing, {
+        passive: true,
+        signal: navigation.signal,
+      })
+  }
+
   // The shared outline rebuilds its links when a tab reveals a new section.
   // Decorate only our outlines, leaving the live component examples alone.
   for (const outline of document.querySelectorAll<HTMLElement>(
@@ -24,7 +94,9 @@ import TableOfContents from '@/components/table-of-contents/table-of-contents.as
         const depth = section?.dataset.docDepth ?? '2'
         link.dataset.depth = depth
         // Preserve the native link and the active state managed by @hulla/ui.
-        link.parentElement!.dataset.depth = depth
+        const item = link.parentElement!
+        item.dataset.depth = depth
+        item.setAttribute('aria-level', depth)
       }
     }
     function reveal() {
@@ -55,51 +127,82 @@ import TableOfContents from '@/components/table-of-contents/table-of-contents.as
     min-width: 0;
   }
   .docs-outline [data-slot='table-of-contents-list'] {
-    gap: 0.15rem;
+    gap: 0;
     min-width: 0;
-  }
-  .docs-outline [data-slot='table-of-contents-item'] {
-    min-width: 0;
+    border: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
   .docs-outline [data-slot='table-of-contents-link'] {
-    line-height: 1.38;
+    display: block;
+    margin: 0;
+    border: 0;
+    border-radius: 0.4rem;
+    padding: 0.46rem 0.6rem;
+    color: var(--color-foreground);
+    font-size: 0.875rem;
+    font-weight: 550;
+    line-height: 1.4;
     text-wrap: pretty;
     overflow-wrap: anywhere;
-    padding-block: 0.36rem;
+    scroll-margin-block: 2.75rem 1rem;
   }
-  .docs-outline [data-slot='table-of-contents-link'][aria-current] {
-    color: var(--color-primary-text);
+  .docs-outline li[data-depth='1'] {
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid var(--color-border);
   }
   .docs-outline [data-depth='1'] > a {
-    font-weight: 600;
-    margin-bottom: 0.18rem;
+    font-size: 0.98rem;
+    line-height: 1.32;
+    font-weight: 620;
+    letter-spacing: -0.02em;
   }
-  .docs-outline [data-depth='2'] > a {
-    font-weight: 500;
-    color: var(--color-foreground);
+  .docs-outline li[data-depth='3'] {
+    margin-left: 1rem;
+    border-left: 1px solid var(--color-border);
+    padding-left: 0.42rem;
   }
   .docs-outline [data-depth='3'] > a {
-    padding: 0.3rem 0.1rem 0.3rem 2rem;
     position: relative;
+    border-left: none;
+    padding-block: 0.37rem;
+    color: var(--color-muted-foreground);
     font-size: 0.82rem;
-  }
-  .docs-outline [data-depth='3'] > a::before {
-    content: '';
-    position: absolute;
-    left: 1.04rem;
-    top: 0.85rem;
-    width: 0.5rem;
-    border-top: 1px solid currentColor;
-    opacity: 0.55;
+    font-weight: 400;
   }
   .docs-outline li[data-depth='3'] + li[data-depth='2'] {
-    margin-top: 0.4rem;
+    margin-top: 0.5rem;
+  }
+  .docs-outline [data-depth] > a:hover {
+    color: var(--color-foreground);
+    background-color: color-mix(
+      in srgb,
+      var(--color-foreground) 6%,
+      transparent
+    );
+  }
+  .docs-outline [data-depth] > a:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: -2px;
   }
   .docs-outline [data-depth] > a[aria-current] {
     color: var(--color-primary-text);
-    border-color: currentColor;
-    background: color-mix(in srgb, var(--color-primary) 6%, transparent);
-    border-radius: 0 0.35rem 0.35rem 0;
+    background-color: color-mix(in srgb, var(--color-primary) 9%, transparent);
+  }
+  .docs-outline [data-depth='3'] > a[aria-current]::before {
+    content: '';
+    position: absolute;
+    left: calc(-0.42rem - 1.5px);
+    inset-block: 0.18rem;
+    width: 2px;
+    background: currentColor;
+    border-radius: 2px;
+  }
+  @media (pointer: coarse) {
+    .docs-outline [data-depth] > a {
+      min-height: 2.75rem;
+      align-content: center;
+    }
   }
   #docs-content .doc-run {
     --rail: 2.55rem;
@@ -154,9 +257,25 @@ import TableOfContents from '@/components/table-of-contents/table-of-contents.as
       border-top: 1px solid var(--color-border);
     }
   }
+  #docs-content .md-h2 {
+    font-size: clamp(1.5rem, 1.16rem + 0.7vw, 1.8rem);
+    font-weight: 620;
+    letter-spacing: -0.038em;
+    line-height: 1.24;
+  }
   #docs-content .md-h3 {
-    font-size: 1.15rem;
-    letter-spacing: -0.02em;
+    font-size: 1.125rem;
+    font-weight: 560;
+    letter-spacing: -0.015em;
+    margin-block: 1.9rem 0.55rem;
+  }
+  #docs-content [data-doc-depth='3'] + p {
+    margin-top: 0.55rem;
+  }
+  #docs-content
+    [data-slot='table-of-contents-section']:target
+    > :is(.md-h2, .md-h3) {
+    color: var(--color-primary-text);
   }
   #docs-content [data-slot='table-of-contents-section']:focus {
     outline: none;

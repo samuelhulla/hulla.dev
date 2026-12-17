@@ -259,7 +259,7 @@
     grid-template-columns: clamp(16.5rem, 20vw, 18rem) minmax(0, 1fr);
     max-width: 96rem;
     margin: auto;
-    min-height: calc(100dvh - 4.5rem);
+    min-height: max(100dvh - 4.5rem, var(--fragment-height, 0px));
   }
   .docs-sidebar-rail {
     position: sticky;
