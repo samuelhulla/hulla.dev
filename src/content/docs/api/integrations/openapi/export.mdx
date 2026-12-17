@@ -7,7 +7,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it to publish documentation or generate a client for another language. Keep editing routes in your TypeScript contract. You can add descriptions and examples in a separate file and regenerate the document when the API changes.
 
-## Step 1. Install the exporter
+## Set up the integration
+
+### Install the exporter
 
 Install the package beside `@hulla/api` and the Standard Schema library used by the contract. This guide uses Zod.
 
@@ -20,7 +22,7 @@ Install the package beside `@hulla/api` and the Standard Schema library used by 
   }}
 />
 
-## Step 2. Declare the runtime contract
+### Declare the runtime contract
 
 Place the runtime contract in `src/api/contract.ts`. Its `basePath`, route path, parameters, and declared responses determine the HTTP structure of the generated document.
 
@@ -47,7 +49,7 @@ export const contract = defineContract({
 })
 ```
 
-## Step 3. Add the documentation sidecar
+### Add the documentation sidecar
 
 Create `src/api/openapi.ts` beside the contract. The sidecar mirrors the contract route tree and documents every declared response status.
 
@@ -84,7 +86,7 @@ Every contract route must appear in the sidecar. To omit a declared `internalHea
 
 Generation fails when a route is missing, a route or response key is unknown, or an included route does not describe every route and contract-error status. That runtime validation also catches sidecars assembled through intermediate variables, where TypeScript cannot apply excess-property checks.
 
-## Step 4. Generate and inspect the document
+### Generate and inspect the document
 
 Run the CLI from the project root. The input module must default-export `defineOpenAPI(...)`.
 

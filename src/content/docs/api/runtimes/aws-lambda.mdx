@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use this adapter with payload format 2.0. AWS routes a request to the function first. The adapter then uses the path in the event to select a route in your contract. The profile lookup below shows how to verify both steps.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 Configure API Gateway with **payload format 2.0**. Payload-v1 events aren't supported. Lambda Function URLs already use the v2 format. See AWS's [HTTP API setup](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html) or [Function URL setup](https://docs.aws.amazon.com/lambda/latest/dg/urls-invocation.html).
 
@@ -27,7 +29,7 @@ schemas. `@types/aws-lambda` supplies the event and invocation-context types req
   }}
 />
 
-## Step 2. Export a Lambda handler
+### Export a Lambda handler
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -78,7 +80,7 @@ import { implementation } from './api/server'
 export const handler = awsLambdaAdapter().mount(implementation)
 ```
 
-## Step 3. Test with a gateway event
+### Test with a gateway event
 
 The exported function has the same `(event, context)` shape that Lambda invokes. Call it directly with a payload-v2
 event to check the route before deployment; AWS supplies the remaining event and context fields in production:

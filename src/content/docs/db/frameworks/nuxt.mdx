@@ -5,7 +5,9 @@ description: 'Nuxt can load data from @hulla/db through a Nitro server route and
 
 A Vue component can then subscribe to the same query. This is useful for a shared list where other users might add items after the page loads. The PostgreSQL connection stays in Nitro.
 
-## Step 1. Set the public browser endpoint
+## Connect the browser and server
+
+### Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses Nuxt 4’s `app/` layout and Vue 3.5.
 
@@ -13,7 +15,7 @@ The public endpoint is the URL of the [query service](/docs/db/runtime), which i
 
 For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
 
-## Step 2. Load the first rows through Nitro
+### Load the first rows through Nitro
 
 The route returns the same selected rows as the browser declaration. A public
 route is appropriate for this public example:
@@ -41,7 +43,7 @@ const { data, error } = await useFetch('/api/tasks')
 </template>
 ```
 
-## Step 3. Subscribe in the Vue component
+### Subscribe in the Vue component
 
 Nuxt discovers the component below from `app/components/`. Its live query still
 fetches after mount: the page payload is a display fallback, not a confirmed live

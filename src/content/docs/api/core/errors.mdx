@@ -13,7 +13,9 @@ Declare expected outcomes, such as a missing project, in the [contract](/docs/ap
 
 Handle a rejected promise separately. If the connection dropped while saving a project, the server may already have saved it. Check the result before offering to repeat the write.
 
-## Step 1. Declare expected application failures
+## Declared errors
+
+### Declare expected application failures
 
 Define an error once, then assign it to a status in the contract:
 
@@ -57,7 +59,7 @@ The declaration key becomes the stable error `code`. `message` is the human-read
   </AlertDescription>
 </Alert>
 
-## Step 2. Return the error from a handler
+### Return the error from a handler
 
 The implementation receives only the errors available to that route:
 
@@ -94,7 +96,7 @@ On HTTP, the missing project becomes concise JSON:
 
 Several named errors may share one status. Put them in an array under that status, then narrow by both `status` and `body.code` on the client.
 
-## Step 3. Handle declared errors as values
+### Handle declared errors as values
 
 Try a lookup for `docs` and repeat it for an unknown project. Both promises resolve. Only the first reply has a project name.
 

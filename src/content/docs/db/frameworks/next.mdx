@@ -5,7 +5,9 @@ description: 'In the Next.js App Router, a Server Component can load rows from @
 
 Use a Client Component for the part of the page that needs live updates. It can show the rows passed in by the server while React starts a subscription. For a page that only changes on navigation, the Server Component is enough.
 
-## Step 1. Set the public browser endpoint
+## Connect the browser and server
+
+### Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses Next 16 and React 19, with `app/` at the project root.
 
@@ -13,7 +15,7 @@ The public endpoint is the URL of the [query service](/docs/db/runtime), which i
 
 For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
 
-## Step 2. Pass the server snapshot to a client component
+### Pass the server snapshot to a client component
 
 The server reads the same selected shape as the browser query. This example
 requests fresh rendering instead of prerendering the database result:
@@ -33,7 +35,7 @@ export default async function Page() {
 }
 ```
 
-## Step 3. Subscribe in the client component
+### Subscribe in the client component
 
 The Client Component renders the supplied rows during SSR and the first browser
 render. After hydration, the hook subscribes and receives authoritative updates:

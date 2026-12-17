@@ -9,7 +9,9 @@ Both the [server](/docs/api/core/servers) and the [client](/docs/api/core/client
 
 For example, a user lookup can return a profile or a `404`. Declaring both responses means the caller can check the status before reading fields that only exist on a profile.
 
-Try changing the field a profile returns. This smaller example uses one route so you can see both sides of the change at once.
+## Check a change before you ship it
+
+Rename `name` in the contract and check the two errors. Fixing the handler makes the server return the new field. The client also needs to read it.
 
 <Illustration
   kind="contract"
@@ -66,7 +68,7 @@ export const contract = defineContract({
 
 Importing this file doesn’t start a server. It gives [handlers](/docs/api/core/servers) and [callers](/docs/api/core/clients) the same map of routes.
 
-## How route names become URLs
+### How route names become URLs
 
 <Illustration
   kind="paths"
@@ -78,7 +80,7 @@ Every `:param` needs a matching key in an object-shaped `params` schema. Router 
 
 > Paths describe route structure, not pre-encoded URLs. Keep query strings and fragments out of them, and put dynamic values in parameters. The client handles encoding once.
 
-## Request fields are opt-in
+### Request fields are opt-in
 
 Look at `rename`. The user ID belongs to the URL and the new name belongs to the JSON body. A caller supplies them separately.
 
@@ -93,7 +95,7 @@ Here `request.json` tells the server how to read the name. For an upload you mig
 
 `GET` routes cannot declare a body. If a route does not declare a field, the typed client cannot pass it and the handler does not receive it.
 
-## What can a lookup return?
+### What can a lookup return?
 
 For `byId`, both `200` and `404` are normal replies. Check the status before you read the body. TypeScript knows that only the second response has a `message`.
 

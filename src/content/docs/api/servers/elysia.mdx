@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it to serve typed API routes alongside existing Elysia handlers. You can pass values that Elysia adds to a request into the [server context](/docs/api/core/server-context). The example uses a PATCH request to change a user’s name.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 The Elysia adapter supports Elysia 1.4 and later. This example uses Zod for its request and response schemas.
 
@@ -24,7 +26,7 @@ The Elysia adapter supports Elysia 1.4 and later. This example uses Zod for its 
   }}
 />
 
-## Step 2. Add a PATCH handler to Elysia
+### Add a PATCH handler to Elysia
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -87,7 +89,7 @@ adapter.mount(implementation)
 export default app
 ```
 
-## Step 3. Test the route with `app.handle()`
+### Test the route with `app.handle()`
 
 `mount()` returns that same `app`. You can keep adding native Elysia routes, call `app.listen()`, export the app for a
 runtime integration, or exercise it directly with `app.handle()`:

@@ -7,7 +7,9 @@ import Illustration from '@/components/docs/Illustration.astro'
 
 Your app imports the local files, so builds keep working when the registry is offline. Commit the installed files and configuration together. If you’ve customized a component, [compare it with the new version](/guides/cli/component-review) before replacing it.
 
-## Step 1. Configure the UI install
+## Install from the registry
+
+### Configure the UI install
 
 Run setup from the project root. The CLI reads sources from `.hulla/ui.json` (or uses its built-in source), detects supported frameworks, and plans file, alias, style, and dependency changes. It shows diffs before replacing existing configuration files.
 
@@ -32,7 +34,7 @@ For web targets, setup writes `lib/style.ts` with your chosen class composer. `c
 > [!TIP] Load shared styles on every route
 > In Astro, import the installed global stylesheet from a shared layout. The CLI doesn't configure your MDX component map; wire that through the renderer if you use Markdown.
 
-## Step 2. Find a component's install name
+### Find a component's install name
 
 Inspect the selected registry before installing. `list` reads family names, source exports, and filenames from the downloaded library; `search` is an alias that accepts the same query:
 
@@ -44,7 +46,7 @@ hulla ui list --source ./my-registry
 
 The output includes the library, framework, files, source exports, and an install command. An unconfigured source/framework also gets a setup command to run once. An export may belong to a family with a different name. An explicit `--source` inspects another registry without saving it. Discovery can download/cache a remote registry, but does not initialize the app, copy components, or install dependencies.
 
-## Step 3. Add your first component
+### Add your first component
 
 After setup, add component families using the saved registry and destinations:
 

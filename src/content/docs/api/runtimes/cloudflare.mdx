@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it when a Worker serves the API or when handlers need Cloudflare resources. The Worker receives bindings such as a D1 database on each request. You can make them available to handlers through [server context](/docs/api/core/server-context). The profile lookup below works without a database.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 This guide assumes the Worker project and its Wrangler configuration already exist. The example uses Zod for request
 and response schemas.
@@ -25,7 +27,7 @@ and response schemas.
   }}
 />
 
-## Step 2. Export a Worker fetch handler
+### Export a Worker fetch handler
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -78,7 +80,7 @@ export default {
 }
 ```
 
-## Step 3. Test the Worker locally
+### Test the Worker locally
 
 Cloudflare passes `request`, `env` and `ctx` to the mounted function. You can supply those arguments locally to test it before deploying.
 

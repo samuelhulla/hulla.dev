@@ -23,7 +23,7 @@ export const schema = defineSchema({ tasks })
 export default schema
 ```
 
-## What happens on insert?
+### What happens on insert?
 
 ```ts
 await db.insert('tasks', { title: 'Send the invoice' })
@@ -67,7 +67,7 @@ String keys need an explicit value unless you configure a generator. You can
 split tables into modules and import them into `defineSchema`; that final object
 remains the explicit set of registered tables.
 
-## Who supplies the primary key?
+### Who supplies the primary key?
 
 For the tasks table above, insert `{ title: 'Pack lunch' }` and let the database assign the ID. Since 0.4, supplying an ID for a generated key fails by default. The projects table has no generator, so each insert must include its own `slug`.
 
@@ -138,7 +138,7 @@ One-to-many data uses a foreign key on each child. A many-to-many relationship
 uses an explicit join table that you define. Query related rows with ordinary
 builders; there is no implicit `include` or automatically generated join table.
 
-## Declare uniqueness and indexes
+### Declare uniqueness and indexes
 
 A unique constraint expresses a data rule; an index is an explicit query aid:
 

@@ -5,7 +5,9 @@ description: 'Astro can query @hulla/db in a page’s frontmatter and render the
 
 If the data only needs to be current at page load, stop after the server read. For a task list that changes while the page is open, hydrate just that list as a React island. The rest of the page can stay static.
 
-## Step 1. Enable request-time rendering and React
+## Connect the browser and server
+
+### Enable request-time rendering and React
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. This example uses Astro’s React integration. Other island frameworks use their matching database binding.
 
@@ -30,7 +32,7 @@ React and the database packages. The [server-rendered page](https://docs.astro.b
 runs its frontmatter per request; static prerendered pages instead capture data
 at build time and must not contain a private user's result.
 
-## Step 2. Pass the first rows into a hydrated island
+### Pass the first rows into a hydrated island
 
 Read the selected rows in frontmatter, then use `client:load` to enable browser
 observation without losing the server-rendered HTML:
@@ -55,7 +57,7 @@ const initialTasks = await readTasks(db)
 </html>
 ```
 
-## Step 3. Subscribe in the React island
+### Subscribe in the React island
 
 The React component shares the same hooks as other React applications:
 

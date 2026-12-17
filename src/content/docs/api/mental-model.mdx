@@ -17,7 +17,7 @@ In a row with twelve seats, the schema can reject seat 13 immediately. To decide
   summary="Seat 13 fails validation before the handler runs. A first request for seat 7 returns 201. Repeating it reaches the handler and returns 409."
 />
 
-## Request validation
+### Request validation
 
 Here’s the part of the [contract](/docs/api/core/contracts) that describes the request body.
 
@@ -30,7 +30,7 @@ When a request hits `POST /seats`, the [Fetch adapter](/docs/api/transports/fetc
 
 Even a perfectly typed app can receive a request from an old client. That’s why the check runs on the server. Writing `request.json<{ seat: number }>()` alone would give you a TypeScript type and skip the range check entirely.
 
-## How the handler checks availability
+### How the handler checks availability
 
 Send `{"seat":7}` twice after a reset. The first call adds 7 to `sold`. On the second call the number still passes validation, but now `sold.has(7)` is true.
 
@@ -46,7 +46,7 @@ const server = defineServer(contract).implement({
 })
 ```
 
-## How the client reads the response
+### How the client reads the response
 
 The checkout page imports `contract.ts`. It never needs a copy of `sold`. A `201` gives it a ticket to print. A `409` gives it the seat to mark unavailable.
 

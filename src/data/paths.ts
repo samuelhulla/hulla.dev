@@ -10,7 +10,7 @@ export const paths: Record<string, Path[]> = {
       title: 'PostgreSQL',
       steps: ['Browser', 'Service', 'PostgreSQL'],
       reason:
-        'Use PostgreSQL when several people share the same data. The query service delivers updates to browsers. A server job can connect directly.',
+        'For shared records, connect from the server. Add the query service if browsers need live results. You can also sync selected rows to a device for offline use.',
       links: [
         ['Connect a server', '/docs/db/postgres'],
         ['Build a live list', '/guides/db/quick-start'],
@@ -20,7 +20,7 @@ export const paths: Record<string, Path[]> = {
       title: 'SQLite',
       steps: ['Device', 'Local file'],
       reason:
-        'SQLite stores data in a file on the device. The app can read and write it offline, even after a restart.',
+        'Choose SQLite when a single installation can keep its own data. A persistent file survives restarts. Two devices with separate files won’t see each other’s writes.',
       links: [
         ['Save a draft', '/docs/db/sqlite'],
         ['Add offline edits', '/docs/db/replication'],
@@ -30,7 +30,7 @@ export const paths: Record<string, Path[]> = {
       title: 'D1',
       steps: ['Request', 'Worker', 'D1 binding'],
       reason:
-        'Use D1 when your Cloudflare Worker needs a managed SQL database. The adapter connects through the Worker’s database binding.',
+        'Choose D1 when a Cloudflare Worker is your backend and you want Cloudflare to manage storage. The Worker needs a database binding.',
       links: [['Connect a Worker', '/docs/db/d1']],
     },
   ],
@@ -39,7 +39,7 @@ export const paths: Record<string, Path[]> = {
       title: 'One process',
       steps: ['Caller', 'Handler'],
       reason:
-        'For a test or a server-rendered page, call a handler in memory. Start here to check the contract before opening a port.',
+        'If the caller can import the server implementation, it can call the handler directly. This works in tests and server-rendered pages. Use HTTP to test the actual request headers and routing.',
       links: [
         ['First route', '/guides/api/quick-start'],
         ['In-process calls', '/docs/api/transports/in-process'],
@@ -49,7 +49,7 @@ export const paths: Record<string, Path[]> = {
       title: 'HTTP',
       steps: ['Browser', 'HTTP', 'Server'],
       reason:
-        'For a browser or another service, pick a server adapter and send requests with Fetch. Both sides import the same contract.',
+        'Use HTTP across a network, including calls from a browser to your backend. Choose an adapter that matches the server framework and use Fetch on the client.',
       links: [
         ['Choose a server', '/docs/api/servers'],
         ['Call over HTTP', '/docs/api/transports/fetch'],
@@ -59,7 +59,7 @@ export const paths: Record<string, Path[]> = {
       title: 'Worker',
       steps: ['Page', 'MessagePort', 'Worker'],
       reason:
-        'Move work off the main thread. A message port carries the call and its reply without an HTTP listener.',
+        'For a web worker, send calls over a message port. This keeps expensive work off the main thread without opening an HTTP listener.',
       links: [
         ['Connect a worker', '/docs/api/transports/message-port'],
         ['Desktop apps', '/docs/api/transports/desktop-bridges'],
@@ -71,7 +71,7 @@ export const paths: Record<string, Path[]> = {
       title: 'Web',
       steps: ['Registry', 'Source files', 'Your page'],
       reason:
-        'For Astro, React and Solid, copy the component and keep the shared stylesheet alongside it. Start with one action you can reach from the keyboard.',
+        'Choose the framework that renders the component. An Astro page can use Astro components directly or mount a React or Solid component in an island. Keep the shared stylesheet in the page layout.',
       links: [
         ['Build a reading counter', '/guides/ui/quick-start'],
         ['Browse components', '/docs/ui/components'],
@@ -81,15 +81,8 @@ export const paths: Record<string, Path[]> = {
       title: 'React Native',
       steps: ['Provider', 'Native parts', 'Screen'],
       reason:
-        'Set the theme once around the app. Compose screens with native text, touch targets and style objects.',
+        'Use the native files for an iOS or Android screen. The provider supplies the theme, and the components use native views and style objects. Check the component page for native support.',
       links: [['Configure Native', '/docs/ui/native']],
-    },
-    {
-      title: 'CLI',
-      steps: ['Project config', 'Preview', 'Git diff'],
-      reason:
-        'Choose a destination for copied files in an existing project. Review the source and dependencies together before committing them.',
-      links: [['Set up the CLI', '/guides/cli/quick-start']],
     },
   ],
 }

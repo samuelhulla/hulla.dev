@@ -5,7 +5,9 @@ description: 'The hulladb crate lets a Rust application define tables and run ty
 
 Use this API if the application that opens the database is a Rust binary. For a Node.js or Bun server, use the [TypeScript library](/docs/db). The example below defines a table and its read operation in the same Rust project.
 
-## Step 1. Install the crate
+## Set up a native project
+
+### Install the crate
 
 Add the facade to the native application from crates.io:
 
@@ -17,7 +19,7 @@ Use the same release for the service, SDK and generated artifacts. The default
 features support PostgreSQL-backed execution; a remote-only application can use
 `hulladb = { version = "0.1.1", default-features = false, features = ["remote"] }`.
 
-## Step 2. Describe a native table
+### Describe a native table
 
 The facade reexports the derive and schema types. Put this table in a Rust module:
 
@@ -40,7 +42,7 @@ The derive emits typed fields, row codecs and `TaskInsert`/`TaskPatch` inputs.
 key explicitly; UUID-backed `Id<Task>` keys default to UUIDv7 generation.
 `Id<OtherTable>` declares a reference to another registered table's key.
 
-## Step 3. Declare a typed read
+### Declare a typed read
 
 The context's identity type is part of the native function signature. With a
 verified string identity, this query returns only the caller's tasks:
@@ -61,7 +63,7 @@ Function attributes produce typed calls and registration adapters during Cargo
 compilation. Your native application assembles the registry and authorization
 policies; compilation alone does not expose or authorize the function.
 
-## Step 4. Run the native application example
+### Run the native application example
 
 The database repository includes `crates/hulladb/examples/tasks.rs`, a complete
 example with table/function registration and PostgreSQL execution. It creates

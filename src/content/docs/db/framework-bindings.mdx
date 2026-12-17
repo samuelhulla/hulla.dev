@@ -26,7 +26,7 @@ function TaskCount() {
 
 `useQuery(api.list())` would start a call during render. Passing `api.list` lets the binding choose when to start and stop.
 
-## How do I read a changing result?
+### How do I read a changing result?
 
 In the same component, replace `list` with [`unfinished`](/docs/db/functions#validate-function-input). This query takes a `limit`. Choose your framework to see where to read the rows and how to tell when a save is in progress.
 

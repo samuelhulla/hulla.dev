@@ -9,27 +9,17 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 You define your tables in TypeScript. The database uses those definitions to check writes, and your editor can tell you which fields a query returns. You can run a query once or subscribe to its result so an open screen reflects changes to the data.
 
-For example, a bakery needs a record of every order at the till. The baker only needs to see orders still in the oven.
-
 ## Watch a live query
 
-Choose **Bake**. The order stays in the table and disappears from the queue. Then try **Insert & roll back**. This time neither view gains a row.
+A live query returns the rows that match its filter. You can edit an item directly in the SQLite table or change it from the app. Press Enter to save a name. The app updates through its subscription, so you don't need a second query after the write.
 
 <PackageDemoFrame kind="db" class="my-8" />
 
-The demo runs SQLite in memory in this tab. Here’s the query behind the queue.
-
-```ts
-const queue = schema.query(({ db }) =>
-  db.select('orders').where({ baked: false }).orderBy('number')
-)
-```
-
-Baking changes `baked` to `true` in a [mutation](/docs/db/functions#write-atomically). The [subscription](/docs/db/live-queries) gets a new result after the write commits. The baker’s screen never removes an order by hand. To see how that works across two devices, [follow the write through the query service](/docs/db/runtime#try-service).
+The database runs in memory in this tab. Changing the query replaces the subscription and leaves the stored rows untouched. A [mutation](/docs/db/functions#write-atomically) can make several changes together. If it throws, SQLite rolls them all back and the [subscriber](/docs/db/live-queries) never sees the partial result.
 
 ## Choose where your data lives
 
-One laptop can run both screens locally. If a second shop across town needs to see the same orders, you’ll need a way to share the data.
+If you already use one of these databases, follow its setup link. For a new project, consider [who needs access and what should work offline](/docs/db/mental-model).
 
 <PathPicker kind="db" />
 

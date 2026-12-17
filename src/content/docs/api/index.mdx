@@ -3,6 +3,8 @@ title: '@hulla/api'
 description: '@hulla/api is a TypeScript library for building HTTP APIs. The client and server share a description of each route called a contract.'
 ---
 
+import Illustration from '@/components/docs/Illustration.astro'
+
 import PathPicker from '@/components/docs/PathPicker.astro'
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
@@ -13,11 +15,11 @@ A [contract](/docs/api/core/contracts) describes what callers can send and which
 
 In this example, a booking endpoint accepts a seat number. The server checks that the number is valid before it tries to reserve the seat. A valid number can still refer to a seat someone else booked.
 
-Choose **Wrong type** and check whether the handler ran. Then book A7 twice. In the TypeScript tab, try renaming a profile field while the server and client still use the old name.
+The JSON string `"7"` fails validation. The number `7` reaches the handler, which can return a ticket or report a conflict. Change the upper limit to `6` to see how the same number fails before the handler runs.
 
-<PackageDemoFrame kind="api" class="my-8" />
+<PackageDemoFrame kind="api" compact class="my-8" />
 
-## Handling different responses
+### Handling different responses
 
 Here’s how the caller handles the two outcomes. The status tells TypeScript which field it can read.
 
@@ -33,7 +35,17 @@ if (reply.status === 201) {
 
 Try reading `reply.body.ticket` in the second branch. TypeScript catches the mistake because the route declares a different body for each status. [Build the booking endpoint](/guides/api/reservations) to see how the server makes that promise.
 
-For a change that affects both files, [rename a profile field and fix the two TypeScript errors](/docs/api/core/contracts#try-contract).
+## Changing a shared contract
+
+Suppose you rename the `name` field of a profile to `displayName`. The handler still returns the old field, and a client still tries to read it. Both applications import the same [contract](/docs/api/core/contracts), so TypeScript can flag both mistakes before either application runs.
+
+<Illustration
+  kind="contract"
+  title="Edit the profile response"
+  summary="Rename the field in the contract. TypeScript flags the old name in server.ts and profile.ts until both use the new field."
+/>
+
+Type checking only covers code you compile against that version of the contract. If older clients are still in use, keep the old field available until they’ve upgraded.
 
 ## Choosing a connection
 

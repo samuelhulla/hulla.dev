@@ -13,7 +13,9 @@ Use a [Result](/docs/control/results) when callers need to decide how to recover
   aria-hidden="true"
 />
 
-## Step 1. Return a result from the lookup
+## Handle a missing title
+
+### Return a result from the lookup
 
 For example, a catalog can show a placeholder when a title is missing. A print job needs to stop so it doesn’t produce a blank cover. Both can call the same lookup function.
 
@@ -25,7 +27,7 @@ function findTitle(id: string): Result<string, Error> {
 }
 ```
 
-## Step 2. Choose a fallback title
+### Choose a fallback title
 
 The catalog can show a placeholder.
 
@@ -38,11 +40,11 @@ const label = findTitle('missing').match(
 
 The [command-line version](/guides/control/quick-start) can stop the print run and report the missing ID.
 
-## Step 3. Handle a file with missing titles
+### Handle a file with missing titles
 
 Now apply that idea to a whole file. Fix the JSON on the second line. The first book stays on the shelf even if the other two fail.
 
-<PackageDemoFrame kind="control" class="my-8" />
+<PackageDemoFrame kind="control" compact class="my-8" />
 
 ## Choose how to consume the result
 

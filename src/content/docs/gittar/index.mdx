@@ -19,14 +19,16 @@ Make two copies in the simulation. Change `update` to `always` and check the dow
   aria-hidden="true"
 />
 
-## Step 1. Prepare the project
+## Download a tagged release
+
+### Prepare the project
 
 > [!NOTE] Bun is required
 > Extraction and copying use Bun APIs and system commands. Run these scripts with Bun in an environment with `tar`, `cp`, and `mkdir`. The default commit check also uses Git.
 
 Follow the [project setup](/guides/gittar/quick-start) to install `@hulla/gittar`.
 
-## Step 2. Copy the tagged release
+### Copy the tagged release
 
 Save this as `download.ts`. Pick an empty output folder so you can see exactly which files came from the release.
 
@@ -50,7 +52,7 @@ The full repository goes into the cache. A separate `outDir` receives a copy. Ad
   aria-hidden="true"
 />
 
-## Step 3. Check the cache
+### Check the cache
 
 [Try the three update policies](/docs/gittar/caching#try-cache) to see when a moving branch causes another download.
 

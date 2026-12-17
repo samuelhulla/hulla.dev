@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it when the Functions Framework hosts your code. The function name identifies the deployed entry point. The path passed to that function determines which route runs. You can check the profile lookup locally before deployment.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 Use Node.js 22 or later and `@google-cloud/functions-framework` 5.x. This adapter handles HTTP functions; CloudEvent and legacy event signatures need their own handlers.
 
@@ -27,7 +29,7 @@ schemas.
   }}
 />
 
-## Step 2. Register the HTTP function
+### Register the HTTP function
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -87,7 +89,7 @@ adapter does not register itself or start a server.
 > `profileApi` is an entrypoint name, not a URL prefix. It is selected with deployment configuration or the Functions
 > Framework `--target` option and is never added to the contract path.
 
-## Step 3. Test the local function
+### Test the local function
 
 Compile the TypeScript entrypoint through the project's normal build, then start the Functions Framework with the
 `profileApi` target. A project start script can record that selection:

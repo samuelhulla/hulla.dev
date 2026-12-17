@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 A mounted handler takes the same `Request` that `Deno.serve` receives and returns a `Response`. The example runs a local server for a profile lookup. Deno needs network permission to listen for requests.
 
-## Step 1. Install the packages
+## Serve your first route
+
+### Install the packages
 
 The example uses Zod for its request and response schemas. Install the packages with the package manager used by your
 project; Deno can resolve dependencies declared in `package.json` or in the `imports` map of `deno.json`.
@@ -39,7 +41,7 @@ If the project uses `deno.json` instead of `package.json`, map the same packages
 }
 ```
 
-## Step 2. Serve the profile route with Deno
+### Serve the profile route with Deno
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -93,7 +95,7 @@ export const handler = adapter.mount(implementation)
 The adapter reads the request pathname from the Web `Request`. The contract's `/api` base path therefore remains part
 of the public URL; Deno does not remove it before the adapter matches the route.
 
-## Step 3. Create the Deno entrypoint
+### Create the Deno entrypoint
 
 `deno serve` starts the listener and reads the default export from the entrypoint:
 
@@ -106,7 +108,7 @@ export default {
 } satisfies Deno.ServeDefaultExport
 ```
 
-## Step 4. Start Deno and test the route
+### Start Deno and test the route
 
 Start it from the project root. `deno serve` listens on port `8000` by default; `--host=127.0.0.1` keeps this local
 example off the network interfaces of the development machine.

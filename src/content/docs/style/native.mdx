@@ -5,7 +5,9 @@ description: 'The React Native adapter lets cn and vn return values you can pass
 
 Configure the adapter once in a shared module. Your components can then use the same variant names as the web app while supplying native style objects for `View`, `Text` or `Image`.
 
-## Step 1. Install the adapter
+## Styles in React Native
+
+### Install the adapter
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
@@ -18,7 +20,7 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
   }}
 />
 
-## Step 2. Create native helpers
+### Create native helpers
 
 Create one shared module in your native app. Import `style` from the core package, then pass the separately installed plugin's `native` configuration object. No provider is needed for style composition.
 
@@ -53,7 +55,7 @@ export function Surface({
 
 `<Surface muted style={{ padding: 8 }} />` renders with padding 8 and opacity 0.5. `cn` preserves the order of the styles; React Native resolves their properties.
 
-## Step 3. Select a native variant
+### Select a native variant
 
 In a component module, define a map once and use its keys to type a prop:
 
@@ -129,7 +131,9 @@ The same pattern works with `ViewStyle` and `ImageStyle` maps. `StyleSheet.creat
 is another option for validating static recipes. These checks belong to the recipe;
 the shared `style(native)` setup stays the same.
 
-## Change the style while a finger is down
+## Interaction states
+
+### Change the style while a finger is down
 
 For interactions, call `cn` inside React Native's callback. With `cn` imported from your shared module, a pressable can compose its current state:
 
@@ -153,7 +157,7 @@ export function Action() {
 
 React Native calls the function each time the pressed state changes. In `@hulla/ui`, configure the theme in `NativeThemeProvider`. Use `style` for layout and `Button.contentStyle` for the visible part of a button.
 
-## Give a pressed button a tint
+### Give a pressed button a tint
 
 Use `alpha` for transparency and `mix` to blend two colors, for example when a button is pressed. `isDark` checks how light a background is. These helpers use React Native’s color parser and work without the optional `@hulla/style` peer.
 

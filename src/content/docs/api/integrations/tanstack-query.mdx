@@ -8,7 +8,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it when your React app already relies on TanStack Query for loading and caching data. For example, after a rename you can invalidate the saved profile using the same key that fetched it.
 
-## Step 1. Install the integration
+## Set up the integration
+
+### Install the integration
 
 <DocsPackageManagerCommand
   commands={{
@@ -76,7 +78,7 @@ export const client = createClient(contract, {
 </CollapsibleContent>
 </Collapsible>
 
-## Step 2. Create the TanStack Query view
+### Create the TanStack Query view
 
 Create the integration once beside the client, or in another browser-safe module that imports it. The `prefix` is a cache-key namespace, not a URL prefix.
 
@@ -99,7 +101,7 @@ Each route adds a segment to the cache key. Switch between the two profiles belo
 
 The route input is part of the exact key. TanStack Query hashes object key segments structurally, so use stable, serializable route inputs rather than values whose identity or serialization changes unexpectedly.
 
-## Step 3. Use the options in a React component
+### Use the options in a React component
 
 In `src/components/UserPanel.tsx`, pass the generated objects directly to React Query. The read query narrows the HTTP response status before reading `body`. The mutation uses the unbound overload, so `mutate` receives the route input. After a successful rename, invalidate the exact generated read key.
 

@@ -5,51 +5,52 @@ description: 'The database you choose determines which devices can share data an
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Use [PostgreSQL](/docs/db/postgres) for a shared database on a server, [Cloudflare D1](/docs/db/d1) for a Worker with a D1 binding, or [SQLite](/docs/db/sqlite) for a local file. You can also keep a copy of selected PostgreSQL rows on a device.
+If you already have a database, start with its [adapter](/docs/db/storage). You can add subscriptions later. If you're starting from scratch, decide who needs to see each change and whether they can wait for a connection.
 
-Consider a dispatcher who assigns jobs and a technician who needs to see those jobs during a site visit. The choice depends on what the technician needs to do while offline.
+## Choose a primary database
 
-In this simulation, go offline and restart the app. Switch storage while the technician is offline to compare what each setup can recover.
+### Several people edit the same records
+
+Use [PostgreSQL](/docs/db/postgres) when writes from different devices need to agree. For example, two customers may try to reserve the last seat. A unique constraint in the shared database can prevent both reservations from succeeding. Each device can show its last known availability, but only the server can confirm the booking.
+
+A server route or a scheduled job can [query PostgreSQL directly](/docs/db/database). Add the [query service](/docs/db/runtime) when clients need to call named functions or subscribe to changes. Keep database credentials on the server.
+
+### The data belongs to one installation
+
+Use [SQLite](/docs/db/sqlite) for private drafts, local search indexes, or an app that runs on a single machine with persistent storage. Reads and writes work without a network connection. A second installation gets its own database, even if it runs exactly the same code.
+
+If you deploy several servers, each with a local file, requests can see different records depending on which server handles them. Choose a shared database if those requests need the same data.
+
+### Your backend runs on Cloudflare
+
+Use [D1](/docs/db/d1) if you want Cloudflare to manage the database and your Worker can access it through a binding. Requests from different devices can use the same D1 database. The binding is available in the Worker, so a browser still needs to send requests to your backend.
+
+For a built-in offline replica of shared data, choose PostgreSQL as the source. The replica service syncs PostgreSQL rows to SQLite on the device.
+
+## Decide what needs to work offline
+
+### Reading after a restart
+
+A [live query](/docs/db/live-queries) keeps a screen up to date while it's open. During a short outage you can keep showing the previous result. If the user closes the app, that in-memory result disappears.
+
+A [replica](/docs/db/replication) saves selected rows in a local SQLite database. Use one if the app needs to open without a connection. It takes storage space and an initial download. Limit the download to rows the user needs and has permission to read.
 
 <Illustration
   kind="offline"
-  title="What survives an app restart?"
-  summary="An open live query can show the last result while disconnected. After an offline restart only the device with a populated local replica can read its downloaded rows."
+  title="Reopening the same screen offline"
+  summary="Both devices received the first two rows before going offline. This simulation compares what they can read after a restart and when they next see a server change."
 />
 
-## The list can wait for a connection
+### Saving edits
 
-Keep the jobs in [PostgreSQL](/docs/db/postgres). The dispatcher submits a mutation to the service. When it commits, the service checks which [live queries](/docs/db/live-queries) might have changed and sends their new results.
+For a private draft, write directly to SQLite. For changes that other people need to see, a [durable queue](/docs/db/replication) can save a mutation for later delivery. The user needs a previously verified session. The server checks permissions again when the device reconnects.
 
-An open screen can keep displaying its last result while reconnecting. Close and reopen the app underground, though, and there’s no first result to display. [Build this version with React](/guides/db/quick-start).
+Decide what the user should see if a delayed write fails. A draft can stay on the device for another attempt. A reservation should stay pending until the server confirms the seat is available.
 
-## The list has to open offline
+### Showing changes immediately
 
-Keep a [SQLite file](/docs/db/sqlite) on the device. Before the technician goes downstairs, download the assigned jobs through a query that checks the user’s identity.
-
-**Private notes** can stay in a local table. Saving a note commits immediately. It won’t appear on the dispatcher’s screen.
-
-**A change to a shared job** can go into an [offline queue](/docs/db/replication). The technician needs a previously verified session. When the signal returns, the service checks permissions again. If the dispatcher reassigned the job, the write may fail.
-
-A checkmark that appears instantly is a separate choice. An [optimistic update](/docs/db/optimistic-writes) changes what’s on screen while the call is pending. Only the durable queue can keep that pending call through a restart.
-
-## Only the server reads the data
-
-A nightly report doesn’t need a subscription. After [provisioning PostgreSQL](/docs/db/postgres), open the connection from the job.
-
-```ts filename="db/server.ts"
-import { postgres } from '@hulla/db-postgres'
-import { schema } from './schema'
-
-export const db = postgres({ schema, url: process.env.DATABASE_URL })
-```
-
-Use [the query builders](/docs/db/database) directly. You can skip the generated browser client and the query service. For a single process with persistent disk you can also open a SQLite file. Two servers with separate files have separate data.
-
-In a Cloudflare Worker, use the [D1 binding](/docs/db/d1) passed to the request.
+If the only problem is a slow round trip, use an [optimistic update](/docs/db/optimistic-writes). It predicts what the screen should look like while a mutation runs. That prediction alone can't recover a pending write after a restart.
 
 ## Can I share the same query code?
 
-A function reads from `ctx.db`. Register it on a [local instance](/docs/db/sqlite#run-functions-against-this-instance) and it reads that file. Register it on the [PostgreSQL service](/docs/db/functions) and it reads the server database. The local instance has no verified server identity.
-
-The built-in replica service uses PostgreSQL as the source and SQLite on the device. Opening two SQLite files with the same schema doesn’t set up replication.
+A function reads from `ctx.db`. Register it on a [local instance](/docs/db/sqlite#run-functions-against-this-instance) and it reads that file. Register it on a [PostgreSQL service](/docs/db/functions) and it reads the server database. Keep authorization checks on the service, where you can verify the caller's identity.

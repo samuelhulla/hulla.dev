@@ -30,7 +30,7 @@ export const implementation = server.implement({
 
 Try changing the 404 body to `{ name: 'Unknown' }`. TypeScript expects `message` for that status. Then remove `health`. The error now points at `implement` because the contract still lists that route.
 
-## What can I read in a handler?
+### What can I read in a handler?
 
 The server checks the request before calling `rename`. By the time the handler reads `body.name`, it has passed the string check.
 

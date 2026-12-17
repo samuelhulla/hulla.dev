@@ -13,7 +13,9 @@ An optional catch-all route lets several API URLs share one file. Next.js passes
 
 For cached reads in Server Components, see [Next.js data and caching](/docs/api/full-stack/next-data).
 
-## Step 1. Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing Next.js App Router application, then add the API packages and a supported schema library:
 
@@ -28,7 +30,7 @@ Start with an existing Next.js App Router application, then add the API packages
 
 `@hulla/api-next` has separate `/server` and `/client` entrypoints. Route Handler code imports `/server`; server-side cache policy code imports `/client`. There is no mixed root entrypoint.
 
-## Step 2. Look up and rename a user
+### Look up and rename a user
 
 <Collapsible>
 <CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
@@ -118,7 +120,7 @@ Export each method the contract needs. If the contract declares `HEAD`, export `
 
 > Next Route Handlers do not support the custom `QUERY` method. `mount()` rejects any implementation or fragment that contains a `QUERY` route.
 
-## Step 3. Test the endpoint locally
+### Test the endpoint locally
 
 Run the Next development server and call the mounted endpoint:
 

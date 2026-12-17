@@ -9,9 +9,13 @@ Use it directly in a server route or a background job. If a browser needs to sub
 
 You’ll need a running PostgreSQL database. [Install the server packages](/docs/db/installation#postgresql-on-a-server) and set `DATABASE_URL` to your connection string. The examples below use a [tasks table](/docs/db/schemas) to produce a report of unfinished work.
 
-## Step 1. Prepare a fresh database
+## Connect to PostgreSQL
 
-For a new, empty database, run this once with credentials that can create tables. Keep provisioning separate from request handling. For an existing installation, [review schema changes](/docs/db/deployment#apply-a-schema-change) first.
+### Prepare a fresh database
+
+If you’ve already initialized your database, [open a connection](#open-a-connection). To change an existing table, [review the migration](/docs/db/deployment#apply-a-schema-change) before applying it.
+
+For an empty database, run `bun scripts/initialize.ts` once with credentials that can create tables.
 
 ```ts filename="scripts/initialize.ts" {4,6}
 import { postgres } from '@hulla/db-postgres'
@@ -25,9 +29,7 @@ try {
 }
 ```
 
-For this example, run `bun scripts/initialize.ts` from your project root. If you already initialized this schema with `@hulla/db`, skip that step. To add a column to an existing table, [plan a schema change](/docs/db/schemas#change-an-existing-schema).
-
-## Step 2. Open a connection
+### Open a connection
 
 Keep the connection in a server module. Its lifetime follows the process. A web server can share this handle across requests.
 
@@ -38,7 +40,7 @@ import { schema } from './schema'
 export const db = postgres({ schema, url: process.env.DATABASE_URL })
 ```
 
-## Step 3. Run the job
+### Run the job
 
 The report below closes its handle in `finally`. That’s appropriate for a script that exits. In a long-running web server, closing it after one request would break the next one.
 

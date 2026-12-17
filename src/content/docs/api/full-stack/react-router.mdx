@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use a resource route for an HTTP endpoint that a browser or another application can call. A loader running on the same server can also call the implementation directly. The example shows how to handle reads and writes in the route.
 
-## Step 1. Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing React Router v7 Framework Mode application. Its Vite plugin, server adapter, and `app/routes.ts` setup should already work before adding the API packages.
 
@@ -26,7 +28,7 @@ Start with an existing React Router v7 Framework Mode application. Its Vite plug
 
 This guide adds one read and one mutation beneath `/api`.
 
-## Step 2. Add a resource route
+### Add a resource route
 
 <Collapsible>
 <CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
@@ -117,7 +119,7 @@ React Router first matches `api/*`; `@hulla/api` then matches the native request
 - `params['*']` is the remainder captured by React Router's host route.
 - A contract handler receives only the decoded parameters declared by its contract route.
 
-## Step 3. Verify both request paths
+### Verify both request paths
 
 Start the application with its normal development command. A default React Router Framework Mode application is available at `http://localhost:5173`.
 

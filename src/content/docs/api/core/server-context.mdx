@@ -5,7 +5,9 @@ description: 'Server context holds values that handlers need for the current req
 
 Use context to give every handler access to a request ID or a verified session. Use middleware to apply the same behavior to several routes, such as logging how long each call took. The examples below show how to associate that log entry with a request.
 
-## Step 1. Give each request an ID
+## Request context
+
+### Give each request an ID
 
 The examples use the [shared contract](/docs/api/core/contracts). The context callback receives an abort `signal` and the matched `route`. Return the values your handlers need; their types are inferred as `input.context`.
 
@@ -24,7 +26,7 @@ const server = defineServer(contract, {
 
 This context does not depend on Fetch or another host, so its implementations can be mounted through compatible adapters or called in process. Pass `signal` to cancellable work so downstream operations can stop when the request is cancelled.
 
-## Step 2. Read a header from a Fetch request
+### Read a header from a Fetch request
 
 When application logic needs a native request value, create the adapter first and wrap the context factory with `adapter.context()`. This example reads an identity header; middleware and handlers receive the resulting `userId`, not the native `Request`.
 
@@ -46,7 +48,9 @@ const server = defineServer(contract, {
 
 The factory now needs a Fetch request. To run the same code in a worker or a test without Fetch, pass a verified ID into a shared function and keep the header lookup here.
 
-## Step 3. Protect user routes and leave health checks public
+## Authentication middleware
+
+### Protect user routes and leave health checks public
 
 A health check should work even when nobody is signed in. Reading a user should require a session. Add the [named error](/docs/api/core/errors#declare-expected-application-failures) to the shared contract first.
 
@@ -96,7 +100,7 @@ const implementation = server
   })
 ```
 
-## Step 4. Try a signed-out request
+### Try a signed-out request
 
 Call `health` without a user. The logger runs and you still get `ok`. Now request Ada’s profile. The logger runs again, but `requireUser` returns `UNAUTHORIZED` before `byId` gets to look for Ada.
 

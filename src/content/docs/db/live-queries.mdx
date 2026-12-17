@@ -11,7 +11,7 @@ For a one-time read, such as a report, `await api.list()` is enough. The example
 
 ## Keep a result current
 
-This example runs SQLite in your tab. The order desk can write to the database while the kitchen listens for unbaked orders. Stop listening, finish an order, then subscribe again.
+The query determines which rows reach the app. A write can change the result even if the table still contains the same number of rows. For example, changing `baked` from `false` to `true` removes a row from the waiting list.
 
 <Illustration
   kind="live"
@@ -19,7 +19,7 @@ This example runs SQLite in your tab. The order desk can write to the database w
   summary="The kitchen subscribes to orders where baked is false. Finishing an order changes that row and removes it from the result. A failed mutation rolls back. Stopping the subscription leaves the last result on screen."
 />
 
-The kitchen receives the current queue. A [query subscription](/guides/db/shared-file) can skip intermediate states. For a remote database, [follow the same exchange through a server](/docs/db/runtime#do-i-need-the-service).
+A [subscription](/guides/db/shared-file) reports the current result. It can skip intermediate states, so use a separate event log if every change matters. For a remote database, [follow the same exchange through a server](/docs/db/runtime#do-i-need-the-service).
 
 [Configure the browser client](/docs/db/runtime), then import the generated [list query](/docs/db/functions). It takes no input in this example. Start the subscription when the view opens and stop it when the view closes.
 
@@ -36,7 +36,7 @@ const stop = api.list.subscribe((snapshot) => {
 stop()
 ```
 
-## What does the callback receive?
+### What does the callback receive?
 
 The first snapshot can be `pending`. A successful read supplies the current result. Use that result to replace the displayed rows. Appending every snapshot to the old list would duplicate the tasks that stayed put.
 
@@ -88,7 +88,7 @@ Use `tasks.hasMore` to decide whether to show a load-more button. `next(3)` load
 
 While a page loads, `status` changes to `'pending'` and earlier rows stay visible. If the request fails, `next()` retries from the last successful page. To change the filters, dispose of the current handle and open another one with the new input.
 
-## Keep boundaries stable as rows change
+### Keep boundaries stable as rows change
 
 Suppose you load two pages of two titles each. The database remembers where each page ended. Try one edit at a time and watch which range gets the row.
 
@@ -114,7 +114,9 @@ Have your auth library call `client.setAuth` when the user or authorization scop
 
 Call the returned `stop()` when a view is removed. Removing a paginated list's last observer disposes all its page subscriptions. If you load pages without subscribing, call `tasks.dispose()` when finished.
 
-## Stay within a bounded live view
+## Keeping a list responsive
+
+### Stay within a bounded live view
 
 A growing list can hit a limit even if each request asks for only a few rows.
 
@@ -126,22 +128,20 @@ If a range grows too large, the SDK reports an error. It won’t split the range
 
 For subscriptions in a Rust application, see the [Rust guide](/docs/db/rust).
 
+### Reuse recently observed results
+
+If two components subscribe to the same query with the same input, the browser shares the work. When the last component unsubscribes, the live connection for that query stops. The browser may keep the result in memory for up to five minutes, or evict it earlier if the cache fills up.
+
+Subscribing again checks the result with the server. Reloading the page clears the in-memory copy, and switching accounts clears the previous user’s results.
+
 ## When a mutation response is lost
 
-A server can commit an order a moment before the network drops. If you send the same order again, the bakery might make two loaves.
+Losing the connection after a write leaves two possibilities. The server may have committed the change before the reply was lost, or the request may never have reached it. Sending the same request again could create a duplicate.
 
-Keep the original mutation handle. While its status is `recovering`, it checks what happened to the **first** call. You can still await it. The check never resubmits the order.
+Keep awaiting the original mutation handle. While its status is `recovering`, the client checks the outcome of that call without sending the write again.
 
-The default confirmation window is 30 seconds. When that expires the handle reports an error, but the write might have committed. Check the stored order before offering to submit another one.
+The default confirmation window is 30 seconds. When that expires the handle reports an error, but the write might have committed. Check the stored data before offering to retry.
 
 Optimistic changes are removed when transport fails, so the UI does not keep a
 prediction that disappears on reload. Live queries continue to reflect the
 server's confirmed state. In this HTTP-only setup, recovery metadata stays in memory. To keep a call through a reload, opt into a [SQLite-backed offline queue](/docs/db/replication#queue-a-rename-with-an-explicit-conflict-policy).
-
-## Reuse recently observed results
-
-Matching active queries share work within the browser runtime. Unsubscribing
-releases the live watch; an inactive result can remain in memory for up to five
-minutes under the cache's entry/byte bounds. Re-observing verifies a fresh server
-round. A fresh page load still waits for the first authorized result, and an auth
-change clears the previous account's cache.

@@ -49,7 +49,7 @@ The `@hulla/api/compiler` subpath exposes these six names:
 
 Most consumers only need `compileContract` and, when typing a tool, one of the manifest types.
 
-## Route entry fields
+### Route entry fields
 
 Each `CompiledContractRoute` describes one route in both the contract's property tree and its HTTP path:
 
@@ -63,7 +63,7 @@ Each `CompiledContractRoute` describes one route in both the contract's property
 
 `CompiledContractRouteFor<typeof contract>` is the inferred union of route entries for a specific contract. Its keys, methods, paths, and route declarations stay correlated, so a tool can narrow the union by `key` or `method` without losing the matching path type.
 
-## Inherited path parameters
+### Inherited path parameters
 
 `pathParameters` keeps each schema beside the path segment where it was declared. A route nested under `/organizations/:organizationId` and `/users/:userId` has two entries in that order. The adapter can therefore validate each parameter scope with its declared schema while tooling can associate parameter names with the path that introduced them.
 

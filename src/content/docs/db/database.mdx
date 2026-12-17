@@ -56,7 +56,9 @@ const db = await d1({ schema, binding: env.DB })
 
 </DatabaseChoices>
 
-## Read the inbox
+## Reading rows
+
+### Read the inbox
 
 For an inbox view, select the unfinished tasks and sort them by title. The limit keeps the result to the first 20 rows.
 
@@ -72,7 +74,7 @@ You get an array of rows, including their IDs. An empty table returns `[]`.
 
 The remaining examples use PostgreSQL. You can also try the next read on SQLite. D1 has a separate [batch API for writes](/docs/db/d1#read-and-write-tasks-in-a-worker).
 
-## Why didn’t a second read see the change?
+### Why didn’t a second read see the change?
 
 ```ts
 const open = db.select('tasks').where({ completed: false })
@@ -84,7 +86,7 @@ const after = await db.select('tasks').where({ completed: false })
 
 `again` reuses the result in `before`. Only `after` runs a fresh read. If you need a screen to follow later changes too, [subscribe to a query](/docs/db/live-queries).
 
-## Filter the rows you want
+### Filter the rows you want
 
 Use an object for equality, or put the field, operator and value in order:
 
@@ -128,7 +130,7 @@ use `title`, not `tasks.title`. Generated references come from `_generated/table
 not the authored schema declaration. Strings in the value position are literals; a generated
 field reference there compares compatible columns of the same table.
 
-## Choose columns and result size
+### Choose columns and result size
 
 Pass an array or inclusion map as the second argument to `select`:
 
@@ -159,7 +161,9 @@ const thirdPage = await db
 
 Rows inserted or removed between reads can shift page boundaries. Use a cursor when readers need to continue from a specific row.
 
-## Insert and return a row
+## Writing rows
+
+### Insert and return a row
 
 ```ts {7}
 const task = await db.insert('tasks', { title: 'Write the guide' })
@@ -175,7 +179,7 @@ A single insert returns one row. Bulk inserts return an array. Defaults and
 generated IDs come from the schema. `returning` narrows the result with the same
 array or inclusion-map syntax as `select`.
 
-## Update or delete matching rows
+### Update or delete matching rows
 
 Updates take their patch as the second argument. Both operations require `where`:
 
@@ -207,7 +211,7 @@ An explicit `.where(true)` permits a whole-table operation. Undefined patch valu
 leave known fields unchanged; null requires a nullable field. Unknown properties
 throw. JSON fields are replaced as complete values, without implicit deep patches.
 
-## Commit several writes together
+### Commit several writes together
 
 Separate direct operations commit independently. Group dependent changes in one
 transaction and use the provided `tx` throughout:
@@ -228,7 +232,7 @@ Direct transaction callbacks run once by default. Opt into conflict retries with
 effects outside it. A declared mutation already has its transaction and bounded
 conflict retries, so use its `ctx.db` without opening another transaction.
 
-## Make duplicate inserts deliberate
+### Make duplicate inserts deliberate
 
 An `onConflict` policy targets a real primary or unique key declared in the schema.
 For example, configure uniqueness on the task title in your schema:
@@ -264,7 +268,7 @@ The callback can also read `current` fields. A composite unique constraint needs
 all its fields in `on(...)`. The policy never bypasses other database constraints. Bulk results contain only written
 rows and have no promised correspondence to input positions.
 
-## Increment a value in the database
+### Increment a value in the database
 
 For a counter that several callers can update, use a numeric column and a write
 expression instead of reading a value into JavaScript and writing it back:

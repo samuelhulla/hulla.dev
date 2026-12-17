@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use this approach when files in `api/` define your functions. For example, Vercel sends `/api/profile` to `api/profile.ts`. The contract inside that function needs to match the URL it receives. For Next.js App Router projects, see [Next.js](/docs/api/full-stack/next).
 
-## Step 1. Install the packages
+## Serve your first route
+
+### Install the packages
 
 The example assumes an existing Vercel project and uses Zod for its request and response schemas.
 
@@ -24,7 +26,7 @@ The example assumes an existing Vercel project and uses Zod for its request and 
   }}
 />
 
-## Step 2. Use a standalone Vercel Function
+### Use a standalone Vercel Function
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -99,7 +101,7 @@ No. Vercel chooses a Function from your files and routing configuration first. M
 </CollapsibleContent>
 </Collapsible>
 
-## Step 3. Run and verify locally
+### Run and verify locally
 
 With the [Vercel CLI](https://vercel.com/docs/cli) installed, start the local environment from the project root:
 

@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use a route when other clients need to call the API by URL. SolidStart server code in the same process can call the implementation directly. The example starts with a health check and adds a write so you can test both HTTP methods.
 
-## Step 1. Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing SolidStart v2 application whose `vite.config.ts` already runs with the SolidStart Vite plugin. SolidStart v2 requires Node.js 24 or newer and [Vite 8 or 9](https://docs.solidjs.com/solid-start/v2/reference/entrypoints/vite-config); production deployment configuration remains application-owned.
 
@@ -26,7 +28,7 @@ Start with an existing SolidStart v2 application whose `vite.config.ts` already 
 
 The adapter's peer dependency is `@solidjs/start` `^2.0.0`. It does not support the Vinxi event shape from SolidStart v1.
 
-## Step 2. Read and write through an API route
+### Read and write through an API route
 
 <Collapsible>
 <CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
@@ -108,7 +110,7 @@ When an API route exports `GET` but not `HEAD`, SolidStart calls the `GET` handl
 
 SolidStart API routes cannot expose `@hulla/api`'s `QUERY` method. `mount()` rejects an implementation or fragment containing one. Keep `OPTIONS` behavior in the route or surrounding middleware when the application needs custom CORS handling.
 
-## Step 3. Send a test request
+### Send a test request
 
 Start the application with its normal development command. The port may differ in your project; the examples use `http://localhost:3000`.
 

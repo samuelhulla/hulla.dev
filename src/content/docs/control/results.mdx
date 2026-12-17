@@ -24,7 +24,9 @@ function parseCount(input: string): Result<number, string> {
 
 `Result<number, string>` tells you what each branch contains. `ok` carries the new count. `err` carries a message the form can display.
 
-## Narrow when the branches need different work
+## Reading a result
+
+### Narrow when the branches need different work
 
 ```ts {3}
 const parsed = parseCount('12')
@@ -48,7 +50,7 @@ function stockLabel(input: string): Result<string, string> {
 
 Both outcomes now hold a string. Checking `isErr()` still tells you which one you got.
 
-## Match when both branches produce one value
+### Match when both branches produce one value
 
 If the only job is to draw a line of text, `match` takes two functions. The first gets the count and the second gets the error.
 

@@ -8,7 +8,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 If your React app uses SWR, you can pass the generated key and fetcher to `useSWR`. After saving an edit, reuse the key to refresh every component showing that record.
 
-## Step 1. Install the integration
+## Set up the integration
+
+### Install the integration
 
 <DocsPackageManagerCommand
   commands={{
@@ -74,7 +76,7 @@ export const client = createClient(contract, {
 </CollapsibleContent>
 </Collapsible>
 
-## Step 2. Create the SWR view
+### Create the SWR view
 
 Create the integration once in `src/api/swr.ts`. `createSWR()` returns a parallel view of the client; it does not mutate or wrap the client.
 
@@ -104,7 +106,7 @@ const [key, fetcher] = swr.users.byId.queryOptions(input)
 
 Calling `queryOptions()` without that input throws because the helper cannot execute an input route deterministically. An input-free route can use `queryOptions()` with no argument.
 
-## Step 3. Use a generated query and mutation in React
+### Use a generated query and mutation in React
 
 In `src/components/UserPanel.tsx`, pass the generated query tuple to `useSWR`. The bound mutation tuple is also compatible with `useSWRMutation`: its fetcher takes no argument because `mutationOptions(input)` already captured the input.
 

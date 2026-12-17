@@ -65,7 +65,7 @@ const snapshot = await gittar({
 
 `always` still writes the downloaded snapshot and metadata to the cache for later reuse. It bypasses cache reads rather than disabling cache storage.
 
-## Select a branch, tag or commit
+### Select a branch, tag or commit
 
 The `branch` option accepts branch names, lightweight or annotated tag names, and full 40-character commit SHAs. For example, download a tagged revision:
 
@@ -79,7 +79,7 @@ const snapshot = await gittar({
 
 A branch takes precedence when a branch and tag share a name. Use `refs/tags/v0.0.7` to select the tag explicitly. The archive is downloaded by the resolved commit SHA, while `snapshot.branch` retains the requested ref name. A full SHA identifies its commit directly.
 
-## Keep refs in separate caches
+### Keep refs in separate caches
 
 The default location is `~/.cache/hulla/gittar/{owner}/{repo}`. It does not encode the host or ref. Revision checks do not create separate storage, and switching refs replaces the directory's contents. Give different hosts, independently retained snapshots, or concurrent downloads their own `cacheDir`:
 

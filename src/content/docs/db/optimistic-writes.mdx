@@ -9,7 +9,9 @@ This works well for predictable edits, like marking a task complete. The checkbo
 
 Use an [offline queue](/docs/db/replication) if the edit also needs to survive a restart without a connection.
 
-## Step 1. Declare the real write first
+## Predict the result of a mutation
+
+### Declare the real write first
 
 Add this mutation beside `list` in the [task list](/guides/db/quick-start). Keep the existing `schema` and `z` imports.
 
@@ -26,7 +28,7 @@ export const setCompleted = schema.mutation({
 
 This example uses a public task list. For a private list, [verify the user and filter by owner](/docs/db/authentication). Regenerate the client before importing the new function.
 
-## Step 2. Define the prediction once
+### Define the prediction once
 
 Put a wrapper in a browser application module. It identifies the query result
 to change and returns an immutable replacement:
@@ -57,7 +59,7 @@ Check what the component actually reads. If it shows `get({ id })`, updating `li
   aria-hidden="true"
 />
 
-## Step 3. Connect the checkbox
+### Connect the checkbox
 
 ```tsx filename="src/TaskCheckbox.tsx" {11}
 import { useMutation } from '@hulla/db-react'

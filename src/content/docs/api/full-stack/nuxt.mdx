@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it when a page loads data during server rendering and needs to make more calls in the browser. The example loads a user with `useAsyncData` and sends an edit from the page. When rendering on the server, create the client for the current request so sessions stay separate.
 
-## Step 1. Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing Nuxt 3 or Nuxt 4 application using Node.js 22 or newer. The mounted route requires a server-capable deployment; a static-only output cannot execute it.
 
@@ -26,7 +28,7 @@ The file paths below use Nuxt 4's `app/` directory. In Nuxt 3, put the composabl
   }}
 />
 
-## Step 2. Load and rename a user
+### Load and rename a user
 
 <Collapsible>
 <CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
@@ -119,7 +121,7 @@ Nitro preserve status, headers, streaming, and deployment portability.
 
 For `HEAD`, the adapter runs the contract’s `GET` handler and removes the body from the response. Configure additional `OPTIONS` handling in Nitro. Nuxt server routes don’t support `QUERY`, so mounting a group that contains a `QUERY` route fails.
 
-## Step 3. Send a test request
+### Send a test request
 
 Start Nuxt with its normal development command. The examples use `http://localhost:3000`.
 

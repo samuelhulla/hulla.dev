@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it to serve a contract from a Node.js process without adding a web framework. If the server already handles other URLs, route only the API requests to this listener. The example uses `PATCH /api/users/:id` to show how the listener reads a request body.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 For TypeScript projects, `@hulla/api-node` expects `@types/node` 22 or later. This example uses Zod for request and
 response schemas.
@@ -25,7 +27,7 @@ response schemas.
   }}
 />
 
-## Step 2. Give Node a request listener
+### Give Node a request listener
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -85,7 +87,7 @@ server.listen(3000, '127.0.0.1', () => {
 })
 ```
 
-## Step 3. Test the request listener
+### Test the request listener
 
 Once the server is running, send a real HTTP request:
 

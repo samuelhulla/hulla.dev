@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Azure chooses the function using the trigger’s method and route settings. The adapter then matches the incoming URL against your contract. The profile example shows how to account for the prefix Azure adds to HTTP routes.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 This guide assumes an Azure Functions v4 project already exists. The example uses Zod for its request and response
 schemas.
@@ -25,7 +27,7 @@ schemas.
   }}
 />
 
-## Step 2. Register an HTTP trigger
+### Register an HTTP trigger
 
 <Collapsible>
 <CollapsibleTrigger>Example contract for the profile lookup</CollapsibleTrigger>
@@ -82,7 +84,7 @@ app.http('api', {
 The catch-all trigger lets one function serve every route in the contract. List every HTTP method used by the contract
 in `methods`; Azure rejects an unlisted method before the request reaches `@hulla/api`.
 
-## Step 3. Test the trigger locally
+### Test the trigger locally
 
 Invoke the exported handler with Azure's own request and invocation types to verify the integration without deploying:
 

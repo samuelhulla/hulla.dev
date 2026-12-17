@@ -5,7 +5,9 @@ description: 'A SolidStart server function can read @hulla/db rows for the initi
 
 A Solid resource holds the first result. For a list that should reflect edits made in another tab, pass that result to the live query in the browser so the list stays visible while the subscription connects.
 
-## Step 1. Set the public browser endpoint
+## Connect the browser and server
+
+### Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses SolidStart 2, Solid 1.9, and Solid Router’s `createAsync`.
 
@@ -13,7 +15,7 @@ The public endpoint is the URL of the [query service](/docs/db/runtime), which i
 
 For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
 
-## Step 2. Load a snapshot through a server function
+### Load a snapshot through a server function
 
 SolidStart's [server data functions](https://docs.solidjs.com/solid-start/v2/building-your-application/data-fetching)
 are ordinary application code. Alias the router's `query` to distinguish it from
@@ -51,7 +53,7 @@ export default function Page() {
 }
 ```
 
-## Step 3. Subscribe to the task list
+### Subscribe to the task list
 
 The binding is created during component initialization and observes after mount:
 

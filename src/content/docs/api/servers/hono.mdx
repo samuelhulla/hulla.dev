@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Register middleware before the routes that depend on it. For example, if middleware identifies the current user, you can pass that identity to a rename handler through the [server context](/docs/api/core/server-context).
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 The adapter supports Hono `^4.12.31`. This example uses Zod for request and response schemas.
 
@@ -24,7 +26,7 @@ The adapter supports Hono `^4.12.31`. This example uses Zod for request and resp
   }}
 />
 
-## Step 2. Mount the route after middleware
+### Mount the route after middleware
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -94,7 +96,7 @@ adapter.mount(implementation)
 export default app
 ```
 
-## Step 3. Test the route with Hono
+### Test the route with Hono
 
 `mount()` registers every selected contract route through Hono's native `app.on()` API and returns that same
 `app`. Verify the integration without opening a network port by using Hono's request helper:

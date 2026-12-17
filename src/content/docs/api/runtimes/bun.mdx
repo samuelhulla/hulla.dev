@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use this setup for a standalone Bun process. Pass the mounted handler to `Bun.serve` and let it match requests to the routes in your contract. The profile lookup below is a working example you can run locally.
 
-## Step 1. Install the packages
+## Serve your first route
+
+### Install the packages
 
 The example uses Zod for its request and response schemas. No Bun-specific `@hulla/api` package is required.
 
@@ -24,7 +26,7 @@ The example uses Zod for its request and response schemas. No Bun-specific `@hul
   }}
 />
 
-## Step 2. Serve a profile with Bun
+### Serve a profile with Bun
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -72,7 +74,7 @@ export const implementation = defineServer(contract).implement({
 
 The server checks `id` against the schema, then passes it to `profile`. The response includes that same ID.
 
-## Step 3. Mount the handler in Bun
+### Mount the handler in Bun
 
 Create the Bun entrypoint at `src/index.ts`. `Bun.serve` receives the mounted Fetch handler directly:
 
@@ -92,7 +94,7 @@ const server = Bun.serve({
 console.log(`Listening on ${server.url}`)
 ```
 
-## Step 4. Run the server
+### Run the server
 
 Start the server from the project root:
 

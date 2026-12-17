@@ -13,7 +13,9 @@ Use SQLite when the app needs to work offline or a single machine holds all the 
   aria-hidden="true"
 />
 
-## Step 1. Define a drafts table
+## Create a local database
+
+### Define a drafts table
 
 This example saves a draft, closes the file and reads it back through a new connection. Define the table in a [schema](/docs/db/schemas) that both connections can use.
 
@@ -25,7 +27,7 @@ export const schema = defineSchema({
 })
 ```
 
-## Step 2. Write a draft and read it back
+### Write a draft and read it back
 
 On Node or Bun, run this script in a writable directory. The first instance provisions the file. The second reads the committed row from disk.
 
@@ -44,7 +46,7 @@ console.log(saved?.title) // Visit notes
 await reopened.close()
 ```
 
-## Step 3. Check the saved title
+### Check the saved title
 
 Run `bun run check-drafts.ts` or, in a Node 24 ESM project, `node check-drafts.ts`. Both should print `Visit notes`.
 
@@ -60,7 +62,7 @@ Within one connection, a named query tracks the tables it reads. A commit to an 
 
 For a database hosted by Cloudflare, see [D1 bindings and live streams](/docs/db/d1).
 
-## Is the file really persistent?
+### Is the file really persistent?
 
 Stop the program and open the same file from a new process. If the draft vanishes, check the working directory. A relative filename can point at two different databases when the app launches from two directories.
 

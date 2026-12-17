@@ -9,7 +9,9 @@ Create a client with the shared [contract](/docs/api/core/contracts) and a **tra
 
 In this example, `users.rename` takes a user ID in the path and the new name in a JSON body. Substitute your server’s URL for the example address.
 
-## Step 1. Create a client and make a call
+## Calling a route
+
+### Create a client and make a call
 
 ```ts filename="src/api/client.ts" {5,14}
 import { createClient } from '@hulla/api/client'
@@ -33,7 +35,7 @@ if (result.status === 200) {
 
 In a browser, you can omit `baseUrl` to call the current origin. In Node.js and other server runtimes, use an absolute URL unless your framework provides a request-aware Fetch. See [Server and browser calls](/docs/api/full-stack/hybrid-rendering) for the two setups.
 
-## Step 2. Pass input and request options
+### Pass input and request options
 
 Routes without declared request data take only optional request-scoped transport options:
 
@@ -56,7 +58,7 @@ const input = {
 await client.users.rename(input, { signal: controller.signal })
 ```
 
-## Step 3. Handle a missing user
+### Handle a missing user
 
 Await the call inside your loader, resource or query function. Once you check `result.status`, TypeScript knows which fields are available on `result.body`.
 

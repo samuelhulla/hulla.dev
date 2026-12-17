@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use a custom path to make the API available under the same domain as the site. Netlify decides whether to invoke the function before the adapter sees the URL. The example maps a public profile URL to the function and tests the resulting route.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 Use Node.js 22 or later and `@netlify/functions` 4.x or 5.x. This adapter targets web request functions that return a response. Background, scheduled, and platform event functions use different handlers.
 
@@ -26,7 +28,7 @@ This guide assumes a Netlify project already exists. The example uses Zod for it
   }}
 />
 
-## Step 2. Give the function a public URL
+### Give the function a public URL
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -93,7 +95,7 @@ export const config: Config = {
 `mount()` returns Netlify's `(request, context) => Promise<Response>` handler. The adapter receives the full pathname;
 it does not remove `/api` before matching the contract.
 
-## Step 3. Test the Netlify function
+### Test the Netlify function
 
 Start [Netlify Dev](https://docs.netlify.com/api-and-cli-guides/cli-guides/manage-functions/) from the project root:
 

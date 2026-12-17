@@ -13,7 +13,9 @@ Use it in an H3 server when you want to share a [route contract](/docs/api/core/
 
 If Nuxt manages the server for you, see the [Nuxt integration](/docs/api/full-stack/nuxt).
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 The adapter requires Node.js 22 or later and supports H3 `^2.0.1-rc.29`. Install that H3 v2 range explicitly.
 This example uses Zod for request and response schemas.
@@ -27,7 +29,7 @@ This example uses Zod for request and response schemas.
   }}
 />
 
-## Step 2. Pass an H3 event to the handler
+### Pass an H3 event to the handler
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -98,7 +100,7 @@ const adapter = h3Adapter(app)
 adapter.mount(implementation)
 ```
 
-## Step 3. Test the route with H3
+### Test the route with H3
 
 `mount()` registers every selected contract route through H3's native `app.on()` API and returns that same
 `app`. Verify the integration without opening a network port by using H3's request helper:

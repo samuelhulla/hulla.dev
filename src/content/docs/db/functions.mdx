@@ -25,7 +25,7 @@ export const list = schema.query((ctx) =>
 subscription can reevaluate after relevant changes. Return selected rows, an
 aggregate or another supported value; the result does not have to be a table.
 
-## Validate function input
+### Validate function input
 
 Use an options object when a query accepts input. Both queries and mutations
 support the same declaration shape:
@@ -57,7 +57,7 @@ export const create = schema.mutation({
 })
 ```
 
-## Can a write run twice?
+### Can a write run twice?
 
 If `create` inserts a task and then throws, the transaction rolls back. Catching a failed database operation inside the handler won’t rescue the transaction.
 
@@ -79,7 +79,7 @@ export const db = postgres({ schema, functions: operations })
 
 The adapter reads `DATABASE_URL` when you supply it. [Generate the client](/docs/db/code-generation), then [start the service](/docs/db/runtime) to make the three calls available to a browser. Protect any private records before exposing the service.
 
-## Add shared authorization with an extension
+### Add shared authorization with an extension
 
 The server exposes the declarations registered in its catalogue. Protect them in the handler or a shared guard.
 With [auth configured](/docs/db/authentication) to return an identity containing

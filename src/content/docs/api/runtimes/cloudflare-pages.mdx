@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use it for requests that need server code, such as a profile lookup. The file under `functions/` determines which requests reach the function. Inside that function, the contract selects the handler. For a standalone Worker, see [Cloudflare Workers](/docs/api/runtimes/cloudflare).
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 This guide assumes the Pages project and its local or dashboard configuration already exist. The example uses Zod for
 request and response schemas.
@@ -25,7 +27,7 @@ request and response schemas.
   }}
 />
 
-## Step 2. Add a Pages Function under /api
+### Add a Pages Function under /api
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -80,7 +82,7 @@ export const onRequest = cloudflarePagesAdapter().mount(implementation)
 The double-bracket file route receives every path below `/api`. Its `hulla` parameter is an array of the captured path
 segments, but contract matching still uses `context.request.url`.
 
-## Step 3. Test the Pages Function
+### Test the Pages Function
 
 Verify the mounted function directly before testing Pages routing or deployment:
 

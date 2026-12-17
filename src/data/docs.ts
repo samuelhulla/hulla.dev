@@ -552,23 +552,34 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
       {
         href: '/docs/db/storage',
         title: 'Choose a database',
+        chooserTitle: 'Compare storage options',
+        chooserColumnTitle: 'Database',
         description:
-          'An adapter connects your schema to a database. Choose the database you already have or the environment where your data needs to live.',
+          'If you already use one of these databases, install its adapter. For a new project, start with where your code runs and which devices need to share writes.',
         entries: [
           {
             title: 'Connect to PostgreSQL',
+            chooseWhen:
+              'Several clients need to write to the same records or subscribe through the query service.',
+            tip: 'A server can connect directly. Add a SQLite replica for offline access on devices.',
             href: '/docs/db/postgres',
             description:
               'The PostgreSQL adapter lets a Node.js or Bun application query a shared database using the tables in your TypeScript schema.',
           },
           {
             title: 'Run a SQLite database',
+            chooseWhen:
+              'The app runs on one device or on a server with a persistent disk.',
+            tip: 'Each file has its own data. Separate installations won’t share writes automatically.',
             href: '/docs/db/sqlite',
             description:
               'The SQLite adapter runs queries in your application and can store the data in a local file.',
           },
           {
             title: 'Cloudflare D1',
+            chooseWhen:
+              'Your backend runs in a Worker or Pages Function and you want Cloudflare to manage the database.',
+            tip: 'Use a D1 binding on the server. Clients access the data through your Worker.',
             href: '/docs/db/d1',
             description:
               'The @hulla/db-d1 adapter lets you query a Cloudflare D1 database from a Worker or Pages Function using TypeScript.',

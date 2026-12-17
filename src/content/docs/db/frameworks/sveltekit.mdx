@@ -5,7 +5,9 @@ description: 'In SvelteKit, a server load function can read @hulla/db rows and p
 
 A server load runs again on navigation or invalidation. If another user’s edits should appear while the page stays open, use the initial rows to start a live query in the Svelte component.
 
-## Step 1. Set the public browser endpoint
+## Connect the browser and server
+
+### Set the public browser endpoint
 
 Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses SvelteKit’s client init hook and Svelte 5 runes, with `db/` at the project root.
 
@@ -13,7 +15,7 @@ The public endpoint is the URL of the [query service](/docs/db/runtime), which i
 
 For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
 
-## Step 2. Load rows on the server
+### Load rows on the server
 
 A `+page.server.ts` module stays on the server. A universal `+page.ts` can also run
 in the browser and must not import the generated server database:
@@ -39,7 +41,7 @@ Forward the [loaded page data](https://svelte.dev/docs/kit/load) to a component:
 <Tasks initialTasks={data.initialTasks} />
 ```
 
-## Step 3. Subscribe after hydration
+### Subscribe after hydration
 
 The live component displays those rows during SSR and subscribes after mount:
 

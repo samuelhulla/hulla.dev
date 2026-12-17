@@ -1,41 +1,31 @@
 ---
 import { ArrowUpRight } from '@lucide/astro'
-import Tabs from '@/components/tabs/tabs.astro'
-import TabsList from '@/components/tabs/tabs-list.astro'
-import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
-import TabsContent from '@/components/tabs/tabs-content.astro'
 import { paths } from '@/data/paths'
 const { kind } = Astro.props as { kind: string }
 const choices = paths[kind]!
 ---
 
 <div class="docs-example my-7" data-component-boundary>
-  <Tabs defaultValue={choices[0]!.title}>
-    <TabsList aria-label="Choose a setup">
-      {choices.map(({ title }) => (
-        <TabsTrigger value={title}>{title}</TabsTrigger>
-      ))}
-    </TabsList>
-    {choices.map(({ title, steps, reason, links }) => (
-      <TabsContent value={title}>
-        <div class="route">
-          <div class="journey">
-            {steps.map((step) => (
-              <span>{step}</span>
-            ))}
-          </div>
-          <p>{reason}</p>
-          <div class="flex flex-wrap gap-x-6 gap-y-2">
-            {links.map(([label, href]) => (
-              <a class="inline-flex items-center gap-1" href={href}>
-                {label} <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
+  {choices.map(({ title, steps, reason, links }) => (
+    <div class="route">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <strong>{title}</strong>
+        <div class="journey">
+          {steps.map((step) => (
+            <span>{step}</span>
+          ))}
         </div>
-      </TabsContent>
-    ))}
-  </Tabs>
+      </div>
+      <p>{reason}</p>
+      <div class="flex flex-wrap gap-x-6 gap-y-2">
+        {links.map(([label, href]) => (
+          <a class="inline-flex items-center gap-1" href={href}>
+            {label} <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </div>
+  ))}
 </div>
 <style>
   .route {
@@ -44,7 +34,7 @@ const choices = paths[kind]!
     font-size: 0.96rem;
   }
   .route p {
-    margin: 1rem 0;
+    margin: 0.5rem 0;
     line-height: 1.6;
   }
   .route a {
@@ -58,7 +48,7 @@ const choices = paths[kind]!
     font-family: monospace;
     font-size: clamp(0.7rem, 2vw, 0.88rem);
     font-weight: 600;
-    white-space: nowrap;
+    flex-wrap: wrap;
     gap: 0.45rem;
   }
   .journey span {
@@ -67,11 +57,11 @@ const choices = paths[kind]!
     gap: 0.45rem;
   }
   .journey span:not(:last-child) {
-    flex: 1;
+    flex: auto;
   }
   .journey span:not(:last-child)::after {
     content: '';
-    flex: 1;
+    width: 1.4rem;
     height: 10px;
     background: radial-gradient(circle, currentColor 1.2px, transparent 1.5px)
       left center/7px 7px repeat-x;

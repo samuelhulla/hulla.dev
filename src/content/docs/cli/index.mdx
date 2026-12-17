@@ -7,13 +7,15 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 Use the CLI from the directory of the app you want to change. In a new app, [install your first component](/guides/cli/quick-start). If a project already uses Hulla, `hulla doctor` can help you check its setup before you edit any files.
 
-## Step 1. Preview an install command
+## Install a component
+
+### Preview an install command
 
 Change the framework or add a component to the command below. If you’ve already changed the source, [preview what an update would overwrite](/docs/cli/ui#try-registry) or [review a refresh outside your working tree](/guides/cli/component-review).
 
 <PackageDemoFrame kind="cli" class="my-8" />
 
-## Step 2. Start in the right directory
+### Start in the right directory
 
 If the app lives in `apps/web`, you can work from the repository root. Start with a read-only check.
 
@@ -24,7 +26,7 @@ hulla ui list button --cwd apps/web
 
 `doctor` checks [installed integrations](/docs/cli/reference#check-installed-integrations). `list` looks in the registry. Finding a button there doesn’t mean the app already has one.
 
-## Step 3. Add a component
+### Add a component
 
 After [setup](/guides/cli/quick-start), run the following for an Astro app.
 

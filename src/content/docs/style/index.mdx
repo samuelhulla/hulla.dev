@@ -9,9 +9,9 @@ Use `cn()` to combine classes that depend on the current state. When several com
 
 ## How a variant changes the output
 
-This ticket has a different layout for a day pass and a weekend pass. It also uses [Tailwind merging](/docs/style/custom-merging) so the caller can override the default spacing.
+A variant can supply a default like `px-4`. If a caller also passes `px-6`, the composer determines which classes reach the element. The example uses a [Tailwind-aware composer](/docs/style/custom-merging) that keeps the last conflicting value.
 
-Change the ticket type, then override the padding. Look for the responsive class that survives the change.
+Change the compact spacing or remove the composer by replacing `style({ composer: mergeClasses })` with `style()`. Compare the output before and after the caller overrides the padding.
 
 <PackageDemoFrame kind="style" class="my-8" />
 
@@ -19,7 +19,9 @@ To see how a new option changes the component’s props, [add a success tone to 
 
 <span id="combine-classes" class="block scroll-mt-24" aria-hidden="true" />
 
-## Step 1. Create shared helpers
+## Define a component style
+
+### Create shared helpers
 
 Call `style()` once in a shared module so every component uses the same helpers.
 
@@ -29,7 +31,7 @@ import { style } from '@hulla/style'
 export const { cn, vn } = style()
 ```
 
-## Step 2. Combine classes with a condition
+### Combine classes with a condition
 
 Pass the base class as a string. The second argument adds `active` only when `isActive` is true.
 
@@ -43,7 +45,7 @@ cn('button', { active: isActive }) // 'button active'
 
 Use [`vn()`](/docs/style/variants) to map names to classes. For Tailwind conflict resolution, [configure a custom composer](/docs/style/custom-merging).
 
-## Step 3. Turn a choice into a prop
+### Turn a choice into a prop
 
 ```ts {2,5}
 const pass = vn({ day: 'bg-sky-100', weekend: 'bg-lime-100' })

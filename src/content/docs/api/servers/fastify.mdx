@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Register the API in the same plugin as the hooks it needs. For example, a route that uses an authenticated user needs to be in the scope of the authentication hook. The greeting route below shows how plugin scope also affects the route’s URL.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 The current adapter supports Fastify `^5.12.1`.
 
@@ -24,7 +26,7 @@ The current adapter supports Fastify `^5.12.1`.
   }}
 />
 
-## Step 2. Register the greeting before the server starts
+### Register the greeting before the server starts
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -78,7 +80,7 @@ const adapter = fastifyAdapter(app)
 adapter.mount(implementation)
 ```
 
-## Step 3. Test with an injected request
+### Test with an injected request
 
 `mount()` registers every selected contract route through Fastify's native `app.route()` API and returns that same
 `app`. Verify the integration without opening a network port by using Fastify's native injection API:

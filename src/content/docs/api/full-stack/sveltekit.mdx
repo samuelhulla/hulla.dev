@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use an endpoint when a page or an external client needs a public HTTP URL. The example serves a health check and a rename operation, then calls the endpoint from `load`. If only your Svelte app needs the operation, consider [remote functions](/docs/api/full-stack/sveltekit-remote-functions).
 
-## Step 1. Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing SvelteKit 2 application. The adapter supports `@sveltejs/kit` 2.x and Node.js 22 or newer.
 
@@ -24,7 +26,7 @@ Start with an existing SvelteKit 2 application. The adapter supports `@sveltejs/
   }}
 />
 
-## Step 2. Export a SvelteKit endpoint
+### Export a SvelteKit endpoint
 
 <Collapsible>
 <CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
@@ -98,7 +100,7 @@ SvelteKit rest parameters can match an empty tail, so this file covers `/api` as
 
 SvelteKit endpoints cannot expose `@hulla/api`'s `QUERY` method. `mount()` rejects an implementation or fragment containing one. Keep framework-specific `OPTIONS` behavior in the endpoint or a server hook when it is not part of the shared contract.
 
-## Step 3. Send a test request
+### Send a test request
 
 Start the application with its normal development command. The port may differ in your project; the examples use `http://localhost:5173`.
 

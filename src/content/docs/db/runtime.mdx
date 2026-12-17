@@ -49,7 +49,7 @@ Commands default to `db.config.ts` in the current directory. Pass
 pointing to that entrypoint when you need to set allowed origins, authentication
 or the listener. Your app's development server runs separately.
 
-## Let local schema changes reload automatically
+### Let local schema changes reload automatically
 
 With no `database.server.url` or `DATABASE_URL`, `dev` downloads and verifies
 the managed PostgreSQL build on first use. It caches the archive, initializes
@@ -70,7 +70,7 @@ the supported changes and read-only preview.
 Ctrl-C stops the service and its owned PostgreSQL process while preserving local
 data for the next run. For an external database, only the service is stopped.
 
-## Set the listener and browser origin
+### Set the listener and browser origin
 
 ```ts filename="db.config.ts" {4}
 import { defineConfig } from '@hulla/db/config'
@@ -150,7 +150,7 @@ the browser's upload/download time. Near-limit development diagnostics report
 usage without logging submitted values. Exceeding a budget fails the operation
 and prevents a mutation commit.
 
-## Match browser deadlines to longer work
+### Match browser deadlines to longer work
 
 The browser can stop waiting before a long operation finishes. In the [schema-file recipes](/docs/db/meta-frameworks), change `database.client` in `db.config.ts` and regenerate the browser bindings. With the adapter setup, set the deadlines on the [client you create](#connect-browser-functions).
 

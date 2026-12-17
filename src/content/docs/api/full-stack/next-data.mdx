@@ -21,7 +21,9 @@ Invalidating one does not invalidate the others. For example, a Next Data Cache 
 
 > A Server Component that fetches its own Route Handler makes an extra HTTP request. That request can fail at build time if the server isn’t running. When both pieces run in the same process, use `inProcessTransport()` and wrap the local call in a Cache Component if needed. The Data Cache settings below apply to HTTP calls.
 
-## Step 1. Add policy to declared GET routes
+## Cache a GET request
+
+### Add policy to declared GET routes
 
 Create the cache and its server-only client together:
 
@@ -68,7 +70,7 @@ byId: (request) => ({
 
 The contract policy tree is checked when `createNextCache()` runs. A callback policy is evaluated for each matching request.
 
-## Step 2. Read from a Server Component
+### Read from a Server Component
 
 Call the typed client and narrow the declared response before rendering its body:
 
@@ -106,7 +108,7 @@ This hierarchy lets a mutation invalidate one route, the `users` router, or the 
 
 The package supplies fetch options and tags. Next determines the cache key and executes the cache behavior; consult Next's [`fetch` reference](https://nextjs.org/docs/app/api-reference/functions/fetch) for those semantics.
 
-## Step 3. Invalidate after a Server Action
+### Invalidate after a Server Action
 
 `cache.tag()` produces the tag that the transport used for the read. In a Next.js 16 Server Action, call `updateTag()` to expire that entry immediately. The next read will see the saved change.
 

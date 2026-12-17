@@ -13,7 +13,9 @@ Use it to share route types with a client while keeping your Express middleware.
 
 The example accepts a new name at `PATCH /api/users/u_123` and returns it with the ID. It doesn’t write to a database.
 
-## Step 1. Install the adapter
+## Serve your first route
+
+### Install the adapter
 
 The adapter supports Express 4.18 and later, including Express 5.
 
@@ -26,7 +28,7 @@ The adapter supports Express 4.18 and later, including Express 5.
   }}
 />
 
-## Step 2. Register the rename route
+### Register the rename route
 
 <Collapsible>
 <CollapsibleTrigger>Example files for this route</CollapsibleTrigger>
@@ -93,7 +95,7 @@ app.listen(3000, '127.0.0.1', () => {
 
 `mount()` returns the same `app`.
 
-## Step 3. Test the rename route
+### Test the rename route
 
 Once the server is running, send a request through Express.
 

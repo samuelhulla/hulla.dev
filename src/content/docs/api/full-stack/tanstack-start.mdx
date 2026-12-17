@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use a wildcard route to send requests under a common prefix to the same API implementation. The example uses a health check and a write to show how TanStack Start routes different HTTP methods to the adapter.
 
-## Step 1. Install the integration
+## Serve your first route
+
+### Install the integration
 
 Start with an existing TanStack Start application. Its Start and Vite configuration should already work before you add the API packages.
 
@@ -26,7 +28,7 @@ Start with an existing TanStack Start application. Its Start and Vite configurat
 
 The adapter declares `@tanstack/react-start ^1.160.0` as a peer dependency. Keep the Start packages in the application on compatible versions.
 
-## Step 2. Register a wildcard route
+### Register a wildcard route
 
 <Collapsible>
 <CollapsibleTrigger>Example contract and server implementation</CollapsibleTrigger>
@@ -110,7 +112,7 @@ The host wildcard and contract parameters are separate:
 
 TanStack Start server routes cannot expose `@hulla/api`'s `QUERY` method. `mount()` rejects an implementation or fragment containing a `QUERY` route during setup.
 
-## Step 3. Send a test request
+### Send a test request
 
 Start the application with its normal development command. The port may differ in your project; the examples use `http://localhost:3000`.
 

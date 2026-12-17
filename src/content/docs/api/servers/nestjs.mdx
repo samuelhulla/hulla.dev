@@ -11,7 +11,9 @@ import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerComma
 
 Use this integration to expose a shared contract through an existing Nest application. The example registers a lookup by item ID, then shows when to use a module to supply dependencies.
 
-## Before you start
+## Serve your first route
+
+### Before you start
 
 Use Node.js 22 or newer and NestJS `11.1+` or `12.0.1+` with either the Express or Fastify platform adapter. An
 existing Nest application already has the Nest, `reflect-metadata`, and `rxjs` dependencies that the adapter uses.
@@ -29,7 +31,7 @@ Add the `@hulla/api` packages and the validator used in this example:
 The application must also install one Nest platform package: `@nestjs/platform-express` or
 `@nestjs/platform-fastify`. That choice does not change the contract or handler code below.
 
-## Step 1. Register an item controller
+### Register an item controller
 
 <Collapsible>
 <CollapsibleTrigger>Create src/api/contract.ts and src/api/server.ts</CollapsibleTrigger>
@@ -72,7 +74,7 @@ export const implementation = defineServer(contract).implement({
 The contract supplies the method, path, and schemas. The implementation supplies the behavior. See
 [contracts](/docs/api/core/contracts) and [server implementations](/docs/api/core/servers) for the full authoring APIs.
 
-## Step 2. Mount the generated controller
+### Mount the generated controller
 
 `mount()` returns a controller class. Add that class to the same `controllers` array as a handwritten Nest
 controller:
@@ -91,7 +93,7 @@ const ApiController = nestAdapter().mount(implementation)
 export class AppModule {}
 ```
 
-## Step 3. Test the controller
+### Test the controller
 
 Start the application through its ordinary Nest bootstrap:
 
