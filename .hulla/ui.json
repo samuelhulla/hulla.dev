@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "sources": ["https://github.com/hulladev/ui/tree/v0.2.2/generated"],
+  "sources": ["https://github.com/hulladev/ui/tree/v0.2.3/generated"],
   "installs": [
     {
-      "sourceUrl": "https://github.com/hulladev/ui/tree/v0.2.2/generated",
+      "sourceUrl": "https://github.com/hulladev/ui/tree/v0.2.3/generated",
       "libraryName": "@hulla/ui",
       "composer": "cn",
       "codeRoot": "src",

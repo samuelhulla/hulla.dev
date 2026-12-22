@@ -220,6 +220,12 @@ async function fixtureCheck(binary) {
       throw new Error(
         'hulla ui remove did not remove the Solid spinner component.'
       )
+    // Both targets share this directory. Removing it also removes spinner.astro.
+    await run(
+      binary,
+      ['ui', 'add', '--yes', '--framework', 'astro', 'spinner'],
+      fixture
+    )
     await run(
       binary,
       ['ui', 'add', '--yes', '--framework', 'solid', 'spinner'],
