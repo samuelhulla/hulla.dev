@@ -13,7 +13,15 @@ const libraries = Object.fromEntries(
     text,
   ])
 )
-const check = createApiChecker(libraries)
+const schemas = import.meta.glob(
+  [
+    '/node_modules/zod/index.d.ts',
+    '/node_modules/zod/v4/{classic,core,locales}/*.d.ts',
+    '/node_modules/zod/LICENSE',
+  ],
+  { query: '?raw', import: 'default', eager: true }
+) as Record<string, string>
+const check = createApiChecker({ ...libraries, ...schemas })
 self.onmessage = (
   event: MessageEvent<{
     revision: number

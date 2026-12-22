@@ -36,6 +36,17 @@ describe('package benefit demonstrations', () => {
           readFileSync(new URL(name, root), 'utf8'),
         ])
     )
+    for (const dir of ['', 'v4/classic/', 'v4/core/', 'v4/locales/']) {
+      const folder = new URL('../node_modules/zod/' + dir, import.meta.url)
+      for (const name of readdirSync(folder).filter((file) =>
+        file.endsWith('.d.ts')
+      )) {
+        libraries['/node_modules/zod/' + dir + name] = readFileSync(
+          new URL(name, folder),
+          'utf8'
+        )
+      }
+    }
     const check = createApiChecker(libraries)
     const query = checkQuery(
       "db.select('orders').where({ baked: false }).orderBy('item').limit(1)",
@@ -52,10 +63,19 @@ describe('package benefit demonstrations', () => {
       checkQuery("db.select('orders'); throw new Error()", check).diagnostics
     ).not.toHaveLength(0)
     expect(check(apiProject('name', 'name'))).toEqual([])
+    const wrongBody = apiProject('name', 'name')
+    wrongBody['/server.ts'] = wrongBody['/server.ts'].replaceAll(
+      '// return response',
+      'return response'
+    )
+    expect(check(wrongBody).map((error) => error.file)).toEqual([
+      'server.ts',
+      'server.ts',
+    ])
     const custom = apiProject('name', 'name')
     custom['/contract.ts'] = custom['/contract.ts'].replace(
-      'name: string',
-      'email: number'
+      'name: z.string()',
+      'email: z.number()'
     )
     expect(check(custom).map((error) => error.file)).toEqual([
       'server.ts',

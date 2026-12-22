@@ -14,8 +14,8 @@ test('arbitrary API edits are type-checked across all project files', async ({
   }
   await expect(app.getByRole('textbox')).toHaveCount(3)
   project['/contract.ts'] = project['/contract.ts'].replace(
-    'name: string',
-    'email: number'
+    'name: z.string()',
+    'email: z.number()'
   )
   await app
     .getByRole('textbox', { name: 'Edit contract.ts', exact: true })

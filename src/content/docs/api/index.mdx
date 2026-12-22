@@ -6,32 +6,17 @@ description: '@hulla/api lets you define an HTTP route once and use it to type-c
 import Illustration from '@/components/docs/Illustration.astro'
 import PathPicker from '@/components/docs/PathPicker.astro'
 
-Suppose your profile page reads `user.name`. If the server starts returning `displayName` instead, the page can break even though both projects still compile.
+Define a [contract](/docs/api/core/contracts) in a shared TypeScript module. It gives the server a list of handlers to implement and the client a typed method for each route. You can [build a working API](/guides/api/quick-start) with just the core package and a schema library.
 
-With `@hulla/api`, the two projects import the same [contract](/docs/api/core/contracts). It’s a TypeScript object that describes the request and the response for each route. When you change the contract, TypeScript shows you which parts of each project need to change.
+## Define the responses a handler can return
 
-## Changing a shared contract
+Declare each status with its own response schema. For `GET /profile`, a `200` returns a JSON object with a name and a `404` returns plain text. When you call `response(status, body)` in a [handler](/docs/api/core/servers), TypeScript checks that the body matches that status. The server validates the value again at runtime.
 
 <Illustration
   kind="contract"
   title="GET /profile"
-  summary="Rename name to displayName in the response. The handler must return the new field and the client must read it. Making the field optional instead only affects the client."
+  summary="The handler must return a profile object for 200 and a string for 404. Uncomment either alternative in server.ts to see the compiler reject the wrong body. The client calls api.profile() and narrows the body by status."
 />
-
-### Which changes break a caller?
-
-Renaming `name` affects both files. The [handler](/docs/api/core/servers) returns an object with the wrong key, and the [client](/docs/api/core/clients) reads a property that no longer exists.
-
-Making `name` optional has a different effect. The server can keep returning a name. The client now needs to handle a profile without one before calling `toUpperCase()`.
-
-> [!TIP] Shipping a rename in stages
-> A client already installed on someone’s phone still reads `name`. Return both fields while you update callers. Remove the old field once those clients have upgraded.
-
-<span id="how-validation-works" class="block scroll-mt-24" aria-hidden="true" />
-
-## Checking incoming data
-
-TypeScript checks code you compile. Anyone can still send arbitrary JSON to a public endpoint. A [request schema](/docs/api/mental-model) lets the server check that JSON before passing it to your function. You can also use a schema to [convert the input](/docs/api/core/request-transport), for example to trim a display name before saving it.
 
 <span
   id="handling-different-responses"
@@ -39,11 +24,41 @@ TypeScript checks code you compile. Anyone can still send arbitrary JSON to a pu
   aria-hidden="true"
 />
 
-## Handling different responses
+## Call a route and read the response
 
-One route can return different data for each status. For example, a successful reservation returns a ticket, while a conflict identifies the seat that’s taken. [Try both outcomes](/guides/api/reservations) to see how checking the status changes the fields available to the caller.
+Create a [client](/docs/api/core/clients) with `createClient(contract, { transport: fetchTransport() })`. Each route becomes a method you can call directly, such as `await api.profile()`. Checking `result.status` tells TypeScript when you can read `result.body.name` and when the body is already a string.
 
-## Choosing a connection
+See how to [handle a booking conflict](/guides/api/reservations) when both statuses return JSON with different fields.
+
+### Check the impact of a contract change
+
+- **Rename field** changes `name` to `displayName`. TypeScript flags both the object the handler returns and the field the client reads.
+- **Optional field** lets the server omit the name. The client needs to check it exists before calling `toUpperCase()`.
+
+> [!TIP] Shipping a rename in stages
+> A client already installed on someone’s phone still reads `name`. Return both fields while you update callers. Remove the old field once those clients have upgraded.
+
+<span id="how-validation-works" class="block scroll-mt-24" aria-hidden="true" />
+
+## Validate incoming data
+
+To accept edits, declare a request body on a `PATCH` route. A [request schema](/docs/api/core/request-transport) checks the JSON from any caller before the handler runs.
+
+```ts
+import { request, response, route } from '@hulla/api'
+import { z } from 'zod'
+
+const profileData = z.object({ name: z.string().trim().min(1) })
+
+const rename = route.patch('/profile', {
+  body: request.json(profileData),
+  responses: { 200: response.json(profileData) },
+})
+```
+
+Include `rename` alongside `profile` in the contract’s `routes`. The client can then call `await api.rename({ body: { name: 'Ada' } })`. A name containing only spaces fails validation because the schema trims it before checking its length.
+
+## Choose how to connect
 
 The contract stays the same whether you call a handler in a test or from a browser. Choose a connection based on where the code runs.
 

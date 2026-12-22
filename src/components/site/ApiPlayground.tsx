@@ -12,8 +12,8 @@ const repaired = apiProject('displayName', 'displayName')
 const optional = {
   ...original,
   '/contract.ts': original['/contract.ts'].replace(
-    'name: string',
-    'name?: string'
+    'name: z.string()',
+    'name: z.string().optional()'
   ),
 }
 const samples = {
@@ -42,9 +42,8 @@ export default function ApiPlayground() {
       data-demo="api"
       aria-label="Live TypeScript project">
       <Hint>
-        Choose <b>Rename field</b> to change <code>name</code> to{' '}
-        <code>displayName</code>. Fix one file at a time, then try{' '}
-        <b>Optional field</b>.
+        Uncomment a return in <code>server.ts</code> to test the response type.
+        Choose <b>Rename field</b> to see which files need updating.
       </Hint>
       <div class="lab-actions">
         <Presets

@@ -1,3 +1,4 @@
+import { apiProject } from '../lib/demos/api-project'
 import type { DocPackage } from './docs'
 
 type PackagePreview = {
@@ -16,23 +17,15 @@ export const packagePreviews: Record<DocPackage['kind'], PackagePreview> = {
   api: {
     purpose: 'HTTP contracts',
     summary: 'Define a route once and type-check both the server and client.',
-    headline: 'Change a profile response',
+    headline: 'Check a handler against its contract',
     description:
-      'The handler returns a profile and the client displays the name. TypeScript checks both against the same route.',
+      'The contract pairs a JSON profile with 200 and a text message with 404. The client can tell which body it received by checking the status.',
     useCase: 'APIs shared by web apps, services, and desktop processes.',
     caption:
-      'See which code breaks when a field is renamed and which still works when that field becomes optional.',
+      'Uncomment a return statement in server.ts to see what happens when the handler sends the wrong body for a status.',
     demo: 'api',
     language: 'ts',
-    code: `import { defineContract, response, route } from '@hulla/api'
-
-export const contract = defineContract({
-  routes: {
-    profile: route.get('/profile', {
-      responses: { 200: response.json<{ name: string }>() },
-    }),
-  },
-})`,
+    code: apiProject('name', 'name')['/contract.ts'],
   },
   ui: {
     purpose: 'Interface components',
