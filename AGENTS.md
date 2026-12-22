@@ -1,5 +1,11 @@
 # hulla.dev repository guidance
 
+## Checkout and handoff
+
+- Before editing or delegating, check the current branch, revision, local changes and worktrees against the intended remote branch. For production work, compare a relevant live page with the checkout before starting a broad pass. Give agents the verified checkout and revision.
+- Use the current checkout by default. Only use a temporary worktree when parallel work needs isolation. Get the user's approval before creating a branch, pushing, opening a PR or merging.
+- Account for every temporary worktree before handoff. Preserve unmerged work, clean up worktrees you created once the work is safely integrated, and report any work still awaiting approval.
+
 ## UI composition
 
 - Treat the components under `src/components` as the source-owned `@hulla/ui` design system for this site.
