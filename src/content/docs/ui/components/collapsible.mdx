@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/collapsible.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A build failure may need a full log for debugging. Keep the failure message visible and put the log behind a disclosure. An [Accordion](/docs/ui/components/accordion) can group several related sections.
+Use a collapsible section to hide optional details until someone needs them. When a build fails, keep the error and the next step visible and let developers expand the full log. An [Accordion](/docs/ui/components/accordion) groups several related sections.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Keep the trigger outside the section it hides. That way keyboard users can reopen the section from the same place after closing it.
+## Show or hide optional content
+
+Put `CollapsibleTrigger` and `CollapsibleContent` inside the same `Collapsible`. Keep the trigger outside the content so keyboard users can reopen the log from the same place after closing it.
 
 <CatalogExample />
 
-## Choosing the summary
+### Label the trigger
 
-Keep the failure and the next action visible even when the log is closed. Put the trigger and content under the same root. For several related questions, see [Accordion](/docs/ui/components/accordion).
+Use a specific label such as “Build log” so readers know what they’ll find before expanding the section. For a list of questions with separate answers, see [Accordion](/docs/ui/components/accordion).
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="collapsible" extras="" />
 
@@ -40,7 +42,7 @@ import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.ast
 </Collapsible>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Collapsible" />
 

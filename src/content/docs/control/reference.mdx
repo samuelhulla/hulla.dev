@@ -3,9 +3,9 @@ title: 'Result behavior'
 description: 'A result is either a success or a failure. Its tag determines which callbacks run when you chain methods together.'
 ---
 
-A result keeps its success or error tag separately from its payload. For example, `unwrap()` can return an `Error` object as a value. Check the branch before deciding what that value means. See the [TypeScript declarations](/docs/control/exports) for overloads.
+Use `ok()` and `err()` when you know the outcome, `result()` to classify a value and `tcf()` to catch exceptions. The branch determines which methods run, even when the success value is itself an `Error` object. See the [TypeScript declarations](/docs/control/exports) for overloads.
 
-## Construct a branch directly
+## Create a result
 
 | Export   | Call                                     | Runtime result                                               |
 | -------- | ---------------------------------------- | ------------------------------------------------------------ |
@@ -45,7 +45,7 @@ The predicate classifies the value at runtime and narrows its type. An `unknown`
 
 The generic arguments are `T, E, TagError, TagOk`. Each omitted tag keeps its default. For failures represented by strings or plain objects, use `err()` directly.
 
-## Which methods run on an error?
+## Method behavior on success and failure
 
 | Member                | On `Ok`                     | On `Err`                  | Return behavior                                           |
 | --------------------- | --------------------------- | ------------------------- | --------------------------------------------------------- |

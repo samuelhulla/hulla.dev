@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/alert.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-If a draft fails to save, the writer needs to see the problem until they can retry. A brief confirmation after a successful save can use a [Toast](/docs/ui/components/toast).
+Use an alert when a message needs to stay visible while someone acts on it. If a save fails, place the alert beside the draft so the writer can read it while retrying. A [Toast](/docs/ui/components/toast) works well for a brief confirmation after a successful save.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The title identifies the problem. The description tells the writer what happened to the draft and what they can do next. An icon can help the message stand out, but the words should make sense on their own.
+## Write an actionable alert
+
+Name the problem in `AlertTitle`, such as “Couldn’t save draft”. Use `AlertDescription` to explain whether the draft is safe and how to retry. An icon can draw attention to the message, but the words should make sense on their own.
 
 <CatalogExample />
 
-## Announcing a failure
+### Announce urgent updates
 
-Keep a static explanation at the default note role. Use `role="alert"` for an urgent message that appears after an action. Put the remedy in the description and link to the field that needs attention.
+Keep the default note role for a message that’s already on the page. Use `role="alert"` for an urgent failure that appears after an action so screen readers announce it immediately. If a field needs attention, link to it from the description.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="button typography" family="alert" extras="" />
 
@@ -47,7 +49,7 @@ import { TriangleAlert } from '@lucide/astro'
 </Alert>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Alert" />
 

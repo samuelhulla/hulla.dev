@@ -10,7 +10,7 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Each book in this reading queue has a button to mark it finished. After removing a book, the app moves focus to another action and announces the change. When the list is empty, the user can still reach Reset.
+A keyboard user should be able to finish several books in a row without pressing Tab between them. When they activate **Finish**, hide that book, announce how many remain and move focus to another **Finish** button. After the last book, focus **Start again**.
 
 <PackageDemoFrame kind="ui" compact scene class="my-7" />
 
@@ -47,11 +47,11 @@ const books = ['The Odyssey', 'The Time Machine', 'Frankenstein']
 </Layout>
 ```
 
-The visible buttons all say **Finish**. The accessible name includes the title, so a reader navigating by button can tell them apart. The empty status region is already present before any announcements.
+Every button says **Finish**, but its accessible name includes the title. A screen reader user can distinguish **Finish The Odyssey** from **Finish Frankenstein** even when navigating by button. The empty `role="status"` region is ready to announce updates.
 
 ## 2. Decide where focus goes
 
-Append this script to the page. Hide completed items so resetting the list doesn’t require rebuilding buttons or attaching new listeners.
+Append this script to the page. Keep the buttons in the document and hide completed list items so **Start again** can restore the queue with the same event listeners.
 
 ```astro filename="src/pages/queue.astro" {17,24}
 <script>
@@ -82,10 +82,15 @@ Append this script to the page. Hide completed items so resetting the list doesn
 </script>
 ```
 
-The next unfinished book gets first choice. If you finished the bottom book, step back to the last remaining one. If the list is empty, the reset action is still visible.
+The script looks for the next unfinished book in reading order. If you finished the bottom book, focus moves back to the last remaining one. If none remain, **Start again** gets focus. Restoring the list puts focus on the first book.
 
-## 3. Try a less convenient order
+## 3. Test removing items in different orders
 
-Open `/queue`. Finish the **middle** book with Space. The last book should receive focus. Press Enter to finish it and check that focus returns to the first book. Finish that one and press Enter again to restore the queue.
+Open `/queue` and tab to **Finish** for _The Time Machine_. Watch the focus ring as you try this sequence.
 
-Watch the focus ring as you go. If you add an animation, move focus before removing the active control from the document. For longer lists, keep a stable book ID so two copies of the same title remain distinguishable.
+1. Press Space to finish the middle book. Focus should move to _Frankenstein_.
+2. Press Enter to finish _Frankenstein_. Focus should move back to _The Odyssey_.
+3. Press Enter to finish the last book. Focus should move to **Start again**.
+4. Press Enter once more. All three books should reappear with focus on the first **Finish** button.
+
+If you add an animation, move focus before removing the active control from the document. For longer lists, keep a stable book ID so two copies of the same title remain distinguishable.

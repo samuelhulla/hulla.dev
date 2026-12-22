@@ -5,52 +5,54 @@ description: 'The database you choose determines which devices can share data an
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-If you already have a database, start with its [adapter](/docs/db/storage). You can add subscriptions later. If you're starting from scratch, decide who needs to see each change and whether they can wait for a connection.
+Start with the place that can confirm a write. If several devices can claim the same seat, they need a shared database to decide who gets it. If a draft only exists on one laptop, that laptop can save it directly.
+
+If you already have a database, start with its [adapter](/docs/db/storage). You can add live updates or offline access as you need them.
 
 ## Choose a primary database
 
-### Several people edit the same records
+### PostgreSQL for shared data
 
-Use [PostgreSQL](/docs/db/postgres) when writes from different devices need to agree. For example, two customers may try to reserve the last seat. A unique constraint in the shared database can prevent both reservations from succeeding. Each device can show its last known availability, but only the server can confirm the booking.
+Use [PostgreSQL](/docs/db/postgres) when several people need a consistent view of shared records. A unique constraint can prevent two customers from reserving the last seat. Each device can display the last known availability, but only the server can confirm the booking.
 
 A server route or a scheduled job can [query PostgreSQL directly](/docs/db/database). Add the [query service](/docs/db/runtime) when clients need to call named functions or subscribe to changes. Keep database credentials on the server.
 
-### The data belongs to one installation
+### SQLite for local data
 
 Use [SQLite](/docs/db/sqlite) for private drafts, local search indexes, or an app that runs on a single machine with persistent storage. Reads and writes work without a network connection. A second installation gets its own database, even if it runs exactly the same code.
 
 If you deploy several servers, each with a local file, requests can see different records depending on which server handles them. Choose a shared database if those requests need the same data.
 
-### Your backend runs on Cloudflare
+### D1 for Cloudflare Workers
 
 Use [D1](/docs/db/d1) if you want Cloudflare to manage the database and your Worker can access it through a binding. Requests from different devices can use the same D1 database. The binding is available in the Worker, so a browser still needs to send requests to your backend.
 
-For a built-in offline replica of shared data, choose PostgreSQL as the source. The replica service syncs PostgreSQL rows to SQLite on the device.
+## Choose an offline strategy
 
-## Decide what needs to work offline
+A screen that stays open during a brief outage has different storage needs from one that must reopen offline. Saving edits for later delivery requires a separate decision.
 
-### Reading after a restart
+### Read cached data after restarting
 
 A [live query](/docs/db/live-queries) keeps a screen up to date while it's open. During a short outage you can keep showing the previous result. If the user closes the app, that in-memory result disappears.
 
-A [replica](/docs/db/replication) saves selected rows in a local SQLite database. Use one if the app needs to open without a connection. It takes storage space and an initial download. Limit the download to rows the user needs and has permission to read.
+If the app must reopen offline, use a [replica](/docs/db/replication). The built-in replication service downloads selected rows from PostgreSQL into SQLite on the device. Limit the initial download and storage use by syncing only rows the user needs and has permission to read.
 
 <Illustration
   kind="offline"
   title="Reopening the same screen offline"
-  summary="Both devices received the first two rows before going offline. This simulation compares what they can read after a restart and when they next see a server change."
+  summary="Both devices start with the same two rows. Only the device with a replica can read them after restarting offline."
 />
 
-### Saving edits
+### Queue writes while offline
 
-For a private draft, write directly to SQLite. For changes that other people need to see, a [durable queue](/docs/db/replication) can save a mutation for later delivery. The user needs a previously verified session. The server checks permissions again when the device reconnects.
+Save private drafts directly to SQLite. For edits that other people need to see, use a [durable queue](/docs/db/replication) to store a mutation on the device until it reconnects. The user needs a previously verified session, and the server checks permissions again on delivery.
 
-Decide what the user should see if a delayed write fails. A draft can stay on the device for another attempt. A reservation should stay pending until the server confirms the seat is available.
+Choose how to present an unconfirmed edit. A draft can stay on the device for another attempt if saving fails. A reservation should stay pending until the server confirms the booking.
 
-### Showing changes immediately
+### Show edits immediately
 
 If the only problem is a slow round trip, use an [optimistic update](/docs/db/optimistic-writes). It predicts what the screen should look like while a mutation runs. That prediction alone can't recover a pending write after a restart.
 
-## Can I share the same query code?
+## Share queries across adapters
 
-A function reads from `ctx.db`. Register it on a [local instance](/docs/db/sqlite#run-functions-against-this-instance) and it reads that file. Register it on a [PostgreSQL service](/docs/db/functions) and it reads the server database. Keep authorization checks on the service, where you can verify the caller's identity.
+Yes. A query reads from `ctx.db`, so the instance where you register it determines which data it sees. Register it on a [local instance](/docs/db/sqlite#run-functions-against-sqlite) to read the SQLite file or on a [PostgreSQL service](/docs/db/functions) to read the shared database. Keep authorization checks on the service, where you can verify the caller’s identity.

@@ -3,11 +3,11 @@ title: Catching exceptions with tcf
 description: 'The tcf helper turns a thrown exception or a rejected promise into a Result that the caller can inspect.'
 ---
 
-Use it when a library signals failure by throwing and the rest of your code returns [results](/docs/control/results). For instance, `JSON.parse` throws when the input is malformed. Valid JSON can still be missing a required field, so the example checks the parsed value separately.
+Pass the operation as `try` and an error converter as `catch` to `tcf()`. A successful return becomes an `Ok`. If the operation throws or rejects, the converter decides what the caller receives in an `Err`. This lets you use a throwing library alongside functions that return [results](/docs/control/results).
 
 ## Convert a synchronous throw
 
-Put `JSON.parse` in `try` and turn its exception into an `Error` in `catch`. JavaScript can throw any value, so the cause starts as `unknown`. Keep the parsed value `unknown` too until you check its fields.
+For example, `JSON.parse` throws on malformed JSON. JavaScript can throw any value, so the cause starts as `unknown`. A successful parse only confirms valid JSON. Check the fields separately before treating it as application settings.
 
 ```ts {6,21}
 import { err, ok, tcf, type Result } from '@hulla/control'
@@ -45,7 +45,7 @@ const title = parseSettings(source).match(
 
 Try `'{'` and `'{}'`. The first stops at `JSON.parse`. The second reaches the title check. Both can display a fallback, but saving that fallback over the original file would erase the evidence you need to fix it.
 
-## Await asynchronous work
+## Catch rejected promises
 
 When `try`, `catch`, or `finally` returns a promise, await the `tcf()` call. The following example runs in a browser and fetches `/data.txt` from the current site. It keeps a fetch failure inside the `Result` and returns the response text on success.
 
@@ -75,6 +75,6 @@ Cleanup runs once after success or a converted error. A synchronous throw from `
 
 For a missing or invalid field, [return `err()` directly](/docs/control/results). For a function that already returns a promise, [choose when to await it](/docs/control/async).
 
-## Import a file with some bad rows
+## Handle failures per row
 
 Wrap the parse for each line separately. If you put the whole loop inside a single `tcf` call, the first syntax error ends the loop and the remaining lines never run. The [batch import guide](/guides/control/import-lines) returns the rejected lines with their original line numbers.

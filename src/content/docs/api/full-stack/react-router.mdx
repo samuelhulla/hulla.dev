@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use a resource route for an HTTP endpoint that a browser or another application can call. A loader running on the same server can also call the implementation directly. The example shows how to handle reads and writes in the route.
+Call `reactRouterAdapter().mount(implementation)` in a resource route and export its `loader` and `action`. React Router sends reads to the loader and writes to the action. If you only need data in a server loader, you can [call your handlers directly](/docs/api/transports/in-process).
 
-## Serve your first route
+## Connect a resource route
 
 ### Install the integration
 
@@ -220,7 +220,7 @@ A plain `fetch()` to the resource route does not automatically revalidate matche
 
 Read [server and browser calls](/docs/api/full-stack/hybrid-rendering) for the full transport decision.
 
-## Use native React Router context
+## Read React Router request context
 
 Use `adapter.context()` when contract handlers need the native request, load context, or host-route parameters:
 
@@ -256,23 +256,6 @@ export const server = defineServer(contract, {
 
 An implementation created from this server is bound to the React Router adapter. `inProcessTransport()` and other adapters reject it because they cannot supply the native context. Keep context portable if the same implementation must support the local page-loader path shown above.
 
-## Handle adapter failures
-
-Use `onError` for native logging or to replace `@hulla/api`'s default response:
-
-```ts {2}
-const adapter = reactRouterAdapter<LoadContext, RouteParams>({
-  onError({ error, phase, request, route, defaultResponse }) {
-    console.error(phase, request.url, route?.key, error)
-    return defaultResponse
-  },
-})
-```
-
-Returning `undefined` keeps `defaultResponse`; returning a `Response` replaces it. Declared `4xx` and `5xx` contract results are normal responses and do not invoke this hook.
-
-React Router treats a returned resource-route `Response`, including one with a `4xx` or `5xx` status, as a completed request rather than a thrown route error. If a page should render its `ErrorBoundary`, narrow the API result in that page's loader or action and throw there.
-
 ## Mount only selected routes
 
 `mount()` also accepts an independently executable server fragment. Register a narrower splat route when part of the API needs a separate route module, middleware scope, or server bundle:
@@ -289,3 +272,20 @@ export const action = handlers.action
 ```
 
 Map the module with `route('api/admin/*', './routes/api-admin.ts')`. Include `/api/admin` in the fragment’s contract paths because the adapter receives the full URL. If you only need shorter files, [combine handler objects](/docs/api/core/server-composition) before mounting the route.
+
+## Handle adapter failures
+
+Use `onError` for native logging or to replace `@hulla/api`'s default response:
+
+```ts {2}
+const adapter = reactRouterAdapter<LoadContext, RouteParams>({
+  onError({ error, phase, request, route, defaultResponse }) {
+    console.error(phase, request.url, route?.key, error)
+    return defaultResponse
+  },
+})
+```
+
+Returning `undefined` keeps `defaultResponse`; returning a `Response` replaces it. Declared `4xx` and `5xx` contract results are normal responses and do not invoke this hook.
+
+React Router treats a returned resource-route `Response`, including one with a `4xx` or `5xx` status, as a completed request rather than a thrown route error. If a page should render its `ErrorBoundary`, narrow the API result in that page's loader or action and throw there.

@@ -3,15 +3,21 @@ title: 'Repository URLs and snapshots'
 description: 'A repository URL tells @hulla/gittar where to download a snapshot. You can also select a branch, a commit or a single folder.'
 ---
 
-For exact type definitions and imports, see the [generated exports](/docs/gittar/exports). For a new source, call [`parseRepository()`](#parse-repository-identity-without-downloading) before starting a download.
+Call `gittar()` with a repository URL to download a snapshot into the cache. Pass a `Config` object with `outDir` when you want an editable copy. See the [generated exports](/docs/gittar/exports) for the full type definitions.
 
-## Which function should I call?
+## Choose a download or URL helper
 
-For a confirmation screen, [parse the source](#parse-repository-identity-without-downloading) to show the repository and folder. For a link to the archive, [resolve its URL](#resolve-an-archive-url). Only the default export writes files.
+| Task                  | Function                                                              | Result                                                         |
+| --------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Download files        | [`gittar()`](#download-a-snapshot)                                    | A promise that resolves to the snapshot details and file list. |
+| Build a download link | [`getTarUrl()`](#resolve-an-archive-url)                              | An HTTPS archive URL or `null`.                                |
+| Preview a source      | [`parseRepository()`](#parse-repository-identity-without-downloading) | The repository, ref and folder, or `null`.                     |
+
+Only `gittar()` writes files.
 
 ## Download a snapshot
 
-The default export accepts a URL string or a `Config` object and returns `Promise<GittarResult>`:
+The default export accepts a URL string or a `Config` object and returns `Promise<GittarResult>`.
 
 ```ts
 import gittar, { type Config, type GittarResult } from '@hulla/gittar'
@@ -29,11 +35,11 @@ const snapshot: GittarResult = await gittar(config)
 | `outDir`   | `cacheDir`                                 | Copy destination.                                                                                        |
 | `update`   | `commit`                                   | `commit`, `always`, or `never`. See [cache policies](/docs/gittar/caching).                              |
 
-Branches take precedence over tags with the same name; an explicit `refs/tags/<name>` selects the tag. See [revision selection](/docs/gittar/caching#select-a-branch-tag-or-commit) and [cache policies](/docs/gittar/caching#decide-when-to-check-the-remote).
+Branches take precedence over tags with the same name. Use `refs/tags/<name>` to select a tag explicitly. See [revision selection](/docs/gittar/caching#pin-a-branch-tag-or-commit) and [cache policies](/docs/gittar/caching#decide-when-to-check-the-remote).
 
-Paths beginning with `~/` expand to the user's home directory. Other relative paths stay relative; use `resolve()` when you need absolute returned paths.
+Paths beginning with `~/` expand to the user’s home directory. Other relative paths stay relative. Use `resolve()` if you need absolute paths in the result.
 
-### Which files did the copy include?
+### Check which files were copied
 
 | Field                | Meaning                                                          |
 | -------------------- | ---------------------------------------------------------------- |
@@ -49,7 +55,7 @@ The `files` list uses Bun’s default glob settings. A copied directory can cont
 
 ## Resolve an archive URL
 
-`getTarUrl(input, branch?)` returns an HTTPS archive URL or `null`. It doesn't download anything or try a fallback branch:
+`getTarUrl(input, branch?)` builds the link locally. It skips both the download and the fallback branch lookup.
 
 ```ts
 import { getTarUrl } from '@hulla/gittar'
@@ -58,13 +64,14 @@ getTarUrl('hulladev/gittar', 'master')
 // https://github.com/hulladev/gittar/archive/master.tar.gz
 ```
 
-Recognized hosts include GitHub, GitLab, Bitbucket, Codeberg, Gitea, and Forgejo. Host detection uses hostname patterns; an arbitrary self-hosted domain may not be recognized. Azure DevOps is unsupported. Nested GitLab groups and provider-specific URL forms aren't general-purpose Git URL parsing.
+Use `owner/repo` for GitHub, or supply an HTTPS repository URL, a recognized tree URL, or `git@host:owner/repo.git`. Even with SSH syntax, downloads use HTTPS without your SSH credentials. There’s no option for tokens or custom headers.
 
-`owner/repo` selects GitHub. HTTPS repository URLs, recognized tree URLs, and `git@host:owner/repo.git` are accepted forms. SSH syntax selects the repository; the download still uses HTTPS and does not use your SSH authentication. There is no token or custom-header option.
+> [!NOTE] Supported hosts
+> The parser recognizes hostname patterns for GitHub, GitLab, Bitbucket, Codeberg, Gitea, and Forgejo. It may miss custom domains, nested GitLab groups and provider-specific URLs. Azure DevOps is unsupported.
 
 ## Parse repository identity without downloading
 
-`parseRepository(input)` uses the downloader's parser and returns `RepositorySource` or `null` for invalid input:
+`parseRepository(input)` returns a `RepositorySource` for a recognized URL and `null` for invalid input. It uses the same URL parser as `getTarUrl()`.
 
 ```ts
 import { parseRepository } from '@hulla/gittar'
@@ -73,11 +80,13 @@ parseRepository('https://github.com/acme/ui/tree/v2/generated')
 // { repository: 'https://github.com/acme/ui', subpath: 'generated', ref: 'v2' }
 ```
 
-The input can also be an object with `url`, optional `branch`, and optional `subpath`. The returned `repository` includes the host and excludes the revision; `subpath` identifies the registry directory. Compare both to retain application install settings across revisions. Different hosts, repositories or subdirectories remain different identities.
+You can also pass an object with `url` and optional `branch` and `subpath` fields. To reuse settings when a registry changes revisions, compare both `repository` and `subpath`. The first includes the host but omits the revision. The second distinguishes directories within the same repository.
 
-`ref` is the requested revision, defaulting to `main` when omitted. Parsing does not resolve a commit, check the remote or perform the downloader's `master` fallback. Supported URL forms and parser limitations are the same as `getTarUrl` above.
+`ref` defaults to `main`. Parsing skips remote checks, commit resolution and the downloader’s `master` fallback.
 
-## Errors
+<span id="errors" class="block scroll-mt-24" aria-hidden="true" />
+
+## Download and parsing errors
 
 | Export        | Meaning                                               |
 | ------------- | ----------------------------------------------------- |
@@ -85,4 +94,4 @@ The input can also be an object with `url`, optional `branch`, and optional `sub
 | `URLError`    | Invalid source, unsupported host, or failed download. |
 | `FSError`     | Failed extraction, listing, or copying.               |
 
-`Config`, `GittarResult`, `RepositorySource`, and `UpdateStrategy` are exported types. Handle failures around the awaited call, as shown in [Caching and copying](/docs/gittar/caching#handle-failures-at-the-tool-boundary).
+`Config`, `GittarResult`, `RepositorySource`, and `UpdateStrategy` are exported types. Handle failures around the awaited call, as shown in [Caching and copying](/docs/gittar/caching#handle-download-and-copy-errors).

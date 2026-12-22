@@ -1,190 +1,153 @@
 ---
-title: 'From HTTP to handler input'
-description: 'Request schemas convert the values in an HTTP request into the input your handler expects.'
+title: 'Where request fields go'
+description: 'Declare what a route accepts so the server can reject invalid requests before your handler runs.'
 ---
 
-For example, the query string `?page=2` contains the text `"2"`. A schema can turn it into the number `2` and reject invalid page numbers before the handler runs. A TypeScript annotation alone leaves the value unchanged.
+Attach a schema to `params`, `query`, `headers` or `body` on the [route](/docs/api/core/contracts). Your handler reads the validated values under those same names.
 
-If the client needs to convert a value before sending it as well, use a [codec](/docs/api/core/value-round-trips).
+| Route field | Where the value comes from        | Handler reads             |
+| ----------- | --------------------------------- | ------------------------- |
+| `params`    | `/projects/docs/tasks` → `"docs"` | `params.id`               |
+| `query`     | `?notify=true`                    | `query.notify`            |
+| `headers`   | `x-request-id: abc`               | `headers['x-request-id']` |
+| `body`      | `{"title":"Write docs"}`          | `body.title`              |
 
-## Parse the page number in a URL
+Every parameter in the path needs a matching key in `params`. For example, `:id` in `/projects/:id/tasks` requires an `id` key on the route or a parent router. You can omit the other fields if your handler doesn’t use them.
 
-The server receives path parameters, query fields and headers as text. Their schemas need to accept strings. A query parameter can also appear more than once.
+## Validate path parameters and a JSON body
 
-Start with a one-way transform when only the server needs a richer value:
+For `POST /projects/:id/tasks`, require a project ID in the path and a nonblank title in the JSON body. This route uses Zod, but any [Standard Schema](https://standardschema.dev/) validator works.
 
-```ts filename="src/api/contract.ts" {5}
-import { response, route } from '@hulla/api'
-import { z } from 'zod'
-
-const serverQuery = z.object({
-  page: z.string().regex(/^\d+$/).transform(Number),
-})
-
-const search = route.get('/search', {
-  query: serverQuery,
-  responses: { 200: response.empty() },
-})
-```
-
-The caller passes `{ page: "2" }`. The handler gets `{ page: 2 }` and can use it in arithmetic.
-
-If callers should also use a number, describe the reverse conversion with `codec()`:
-
-```ts filename="src/api/search-query.ts" {8,9}
-import { codec } from '@hulla/api'
-import { z } from 'zod'
-
-export const searchQuery = codec(
-  z.object({ page: z.string().regex(/^\d+$/) }),
-  z.object({ page: z.number().int() }),
-  {
-    decode: ({ page }) => ({ page: Number(page) }),
-    encode: ({ page }) => ({ page: String(page) }),
-  }
-)
-```
-
-Then swap the server-only schema for the codec:
-
-```diff filename="src/api/contract.ts"
--import { z } from 'zod'
-+import { searchQuery } from './search-query'
-
--const serverQuery = z.object({
--  page: z.string().regex(/^\d+$/).transform(Number),
--})
--
- const search = route.get('/search', {
--  query: serverQuery,
-+  query: searchQuery,
-   responses: { 200: response.empty() },
- })
-```
-
-Both the client and the handler can now use a number. The codec converts that number to text for the URL (`?page=2`) and back again on the server.
-
-A plain `z.number()` or `z.boolean()` would reject the string that arrives in a path, query or header. Start with a string schema and convert the value after validation.
-
-Keep the schema on each end of a codec consistent. If you need to change a value’s type, do that in `encode` or `decode`. A schema can still trim a string because trimming it twice gives the same result.
-
-For path parameters, the client rejects `.` and `..` before sending a request. A browser would interpret them as directions to change the path.
-
-## Send more than one tag
-
-To filter by two tags, repeat the key in the URL. The server sees one field with two values.
-
-```text
-?tag=blue&tag=green
-```
-
-For `?tag=blue`, the schema receives the string `"blue"`. For `?tag=blue&tag=green`, it receives the array `["blue", "green"]`. If a filter accepts either form, convert a single string to a one-element array in the schema.
-
-Omit the field or pass `undefined` when no tags are selected. Passing an empty array is an error. You can still set a default of `[]` in the schema for a missing field.
-
-Use a flat list of strings. Nested arrays and objects aren’t supported, and the parser won’t interpret bracket syntax or JSON inside query parameters.
-
-## Request bodies
-
-Passing a schema directly as `body` declares a JSON request. JSON already distinguishes numbers from strings, so a numeric field can use `z.number()` directly.
-
-```ts filename="src/api/contract.ts"
+```ts filename="src/api/contract.ts" {7-8}
 import { defineContract, response, route } from '@hulla/api'
 import { z } from 'zod'
 
-const jsonBodyContract = defineContract({
+export const contract = defineContract({
   routes: {
-    createArticle: route.post('/articles', {
-      body: z.object({
-        title: z.string(),
-        count: z.number().int(),
-        active: z.boolean(),
-      }),
-      responses: { 201: response.empty() },
-    }),
-  },
-})
-```
-
-A codec is needed when JSON cannot directly represent the application value, or when client and server should share a transformed value:
-
-```ts filename="src/api/contract.ts" {8,16}
-import { codec, defineContract, request, response, route } from '@hulla/api'
-import { z } from 'zod'
-
-const datedBody = codec(
-  z.object({ createdAt: z.iso.datetime() }),
-  z.object({ createdAt: z.date() }),
-  {
-    decode: ({ createdAt }) => ({ createdAt: new Date(createdAt) }),
-    encode: ({ createdAt }) => ({ createdAt: createdAt.toISOString() }),
-  }
-)
-
-const datedBodyContract = defineContract({
-  routes: {
-    createArticle: route.post('/articles', {
-      body: request.json(datedBody),
-      responses: { 201: response.empty() },
-    }),
-  },
-})
-```
-
-Explicit representations use the request namespace:
-
-```ts filename="src/api/contract.ts" {6,10,14,18}
-import { defineContract, request, response, route } from '@hulla/api'
-
-const representationContract = defineContract({
-  routes: {
-    json: route.post('/json', {
-      body: request.json(),
-      responses: { 204: response.empty() },
-    }),
-    text: route.post('/text', {
-      body: request.text(),
-      responses: { 204: response.empty() },
-    }),
-    bytes: route.post('/bytes', {
-      body: request.bytes(),
-      responses: { 204: response.empty() },
-    }),
-    formData: route.post('/form-data', {
-      body: request.formData(),
-      responses: { 204: response.empty() },
-    }),
-  },
-})
-```
-
-Without a schema, a helper passes the decoded body through unchanged. The adapter checks the media type separately from its parameters. For example, `application/json; charset=utf-8` still matches a JSON body.
-
-## TypeScript types and runtime checks
-
-If you control the input and only need TypeScript to check your code, you can pass a type argument to `request.json`. The following example describes a name without adding a runtime validator.
-
-```ts filename="src/api/contract.ts" {6}
-import { defineContract, request, response, route } from '@hulla/api'
-
-const nativeJsonContract = defineContract({
-  routes: {
-    rename: route.post('/rename', {
-      body: request.json<{ name: string }>(),
+    createTask: route.post('/projects/:id/tasks', {
+      params: z.object({ id: z.string() }),
+      body: z.object({ title: z.string().trim().min(1) }),
       responses: {
-        200: response.json<{ id: string; name: string }>(),
+        201: response.json(
+          z.object({ projectId: z.string(), title: z.string() })
+        ),
       },
     }),
   },
 })
 ```
 
-The client now expects `{ name: string }`. If another caller sends `{"name":42}`, the JSON is well formed and the type argument won’t catch the mistake. Pass a schema such as `request.json(z.object({ name: z.string() }))` to reject it at runtime.
+The server trims the title before checking its length. A title made entirely of spaces becomes an empty string and fails the check.
 
-An HTTP adapter still has to parse the JSON. Malformed JSON fails during parsing, and `undefined` fields disappear during serialization. [In-process calls](/docs/api/transports/in-process) skip serialization, so test through HTTP if that distinction matters.
+| JSON body                    | What happens                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `{"title":"  Write docs  "}` | The handler receives `body.title` as `"Write docs"`.                                   |
+| `{"title":"   "}`            | The Fetch adapter returns `400` with code `schema-validation`. The handler never runs. |
 
-### Response validation
+[Try both requests locally](#test-request-validation-locally) with the Fetch adapter.
 
-The server validates and transforms a response before sending it. The client receives the output of that transform. It won’t run the same schema again.
+## Choose a body format
 
-For example, `response.json(z.date().transform(date => date.toISOString()))` accepts a `Date` from the handler. The caller gets a string. To return a `Date` to the caller, use a [codec](/docs/api/core/value-round-trips). The same rule applies to response headers, formatted stream items and declared error data.
+Putting a schema directly on `body` is shorthand for `request.json(schema)`. JSON preserves numbers and booleans, so you can use `z.number()` or `z.boolean()` directly.
+
+To specify a format explicitly, import `request` from `@hulla/api` and choose the helper that matches what the caller sends.
+
+| Body declaration           | Default content type       | Input to the schema |
+| -------------------------- | -------------------------- | ------------------- |
+| `request.json(schema)`     | `application/json`         | Parsed JSON         |
+| `request.text(schema)`     | `text/plain`               | `string`            |
+| `request.bytes(schema)`    | `application/octet-stream` | `Uint8Array`        |
+| `request.formData(schema)` | `multipart/form-data`      | `FormData`          |
+
+The Fetch adapter checks the media type before it reads the body. For the task route, `application/json; charset=utf-8` works, but `text/plain` produces `415 Unsupported Media Type`. Parameters such as a charset or multipart boundary don't affect the match.
+
+Malformed JSON fails parsing even if you leave out the schema. JSON serialization also omits properties whose value is `undefined`. [In-process calls](/docs/api/transports/in-process) pass values directly, so use JSON-compatible values if you call the same route both ways.
+
+> [!NOTE] When another layer validates the body
+> `request.json<{ title: string }>()` supplies TypeScript types without checking that the incoming JSON includes a string title. Keep the schema for untrusted input.
+
+## Convert text from URLs and headers
+
+Use a schema that accepts strings for path parameters, query values and headers because HTTP carries these values as text. For example, `?notify=false` supplies the string `"false"`, which fails a `z.boolean()` check.
+
+If only the handler needs a boolean, add a transform to the task route's query schema. Make `notify` optional so callers can still omit it.
+
+```diff filename="src/api/contract.ts"
+ createTask: route.post('/projects/:id/tasks', {
+   params: z.object({ id: z.string() }),
++  query: z.object({
++    notify: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
++  }),
+   body: z.object({ title: z.string().trim().min(1) }),
+```
+
+When the client sends `?notify=false`, the handler reads the boolean `false` from `query.notify`. An unsupported value such as `?notify=maybe` fails validation.
+
+If the client should accept a boolean too, use a [codec](/docs/api/core/value-round-trips). Its `encode` function converts the boolean to text for the URL and `decode` converts it back on the server.
+
+> [!NOTE] Path segments
+> The client rejects path parameters that encode to `.` or `..` before sending a request. URL normalization could otherwise change the destination.
+
+### Accept repeated query parameters
+
+A single key such as `?tags=docs` reaches the schema as a string. Repeating the key, as in `?tags=docs&tags=api`, produces an array of strings. If your handler always expects an array, accept both forms and normalize them in the schema.
+
+```ts filename="src/api/tags.ts"
+import { z } from 'zod'
+
+export const tags = z
+  .union([z.string(), z.array(z.string())])
+  .transform((value) => (Array.isArray(value) ? value : [value]))
+```
+
+Use `query: z.object({ tags })` on a route that filters by tag. Its handler receives `['docs']` or `['docs', 'api']` for the two URLs above.
+
+- Arrays and tuples use repeated keys. Query fields are flat, so nested arrays and objects can't be encoded. Bracket and JSON syntax have no special meaning.
+- The client omits `undefined` fields and rejects explicit empty arrays. Use `tags.default([])` in the schema if an omitted key should give the handler an empty list.
+
+## Test request validation locally
+
+The handler returns the values it received so you can see exactly what passed validation. Mount it with the Fetch adapter to try requests without starting a server.
+
+```ts filename="src/api/server.ts"
+import { fetchAdapter } from '@hulla/api/fetch'
+import { defineServer } from '@hulla/api/server'
+import { contract } from './contract'
+
+const implementation = defineServer(contract).implement({
+  createTask: ({ params, body, response }) =>
+    response(201, { projectId: params.id, title: body.title }),
+})
+
+export const handle = fetchAdapter().mount(implementation)
+```
+
+Send the two titles to the same route.
+
+```ts filename="src/api/try-request.ts"
+import { handle } from './server'
+
+function submit(title: string) {
+  return handle(
+    new Request('https://example.com/projects/docs/tasks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title }),
+    })
+  )
+}
+
+const invalid = await submit('   ')
+console.log(invalid.status) // 400
+
+const valid = await submit('  Write docs  ')
+console.log(valid.status, await valid.json()) // 201 { projectId: 'docs', title: 'Write docs' }
+```
+
+Only the second request reaches `createTask`. If you use a [framework adapter](/docs/api/servers), the framework can extract the request fields using its native API. The same schemas still run before your handler.
+
+## Validate the response
+
+On the way back, the server runs ordinary response schemas before serialization. The client receives the result without running the schema again. For example, `response.json(z.date().transform(date => date.toISOString()))` lets the handler return a `Date` and gives the client a string.
+
+The same rule applies to response headers, formatted stream items, and declared error data. To share a richer value such as a `Date` on both sides, see [Schemas and codecs](/docs/api/core/value-round-trips).

@@ -3,11 +3,11 @@ title: 'Server rendering and live views'
 description: 'Server rendering puts the first query result in the HTML. A live subscription can keep that result current once the page opens in a browser.'
 ---
 
-If you only need data at page load, a server read is enough. For a shared task list, use the same query on the server and in the browser so that the list keeps its filters and sort order as it updates.
+For a page that only needs data at load time, read it on the server. For a shared task list, pass the server’s rows to the browser as `initialData` and subscribe to the same query. The user sees the list immediately, then sees edits from other people without reloading. Sharing the query logic keeps the filters and sort order consistent.
 
 ## Choose your framework
 
-Each walkthrough uses the [same task list](#set-up-the-shared-database-example). Start there if you don’t have a running query service yet.
+Each walkthrough uses the [same task list](#set-up-a-shared-query-service). Start there if you don’t have a running query service yet.
 
 | Framework               | UI package         | Recipe                                                                  |
 | ----------------------- | ------------------ | ----------------------------------------------------------------------- |
@@ -17,9 +17,29 @@ Each walkthrough uses the [same task list](#set-up-the-shared-database-example).
 | SolidStart 2            | `@hulla/db-solid`  | [Server functions and Solid resources](/docs/db/frameworks/solidstart)  |
 | Astro with React        | `@hulla/db-react`  | [Request-time pages and live islands](/docs/db/frameworks/astro)        |
 
-## Set up the shared database example
+## Choose a snapshot or a live subscription
 
-Start at the project root with `@hulla/db`, `@hulla/db-postgres`, `@hulla/db-cli`, `zod` and the binding above. Use the same public task shape as the quick start, with the [schema-file layout](/docs/db/code-generation#which-files-should-i-expect). Keep `db/` beside `db.config.ts` even when your app lives under `src/`.
+Use server routes and actions for request handling and direct database work. Group related writes in `db.transaction` and keep external effects outside retryable declarations. When the browser needs live results or writes, expose queries and mutations. Both paths can share helpers that accept `ReadDatabase` or `WriteDatabase`.
+
+The server snapshot can already be stale when the browser opens. The binding uses `initialData` for that component alone, without waiting for a network request or adding the rows to the shared cache. The first live result replaces it. Changing the input or account also clears the fallback.
+
+These examples pass strings across the server boundary. Follow your framework’s serialization rules for dates, codecs and other representations.
+
+For [live pagination](/docs/db/framework-bindings#paginate-a-live-query), give the paginated hook a cursor mapper and pass the server’s rows as a flat initial array. The browser establishes its own subscription even if the server has already returned a cursor.
+
+<span
+  id="set-up-the-shared-database-example"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Set up a shared query service
+
+Install `@hulla/db`, `@hulla/db-postgres`, `@hulla/db-cli`, `zod` and the UI package for your framework. This public task list uses the [schema-file layout](/docs/db/code-generation#find-generated-files-by-entry-point). Keep `db/` beside `db.config.ts` at the project root even if your app lives under `src/`.
+
+### Configure the service and schema
+
+Set `DATABASE_URL` on the server. In `service.origins`, replace `http://localhost:5173` with the origin of your app. The browser connects to the query service on port 3001.
 
 ```ts filename="db.config.ts"
 import { defineConfig } from '@hulla/db/config'
@@ -34,7 +54,7 @@ export default defineConfig({
 })
 ```
 
-Set `DATABASE_URL` only on the server. Replace `5173` with your app’s actual port. Generation copies `database.client` into browser code, so change the public URL and regenerate before deploying. A same-origin proxy can use `/db`.
+Define the same task fields as the quick start.
 
 ```ts
 // db/schema.ts
@@ -48,7 +68,9 @@ export default defineSchema({
 })
 ```
 
-Run `hulla-db generate` once. The server page and browser query can now share this read.
+### Share the read between the server and browser
+
+Run `hulla-db generate` once to create the database types. Put the read in a helper that accepts a `ReadDatabase`. Both paths will return the first 50 task IDs and titles in title order.
 
 ```ts
 // db/task-data.ts
@@ -58,7 +80,7 @@ export const readTasks = (database: ReadDatabase) =>
   database.select('tasks', ['id', 'title']).orderBy('title').limit(50)
 ```
 
-Declare the browser functions. Ordinary exported helpers are not endpoints:
+Expose `list` and `create` to the browser with `query` and `mutation`. Exporting the ordinary `readTasks` helper leaves it private to the server.
 
 ```ts {6}
 // db/tasks.ts
@@ -73,25 +95,17 @@ export const create = mutation({
 })
 ```
 
-[Generate the bindings](/docs/db/code-generation), [initialize the database](/docs/db/postgres) and [start the service](/docs/db/runtime). The example uses `http://localhost:3001` for the service and `http://localhost:5173` for the app. If your framework uses another port, put the app’s actual origin in `service.origins`.
+### Start the service and try the live view
 
-In production, use HTTPS. You can serve both under one origin with a reverse proxy. If you use separate origins, configure CORS and cookies for the browser to send credentials. Keep the database password on the server.
+[Generate the bindings](/docs/db/code-generation) again to include the new functions, [initialize the database](/docs/db/postgres) and [start the service](/docs/db/runtime). Follow the [recipe for your framework](#choose-your-framework) to render the list.
 
-Opening a recipe's page renders the selected rows. Clicking **Add task** commits a
-browser mutation, then the live query updates. A server route/action using
-`db.insert('tasks', ...)` updates the same subscriptions. The server snapshot
-itself is never a subscription, and awaiting a mutation confirms its commit
-without waiting for every view to refresh.
+Open the page in two tabs and select **Add task** in one. If the task falls within the first 50 titles, it appears in both tabs. A server route or action that calls `db.insert('tasks', ...)` updates the same subscriptions. Awaiting the mutation confirms the commit. Each view may refresh a little later.
 
 ### Keep server data private when adding authentication
 
-The public example intentionally has no session checks. Before adapting it for
-private rows, authorize both the direct server read and every query/mutation
-declaration, using the same row/tenant filters. A browser component, hidden button
-or server-rendered login check cannot protect a public declaration.
+Anyone can read and write tasks in this example. For private data, check the session on both paths. A login check on the page leaves the browser’s query and mutation endpoints accessible directly.
 
-Use your provider's server verification method with the framework's request
-headers. Better Auth's concrete call is `auth.api.getSession({ headers })`:
+Use your provider’s server verification method with the request headers. For Better Auth, call `auth.api.getSession({ headers })` with the headers for your framework.
 
 | Framework boundary             | Request headers                                          |
 | ------------------------------ | -------------------------------------------------------- |
@@ -101,40 +115,24 @@ headers. Better Auth's concrete call is `auth.api.getSession({ headers })`:
 | SolidStart server function     | `getRequestEvent()?.request.headers` from `solid-js/web` |
 | Astro page/endpoint            | `Astro.request.headers` / `context.request.headers`      |
 
-Verify the session before any direct `db` call. Filter the rows for the current account and derive a key from the verified identity. Include the tenant if a user can switch tenants. A URL parameter isn’t a trusted source for the key.
+Before any direct `db` call, verify the session and filter by the current account. Apply the same authorization checks and tenant filters in each query and mutation declaration.
 
-Pass `{ initialData: initialTasks, initialAuthKey: verifiedAccountKey }` to the binding. Use the same key in `setAuth(...)` when the browser session becomes available. On sign-out, call `setAuth(null)`.
+To keep one account’s initial rows out of another account’s view, use the same verified key on the server and in the browser.
 
-The key prevents the app from showing one account’s initial rows to another. The service still needs credentials to authorize the subscription. Keep private responses out of shared caches.
+1. Derive a key from the verified identity. Include the tenant if users can switch tenants. A URL parameter alone is untrusted.
+2. Pass `{ initialData: initialTasks, initialAuthKey: verifiedAccountKey }` to the binding.
+3. Call `setAuth(...)` with that key when the browser session becomes available. On sign-out, call `setAuth(null)`.
+
+The service still needs credentials to authorize the subscription. Keep private responses out of shared caches.
 
 The [Better Auth example](/docs/db/better-auth) includes a browser session listener. Register it once at app startup so every task component sees the same session.
 
-## Choose snapshots or live views
-
-Use server routes/actions for application orchestration and direct database work.
-Use the query/mutation declarations when the browser needs database calls and
-reactive results. Share ordinary helpers taking `ReadDatabase`/`WriteDatabase`
-when both paths need the same database logic. Group server writes with
-`db.transaction`; keep external effects outside retryable declarations.
-
-`initialData` is a stale, observer-local fallback. It renders without a network
-request, is replaced by the first live result, and retires on input/account
-changes. It never enters the authoritative shared cache. Rows in these recipes
-contain strings so every framework can serialize them directly; codecs, Dates
-and other representations must follow the framework's serialization rules.
-
-The UI bindings also support [live pagination](/docs/db/framework-bindings#load-more-pages-in-a-component).
-Pass the cursor mapper to the paginated hook; for SSR, pass its flattened initial
-rows rather than treating a server cursor as a confirmed browser subscription.
-
 ## Deploy the application and service
 
-Direct server database access requires Node/Bun, PostgreSQL connectivity and
-permission to spawn the packaged native executables. Choose a compatible
-framework adapter/preset; an edge isolate cannot run direct `db` calls. The
-browser can be served from any suitable host, including a static host if it does
-not need request-time server reads.
+Use HTTPS in production. Generation copies `database.client` into browser code, so update the public service URL before regenerating. A same-origin reverse proxy can serve the service under `/db`. For separate origins, configure CORS and cookies so the browser can send credentials. Keep the database password on the server.
+
+Choose a framework adapter or preset that supports Node.js or Bun, PostgreSQL access and permission to spawn the packaged native executables. Edge isolates can’t run direct `db` calls. If the page needs no request-time reads, you can serve the browser app from a static host.
 
 Generate the client with Bun during the build. Include the native executables for the deployment platform in the final bundle. Marking a dependency as external won’t copy those files.
 
-Run the [service on a host that supports streaming](/docs/db/runtime#choose-an-application-host). A web server can share the `db` connection across requests and close it when the process shuts down.
+Run the [service on a host that supports streaming](/docs/db/runtime#choose-where-to-host-the-service). A web server can share the `db` connection across requests and close it when the process shuts down.

@@ -3,11 +3,33 @@ title: HTTP calls with Fetch
 description: 'The Fetch transport lets a typed client call your API over HTTP. The Fetch adapter lets a server handle those calls as Web Requests.'
 ---
 
-Use the transport in a browser or another service that can reach the API by URL. On the server, choose the Fetch adapter if your runtime expects a function that takes a `Request` and returns a `Response`.
+In a browser, give `createClient()` a `fetchTransport()` to call an API by URL. On the server, use `fetchAdapter()` if your runtime accepts a Web `Request` and returns a `Response`. Both sides import the contract from [Build a task API](/guides/api/quick-start).
 
-The examples use the contract and implementation from [Build a task API](/guides/api/quick-start).
+## Call an HTTP endpoint
 
-## Step 1. Mount a Fetch handler
+For a same-origin API, the browser resolves the contract path against the current site. The client below sends `POST /api/tasks` and reads the title from the response.
+
+```ts filename="src/api/client.ts" {6}
+import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
+import { contract } from './contract'
+
+const api = createClient(contract, {
+  transport: fetchTransport(),
+})
+
+const result = await api.createTask({
+  body: { title: 'Write the quick start' },
+})
+
+console.log(result.body.title) // Write the quick start
+```
+
+For another origin, pass `fetchTransport({ baseUrl: 'https://api.example.com' })`. Include the API prefix only once. The quick start contract already supplies `/api`.
+
+If your framework supplies a request-specific `fetch`, pass it to the transport to preserve the current session. [Compare server and browser calls](/docs/api/full-stack/hybrid-rendering) before moving a signed-in request into a loader.
+
+## Serve the contract over HTTP
 
 ```ts filename="src/api/handler.ts"
 import { fetchAdapter } from '@hulla/api/fetch'
@@ -16,15 +38,15 @@ import { implementation } from './implementation'
 export const handler = fetchAdapter().mount(implementation)
 ```
 
-Pass `handler` to the server route that receives your API requests. For example, a catch-all under `/api` can forward both `GET /api/tasks` and `POST /api/tasks`. The adapter picks the matching route and returns a Web `Response`.
+Pass `handler` to the server route that receives your API requests. For example, a catch-all under `/api` can forward `POST /api/tasks`. The adapter picks the matching route and returns a Web `Response`.
 
 If you accept uploads, set `maxBodyBytes`. The default is `Infinity`, though your host may set a lower limit. Reading the body normally consumes it. Set `preserveRequestBody: true` if your server context needs to read it a second time.
 
-## Step 2. Create a Fetch client
+## Test HTTP behavior without a listener
 
-For a local verification, use the mounted handler as the transport's custom `fetch` function. The absolute test origin gives Node.js a valid `Request` URL; no server needs to listen on it.
+In a server-side test, pass the mounted handler as the transport’s `fetch` function. The client builds a real `Request` and the handler returns a `Response` without opening a network connection. An absolute test origin gives Node.js a valid URL.
 
-```ts filename="src/api/client.ts" {7}
+```ts filename="src/api/client.test.ts" {7}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -36,20 +58,12 @@ const api = createClient(contract, {
     fetch: handler,
   }),
 })
-```
 
-The generated client is unchanged by the custom `fetch`. Call it exactly as the application will:
-
-```ts filename="src/api/client.ts"
 const result = await api.createTask({
   body: { title: 'Write the quick start' },
 })
-
 console.log(result.body.title) // Write the quick start
 ```
 
-## Step 3. Put the caller in a browser
-
-Remove the `handler` import and the custom `fetch` before shipping the client. A same-origin page can let the browser resolve a relative URL. A Node script usually needs an absolute origin.
-
-If your framework supplies a request-specific `fetch`, pass that function instead. It may already know how to forward the current session. [Compare server and browser calls](/docs/api/full-stack/hybrid-rendering) before moving a signed-in request into a loader.
+> [!NOTE] Keep the handler on the server
+> Importing `handler` also loads the server implementation. Browser code only needs the contract and the transport.

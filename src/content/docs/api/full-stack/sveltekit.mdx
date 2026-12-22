@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use an endpoint when a page or an external client needs a public HTTP URL. The example serves a health check and a rename operation, then calls the endpoint from `load`. If only your Svelte app needs the operation, consider [remote functions](/docs/api/full-stack/sveltekit-remote-functions).
+In a catch-all `+server.ts` file, export the handler from `svelteKitAdapter().mount(implementation)` for each HTTP method your contract uses. This gives pages and external clients a shared URL. For operations private to your Svelte app, consider [remote functions](/docs/api/full-stack/sveltekit-remote-functions).
 
-## Serve your first route
+## Mount the API in SvelteKit
 
 ### Install the integration
 
@@ -136,7 +136,7 @@ content-type: application/json
 {"name":"Ada"}
 ```
 
-## Consume the endpoint from `load`
+## Call the endpoint from `load`
 
 Use SvelteKit's enhanced `fetch` inside `load` so server rendering inherits same-origin credentials, resolves relative requests, and can invoke internal endpoints without a network round trip:
 
@@ -160,7 +160,7 @@ export async function load({ fetch, url }) {
 
 Keep form validation feedback and page invalidation in your SvelteKit form actions. An action can call the HTTP endpoint or use [remote functions](/docs/api/full-stack/sveltekit-remote-functions) to reuse the implementation without an extra fetch.
 
-## Native request-event context
+## Access the SvelteKit request event
 
 Use `adapter.context()` when context construction needs SvelteKit request state:
 
@@ -211,7 +211,15 @@ Verify the session in a server `handle` hook and save the result in `event.local
 
 A factory created with `adapter.context()` needs the SvelteKit adapter or the SvelteKit remote transport. Mounting it through another adapter or the generic `inProcessTransport()` fails because those calls lack SvelteKit’s request event.
 
-## Errors
+## Split large APIs with fragments
+
+Use a fragment when a route group needs separate code-splitting, middleware, deployment, or ownership boundaries. Mount it from a narrower `+server.ts` file and export only the methods declared by that fragment. See [fragments and composition](/docs/api/core/server-composition) for the complete `defineServer(contract.routes...)` patterns.
+
+Keep SvelteKit's application data flow native: `load` orchestrates page data, form actions own progressive enhancement, and remote functions own their separate protocol and refresh lifecycle. For the remote transport and its zero-Fetch in-server dispatch, continue to [SvelteKit remote functions](/docs/api/full-stack/sveltekit-remote-functions).
+
+Next, read [server and browser calls](/docs/api/full-stack/hybrid-rendering) to choose a transport, [context and middleware](/docs/api/core/server-context) for shared policy, and [errors](/docs/api/core/errors) for declared application failures.
+
+## Handle endpoint errors
 
 Set a shared error hook on the adapter, or override it for one mounted fragment:
 
@@ -238,11 +246,3 @@ export { handler as GET, handler as POST }
 ```
 
 The hook receives `@hulla/api`'s default `Response`, the original SvelteKit event, the request, and matched contract metadata when available. Return a replacement `Response` to customize the result, or `undefined` to retain the default. Declared contract failures remain normal responses; use this hook for adapter or handler failures.
-
-## Split large APIs with fragments
-
-Use a fragment when a route group needs separate code-splitting, middleware, deployment, or ownership boundaries. Mount it from a narrower `+server.ts` file and export only the methods declared by that fragment. See [fragments and composition](/docs/api/core/server-composition) for the complete `defineServer(contract.routes...)` patterns.
-
-Keep SvelteKit's application data flow native: `load` orchestrates page data, form actions own progressive enhancement, and remote functions own their separate protocol and refresh lifecycle. For the remote transport and its zero-Fetch in-server dispatch, continue to [SvelteKit remote functions](/docs/api/full-stack/sveltekit-remote-functions).
-
-Next, read [server and browser calls](/docs/api/full-stack/hybrid-rendering) to choose a transport, [context and middleware](/docs/api/core/server-context) for shared policy, and [errors](/docs/api/core/errors) for declared application failures.

@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/breadcrumbs.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Someone following a search result into a nested project needs a way up to the workspace. Breadcrumbs describe the project’s location, so the trail stays the same even if they arrived from a different page.
+Use breadcrumbs to show where a page sits in the site hierarchy. Someone who opens a project from a search result can follow the trail up to its workspace, even if they’ve never visited the workspace page.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Link each parent to the corresponding level of the site. Mark the current item with `aria-current="page"` so the end of the trail is clear to a screen reader too.
+## Link each parent section
+
+Start with the broadest section and add a `BreadcrumbItem` for each level. Link each parent, then mark the current page with `aria-current="page"` so screen readers can identify it.
 
 <CatalogExample />
 
-## Long paths
+### Shorten long paths
 
-Keep the nearest parent visible. Collapse less useful ancestors with `BreadcrumbEllipsis`. Put `aria-current="page"` on the current item and keep decorative separators out of its accessible name.
+Keep the nearest parent visible so readers can move up one level. Use `BreadcrumbEllipsis` to collapse earlier sections and keep decorative separators out of each item’s accessible name.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="breadcrumbs" extras="" />
 
@@ -46,7 +48,7 @@ import Breadcrumbs from '@/components/breadcrumbs/breadcrumbs.astro'
 </Breadcrumbs>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Breadcrumbs" />
 

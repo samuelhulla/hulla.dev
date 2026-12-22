@@ -3,14 +3,13 @@ title: Authentication and authorization
 description: 'Authentication tells a database function who made the request. Authorization determines which rows that person may read or change.'
 ---
 
-By default, calls to the [query service](/docs/db/runtime) are anonymous. To show each user their own tasks, configure the service to verify their credentials. Then use `ctx.identity` inside the function to restrict both reads and writes.
+Set an `auth` callback in `db.config.ts` to verify credentials for the [query service](/docs/db/runtime). Your database functions can then use `ctx.identity` to decide which rows the caller may read or change. Without a verifier, requests are anonymous.
 
 If you need to store accounts and sessions as well, see [Better Auth storage](/docs/db/better-auth).
 
 ## Verify credentials on the service
 
-Add an `auth` callback to `db.config.ts`. It receives the request's original
-headers. With Better Auth, verification can use its existing server API:
+The callback receives the original request headers. With Better Auth, use them to look up the session on the server. Return the verified user’s identity and a key that distinguishes this user’s data from other users’ data.
 
 ```ts filename="db.config.ts" {8}
 import { defineConfig } from '@hulla/db/config'
@@ -43,7 +42,7 @@ only the stable identity fields your handlers need.
 
 ## Filter protected reads and writes
 
-For example, keep the quickstart's public table and add a private table:
+Store an owner ID on private rows. This schema keeps the quick start’s public tasks and adds a separate table for tasks that only their owner can read or change.
 
 ```ts filename="db/schema.ts"
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -100,7 +99,17 @@ export const create = schema.mutation({
 
 The caller supplies the title. The handler takes the owner ID from the verified session. For updates and deletes, match both the row ID and the owner. You can share the identity check with `.extend(...)`, but each operation still needs to restrict the rows it can touch.
 
-## What happens when two users share a browser?
+## Authorize direct database calls
+
+A framework route or server action verifies its own request using the auth
+provider before direct `db` operations. The database does not infer a user from
+the framework or apply browser declaration guards to direct SQL work.
+
+When rendering on the server, pass only rows the user can read. Set `initialAuthKey` to the same verified key the browser will pass to `setAuth`. Keep private responses out of shared caches.
+
+See [server rendering](/docs/db/meta-frameworks) for where to verify each framework’s request. The [Better Auth guide](/docs/db/better-auth) covers session storage and browser sign-in.
+
+## Keep cached data separate by user
 
 If Alice signs out and Bob signs in, both might call `list()` with identical arguments. The identity key tells the cache that Alice’s result is no longer a valid starting point. The server still needs to verify Bob’s session on the next request.
 
@@ -137,17 +146,7 @@ Here `getAccessToken` is an application helper backed by the provider. Keep
 `setAuth` for cache identity; token values do not belong in its key. For cookies across origins, configure the exact allowed app origin and
 the provider's cookie policy along with `credentials: 'include'` in `createClient`.
 
-## Authorize direct server database access yourself
-
-A framework route or server action verifies its own request using the auth
-provider before direct `db` operations. The database does not infer a user from
-the framework or apply browser declaration guards to direct SQL work.
-
-When rendering on the server, pass only rows the user can read. Set `initialAuthKey` to the same verified key the browser will pass to `setAuth`. Keep private responses out of shared caches.
-
-See [server rendering](/docs/db/meta-frameworks) for where to verify each framework’s request. The [Better Auth guide](/docs/db/better-auth) covers session storage and browser sign-in.
-
-## Expect permissions to change while a view is open
+## Handle permission changes during a subscription
 
 The service rechecks credentials and authorization during live delivery. An auth
 or identity failure clears protected query data even when stale-data retention
@@ -156,4 +155,4 @@ was requested. Provider refresh remains your application's job.
 A mutation whose response was lost checks its original result under matching
 current credentials and account scope. That is delivery of the original
 authorized response, not a rerun of the handler's business checks against new
-rows. See [confirmation behavior](/docs/db/live-queries#when-a-mutation-response-is-lost).
+rows. See [confirmation behavior](/docs/db/live-queries#recover-from-a-lost-mutation-response).

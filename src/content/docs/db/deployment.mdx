@@ -1,15 +1,17 @@
 ---
 title: 'Deploy a PostgreSQL service'
-description: 'A PostgreSQL deployment needs a host for the database and a place to run the application code that connects to it.'
+description: 'Deploy an application server with PostgreSQL and add a persistent query service for browser subscriptions.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A server route that reads data once can close its connection after the request. If your app also uses [live queries](/docs/db/live-queries), run the [query service](/docs/db/runtime) in a process that can keep subscriptions open between requests.
+For one-time reads and writes, your application server can connect directly to PostgreSQL. If browsers use [live queries](/docs/db/live-queries), also run the [query service](/docs/db/runtime) in a persistent process. It keeps subscriptions open between requests so connected browsers can receive changes without reloading.
 
-## What to deploy
+A container or VM can run the app and service together. The steps below cover packaging the release, preparing storage and checking that live updates reach the browser.
 
-These requirements apply to PostgreSQL. For other storage options, see [SQLite](/docs/db/sqlite) or [Cloudflare D1](/docs/db/d1).
+## Plan the deployment
+
+Choose a host that meets the requirements of each component. For other databases, see [SQLite](/docs/db/sqlite) or [Cloudflare D1](/docs/db/d1).
 
 | Component                            | What its host needs                                                           |
 | ------------------------------------ | ----------------------------------------------------------------------------- |
@@ -18,24 +20,17 @@ These requirements apply to PostgreSQL. For other storage options, see [SQLite](
 | PostgreSQL                           | Schema privileges and compatible connection/session behavior                  |
 | Browser assets                       | Any suitable asset host with access to the service URL                        |
 
-A container or VM can host the app and service together. Suitable function hosts
-can run direct server operations; keep the subscription service persistent.
-An edge isolate that forbids native processes cannot run the PostgreSQL adapter. A Cloudflare Worker can open [D1](/docs/db/d1) directly or call your application API.
+A function host can run direct server operations if it supports native subprocesses and can reach PostgreSQL. Keep the subscription service in a persistent process. Edge isolates that forbid native processes can’t run the PostgreSQL adapter. A Cloudflare Worker can use [D1](/docs/db/d1) directly or call your application API.
 
-### Use self-hosted or managed PostgreSQL
+### Choose managed or self-hosted PostgreSQL
 
-Supply the PostgreSQL connection URL in server config. A self-hosted instance and
-a compatible managed endpoint use the same PostgreSQL adapter. Devices connect to the HTTP service URL. Keep the database URL on the server.
+Set the PostgreSQL connection URL in server configuration. The same adapter works with self-hosted databases and compatible managed endpoints. Give browsers and devices only the public HTTP service URL.
 
-Check TLS, schema privileges, connection limits and session behavior against the
-endpoint you will actually use. A transaction-pooler URL can behave differently
-from a direct database URL; a PostgreSQL-compatible label alone does not establish
-support for the package's session settings.
+Check TLS, schema privileges, connection limits and session settings on the exact endpoint you plan to deploy. In particular, a transaction pooler may handle session settings differently from a direct connection, even if the provider advertises PostgreSQL compatibility.
 
-## Generate during the build
+## Generate service files during the build
 
-Install [Bun and the matching `@hulla/db-cli`](/docs/db/installation#local-development-requirements)
-in the build environment before generating bindings.
+Install [Bun and the matching `@hulla/db-cli`](/docs/db/installation#local-development-requirements) in the build environment. Generate bindings from the schema you plan to deploy.
 
 <DocsPackageManagerCommand
   commands={{
@@ -46,36 +41,31 @@ in the build environment before generating bindings.
   }}
 />
 
-Include the config, schema, generated artifacts and their runtime dependencies.
-Deploy the same schema and function artifacts to the app and service. Install
-`@hulla/db-postgres` for the deployment target with optional dependencies
-enabled. The platform dependency supplies the executables used at startup.
+Package the config, schema, generated files and runtime dependencies together. Deploy the same schema and function artifacts to the application and query service.
 
-Framework bundlers must externalize/copy the package and retain its executables.
-The [Next recipe](/docs/db/frameworks/next#keep-database-work-on-the-server) includes
-asset tracing; other hosts use their normal packaging mechanisms. Use the bundled
-executables for a supported target. Linux musl/Alpine, Linux arm64 and macOS x64
-are not included in this release.
+Install `@hulla/db-postgres` for the deployment target with optional dependencies enabled. The platform package supplies the native executables used at startup. Configure the framework bundler to keep the package external or copy it with its executables. The [Next.js recipe](/docs/db/frameworks/next#keep-database-work-on-the-server) shows how to include them with asset tracing.
+
+> [!NOTE] Check the deployment target
+> This release doesn’t include native executables for Linux musl/Alpine, Linux arm64 or macOS x64.
 
 ## Prepare the database
 
+Set production server environment variables and use provisioning credentials for the commands below. Choose `init` for a new database or `migrate` for a [supported schema change](/docs/db/schemas#change-an-existing-schema). Production `serve` verifies storage at startup and leaves migrations to you.
+
 ### Initialize fresh storage
 
-Use a provisioning credential and `@hulla/db-cli` to initialize or verify storage.
+Run `init` to create the storage described by your schema. If storage already exists, the command verifies an exact match.
 
 ```sh
 node node_modules/@hulla/db-cli/dist/cli.js init db.config.ts
 ```
 
-Initialization creates fresh storage or verifies an exact match. Use `migrate`
-for a supported change to an existing database. These commands assume production
-server environment variables are already supplied.
-
 ### Apply a schema change
 
-Build the release first. During a maintenance window, stop application writers,
-the query service and workers, then take a backup. With the new release's schema
-and a provisioning credential, run:
+Build the new release first. Add `--check` to the migration command to preview the plan without changing storage.
+
+> [!WARNING] The migration runs without a confirmation prompt
+> Before running the command below, schedule a maintenance window, stop application writers, the query service and workers, then take a backup. Run the command with the new release’s schema.
 
 <DocsPackageManagerCommand
   commands={{
@@ -86,70 +76,49 @@ and a provisioning credential, run:
   }}
 />
 
-`migrate` applies supported changes directly, without a confirmation prompt. Add
-`--check` for a read-only plan. Repeating an already-applied migration leaves rows
-unchanged. Unsupported changes fail instead of resetting storage; see
-[schema authoring](/docs/db/schemas#change-an-existing-schema) for supported operations.
+After a successful migration, start the matching application and service together. Previously connected runtimes reject further operations if the schema contract has changed. Reapplying the same migration leaves rows unchanged. Unsupported changes fail without resetting storage.
 
-Production `serve` verifies storage; it never applies migrations at startup.
-Previously connected runtimes reject a changed contract before further operations,
-so start the matching application and service together after the migration succeeds.
+### Resume an interrupted migration
 
-If the migration connection is interrupted, run `migrate --check` to inspect the
-result before proceeding. A committed upgrade is already current; a rolled-back
-upgrade still has a pending plan. Applying the current schema again is harmless.
+Run `migrate --check` before restarting the app. If the upgrade committed, the schema is already current. If it rolled back, the plan still shows the pending changes and you can run `migrate` again.
 
-To reverse a committed upgrade, restore the backup into a separate database,
-reapply grants, verify the data, and switch back to matching application artifacts.
-That restore returns to the backup point; the command does not generate destructive
-down migrations.
+To reverse a committed upgrade, restore the backup into a separate database, reapply grants and verify the data. Point the matching application and service versions at the restored database. This returns data to the backup point. The CLI doesn’t generate destructive down migrations.
 
 ### Upgrade quota accounting
 
-If you set a PostgreSQL row or storage quota before upgrading to 0.5.0, schedule a maintenance window and reapply one existing row or byte quota with provisioning credentials. This drains managed operations and scans the data once to seed counters for all scopes that have either limit. Until then, the service continues to check limits by scanning usage. New installations seed the counters when you first configure a quota.
+If you configured a PostgreSQL row or storage quota before upgrading to 0.5.0, reapply one existing row or byte quota with provisioning credentials during a maintenance window. This drains managed operations and scans the data once to initialize counters for every scope with either limit.
+
+Until you reapply a quota, the service checks limits by scanning usage. New installations initialize counters when you configure the first quota.
 
 ## Serve the prepared release
 
-Start the matching application and persistent service with normal runtime credentials:
+Start the application with runtime credentials. If you use the query service, start it with runtime credentials and the same release config.
 
 ```sh
 npx --no-install hulla-db-serve db.config.ts
 ```
 
-`hulla-db-serve` is installed by `@hulla/db-postgres` and runs on Node or Bun.
-The service verifies the installed contract at startup. Terminate HTTPS at an ingress
-that preserves streaming responses, allow the browser app's exact origin, and
-verify credentials through the existing auth provider.
+`@hulla/db-postgres` installs `hulla-db-serve`, which runs on Node or Bun and verifies the storage contract at startup. Terminate HTTPS at an ingress that preserves streaming responses. Allow the browser app’s exact origin and verify credentials through your auth provider.
 
-For same-origin browser calls, route `/functions/*` to the persistent service
-and keep application/auth routes on the app server. Then browser configuration
-can use the app's public origin. When the service has a separate origin, use that
-service URL and configure CORS and credential transport for it explicitly. The
-PostgreSQL URL remains private in both layouts.
+| Browser setup    | Routing and configuration                                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same origin      | Route `/functions/*` to the persistent service. Keep application and auth routes on the app server. Configure the browser client with the app’s public origin. |
+| Separate origins | Configure the browser client with the public service URL. Set up CORS and credential transport explicitly for that origin.                                     |
 
 ### Share the database handle across requests
 
-The generated server `db` lazily leases native database sessions and drains idle
-ones. Reuse it across requests. Call `db.close()` at application shutdown, not
-after each request, because another request can share that handle.
+Reuse the generated server `db` across requests. It leases native sessions as needed and releases idle ones. Call `db.close()` at application shutdown. Closing a shared handle after a request can interrupt another request that’s still using it.
 
-Transactions have an execution deadline, including waits between statements.
-Keep slow external requests outside them. PostgreSQL also enforces statement and
-idle-transaction bounds so a suspended application cannot hold a transaction
-indefinitely.
+The transaction deadline includes time between statements, so keep slow external requests outside transactions. PostgreSQL also limits statement duration and idle time in a transaction to prevent a suspended application from holding it open indefinitely.
 
-A terminated application can lose a commit acknowledgement. Direct operations
-do not replay that uncertain commit. Browser mutations use their existing
-[confirmation flow](/docs/db/live-queries#when-a-mutation-response-is-lost).
+If the application terminates while waiting for a commit acknowledgement, the write may already have succeeded. Direct operations don’t automatically replay an uncertain commit. Browser mutations follow the [confirmation flow](/docs/db/live-queries#recover-from-a-lost-mutation-response).
 
-### Test the deployed service from two browsers
+## Verify the deployment in two browsers
 
-Open the same list in two authorized sessions. Create a task in the first. The second should receive it without a reload. Now reload the second session. If the row appears only after reloading, inspect the subscription connection before debugging the insert.
+Before routing production traffic, test the deployed host and database endpoint with separate test credentials and namespaces. Check native startup, concurrent requests, instance reuse, rollback and reconnects. Local build tests can’t verify how the deployed endpoint handles subscriptions.
 
-Before routing production traffic, exercise native startup, concurrent requests,
-reused instances, rollback, reconnects and live updates against that host and
-database endpoint. Keep test namespaces and credentials separate from production.
-Local package/build tests do not substitute for this endpoint-specific check.
+1. Open the same list in two authorized browser sessions.
+2. Create a task in the first session. It should appear in the second without a reload.
+3. Reload the second session. If the task only appears after reloading, inspect the subscription connection first.
 
-Use the [framework recipes](/docs/db/meta-frameworks) for app entrypoints and the
-[service guide](/docs/db/runtime) for listeners and budgets.
+See the [framework recipes](/docs/db/meta-frameworks) for app entrypoints and the [service guide](/docs/db/runtime) for listeners and budgets.

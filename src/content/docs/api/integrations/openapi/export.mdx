@@ -5,9 +5,9 @@ description: 'The OpenAPI exporter converts your @hulla/api contract into a docu
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it to publish documentation or generate a client for another language. Keep editing routes in your TypeScript contract. You can add descriptions and examples in a separate file and regenerate the document when the API changes.
+Use `defineOpenAPI()` to describe your contract and run `hulla-openapi export` to produce JSON or YAML. Other teams can use that document to generate clients or publish API documentation. Keep route definitions in TypeScript so you can regenerate the document whenever a route changes.
 
-## Set up the integration
+## Export a TypeScript contract
 
 ### Install the exporter
 
@@ -49,7 +49,7 @@ export const contract = defineContract({
 })
 ```
 
-### Add the documentation sidecar
+### Add descriptions and examples in a sidecar
 
 Create `src/api/openapi.ts` beside the contract. The sidecar mirrors the contract route tree and documents every declared response status.
 
@@ -86,7 +86,7 @@ Every contract route must appear in the sidecar. To omit a declared `internalHea
 
 Generation fails when a route is missing, a route or response key is unknown, or an included route does not describe every route and contract-error status. That runtime validation also catches sidecars assembled through intermediate variables, where TypeScript cannot apply excess-property checks.
 
-### Generate and inspect the document
+### Generate the OpenAPI document
 
 Run the CLI from the project root. The input module must default-export `defineOpenAPI(...)`.
 
@@ -165,11 +165,11 @@ Run that TypeScript build script with the application's TypeScript runner, for e
 
 `createOpenAPIDocument()` is asynchronous because optional docstring extraction reads the contract source. `writeOpenAPIDocument()` applies the same extension-based JSON or YAML behavior as the CLI.
 
-## Check one route in the published file
+## Verify a published operation
 
 Find `operationId: getUser`. Compare its method, path parameter and response codes with the original TypeScript route. Then change just the summary in the sidecar and regenerate. The summary should change without a new URL or response schema.
 
-## Which schema appears in OpenAPI?
+## Match schemas to HTTP values
 
 The exporter describes values on the HTTP wire:
 
@@ -182,7 +182,7 @@ Bytes, text, and JSON bodies have built-in fallback schemas. Structural path, qu
 
 `defineOpenAPI()` can attach documentation to top-level routes and routes nested one router deep. The runtime supports deeper nesting. If you need descriptions for those routes, split the contract or reduce the nesting before export.
 
-## Use docstrings as optional fallback metadata
+## Use docstrings as fallback descriptions
 
 When descriptions already live beside the route declarations, add `docstrings: { source: new URL('./contract.ts', import.meta.url) }` to the existing sidecar.
 

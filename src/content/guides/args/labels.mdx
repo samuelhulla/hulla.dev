@@ -10,13 +10,15 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-The example previews a label print job. A shop normally prints six labels at once. A smaller printer can set a different default, and the cashier can override it for one job.
+Build a `labels` command that previews the product code, number of copies and source of the count. The cashier’s `--count` takes priority over the printer’s `LABEL_COUNT` setting. If neither is set, the shop prints six labels.
 
-A typo in an explicit count should stop the job. Falling back to six copies would turn a typing mistake into a print order.
+Only fall back when a setting is absent. If the cashier enters `--count 0`, stop the job. Otherwise a typo could send six copies to the printer.
 
 <PackageDemoFrame kind="args" compact class="my-7" />
 
 ## 1. Parse the command-line options
+
+In `labels.ts`, define a single quantity schema for the flag and the environment variable. Both arrive as strings and should produce a number from 1 to 48.
 
 ```ts filename="labels.ts" {7,14}
 import { option, parser } from '@hulla/args'
@@ -37,9 +39,11 @@ const cli = parser({
 })
 ```
 
-`Ab7` and `AB7` identify different products here. [Case-sensitive matching](/docs/args/options#choose-matching-behavior) preserves a code even in `--sku=Ab7`. The quantity accepts whole decimal numbers from 1 to 48.
+`Ab7` and `AB7` identify different products here. [Case-sensitive matching](/docs/args/options#match-names-and-aliases) preserves a code even in `--sku=Ab7`.
 
-## 2. Resolve one source at a time
+## 2. Resolve options in priority order
+
+Check `count.detected` before choosing a fallback. Return a valid flag immediately so a broken printer setting can’t block a job that supplies its own count.
 
 ```ts filename="labels.ts" {2,12}
 function plan(words: string[], local?: string) {
@@ -59,11 +63,11 @@ function plan(words: string[], local?: string) {
 }
 ```
 
-The shop’s codes never begin with a dash. This matters when someone types a bare `--sku`. The parser can return the option token as its value. An empty `--count=` takes a different path. It arrives as detected but skips the schema. Both cases should stop the job.
+A bare `--sku` can leave the option token itself in `sku.value`. Reject it because the shop’s product codes never begin with a dash. An empty `--count=` is detected but skips the schema, so check for a missing value explicitly.
 
-Only parse the printer setting when you need it. An explicit valid flag should work even if the laptop has a broken setting. An explicit invalid flag must stop the job.
+## 3. Preview the label settings
 
-## 3. Preview before using paper
+Pass the command-line arguments and the printer setting to `plan`. Print the result on success and set a nonzero exit code if validation fails.
 
 ```ts filename="labels.ts"
 try {
@@ -88,7 +92,7 @@ The first three runs should report six from the shop, three from the printer and
 
 Both remaining commands should fail. Zero reaches the quantity validator. An empty value reaches your explicit check. Neither may fall back to three copies.
 
-## 4. Check the fallback without a printer
+## 4. Test defaults and overrides
 
 Append these checks while developing. Passing the setting as an argument lets you simulate different laptops in one process.
 

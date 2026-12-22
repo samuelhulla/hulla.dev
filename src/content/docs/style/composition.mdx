@@ -5,11 +5,11 @@ description: 'The cn helper combines class names into a single string. It accept
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Use `cn` when the final class depends on the state of a component or on a class passed by its caller. For a fixed set of choices such as small and large, [define a variant](/docs/style/variants) and pass its result to `cn`.
+Pass the classes a component always needs to `cn()` as a string, then add an object for classes that depend on state. For a fixed set of choices such as small and large, [define a variant](/docs/style/variants) and pass its result to `cn()`.
 
 ## Add conditional classes
 
-Start with a tag that can be disabled. An object turns classes on and off by name. A string array keeps related classes together.
+In a conditional object, each key is a class name. `cn()` includes it when the value is truthy. You can also pass a condition like `isInteractive && 'hover:bg-slate-100'` as a separate argument.
 
 ```ts {5,7}
 const disabled = true
@@ -22,13 +22,14 @@ const className = cn(
 )
 ```
 
-The tag gets `opacity-50` and `cursor-not-allowed`. Flip `disabled` to `false` and both disappear. Now the hover color applies.
+When `disabled` is true, the tag gets `opacity-50` and `cursor-not-allowed`. When it’s false, `hover:bg-slate-100` replaces those two classes.
 
-Keep conditions outside the array. Its TypeScript type is `string[]`, so a `false` entry won’t type-check. [See the other accepted inputs](/docs/style/reference).
+> [!NOTE] Arrays accept strings only
+> Use an array to group related classes. Its type is `string[]`, so keep conditions that can return `false` outside the array. [See the supported inputs](/docs/style/reference).
 
 ## Compose base classes and variants
 
-Here `vn` chooses a color and a size. `cn` joins those choices with the classes the tag always needs. Compare the preview with the string sent to the browser.
+Give the tag independent `tone` and `size` props. A separate `vn()` map for each prop lets you add a color without defining a new combination for every size.
 
 <Illustration
   kind="classes"
@@ -36,7 +37,7 @@ Here `vn` chooses a color and a size. `cn` joins those choices with the classes 
   summary="The tone and size variants each return a string. cn combines both with the base classes and includes uppercase only when the condition is true."
 />
 
-Start with the [shared helpers](/guides/style/quick-start) in a React app that already has these CSS utilities. If `vn` is new to you, each [variant map](/docs/style/variants) below defines the choices for one prop.
+In a React app with these CSS utilities, import the [shared helpers](/guides/style/quick-start) and define both [variant maps](/docs/style/variants) alongside the component.
 
 ```tsx filename="src/components/Tag.tsx"
 import type { ReactNode } from 'react'
@@ -49,7 +50,7 @@ const $tone = vn({
 const $size = vn({ small: 'px-2 py-1 text-xs', large: 'px-3 py-2 text-sm' })
 ```
 
-In the same file, let the caller set `className` last. Its position matters if you [resolve conflicting utilities](/docs/style/custom-merging).
+Use `cn()` to combine the base classes with both selections. Pass the caller’s `className` last so it can override defaults when you [resolve conflicting utilities](/docs/style/custom-merging).
 
 ```tsx filename="src/components/Tag.tsx" {13-15}
 type TagProps = {
@@ -74,4 +75,4 @@ export function Tag({ tone, size = 'small', className, children }: TagProps) {
 }
 ```
 
-If a caller passes `className="rounded"`, the default composer keeps just the first `rounded`. Two different utilities like `px-2` and `px-4` both survive. [Compare how a Tailwind-aware composer handles that case](/docs/style/custom-merging).
+With the default composer, `className="rounded"` leaves just one `rounded` in the output. Different utilities such as `px-2` and `px-4` both remain.

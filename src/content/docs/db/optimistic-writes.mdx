@@ -5,13 +5,13 @@ description: 'An optimistic update shows the expected result of a mutation while
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-This works well for predictable edits, like marking a task complete. The checkbox can change immediately. If the server rejects the edit, the view needs to show the last confirmed state and let the user know the change failed.
+Use an optimistic update when you can predict how an edit will change the data on screen. For example, checking a task can mark it complete immediately, even on a slow connection.
 
-Use an [offline queue](/docs/db/replication) if the edit also needs to survive a restart without a connection.
+Wrap the mutation with `.optimistic()` and tell it which cached query to update. Components reading that query see the prediction while the server processes the write. If the server rejects the edit, the client removes the prediction and your UI can explain what went wrong.
 
-## Predict the result of a mutation
+## Show a change before a mutation finishes
 
-### Declare the real write first
+### Declare the mutation
 
 Add this mutation beside `list` in the [task list](/guides/db/quick-start). Keep the existing `schema` and `z` imports.
 
@@ -28,10 +28,9 @@ export const setCompleted = schema.mutation({
 
 This example uses a public task list. For a private list, [verify the user and filter by owner](/docs/db/authentication). Regenerate the client before importing the new function.
 
-### Define the prediction once
+### Predict the updated result
 
-Put a wrapper in a browser application module. It identifies the query result
-to change and returns an immutable replacement:
+Define the wrapper in a browser module so every component can use the same prediction. The `list` query takes no input, so it only needs a `query` and an `update` function. Return a new array with the matching task’s `completed` field changed.
 
 ```ts filename="src/task-mutations.ts" {5,7}
 import { api } from './db'
@@ -47,19 +46,15 @@ export const completeTask = setCompleted.optimistic({
 })
 ```
 
-### Why didn’t the checkbox move?
-
-The prediction only changes results already in the cache. If `list` hasn’t loaded yet, the real mutation still runs. An empty list, on the other hand, is a cached result. Here `map` simply finds no matching task.
-
-Check what the component actually reads. If it shows `get({ id })`, updating `list` won’t change the detail screen. [Target that ID](#target-one-query-input) as well.
-
 <span
   id="call-it-like-any-mutation"
   class="block scroll-mt-24"
   aria-hidden="true"
 />
 
-### Connect the checkbox
+### Call the optimistic mutation from a component
+
+Have the parent read the live `list` query and pass each task’s `id` and `completed` value to the checkbox. Call the wrapper when the user toggles it.
 
 ```tsx filename="src/TaskCheckbox.tsx" {11}
 import { useMutation } from '@hulla/db-react'
@@ -85,19 +80,23 @@ export function TaskCheckbox({
 }
 ```
 
-The parent reads the live `list` query and passes its task into this checkbox.
-The prediction changes that result immediately; the mutation still resolves
-only with its authoritative server response. Use `save.state` for error/pending
-UI, or `await completeTask({ id, completed: true })` outside a component.
+The checkbox reflects the updated list immediately. Use `save.state` to show a pending or failed save. Outside a component, call `await completeTask({ id, completed: true })`. The mutation resolves with the server’s result.
 
-Use the original `setCompleted` export for a server-confirmed call. There is no
-per-call optimistic mode switch; export the wrapper where prediction is intended.
+To wait for confirmation before changing the view, call the original `setCompleted` export. The wrapper determines whether to predict the result, so there’s no per-call switch.
 
-## Target one query input
+## Choose which cached results to update
 
-For a query that accepts input, map the mutation's input to the query input.
-For example, add a single-task query beside the quickstart declarations in
-`db/tasks.ts`, which already imports `schema` and `z`:
+| Query                     | Target fields                                                          |
+| ------------------------- | ---------------------------------------------------------------------- |
+| Takes no input            | `query` and `update`                                                   |
+| Takes one specific input  | Add `input` to map the mutation input to a query input                 |
+| Has several cached inputs | Add `match(queryInput, mutationInput)` to select the entries to update |
+
+Pass multiple targets to `.optimistic(first, second)` to update several queries with one mutation. Each target has its own selector and `update(current, mutationInput, queryInput)` callback. TypeScript infers the argument types for each target.
+
+### Target one query input
+
+For a task detail page, use `input` to select the cache entry for the task being edited. Add a single-task query beside the quick start declarations in `db/tasks.ts`, which already imports `schema` and `z`.
 
 ```ts filename="db/tasks.ts"
 export const get = schema.query({
@@ -107,7 +106,7 @@ export const get = schema.query({
 })
 ```
 
-After regenerating, wrap the mutation to update only that task's cached result:
+Regenerate the client, then map the mutation’s `id` to the input for `get`.
 
 ```ts filename="src/task-detail-mutations.ts" {5,8}
 import { api } from './db'
@@ -122,14 +121,11 @@ export const completeTaskDetail = setCompleted.optimistic({
 })
 ```
 
-Calling `completeTaskDetail({ id, completed: true })` predicts only `get({ id })`.
-The updater preserves null when that query has no matching task. It does not
-create a result when the query has never been loaded.
+Calling `completeTaskDetail({ id, completed: true })` predicts only `get({ id })`. If that query returned `null`, the updater preserves it. An unloaded query stays unloaded.
 
-## Match several cached inputs
+### Match several cached inputs
 
-Use `match` when several input variants should receive the same change. For
-example, different views can request different list sizes:
+Use `match` when the same task can appear in several cached results of one query. For example, a summary might show the first 10 tasks while a full page shows 50.
 
 ```ts filename="db/tasks.ts"
 export const listWithLimit = schema.query({
@@ -139,7 +135,7 @@ export const listWithLimit = schema.query({
 })
 ```
 
-Regenerate, then target every already-loaded variant without an input mapper:
+Regenerate the client. A matcher that always returns `true` selects every cached page size without fetching any others.
 
 ```ts filename="src/task-list-mutations.ts" {5,8}
 import { api } from './db'
@@ -156,35 +152,26 @@ export const completeTaskLists = setCompleted.optimistic({
 })
 ```
 
-This updates the task wherever it appears in cached results such as
-`listWithLimit({ limit: 10 })` and `listWithLimit({ limit: 50 })`. It does not
-fetch other variants. Changing `completed` preserves this query's title ordering
-and membership; a query filtered by completion would need an updater that also
-respects that filter.
+Both `listWithLimit({ limit: 10 })` and `listWithLimit({ limit: 50 })` now reflect the edit wherever the task appears. Updating `completed` leaves the title order intact. If a query shows only unfinished tasks, its updater also needs to remove newly completed tasks.
 
-The full callbacks are `match(queryInput, mutationInput)` and
-`update(current, mutationInput, queryInput)`, with each target's types inferred.
-Choose `input` for an exact cache entry or `match` for cached variants. Input-bearing
-queries require a selector; no-input queries need neither.
+## Reconcile pending changes with server results
 
-Pass multiple target objects to `.optimistic(first, second)` when one mutation
-affects several queries. Each target keeps its own selection and updater.
-
-Updaters are synchronous, pure functions and may run again over a newer confirmed
-base. Return new arrays/objects. Capture temporary IDs or other nondeterministic
-values before starting the call. An invalid prediction is removed without
-preventing the real mutation from executing.
-
-## Understand how predictions end
-
-Two edits can finish out of order. When the second save succeeds first, the app needs to keep that change even if the first save fails. The simulation starts while the first write is still pending.
+Two edits can finish out of order. Suppose a second save succeeds before the first one fails. Restoring the original list would lose the successful edit. The client removes the failed prediction and reapplies any remaining predictions to the latest confirmed rows.
 
 <Illustration
   kind="prediction"
   title="Which edit survives a failed write?"
-  summary="A prediction stays until the query sees the commit. A rejected or disconnected write loses its prediction. A disconnect starts recovery. Changing accounts clears both cached data and predictions."
+  summary="A successful prediction stays visible until the query sees the commit. Rejection or disconnection removes the affected prediction. Switching accounts clears all predictions and cached data."
 />
 
-Restoring a copy of the whole list after a rejection would undo the second edit. The client instead applies any remaining predictions to the newest confirmed rows.
+Because the client can run an updater again, keep it synchronous and pure. Return new arrays and objects. Create temporary IDs and other values that could change between runs before calling the mutation. If a prediction is invalid, the client discards it and still runs the mutation.
 
-A prediction lives in memory. To preserve a pending edit through a restart, [queue the call in SQLite](/docs/db/replication). For a connection that drops after submission, see [mutation confirmation](/docs/db/live-queries#when-a-mutation-response-is-lost).
+A disconnect after submission starts [mutation recovery](/docs/db/live-queries#recover-from-a-lost-mutation-response). Predictions live in memory. To preserve a pending edit through a restart, [queue the call in SQLite](/docs/db/replication).
+
+## Troubleshoot a missing optimistic change
+
+Check whether the component is reading the result you targeted.
+
+- If `list` hasn’t loaded, the mutation still runs, but there’s no cached result to update.
+- If `list` is empty, the updater runs and finds no matching task.
+- If the component reads `get({ id })`, [target that ID](#target-one-query-input) as well.

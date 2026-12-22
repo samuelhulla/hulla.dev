@@ -319,7 +319,7 @@ export const componentGroups = [
       {
         title: 'Resizable',
         description:
-          'Resizable divides a view into panes with a movable handle between them.',
+          'Resizable lets people adjust a panel’s width and height with a pointer or keyboard.',
         href: '/docs/ui/components/resizable',
       },
     ],

@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it to serve a contract from a Node.js process without adding a web framework. If the server already handles other URLs, route only the API requests to this listener. The example uses `PATCH /api/users/:id` to show how the listener reads a request body.
+Pass `nodeHttpAdapter().mount(implementation)` to `createServer()` to serve the whole contract. If your server already handles other URLs, call the listener only for requests under your API prefix.
 
-## Serve your first route
+## Serve the API with node:http
 
 ### Install the adapter
 
@@ -116,7 +116,7 @@ A listening server keeps the process alive. Consume the response and close the t
 </CollapsibleContent>
 </Collapsible>
 
-## Why did another route start returning 404?
+## Route non-API requests separately
 
 The listener handles every request you give it. Combine [route fragments](/docs/api/core/server-composition) before mounting them, or send unrelated paths to another listener. A known path with the wrong method gives a 405 and an `Allow` header. For a matching GET, HEAD runs the handler and drops the body.
 
@@ -224,7 +224,7 @@ inherited hook for that mount.
 If response headers have already been sent, the hook can observe the failure but cannot replace the status or body.
 The adapter closes that response instead.
 
-## Can I use the listener with HTTPS?
+## Use the listener with HTTPS
 
 The adapter targets the `node:http` HTTP/1 request listener. The same listener can be passed to
 `node:https.createServer()` when the application supplies TLS options. It does not provide a `node:http2` adapter.

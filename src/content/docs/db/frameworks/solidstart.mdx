@@ -1,25 +1,23 @@
 ---
 title: SolidStart
-description: 'A SolidStart server function can read @hulla/db rows for the initial render without exposing the database connection to the browser.'
+description: 'Load tasks with @hulla/db in a SolidStart server function and subscribe to changes with createQuery.'
 ---
 
-A Solid resource holds the first result. For a list that should reflect edits made in another tab, pass that result to the live query in the browser so the list stays visible while the subscription connects.
+A SolidStart server function can read tasks directly from the database while keeping the connection on the server. Use Solid Router’s `createAsync` to render those rows as soon as the read completes.
 
-## Connect the browser and server
+If the list should reflect edits made in another tab, pass the rows to `createQuery`. The list stays visible while the browser connects, then updates as tasks change.
+
+## Load server data and subscribe in Solid
 
 ### Set the public browser endpoint
 
-Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses SolidStart 2, Solid 1.9, and Solid Router’s `createAsync`.
+Complete the [shared task setup](/docs/db/meta-frameworks#set-up-a-shared-query-service) with `@hulla/db-solid`. This example uses SolidStart 2, Solid 1.9 and Solid Router.
 
-The public endpoint is the URL of the [query service](/docs/db/runtime), which is `http://localhost:3001` in the shared example. Use the same URL when you generate the browser client. If the address changes, regenerate the client.
-
-For a private list, call the generated `setAuth` in the browser when the session changes. Keep each server request’s identity local to that request. A shared module can outlive a session and serve other users.
+Set `database.client.url` in `db.config.ts` to the public [query service](/docs/db/runtime) URL (`http://localhost:3001` locally). Regenerate the browser client whenever that URL changes.
 
 ### Load a snapshot through a server function
 
-SolidStart's [server data functions](https://docs.solidjs.com/solid-start/v2/building-your-application/data-fetching)
-are ordinary application code. Alias the router's `query` to distinguish it from
-the database declaration. Keep the database import inside the server function:
+Keep the database imports inside the [server function](https://docs.solidjs.com/solid-start/v2/building-your-application/data-fetching) marked with `'use server'`. The alias `serverQuery` distinguishes Solid Router’s `query` helper from the database query declaration.
 
 ```ts {8}
 // src/data/tasks.ts
@@ -33,8 +31,7 @@ export const getInitialTasks = serverQuery(async () => {
 }, 'initial-tasks')
 ```
 
-Resolve the snapshot through Solid Router and pass it into a separate live
-component. The conditional creates the binding only when initial data exists:
+Use `createAsync` to load the rows. `Suspense` displays a loading message while the request is pending, and `Show` waits for the rows before creating `Tasks`. Wrap the route in a Solid error boundary to handle a failed server read.
 
 ```tsx {11}
 // src/routes/index.tsx
@@ -55,7 +52,7 @@ export default function Page() {
 
 ### Subscribe to the task list
 
-The binding is created during component initialization and observes after mount:
+Call `createQuery` when the component initializes and pass the server rows as `initialData`. The subscription starts after mount. Read `tasks().data` inside `For` so Solid tracks the current list.
 
 ```tsx {8,9}
 // src/components/Tasks.tsx
@@ -89,23 +86,20 @@ export function Tasks(props: { initialTasks: Output<typeof list> }) {
 }
 ```
 
-The router resource supplies the first result. Use a Solid error boundary if the server load can fail. After the page opens, read live query state with `tasks()` and mutation state with `add.state()`. Pass a getter when the query input depends on a signal.
+The query and mutation expose separate accessors for their status. Read `tasks().status` for the list and `add.state().status` for the save. If a query input depends on a signal, pass a getter so Solid can track it.
 
-## Why does the list only change on navigation?
+### Troubleshoot updates between navigations
 
-Check which value the list reads inside the reactive scope. The server resource supplies the first rows. Read the query accessor there to track later edits, then add a task from another tab.
+Open the page in two tabs and select **Add task** in one. **New task** should appear in both. If the second tab shows the new task only after navigation, check where you call `tasks()`. Reading it once during setup captures a single result. Call it in JSX or another reactive context to follow updates.
 
 ## Keep authorization in the server function
 
-Inside the server function, call `getRequestEvent()` from `solid-js/web`. Verify `request.headers` with your session provider. If the request or session is missing, stop before reading the database.
+Use `getRequestEvent()?.request.headers` from `solid-js/web` to verify the session. If the request or session is missing, stop before reading the database. Keep the identity local to the request, filter by account and exclude private results from shared caches.
 
-Pass the verified account key to the binding as `initialAuthKey` alongside the rows. Avoid shared caches for private results. Each browser call still needs [its own access check](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+Pass the verified account key to `createQuery` as `initialAuthKey` alongside the rows. Call the generated `setAuth` in the browser when the session changes. Each query and mutation still needs [its own access check](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
 
-Use other SolidStart server functions/actions for external effects and direct
-`db.transaction` work. Router query invalidation affects router-loaded snapshots;
-the database subscription independently observes committed writes. Neither
-invalidates the other's cache automatically.
+## Write from a server function or action
 
-Choose a Node-compatible deployment target and include the native executables.
-The persistent subscription service remains separate from the request-time app;
-see [deployment and packaging](/docs/db/runtime#choose-an-application-host).
+Use SolidStart server functions or actions for external effects and `db.transaction` for writes that must succeed together. Committed writes update browser subscriptions. Invalidate the router query separately if other components need fresh server data. Invalidating a router query leaves the live query cache unchanged.
+
+Deploy the app to a [Node-compatible host](/docs/db/runtime#choose-where-to-host-the-service) with the native executables. Run the persistent subscription service separately.

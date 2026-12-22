@@ -39,7 +39,7 @@ function referenceGroup(
   const title = referenceTitle(kind)
   const description =
     kind === 'cli'
-      ? 'Generated from the help text of the released hulla executable.'
+      ? 'Look up command syntax, arguments and flags in the help text from the released hulla executable.'
       : 'Generated from the TypeScript declarations and JSDoc published with @hulla/' +
         kind +
         '.'
@@ -78,16 +78,16 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               '@hulla/api lets you define an HTTP route once and use it to type-check both the server that handles requests and the client that calls it.',
           },
           {
-            title: 'How a request works',
-            href: '/docs/api/mental-model',
-            description:
-              'A route’s contract determines what the client can send and what the handler receives. A schema can make those two values different.',
-          },
-          {
             title: 'Installation',
             href: '/docs/api/installation',
             description:
               'The @hulla/api package includes the contract, client and server APIs, plus support for HTTP through Fetch.',
+          },
+          {
+            title: 'How a request works',
+            href: '/docs/api/mental-model',
+            description:
+              'A route’s contract determines what the client can send and what the handler receives. A schema can make those two values different.',
           },
         ],
       },
@@ -104,22 +104,22 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               'A contract is a TypeScript object that describes the requests and responses your API supports.',
           },
           {
-            title: 'Route handlers',
+            title: 'Implementing the server',
             href: '/docs/api/core/servers',
             description:
               'A server implementation pairs each route in a contract with a handler, the function that runs when a request matches that route.',
           },
           {
-            title: 'Client calls',
+            title: 'Calling the API',
             href: '/docs/api/core/clients',
             description:
               'A client turns the routes in your @hulla/api contract into TypeScript functions that your application can call.',
           },
           {
-            title: 'HTTP errors and exceptions',
+            title: 'Error handling',
             href: '/docs/api/core/errors',
             description:
-              'A server can return an error response even when the HTTP request succeeds. A call can also fail before the client receives any response.',
+              'Declare errors your callers can handle by status, and catch failures that prevent the client from reading a response.',
           },
           {
             title: 'Sharing a contract',
@@ -127,16 +127,10 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             description:
               'A frontend can use the same contract as the server without importing the code that handles requests.',
           },
-          {
-            title: 'Contract internals',
-            href: '/docs/api/reference/architecture',
-            description:
-              'Compiling a contract turns its nested routes into a list of operations with their final HTTP paths.',
-          },
         ],
       },
       {
-        title: 'Payloads and validation',
+        title: 'Validation and codecs',
         description:
           'HTTP carries text and bytes. A schema checks incoming values, and a codec can convert them to application types such as Date on both sides of the connection.',
         href: '/docs/api/validation',
@@ -145,24 +139,24 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Where request fields go',
             href: '/docs/api/core/request-transport',
             description:
-              'Request schemas convert the values in an HTTP request into the input your handler expects.',
+              'Declare what a route accepts so the server can reject invalid requests before your handler runs.',
           },
           {
             title: 'Schemas and codecs',
             href: '/docs/api/core/value-round-trips',
             description:
-              'A codec tells the client and server how to convert an application value to a format that can travel over HTTP and back again.',
+              'Validate request and response data at runtime and choose how values like dates travel over HTTP.',
           },
         ],
       },
       {
-        title: 'Server middleware',
+        title: 'Server structure',
         description:
           'Middleware handles work shared by several routes. Request context gives their handlers access to values such as the current session.',
         href: '/docs/api/application',
         entries: [
           {
-            title: 'Server context & middleware',
+            title: 'Server context and middleware',
             href: '/docs/api/core/server-context',
             description:
               'Server context holds values that handlers need for the current request. Middleware runs code before or after a handler.',
@@ -228,14 +222,38 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               'An Electron, Tauri or Dioxus window needs to call native code.',
             tip: 'Choose the adapter for your desktop runtime and expose only the routes the window needs.',
           },
+        ],
+        alternatives: true,
+      },
+      {
+        title: 'Results and caching',
+        href: '/docs/api/integrations',
+        description:
+          'Client integrations can turn failed calls into Result values or share cached responses across views. You can use either independently.',
+        entries: [
           {
-            title: 'Adapter requirements',
-            href: '/docs/api/reference/adapter-conformance',
+            title: 'Result-based calls',
+            href: '/docs/api/integrations/control',
             description:
-              'An adapter connects a framework’s router to your @hulla/api handlers. The framework determines which parts of an incoming request the adapter can read.',
-            chooseWhen:
-              'You need to compare how hosts handle request bodies or cancellation.',
-            tip: 'Check whether your framework parses the body before it calls your handler.',
+              'The @hulla/api-control integration lets you handle a failed call as a Result value in your application.',
+          },
+          {
+            title: 'Choosing a query cache',
+            href: '/docs/api/integrations/query-libraries',
+            description:
+              'A query cache lets several components share the result of an API call. It can also refresh that result after a write.',
+          },
+          {
+            title: 'TanStack Query',
+            href: '/docs/api/integrations/tanstack-query',
+            description:
+              'The TanStack Query integration derives query keys and functions from a typed @hulla/api client.',
+          },
+          {
+            title: 'SWR',
+            href: '/docs/api/integrations/swr',
+            description:
+              'The SWR integration creates cache keys and fetchers for the routes on an @hulla/api client.',
           },
         ],
         alternatives: true,
@@ -436,39 +454,6 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
         alternatives: true,
       },
       {
-        title: 'Results and caching',
-        href: '/docs/api/integrations',
-        description:
-          'Client integrations can turn failed calls into Result values or share cached responses across views. You can use either independently.',
-        entries: [
-          {
-            title: 'Result-based calls',
-            href: '/docs/api/integrations/control',
-            description:
-              'The @hulla/api-control integration lets you handle a failed call as a Result value in your application.',
-          },
-          {
-            title: 'Choosing a query cache',
-            href: '/docs/api/integrations/query-libraries',
-            description:
-              'A query cache lets several components share the result of an API call. It can also refresh that result after a write.',
-          },
-          {
-            title: 'TanStack Query',
-            href: '/docs/api/integrations/tanstack-query',
-            description:
-              'The TanStack Query integration derives query keys and functions from a typed @hulla/api client.',
-          },
-          {
-            title: 'SWR',
-            href: '/docs/api/integrations/swr',
-            description:
-              'The SWR integration creates cache keys and fetchers for the routes on an @hulla/api client.',
-          },
-        ],
-        alternatives: true,
-      },
-      {
         title: 'OpenAPI',
         href: '/docs/api/tooling',
         description:
@@ -494,6 +479,26 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
           },
         ],
         alternatives: true,
+      },
+      {
+        title: 'Routing and adapters',
+        href: '/docs/api/internals',
+        description:
+          'Inspect how contracts compile into routes and compare the routing, parsing and cancellation behavior of server adapters.',
+        entries: [
+          {
+            title: 'Inspect compiled routes',
+            href: '/docs/api/reference/architecture',
+            description:
+              'Compiling a contract turns its nested routes into a list of operations with their final HTTP paths.',
+          },
+          {
+            title: 'Adapter requirements',
+            href: '/docs/api/reference/adapter-conformance',
+            description:
+              'An adapter connects a framework’s router to your @hulla/api handlers. The framework determines which parts of an incoming request the adapter can read.',
+          },
+        ],
       },
       {
         title: 'Upgrading to 2.x',
@@ -536,7 +541,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               '@hulla/db is a TypeScript library for reading and writing data in PostgreSQL, SQLite and Cloudflare D1.',
           },
           {
-            title: 'Where does the data live?',
+            title: 'Where should the data live?',
             href: '/docs/db/mental-model',
             description:
               'The database you choose determines which devices can share data and what your app can do without a connection.',
@@ -600,7 +605,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               'A schema describes the tables in your database and the values each column accepts. @hulla/db uses it to infer TypeScript types and validate writes.',
           },
           {
-            title: 'Data types and codecs',
+            title: 'Values and codecs',
             href: '/docs/db/data-types',
             description:
               'A field type determines which values you can save and what you get back when you read a row. A codec converts between the stored value and the value your app uses.',
@@ -609,7 +614,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Read and write data',
             href: '/docs/db/database',
             description:
-              'A database connection lets you read and change rows in the tables you defined in your schema.',
+              'Use a typed database connection to select, insert, update and delete rows. Group related writes in a transaction when they must succeed together.',
           },
           {
             title: 'Queries and mutations',
@@ -629,7 +634,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Code generation',
             href: '/docs/db/code-generation',
             description:
-              'The @hulla/db CLI generates TypeScript modules that let other parts of your app call the functions you defined on the server.',
+              'Generate a typed client for your @hulla/db queries and mutations, keep it current during development and prepare the service for deployment.',
           },
           {
             title: 'Database service',
@@ -646,7 +651,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
           'A session identifies the caller. Each function still needs to check which rows that person may read or change.',
         entries: [
           {
-            title: 'Authentication',
+            title: 'Authentication and authorization',
             href: '/docs/db/authentication',
             description:
               'Authentication tells a database function who made the request. Authorization determines which rows that person may read or change.',
@@ -672,10 +677,10 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               'A live query sends a new result to a subscriber when the underlying data changes.',
           },
           {
-            title: 'Subscribe from a component',
+            title: 'Framework bindings and SSR',
             href: '/docs/db/framework-bindings',
             description:
-              'Framework bindings connect live queries to React, Vue, Svelte and Solid components. They start and stop subscriptions as the view changes.',
+              'Subscribe to live queries in React, Vue, Svelte and Solid. Use server-rendered data for the first render while the browser connects.',
           },
           {
             title: 'Optimistic updates',
@@ -706,7 +711,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
           'A server can include query results in the initial HTML. A browser subscription keeps those rows current after the page loads.',
         entries: [
           {
-            title: 'Full-stack recipes',
+            title: 'Server rendering and live views',
             href: '/docs/db/meta-frameworks',
             description:
               'Server rendering puts the first query result in the HTML. A live subscription can keep that result current once the page opens in a browser.',
@@ -715,31 +720,31 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Next.js',
             href: '/docs/db/frameworks/next',
             description:
-              'In the Next.js App Router, a Server Component can load rows from @hulla/db before the page reaches the browser.',
+              'Load tasks with @hulla/db in a Next.js Server Component and subscribe to changes in a Client Component.',
           },
           {
             title: 'Nuxt',
             href: '/docs/db/frameworks/nuxt',
             description:
-              'Nuxt can load data from @hulla/db through a Nitro server route and include the result in the initial page.',
+              'Read tasks with @hulla/db in a Nitro route and keep the list up to date in a Vue component.',
           },
           {
             title: 'SvelteKit',
             href: '/docs/db/frameworks/sveltekit',
             description:
-              'In SvelteKit, a server load function can read @hulla/db rows and pass them to a page as data.',
+              'Read tasks with @hulla/db in a SvelteKit server load function and subscribe to changes in a Svelte 5 component.',
           },
           {
             title: 'SolidStart',
             href: '/docs/db/frameworks/solidstart',
             description:
-              'A SolidStart server function can read @hulla/db rows for the initial render without exposing the database connection to the browser.',
+              'Load tasks with @hulla/db in a SolidStart server function and subscribe to changes with createQuery.',
           },
           {
             title: 'Astro',
             href: '/docs/db/frameworks/astro',
             description:
-              'Astro can query @hulla/db in a page’s frontmatter and render the result as HTML on each request.',
+              'Read tasks with @hulla/db in Astro frontmatter and keep the list live with a React island.',
           },
         ],
         alternatives: true,
@@ -760,7 +765,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Deployment',
             href: '/docs/db/deployment',
             description:
-              'A PostgreSQL deployment needs a host for the database and a place to run the application code that connects to it.',
+              'Deploy an application server with PostgreSQL and add a persistent query service for browser subscriptions.',
           },
           {
             title: 'Options and limits',
@@ -808,19 +813,19 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
             title: 'Component catalog',
             href: '/docs/ui/components',
             description:
-              'The catalog lists the components you can install from the @hulla/ui registry. Each page includes a working example and the source files for supported frameworks.',
+              'Find an @hulla/ui component for your framework, try its props and inspect the source files the CLI will add to your app.',
           },
           {
             title: 'Composition and themes',
             href: '/docs/ui/composition',
             description:
-              'A component’s appearance depends on its layout, its variants and the theme it inherits from the app.',
+              'Use layout to position components, variants to change their emphasis and theme tokens to give the whole app a consistent appearance.',
           },
           {
             title: 'React Native components',
             href: '/docs/ui/native',
             description:
-              'The React Native registry contains components built with native views, text and touch controls for React Native and Expo apps.',
+              'Install editable @hulla/ui components in a React Native or Expo app. The components use native views, text and touch controls.',
           },
         ],
       },
@@ -866,7 +871,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
         ],
       },
       {
-        title: 'Choose a composer',
+        title: 'Style merging and native apps',
         href: '/docs/style/concepts',
         description:
           'A composer determines how style inputs are combined. Tailwind class conflicts and React Native style objects need different handling.',
@@ -907,16 +912,16 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
               'The hulla command-line tool installs UI component source files in your project and manages the settings used for later updates.',
           },
           {
-            title: 'Configuration',
-            href: '/docs/cli/configuration',
-            description:
-              'The hulla CLI saves settings per project so later commands use the same component registry and file locations.',
-          },
-          {
             title: 'UI components',
             href: '/docs/cli/ui',
             description:
               'The hulla ui commands copy components from a registry into your project. You can then change their markup and styles like any other source file.',
+          },
+          {
+            title: 'Configuration',
+            href: '/docs/cli/configuration',
+            description:
+              'The hulla CLI saves settings per project so later commands use the same component registry and file locations.',
           },
           {
             title: 'Flags and diagnostics',
@@ -927,7 +932,7 @@ const packageDefinitions: readonly Omit<DocPackage, 'description'>[] = [
         ],
       },
       {
-        title: 'Team workflows',
+        title: 'Automation and integrations',
         href: '/docs/cli/concepts',
         description:
           'Shared project settings help build jobs repeat an installation. Agent skills give coding assistants instructions for working with a package.',

@@ -5,9 +5,13 @@ description: 'Arguments are the inputs someone supplies when running a command. 
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Consider `copy draft.txt --output final.txt --quiet`.
+Choose an argument by how you want people to enter it. A command like `copy draft.txt --output final.txt --quiet` combines three common forms.
 
-The source, `draft.txt`, is a **positional** argument. Its position determines what it means. The **option** `--output` names the value that follows it. The **flag** `--quiet` turns off progress messages simply by being present.
+| Declare                          | For                                | Example              | Parsed value  |
+| -------------------------------- | ---------------------------------- | -------------------- | ------------- |
+| `positional({ name: 'source' })` | A value identified by its position | `draft.txt`          | `'draft.txt'` |
+| `option({ name: 'output' })`     | A value identified by name         | `--output final.txt` | `'final.txt'` |
+| `flag({ name: 'quiet' })`        | A switch that takes no value       | `--quiet`            | `true`        |
 
 <Illustration
   kind="arguments"
@@ -17,7 +21,7 @@ The source, `draft.txt`, is a **positional** argument. Its position determines w
 
 Use a name for values that would be easy to mix up. Two paths in a row are harder to distinguish than a source followed by `--output`.
 
-## Use switches and named values
+## Declare flags and named options
 
 `flag()` and `option()` derive long and short forms from `name` by default. For `quiet`, those forms are `--quiet` and `-q`; options also consume a following value or accept `--output=report.txt`.
 
@@ -65,7 +69,7 @@ const result = cli.parse(['photo.jpg', 'backup.jpg'])
 // source.value is 'photo.jpg'; destination.value is 'backup.jpg'
 ```
 
-### Collect several positional values
+### Collect a list or a fixed group
 
 `infiniteSequence()` collects all remaining non-option tokens into a string array. Put it after other positional inputs so it collects only the values left over:
 

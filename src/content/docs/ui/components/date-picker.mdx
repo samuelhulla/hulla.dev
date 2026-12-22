@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/date-picker.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A due date can fit on one line until someone needs to change it. To compare several possible dates throughout a task, keep a [Calendar](/docs/ui/components/calendar) visible.
+Use a date picker to show a selected date in a compact field and open a calendar when someone needs to change it. If comparing dates is central to the task, keep a [Calendar](/docs/ui/components/calendar) visible.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A single date can be committed as soon as someone picks a day. For a trip, the panel needs to stay available after the first click so they can choose a return date.
+## Collect a single date or a range
+
+For a due date, close the calendar as soon as someone picks a day. For travel dates, set `selectionMode="range"` so the calendar stays open for the return date. Give `startName` and `endName` distinct values to submit both dates with the form.
 
 <CatalogExample />
 
-## Choosing the first month
+### Set the initial month and selected date
 
 Use `defaultMonth` for where the calendar opens and `defaultValue` for an actual selection. A blank birthday field can open in a useful year without submitting an arbitrary date. See [Calendar](/docs/ui/components/calendar) for date ranges and [Time picker](/docs/ui/components/time-picker) for local times.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="field typography"
@@ -48,7 +50,7 @@ import Field from '@/components/field/field.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="DatePicker" />
 

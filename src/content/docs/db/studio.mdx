@@ -3,25 +3,27 @@ title: Database Studio
 description: 'Database Studio is a local interface for browsing the tables and relationships in your @hulla/db database.'
 ---
 
-Use Studio to check the data behind a query. For example, if a task is missing from a filtered list, open the same database in read-only mode and look up its ID. If the row exists, compare its values with the filters in your query.
+Use Studio to inspect table definitions, follow relationships and compare stored rows with the results your app returns. If a record is missing from a list, start in [read-only mode](#connect-to-an-existing-database) and look up its ID.
 
-Studio uses the [database CLI](/docs/db/installation#local-development-requirements) and your project’s server connection settings.
+Studio uses the [database CLI](/docs/db/installation#local-development-requirements) and your project’s server connection settings. Install matching versions of `@hulla/db-studio` and `@hulla/db` in the project containing `db.config.ts`.
 
-## Start alongside development
+**Operator access.** Studio connects directly to the database and can read declared tables regardless of application user permissions. Keep the access link private.
 
-Install the same version of `@hulla/db-studio` and `@hulla/db` in the project containing `db.config.ts`. The CLI loads Studio from this project when you request it.
+## Start Studio during development
+
+Use `--studio` to launch Studio and the query service together. The CLI loads Studio from your project.
 
 ```sh
 hulla-db dev --studio
 ```
 
-The development process starts its query service and Studio, printing a separate access URL for each. Open the full Studio link, including its token fragment. Studio defaults to `127.0.0.1:4983`; choose a port with `--studio-port 4984` or use `--studio-port 0` for an assigned port.
+The terminal prints a separate URL for each listener. Open the full Studio link, including the token fragment. Studio defaults to `127.0.0.1:4983`. Choose a port with `--studio-port 4984` or use `--studio-port 0` for an assigned port.
 
-Source changes restart Studio with the development worker. Its access token stays the same across those reloads. Refresh the browser after a schema change; row snapshots from the previous worker must be reloaded before saving.
+Source changes restart Studio with the development worker. The access token stays the same across reloads. Refresh the browser after a schema change to reload row snapshots before saving.
 
 ## Connect to an existing database
 
-Standalone Studio uses the schema and connection from `db.config.ts` without starting PostgreSQL or the query service:
+Run Studio separately to browse tables, select rows and export JSON without enabling writes. It reads the schema and connection from `db.config.ts` without starting PostgreSQL or the query service.
 
 ```sh
 hulla-db studio db.config.ts --read-only
@@ -29,42 +31,44 @@ hulla-db studio db.config.ts --read-only
 
 Initialize fresh storage separately with `hulla-db init`. For an existing schema change, use the [schema workflow](/docs/db/schemas#change-an-existing-schema). Standalone Studio does not generate bindings or apply schema changes.
 
-The query service and Studio have separate listeners. Run Studio separately alongside `serve`; `serve --studio` is not a supported command.
+If you already run `serve`, start Studio in a separate process. The `serve` command doesn’t support `--studio`.
 
-## Find a task that disappeared from a list
+## Find a row and inspect its fields
 
-Search by ID before filtering by title. If the row exists and `completed` is true, the [unfinished query](/docs/db/functions#validate-function-input) should leave it out. A missing row calls for a different check. Confirm the app and Studio opened the same database.
+1. **Find the table.** Follow declared references on the map and select the table card, or search the schema catalog by table, field, type or referenced table. You can inspect indexes, constraints and delete policies without loading rows.
+2. **Look up the task.** Open the data view and filter by ID. If the row is missing, confirm the app and Studio opened the same database.
+3. **Compare the stored fields with the query.** If `completed` is true, the [unfinished query](/docs/db/functions#validate-function-input) correctly leaves that task out.
 
-The map connects tables through declared references. Select a table card to open its detail view, or use the schema catalog to search table names, fields, types, and referenced tables. Schema views show indexes, constraints, and reference delete policies without querying table contents.
-
-Open a table's data view to load rows. Use field filters, scalar sorting, and cursor pagination to find records. Pages contain at most 200 rows. Selecting rows applies to the current page; navigation, filtering, sorting, and refresh clear that selection.
-
-Export selected rows as JSON when you need a local copy of their values. This export is a selection of data, rather than a complete database backup.
+For larger tables, use field filters, scalar sorting and cursor pagination. Each page contains up to 200 rows. Export selected rows as JSON before changing pages, filtering, sorting or refreshing. Those actions clear the selection.
 
 ## Edit or delete existing rows
 
-In write mode, edit a row's values and save. Studio validates the patch with the field codecs and writes through a managed transaction. Primary keys stay fixed. If the row changed after it was loaded, the save fails rather than overwriting another edit; reload the row before trying again.
-
-Bulk deletion checks every selected row in one transaction. A stale row or restricted reference rejects the whole batch. The confirmation shows reference policies: cascade and set-null rules can affect related rows outside the selection. Studio cannot undo a deletion.
-
-Read-only mode allows browsing, selection, and JSON export while disabling writes. Choose it explicitly with `--read-only`. When `NODE_ENV=production`, Studio defaults to read-only; `--write` explicitly enables editing:
+Use `--read-only` to disable writes explicitly. With `NODE_ENV=production`, Studio defaults to read-only mode. Pass `--write` to enable editing.
 
 ```sh
 NODE_ENV=production hulla-db studio db.config.ts --write
 ```
 
-Studio currently edits and deletes existing rows. Row insertion, function invocation, arbitrary SQL, and schema authoring are outside its interface. Keep schema declarations in application source.
+### Save a row
+
+Edit a row’s values and save. Studio validates changes with the field codecs and writes in a managed transaction. Primary keys stay fixed. If the row has changed since you loaded it, the save fails. Reload the row and review the new values before trying again.
+
+### Delete selected rows
+
+Check the reference policies in the confirmation before deleting. Cascade and set-null rules can affect related rows outside the selection. **Studio cannot undo a deletion.**
+
+Studio checks all selected rows in one transaction. A stale row or restricted reference rejects the entire batch.
+
+Studio supports editing and deleting existing rows. Use application code to insert rows, call functions or run arbitrary SQL. Keep schema declarations in application source.
 
 ## Keep operator access local
 
-Studio binds to `127.0.0.1` and accepts its own loopback origin. Its access link contains a per-run secret; the browser removes the fragment after loading and keeps access in tab-local session storage. The PostgreSQL URL stays on the server.
+Studio binds to `127.0.0.1` and accepts its own loopback origin. Its access link contains a per-run secret. The browser removes the fragment after loading and keeps access in tab-local session storage. The PostgreSQL URL stays on the server.
 
-Studio uses operator access through your configured database connection. It does not reuse application user authentication, so it can read declared tables and bypass application business policies. Share its access link only with the operators who should have that access.
-
-For a remote database, connect Studio locally using the private database connection, or forward its loopback port from a remote host:
+For a remote database, run Studio locally using the private database connection or forward Studio’s loopback port from a remote host.
 
 ```sh
 ssh -N -L 4983:127.0.0.1:4983 your-host
 ```
 
-Open the printed link with `127.0.0.1` and the forwarded port. Public ingress and cross-origin embedding are not supported. Use your database backup and recovery tools for full backups and restores; Studio's selected-row JSON export does not replace them.
+Open the printed link with `127.0.0.1` and the forwarded port. Public ingress and cross-origin embedding are not supported. The JSON export covers only selected rows. Use your database backup and recovery tools for full backups and restores.

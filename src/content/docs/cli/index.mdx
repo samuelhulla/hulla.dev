@@ -5,19 +5,9 @@ description: 'The hulla command-line tool installs UI component source files in 
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Use the CLI from the directory of the app you want to change. In a new app, [install your first component](/guides/cli/quick-start). If a project already uses Hulla, `hulla doctor` can help you check its setup before you edit any files.
+Run `hulla ui add` in your app to choose components interactively, or pass their names to install them directly. The CLI copies the source files and their dependencies into your project so you can edit them locally. See [Install your first component](/guides/cli/quick-start) for setup.
 
-## Install a component
-
-### Preview an install command
-
-Installing a date picker can add a calendar and a button to your project. The CLI follows imports in the selected framework’s registry, so [the same component can bring in different files](/docs/cli/ui#try-install) in Astro and React Native.
-
-The terminal below shows the CLI’s help and simulates component installs in memory. The prompt includes `hulla`. Type `ui add date-picker`, then run `tree` to see the files. Switching frameworks starts a fresh preview project.
-
-<PackageDemoFrame kind="cli" class="my-8" />
-
-### Start in the right directory
+## Select the project directory
 
 If the app lives in `apps/web`, you can work from the repository root. Start with a read-only check.
 
@@ -28,7 +18,7 @@ hulla ui list button --cwd apps/web
 
 `doctor` checks [installed integrations](/docs/cli/reference#check-installed-integrations). `list` looks in the registry. Finding a button there doesn’t mean the app already has one.
 
-### Add a component
+## Install a component
 
 After [setup](/guides/cli/quick-start), run the following for an Astro app.
 
@@ -39,3 +29,11 @@ hulla ui add button --framework astro --cwd apps/web
 Look for the copied files under the destination in [the app’s UI settings](/docs/cli/configuration). Import the local component in your page. The [Button examples](/docs/ui/components/button) show what you can do with it.
 
 If you’ve customized that file already, [review the incoming version](/guides/cli/component-review) before using [non-interactive installation](/docs/cli/automation).
+
+## Preview the installed files
+
+Installing a date picker can add a calendar and a button to your project. The CLI follows imports in the selected framework’s registry, so [the same component can bring in different files](/docs/cli/ui#try-install) in Astro and React Native.
+
+The terminal below shows the CLI’s help and simulates component installs in memory. The prompt includes `hulla`. Type `ui add date-picker`, then run `tree` to see the files. Switching frameworks starts a fresh preview project.
+
+<PackageDemoFrame kind="cli" class="my-8" />

@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Register the API in the same plugin as the hooks it needs. For example, a route that uses an authenticated user needs to be in the scope of the authentication hook. The greeting route below shows how plugin scope also affects the route’s URL.
+Call `fastifyAdapter(app).mount(implementation)` before starting the server. If your handlers rely on a hook, mount the API in the same plugin scope so the hook runs for those routes.
 
-## Serve your first route
+## Mount the API in Fastify
 
 ### Install the adapter
 
@@ -26,7 +26,7 @@ The current adapter supports Fastify `^5.12.1`.
   }}
 />
 
-### Register the greeting before the server starts
+### Register the routes before startup
 
 If a greeting needs a signed-in user, register `POST /api/greetings` inside the Fastify plugin that checks the session. A route on the root instance can miss hooks that only run inside that plugin.
 
@@ -148,10 +148,6 @@ before `app.ready()`, `app.inject()`, or `app.listen()` boots the application.
 
 See [server fragments and composition](/docs/api/core/server-composition) for creating `userFragment`.
 
-## Where does the schema run?
-
-Fastify parses the request first. The contract check runs inside the registered handler. That explains why the contract schema is absent from Fastify’s route `schema`. After a successful call, Fastify still runs its response hooks on `reply`.
-
 ## Configure body parsers in Fastify
 
 The adapter reads the parsed value from `request.body`; it does not read the raw Node stream as a fallback.
@@ -179,6 +175,10 @@ the adapter returns an `invalid-request-body` problem.
 
 Many multipart plugins expose fields and files in their own shape. Convert that result to a native `FormData` before
 a `request.formData()` contract route reaches the adapter.
+
+### Where validation runs
+
+Fastify parses the request first. The contract check runs inside the registered handler. That explains why the contract schema is absent from Fastify’s route `schema`. After a successful call, Fastify still runs its response hooks on `reply`.
 
 ## Add Fastify state to server context
 

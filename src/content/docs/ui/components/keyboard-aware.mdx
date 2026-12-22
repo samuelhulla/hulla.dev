@@ -6,19 +6,21 @@ description: 'Keyboard aware adjusts a React Native layout when the onscreen key
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-On a phone, the keyboard can cover the last form field or the button that submits it. A keyboard-aware container can move that part of the screen into view.
+Wrap a React Native form in `KeyboardAware` when the onscreen keyboard can cover the last field or the submit button. The container adjusts the layout as the keyboard opens.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The desktop preview shows the layout. Check the last input on a phone as well, especially if a fixed footer already adds space for the bottom safe area.
+## Keep controls above the keyboard
+
+Place a `ScrollView` inside `KeyboardAware` and include both the fields and the save button in the scrollable area. On a short screen, someone can then scroll to Save while editing the last field.
 
 <NativeExample name="KeyboardAware" />
 
-## Testing the offset
+### Adjust the keyboard offset
 
-Place the fields and submit action inside the avoiding view. Account for an existing header when setting `keyboardVerticalOffset`. Check a small device in landscape with the last input focused.
+Set `keyboardVerticalOffset` to account for a navigation header. Check whether a fixed footer already adds space for the bottom safe area. The desktop preview shows the layout only. On a small phone in landscape, focus the last field and check that you can reach Save with the keyboard open.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button field input textarea typography"
@@ -26,7 +28,7 @@ Place the fields and submit action inside the avoiding view. Account for an exis
   extras=""
 />
 
-### React Native
+### React Native example
 
 Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
 

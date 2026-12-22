@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Azure chooses the function using the trigger’s method and route settings. The adapter then matches the incoming URL against your contract. The profile example shows how to account for the prefix Azure adds to HTTP routes.
+Pass `azureFunctionsAdapter().mount(implementation)` as the handler to `app.http()`. Choose a trigger that accepts the methods in your contract and include Azure’s route prefix when matching the public URL to the contract.
 
-## Serve your first route
+## Mount the API on an HTTP trigger
 
 ### Install the adapter
 
@@ -125,10 +125,6 @@ Check the host’s `routePrefix` and the trigger’s route template together. Co
 
 </CollapsibleContent>
 </Collapsible>
-
-## Did the trigger accept the method?
-
-Only a request that Azure passes to the function can get a 405 from the contract. If there’s no invocation, check the trigger’s allowed methods and authorization first. If the function runs but returns 404, compare the full URL path with the contract.
 
 ## Match `routePrefix` to the contract
 
@@ -251,10 +247,14 @@ Use declared contract responses for expected application outcomes. `onError` is 
 decoding or validating inputs, creating context, running middleware or handlers, validating outputs, or translating the
 Azure response.
 
-## Which triggers work here?
+## Supported triggers
 
 Timer, queue, blob, Event Hub, and other triggers are application events rather than `@hulla/api` HTTP requests. Call
 the underlying application service directly from those functions instead of passing their payloads to this adapter.
 
 The adapter returns an HTTP handler. It does not create the function app, select a Node.js runtime, register the
 trigger, configure authorization or bindings, change `host.json`, or deploy infrastructure.
+
+## Troubleshoot rejected HTTP methods
+
+Only a request that Azure passes to the function can get a 405 from the contract. If there’s no invocation, check the trigger’s allowed methods and authorization first. If the function runs but returns 404, compare the full URL path with the contract.

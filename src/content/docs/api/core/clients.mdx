@@ -5,13 +5,11 @@ description: 'A client turns the routes in your @hulla/api contract into TypeScr
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Create a client with the shared [contract](/docs/api/core/contracts) and a **transport**, which determines how a call reaches the server. Use [Fetch](/docs/api/transports/fetch) for an HTTP endpoint. The caller supplies the input and can check the returned status to see which fields are available.
+Pass your shared [contract](/docs/api/core/contracts) and a **transport** to `createClient()`. The contract determines the arguments and return type of each method. The transport determines how the call reaches your server, so you can switch between [HTTP](/docs/api/transports/fetch) and [local calls](/docs/api/transports/in-process) without changing the methods you call.
 
-In this example, `users.rename` takes a user ID in the path and the new name in a JSON body. Substitute your server’s URL for the example address.
+## Call an HTTP route
 
-## Calling a route
-
-### Create a client and make a call
+Use `fetchTransport()` with the URL of your server. To call `users.rename`, pass the user ID in `params` and the new name in `body`. The client builds the URL and sends the JSON for you.
 
 ```ts filename="src/api/client.ts" {5,14}
 import { createClient } from '@hulla/api/client'
@@ -35,7 +33,7 @@ if (result.status === 200) {
 
 In a browser, you can omit `baseUrl` to call the current origin. In Node.js and other server runtimes, use an absolute URL unless your framework provides a request-aware Fetch. See [Server and browser calls](/docs/api/full-stack/hybrid-rendering) for the two setups.
 
-### Pass input and request options
+### Supply route inputs and request options
 
 Routes without declared request data take only optional request-scoped transport options:
 
@@ -58,7 +56,7 @@ const input = {
 await client.users.rename(input, { signal: controller.signal })
 ```
 
-### Handle a missing user
+## Read a response by status
 
 Await the call inside your loader, resource or query function. Once you check `result.status`, TypeScript knows which fields are available on `result.body`.
 
@@ -76,9 +74,43 @@ A declared `404` resolves normally. A failed connection can reject the promise. 
 
 If several screens read this user, [share a query cache](/docs/api/integrations/query-libraries). For one screen, returning this function’s result from a loader is enough.
 
-## Read the access token on each call
+### Throw an error from a loader
 
-Replace the earlier `createClient` call with this version. The context factory takes a snapshot of the access token for this call. The middleware adds it to the request before passing control to the transport.
+An unexpected status, an unreadable response or a dropped connection rejects the call. A declared `404` resolves with a typed body, so you can choose how to handle it.
+
+Some loaders already render a fallback when a request throws. For those loaders, turn the missing user into an exception at the call site.
+
+```ts
+export async function renameUser(
+  input: Parameters<typeof client.users.rename>[0]
+) {
+  const result = await client.users.rename(input)
+
+  if (result.status !== 200) {
+    throw new Error(`Could not rename user: ${result.status}`)
+  }
+
+  return result.body
+}
+```
+
+### Where response validation runs
+
+Each route chooses how to check its response. Compare the same user lookup with three declarations.
+
+<Illustration
+  kind="response"
+  title="Where is the reply checked?"
+  summary="A type argument gives no runtime shape check. A response schema validates on the server. A codec also validates and decodes on the client."
+/>
+
+All forms check the declared status, content type, and transport parsing. Ordinary response schemas do not run again on the client. Use a [codec](/docs/api/core/value-round-trips) when the client must decode a richer application value.
+
+## Set authentication headers per request
+
+Use a function for headers that can change between calls. A static `headers` object keeps the values it had when you created the client.
+
+For authentication, pass a `context` function and middleware to `createClient()`. The context factory reads the access token at the start of each call. The middleware adds it to the request before passing control to the transport.
 
 ```ts {3,4}
 const session = { accessToken: 'example-token' }
@@ -107,9 +139,28 @@ Request headers are mutable. Route identity, method, and path are fixed before m
 
 Use the standalone `clientMiddleware(contract, handler)` typing helper for reusable middleware. It exposes portable route metadata and the selected contract's declared errors. Inline middleware also infers the context from construction options.
 
-## Give a module access to one route
+## Call a handler in the same process
 
-Pass the required contract node directly to construction:
+When the client and server share one JavaScript process, use the same client API with the in-process transport:
+
+```ts {6,7}
+import { createClient } from '@hulla/api/client'
+import { inProcessTransport } from '@hulla/api/in-process'
+import { contract } from './contract'
+import { implementation } from './server'
+
+const client = createClient(contract, {
+  transport: inProcessTransport(implementation),
+})
+```
+
+The [local transport](/docs/api/transports/in-process) calls the handler by key. A passing test here tells you that the middleware and handler agree with the contract. To catch a wrong path or content type, [test through Fetch](/docs/api/transports/fetch) as well.
+
+For code in a worker, [pass a message port](/docs/api/transports/message-port).
+
+## Create a client for one route or router
+
+Pass a single route or router to `createClient()` when a module only needs part of the API.
 
 ```ts filename="src/api/clients.ts" {16,20}
 import { clientMiddleware, createClient } from '@hulla/api/client'
@@ -144,58 +195,7 @@ Selecting a route gives you a callable function. Selecting a router gives you it
 
 This example imports the implementation, so keep it [in a server module](/docs/api/full-stack/hybrid-rendering). Selecting fewer routes doesn’t split a bundle.
 
-## When should a failed call throw?
-
-A call sends one request. A declared 404 resolves with a body you can display. An unexpected status, an unreadable response or a dropped connection rejects the call.
-
-Some loaders already render a fallback when a request throws. For those loaders, turn the missing user into an exception at the call site.
-
-```ts
-export async function renameUser(
-  input: Parameters<typeof client.users.rename>[0]
-) {
-  const result = await client.users.rename(input)
-
-  if (result.status !== 200) {
-    throw new Error(`Could not rename user: ${result.status}`)
-  }
-
-  return result.body
-}
-```
-
-When the client and server share one JavaScript process, use the same client API with the in-process transport:
-
-```ts {6,7}
-import { createClient } from '@hulla/api/client'
-import { inProcessTransport } from '@hulla/api/in-process'
-import { contract } from './contract'
-import { implementation } from './server'
-
-const client = createClient(contract, {
-  transport: inProcessTransport(implementation),
-})
-```
-
-The [local transport](/docs/api/transports/in-process) calls the handler by key. A passing test here tells you that the middleware and handler agree with the contract. To catch a wrong path or content type, [test through Fetch](/docs/api/transports/fetch) as well.
-
-For code in a worker, [pass a message port](/docs/api/transports/message-port).
-
-## Response validation
-
-Each route chooses how to check its response. Compare the same user lookup with three declarations.
-
-<Illustration
-  kind="response"
-  title="Where is the reply checked?"
-  summary="A type argument gives no runtime shape check. A response schema validates on the server. A codec also validates and decodes on the client."
-/>
-
-All forms check the declared status, content type, and transport parsing. Ordinary response schemas do not run again on the client. Use a [codec](/docs/api/core/value-round-trips) when the client must decode a richer application value.
-
-Static `headers` objects are captured and normalized when the client is constructed. Supply a function that returns the current headers when values must change per call.
-
-## TypeScript can’t emit the client declaration
+## Fix TS7056 when exporting a client
 
 If the editor accepts the client but a library build fails with `TS7056`, give the exported client a nameable type.
 

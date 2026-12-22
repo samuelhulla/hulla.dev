@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use this approach when files in `api/` define your functions. For example, Vercel sends `/api/profile` to `api/profile.ts`. The contract inside that function needs to match the URL it receives. For Next.js App Router projects, see [Next.js](/docs/api/full-stack/next).
+Use the handler returned by `fetchAdapter().mount(implementation)` as your function’s `fetch` method. Put the function in `api/` at a path that matches the contract. For example, Vercel routes `/api/profile` to `api/profile.ts`. If you use the App Router, see [Next.js](/docs/api/full-stack/next).
 
-## Serve your first route
+## Serve the API from a Vercel Function
 
 ### Install the packages
 
@@ -131,9 +131,24 @@ Deploy the same project with the Vercel CLI or a connected Git provider. The dep
 region, environment variables, function duration, memory, and request/response limits; the `handler` export does not
 configure those settings.
 
-## Which path does Vercel forward?
+## Match forwarded paths to the contract
 
 The file selects the function. Inside it, the Fetch handler matches the request URL against the contract. Check both names if a rename produces a 404.
+
+## Set body limits and stream responses
+
+The Web `Request` body is one-shot. The adapter reads a declared JSON, text, bytes, or form-data body before invoking the
+route handler. Read the decoded `body` value in the handler; use `preserveRequestBody` only when outer code must read the
+original request as well. Vercel can enforce a smaller request limit before the adapter runs, even though the adapter's
+default `maxBodyBytes` is unlimited.
+
+The adapter returns a Web `Response` for every supported body type. A stream must yield `Uint8Array` chunks. On cancellation, the adapter calls the iterator’s `return()` when available.
+
+Once Vercel has started sending bytes, `onError` can report a stream failure but can’t replace the response. See [adapter behavior](/docs/api/reference/adapter-conformance) for details.
+
+For setup, see Vercel’s guides to [standalone functions](https://vercel.com/docs/functions/runtimes/node-js), [local development](https://vercel.com/docs/cli/dev) and [project configuration](https://vercel.com/docs/project-configuration).
+
+Before deploying a long-running request, check how the platform handles [cancellation](https://vercel.com/docs/functions/functions-api-reference) and [streaming](https://vercel.com/docs/functions/streaming-functions), including the [limits for your plan](https://vercel.com/docs/limits).
 
 ## Stop work after a client disconnects
 
@@ -184,18 +199,3 @@ Vercel requires Node.js runtime cancellation to be enabled per function with
 ```
 
 Once enabled, the standard `request.signal` is the signal passed to your handlers.
-
-## Body limits and streaming
-
-The Web `Request` body is one-shot. The adapter reads a declared JSON, text, bytes, or form-data body before invoking the
-route handler. Read the decoded `body` value in the handler; use `preserveRequestBody` only when outer code must read the
-original request as well. Vercel can enforce a smaller request limit before the adapter runs, even though the adapter's
-default `maxBodyBytes` is unlimited.
-
-The adapter returns a Web `Response` for every supported body type. A stream must yield `Uint8Array` chunks. On cancellation, the adapter calls the iterator’s `return()` when available.
-
-Once Vercel has started sending bytes, `onError` can report a stream failure but can’t replace the response. See [adapter behavior](/docs/api/reference/adapter-conformance) for details.
-
-For setup, see Vercel’s guides to [standalone functions](https://vercel.com/docs/functions/runtimes/node-js), [local development](https://vercel.com/docs/cli/dev) and [project configuration](https://vercel.com/docs/project-configuration).
-
-Before deploying a long-running request, check how the platform handles [cancellation](https://vercel.com/docs/functions/functions-api-reference) and [streaming](https://vercel.com/docs/functions/streaming-functions), including the [limits for your plan](https://vercel.com/docs/limits).

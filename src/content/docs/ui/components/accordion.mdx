@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/accordion.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-An FAQ usually works best when opening a second answer leaves the first available for comparison. In a narrow settings panel, you may prefer to keep just one section open. For a single optional section, use a [Collapsible](/docs/ui/components/collapsible).
+Use an accordion to let readers scan a list of questions and expand just the answers they need. For a single optional section, use a [Collapsible](/docs/ui/components/collapsible).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Independent items each track whether they’re open. Grouping items lets the group decide what happens to the previous answer when you expand the next one.
+## Group collapsible sections
+
+Wrap each pair in an `AccordionItem`. Put the question in `AccordionTrigger` and the answer in `AccordionContent`. Readers can then follow links in the answer without closing it.
 
 <CatalogExample />
 
-## Comparing answers
+### Allow one or several open sections
 
-Use the same `name` on items when only one answer should stay open. Omit the shared name if readers might compare answers. Keep links in the content so clicking a link doesn’t toggle the answer.
+Leave `name` unset so readers can keep several answers open for comparison. In a narrow settings panel, give each item the same `name` so opening one section closes the previous one.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="accordion" extras="" />
 
@@ -49,7 +51,7 @@ import AccordionTrigger from '@/components/accordion/accordion-trigger.astro'
 </Accordion>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Accordion" />
 

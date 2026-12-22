@@ -3,13 +3,13 @@ title: 'Next.js data and caching'
 description: 'Next.js can cache the result of an API read across renders. Saving a change through a separate API route can leave that cached result out of date.'
 ---
 
-For example, after a user changes their name, revisiting the profile may show the old name. To refresh the right data, identify where Next.js stored the read and connect the write to that cache entry.
+For HTTP reads on the server, use `createNextCache()` from `@hulla/api-next/client` to configure caching per route. After a write, invalidate the tag for the affected data so the next render picks up the change.
 
 The examples build on the user routes from the [Next.js integration](/docs/api/full-stack/next).
 
-## Which cache should you clear?
+## Choose a cache for each read
 
-Open the profile in a new tab after the rename. If a fresh server render already shows the old name, inspect the server read first. If only the original tab is stale, check the browser cache.
+The right invalidation method depends on where you cache the result.
 
 | Cache                 | Applies to                               | Configure it with                      |
 | --------------------- | ---------------------------------------- | -------------------------------------- |
@@ -23,7 +23,7 @@ Invalidating one does not invalidate the others. For example, a Next Data Cache 
 
 ## Cache a GET request
 
-### Add policy to declared GET routes
+### Set a cache policy per route
 
 Create the cache and its server-only client together:
 
@@ -167,7 +167,7 @@ export const api = createClient(contract, {
 
 With no `baseUrl`, browser requests use the current origin and reach the mounted `/api` Route Handler. Add SWR or TanStack Query on top when the browser should own query state; see [TanStack Query and SWR](/docs/api/integrations/query-libraries). A server tag invalidation does not update that browser cache automatically, so invalidate or mutate the corresponding query key as part of the client workflow.
 
-## Cache Components are a separate mechanism
+## Cache a local call with Cache Components
 
 With Cache Components enabled, put `use cache` in the function or component whose return value you want to cache. Set its lifetime and tags with `cacheLife()` and `cacheTag()`. These settings are independent of fetch policies, so `createNextCache()` can’t add the directive for you.
 
@@ -189,7 +189,7 @@ export async function getUser(id: string) {
 
 Cache Components require Next's `cacheComponents` configuration and currently run in the Node.js runtime. See Next's [`use cache` reference](https://nextjs.org/docs/app/api-reference/directives/use-cache) before adopting this model.
 
-## Use lower-level helpers only when needed
+## Configure tags and revalidation directly
 
 `createNextCache()` is the normal contract-bound API. The `/client` entrypoint also exports lower-level pieces for integration code:
 

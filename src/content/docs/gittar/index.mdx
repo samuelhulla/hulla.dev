@@ -5,13 +5,13 @@ description: '@hulla/gittar downloads a snapshot of a Git repository and copies 
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Use it in a project generator when you need the files from a template without the repository’s Git history. A local cache lets you reuse the download. Each new project gets its own working copy, so edits to one copy leave the template intact.
+Use `@hulla/gittar` in a project generator to start a new app from a template without bringing along its Git history. Pass the repository URL and an empty `outDir` to get an editable copy. The result lists the files and tells you whether the snapshot came from the cache.
 
 ## How the cache works
 
-When a generator creates two apps from the same starter, it can reuse the archive it downloaded for the first app. `subpath` picks a folder inside that archive and `outDir` names the new copy. Editing a project leaves the cached starter unchanged.
+The first download stores the full repository in the cache. A second project can reuse that snapshot, even if it needs a different folder. Set `subpath` to choose which folder to copy into `outDir`.
 
-The `update` option controls when gittar checks for a newer archive. It can’t tell whether you’ve edited a file in the destination. [Protect those edits separately](/guides/gittar/review).
+The `update` option controls when `@hulla/gittar` checks for a newer snapshot. If you reuse an output directory, [review changes before copying](/guides/gittar/review) to protect local edits.
 
 <PackageDemoFrame kind="gittar" class="my-8" />
 
@@ -32,7 +32,7 @@ Follow the [project setup](/guides/gittar/quick-start) to install `@hulla/gittar
 
 ### Copy the tagged release
 
-Save this as `download.ts`. Pick an empty output folder so you can see exactly which files came from the release.
+Save this as `download.ts` to copy the `v0.0.7` release into `./downloaded-template`.
 
 ```ts
 import gittar from '@hulla/gittar'
@@ -46,7 +46,7 @@ const snapshot = await gittar({
 console.log(snapshot.files.length, snapshot.fromCache)
 ```
 
-The full repository goes into the cache. A separate `outDir` receives a copy. Add a [`subpath`](/docs/gittar/caching#copy-a-folder) when you only need one directory.
+To copy only one directory from the release, add a [`subpath`](/docs/gittar/caching#copy-a-folder).
 
 <span
   id="did-it-download-again"
@@ -56,8 +56,8 @@ The full repository goes into the cache. A separate `outDir` receives a copy. Ad
 
 ### Check the cache
 
-[Try the three update policies](/docs/gittar/caching#try-cache) to see when a moving branch causes another download.
+Run `bun download.ts` twice. Each run prints the file count and `snapshot.fromCache`. With the same tag and an intact cache, the second run should print `true` because it reused the snapshot. Git may still have contacted the remote to check the tag.
 
-Run `bun download.ts` twice. With the same tag and an intact cache, the second run should print `true` for `fromCache`. That tells you where the files came from. Git may still have contacted the remote to check the tag.
+[Compare the three update policies](/docs/gittar/caching#try-cache) to see when a moving branch triggers a new download.
 
-If you need to reproduce a particular build, [choose a commit](/docs/gittar/caching#select-a-branch-tag-or-commit). To preview the source before copying anything, [parse the repository URL](/docs/gittar/reference#parse-repository-identity-without-downloading).
+If you need to reproduce a particular build, [choose a commit](/docs/gittar/caching#pin-a-branch-tag-or-commit). To preview the source before copying anything, [parse the repository URL](/docs/gittar/reference#parse-repository-identity-without-downloading).

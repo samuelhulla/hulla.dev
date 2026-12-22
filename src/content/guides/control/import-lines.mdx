@@ -10,11 +10,13 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-The input contains one library title per line. When a line has a broken quote or a missing title, the importer will keep its original line number so the editor can find it. The other records can continue through the import.
+A librarian needs a list of every broken record in a JSON Lines file. Wrap each line in a `Result` so one malformed record can’t stop the rest of the import. Each success gives you a book title. Each failure gives the editor a line number and a reason.
 
 <PackageDemoFrame kind="control" compact class="my-7" />
 
 ## 1. Give each failure a location
+
+In `import.ts`, write a function that reads one JSON object and checks for a nonempty `title`. Include the original line number in both kinds of error so the editor can go straight to the record.
 
 ```ts filename="import.ts" {6,22}
 import { err, ok, tcf, type Result } from '@hulla/control'
@@ -42,9 +44,11 @@ function read(text: string, line: number): Result<string, Issue> {
 }
 ```
 
-Only the JSON parser throws here. A missing title is an ordinary decision. Keeping it outside `tcf` means a mistake in your validation code won’t be mislabeled as broken input.
+Limit `tcf` to `JSON.parse`, which can throw on malformed input. Return `err` directly for a missing title. That keeps a mistake in your validation code from being reported as broken JSON.
 
 ## 2. Preserve the editor’s line numbers
+
+Split the file into lines and collect the titles and issues separately. Add one to each array index to match the line numbers in a text editor.
 
 ```ts filename="import.ts" {7}
 function review(source: string) {
@@ -64,6 +68,8 @@ Skip blank lines **after** assigning an index. Filtering the array first would s
 
 ## 3. Print a repair list
 
+Try a file that contains a broken JSON object, a blank line and a record without a title. Set the exit code to 1 if any records need repair so an automated job can detect a partial import.
+
 ```ts filename="import.ts"
 const source = ['{"title":"Orbit"}', '{', '', '{}', '{"title":"Dune"}']
 const report = review(source.join('\n'))
@@ -74,7 +80,7 @@ for (const issue of report.issues) {
 if (report.issues.length) process.exitCode = 1
 ```
 
-Run `bun import.ts`. You should see Orbit and Dune, followed by issues on lines 2 and 4. Replace the broken rows with two titles and check the exit code again.
+Run `bun import.ts`. Check that both valid titles appear and that the blank line still counts toward the location of the second error.
 
 ```text
 Ready: Orbit, Dune
@@ -84,6 +90,6 @@ Line 4: Add a title
 
 ## 4. Decide whether to save any rows
 
-Try a second run with the two lines repaired. You now have four titles ready to save. If you already wrote Orbit and Dune on the first attempt, a plain insert would duplicate them.
+Replace the broken records with two valid titles and run the script again. You should see four titles and an exit code of 0.
 
-This preview keeps good rows in memory. An automated importer could reject the whole batch when `issues.length` is positive. If you save the good rows immediately, give each record a stable ID before allowing a second import. Otherwise fixing one line may duplicate every valid book.
+The preview keeps valid rows in memory. To require a complete batch, save them only when `issues.length` is zero. To save good rows immediately, give each book a stable ID and check it on subsequent imports. Otherwise the second run could duplicate Orbit and Dune.

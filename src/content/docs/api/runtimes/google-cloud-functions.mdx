@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it when the Functions Framework hosts your code. The function name identifies the deployed entry point. The path passed to that function determines which route runs. You can check the profile lookup locally before deployment.
+Register `googleCloudFunctionsAdapter().mount(implementation)` as an HTTP function. The function name identifies the entry point you deploy, while the path that reaches it selects a route from your contract.
 
-## Serve your first route
+## Connect the Functions Framework
 
 ### Install the adapter
 
@@ -130,7 +130,7 @@ Compare the function’s request URL and original URL with the path declared in 
 </CollapsibleContent>
 </Collapsible>
 
-## Is the function name part of the path?
+## Match deployed URLs to the contract
 
 Log the incoming path in the function and compare it with `/api/profiles/:id`. The public function name can route traffic to the function without appearing in the path used for matching.
 
@@ -203,7 +203,7 @@ When the Functions Framework supplies `googleRequest.abortController`, the adapt
 or its HTTP connection closes. Pass `signal` to cancellable work and release resources when it aborts; it cannot extend
 the configured Google Cloud timeout.
 
-## Where is the body parsed?
+## Read parsed request bodies
 
 The Functions Framework reads and parses the native request body before invoking the HTTP function. It also exposes the
 original buffered bytes as `rawBody`. The adapter prefers `rawBody`, so contract decoding sees the caller's bytes rather
@@ -220,7 +220,7 @@ The adapter exposes no `maxBodyBytes` option. Google Cloud, Functions Framework 
 their limits before or around contract decoding. Consult the current [Cloud Run functions quotas](https://cloud.google.com/functions/quotas)
 when request or response size affects the design.
 
-## Write responses and streams to the native response
+## Send responses and streams
 
 Every declared result becomes a Web `Response` before the adapter writes it to the Functions Framework response.
 
@@ -270,7 +270,7 @@ Before the native response is committed, the hook can replace the fallback. Afte
 observe a producer failure; bytes already sent cannot be replaced. A native bridge failure before headers are sent
 produces a plain `500 Internal Server Error`; after headers are sent, the adapter destroys the response.
 
-## Which triggers work here?
+## Supported triggers
 
 Use this adapter for HTTP requests. For events such as Pub/Sub messages or scheduled jobs, call the application function from the corresponding event handler.
 

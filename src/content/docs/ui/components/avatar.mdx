@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/avatar.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A portrait helps readers follow a conversation across several comments. Keep the name alongside it, especially when two people have the same initials.
+Use an avatar beside a name to help readers recognize the same person across a conversation. Keep the name visible so readers can tell people with identical initials apart.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Reserve the same space for the fallback and the loaded image. Otherwise a slow portrait can move the text just as someone starts reading.
+## Show a fallback while the image loads
+
+Place `AvatarFallback` and `AvatarImage` inside the same `Avatar`. Give the fallback and image the same dimensions so the surrounding text stays in place when the portrait loads.
 
 <CatalogExample />
 
-## When the image fails
+### Choose a fallback for failed images
 
-Render `AvatarFallback` alongside `AvatarImage`. Use an empty image alt when the name is already visible next to it. In an icon-only menu, give the trigger an accessible name such as “Open Ada’s account”.
+Choose initials or an icon that can stay visible if the portrait never loads. Use `alt=""` when the person’s name is already beside the image. If the avatar is the only content of a menu trigger, give the trigger an accessible name such as “Open Ada’s account”.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="button typography" family="avatar" extras="" />
 
@@ -38,7 +40,7 @@ import AvatarImage from '@/components/avatar/avatar-image.astro'
 </Avatar>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Avatar" />
 

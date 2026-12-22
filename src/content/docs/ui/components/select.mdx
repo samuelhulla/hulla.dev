@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/select.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A short list of known values fits in a select. For a longer list that people need to search, use a [Combobox](/docs/ui/components/combobox).
+Use `Select` to choose from a fixed list when there’s little room to show all the options at once. The closed control shows the current choice. For a long list that people need to search, use a [Combobox](/docs/ui/components/combobox).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A native selector lets the device present its own picker. A custom trigger can include richer labels. Both versions can store the same stable value even when the wording changes.
+## Choose one option from a list
+
+Give `Select` a `name` and set `defaultValue` to the value of the initial `SelectOption`. Put `SelectValue` inside `SelectTrigger` to show the chosen team. For the device’s built-in picker, use `NativeSelect`.
 
 <CatalogExample />
 
-## Storing the choice
+### Keep option values stable
 
-Give `SelectOption` a stable value such as `prague`. Changing a label or translating the city name then leaves saved preferences intact. Use `multiple` with an array of values for a multi-select. For long lists, try [Combobox](/docs/ui/components/combobox).
+Give each option a stable value such as `engineering`. You can then change or translate the label without breaking saved preferences. To let people choose several options, set `multiple` and pass an array of values.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button typography"
@@ -69,7 +71,7 @@ import Select from '@/components/select/select.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Select" />
 

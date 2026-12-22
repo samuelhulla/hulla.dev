@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use a custom path to make the API available under the same domain as the site. Netlify decides whether to invoke the function before the adapter sees the URL. The example maps a public profile URL to the function and tests the resulting route.
+Use `netlifyFunctionsAdapter().mount(implementation)` as the function’s default export. Set a custom path that covers the API prefix so Netlify can serve your site and API on the same domain.
 
-## Serve your first route
+## Mount the API in a Netlify Function
 
 ### Install the adapter
 
@@ -157,7 +157,7 @@ adapter cannot return its `405` response. Omit that gate when one catch-all func
 and the contract should own method matching. If Netlify invokes the function but the contract has no matching path or
 method, the adapter returns its normal `404` or `405` problem response.
 
-## Did Netlify select this function?
+### Check which function received the request
 
 A direct invocation skips Netlify’s URL routing. Compare it with a call through the public path. If only the latter fails, check the path assigned to the function and any redirects that match it.
 
@@ -213,7 +213,7 @@ delaying the response. That work still counts toward Netlify's execution time. S
 An adapter-native context binds the implementation to `netlify-functions`. Mounting that implementation through a
 different adapter fails during setup instead of supplying incompatible native state.
 
-### Reading the request body once
+## Read the request body once
 
 For a route with a declared body, the adapter reads that body before it creates server context. JSON uses
 `request.json()`, text uses `request.text()`, bytes use `request.arrayBuffer()`, and form data uses
@@ -222,7 +222,7 @@ factory has already been consumed for that route.
 
 Use the handler’s `body` argument for the decoded value. If your Netlify function also needs the raw bytes, clone the request before calling the mounted handler and read the clone. There’s no `preserveRequestBody` option.
 
-## Can the function stream a response?
+## Stream a response
 
 The Netlify adapter returns a Web `Response`.
 
@@ -290,7 +290,7 @@ Passing `onError` to `netlifyFunctionsAdapter()` sets the default for every moun
 hook to `mount()` overrides that default for one function. After a streaming response is committed, the hook can only
 observe a producer failure.
 
-## Why did I get a 202 instead of a profile?
+## Troubleshoot unexpected 202 responses
 
 A [Netlify background function](https://docs.netlify.com/build/functions/background-functions/) acknowledges the request immediately and discards the result. Remove `background: true` from the profile handler so the caller gets its JSON.
 

@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use this integration to expose a shared contract through an existing Nest application. The example registers a lookup by item ID, then shows when to use a module to supply dependencies.
+Add the controller returned by `nestAdapter().mount(implementation)` to your module’s `controllers` array. If Nest needs to supply services to your handlers, use `register()` to create a module with those dependencies.
 
-## Serve your first route
+## Register the API in a Nest module
 
 ### Before you start
 
@@ -31,7 +31,7 @@ Add the `@hulla/api` packages and the validator used in this example:
 The application must also install one Nest platform package: `@nestjs/platform-express` or
 `@nestjs/platform-fastify`. That choice does not change the contract or handler code below.
 
-### Register an item controller
+### Define the contract and handlers
 
 Nest needs a controller in a module before it can serve `GET /items/42`. The adapter can build that controller from an existing implementation, including the mapping from `42` to `params.id`.
 
@@ -138,7 +138,7 @@ Check that the application imports the module containing the controller. Include
 </CollapsibleContent>
 </Collapsible>
 
-## Choose `mount()` or `register()`
+## Choose a controller or a module
 
 | API                           | Use it when                                                              |
 | ----------------------------- | ------------------------------------------------------------------------ |
@@ -183,10 +183,6 @@ implementation provider's scope. Async factories and request-scoped injected pro
 > `mount()` can also mount a server fragment. `register()` compiles the supplied contract and therefore requires a
 > complete implementation of that same contract.
 
-## Did a guard reject the call?
-
-Nest matches the generated controller first. If a global guard refuses access, the request stops before your handler. A Nest exception filter is the place to inspect that failure. Once the handler replies, an interceptor can still change the result before Express or Fastify sends it.
-
 ## Read the body in a controller
 
 The adapter reads `request.body`; it does not recover bytes from the underlying request stream. Configure the matching
@@ -201,7 +197,7 @@ Prefer injected providers for application services and native context for reques
 `key`, `method`, and `path` and returns method decorators. Use these options for guards, interceptors, or metadata
 that belong in Nest's request lifecycle.
 
-## Which Nest features work here?
+## Supported Nest features
 
 - Only Nest's Express and Fastify platform adapters are supported.
 - `QUERY` contract routes fail during controller creation because the supported Nest versions do not route that
@@ -215,3 +211,7 @@ that belong in Nest's request lifecycle.
 
 Continue with [server context and middleware](/docs/api/core/server-context) for portable request state, or compare host behavior
 in [adapter behavior](/docs/api/reference/adapter-conformance).
+
+## Troubleshoot guard failures
+
+Nest matches the generated controller first. If a global guard refuses access, the request stops before your handler. A Nest exception filter is the place to inspect that failure. Once the handler replies, an interceptor can still change the result before Express or Fastify sends it.

@@ -5,7 +5,7 @@ description: 'The @hulla/api package includes the contract, client and server AP
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Install the core package wherever you import it. If your frontend and backend share a package for route definitions, start there. The examples use Zod to check values at runtime.
+Install `@hulla/api` in each project that imports it, including any shared contract package. The examples use Zod to validate requests and responses at runtime. You can use the built-in Fetch adapter or call a handler locally with this installation.
 
 <DocsPackageManagerCommand
   commands={{
@@ -18,7 +18,7 @@ Install the core package wherever you import it. If your frontend and backend sh
 
 If your app already uses a [Standard Schema](https://standardschema.dev/) validator, you can omit Zod and use your existing validator in the [quick start](/guides/api/quick-start).
 
-## Check the install
+## Verify the installation
 
 ```ts {3,5}
 import { defineContract, response, route } from '@hulla/api'
@@ -32,13 +32,13 @@ export const contract = defineContract({
 
 Your editor should recognize `contract.routes.health`. This file only declares a route. To see it answer a request, [write a handler](/docs/api/core/servers) or [run a complete task API in one script](/guides/api/quick-start). The [local transport](/docs/api/transports/in-process) ships in the core package.
 
-## Connect a browser
+## Connect to an HTTP server
 
 Use [Fetch](/docs/api/transports/fetch) in the client. If the server already accepts a Web `Request` and returns a `Response`, you have everything you need. See the [Bun, Deno and Vercel examples](/docs/api/runtimes/runtime-hosts).
 
 For an existing [Express or Node server](/docs/api/servers) or [full-stack app](/docs/api/full-stack), install the adapter listed on your framework’s page. Import it in the server entry point so your browser bundle stays free of server dependencies.
 
-## Other callers
+## Choose a transport for workers or sockets
 
 A worker can use a [message port](/docs/api/transports/message-port). If your app already maintains a socket connection, see [WebSocket](/docs/api/transports/websocket).
 

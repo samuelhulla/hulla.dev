@@ -1,152 +1,141 @@
 ---
-title: 'Dates and other rich values'
-description: 'A codec tells the client and server how to convert an application value to a format that can travel over HTTP and back again.'
+title: 'Schemas and codecs'
+description: 'Validate request and response data at runtime and choose how values like dates travel over HTTP.'
 ---
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-JSON can represent a date as a string. After parsing the JSON, your calendar still needs a `Date` before it can call `getTime()`.
+A **schema** describes which values a route accepts or returns. The server uses it to reject invalid requests before they reach your handler and to check responses before sending them.
 
-If only the handler needs a `Date`, convert the string in a [request schema](/docs/api/core/request-transport). When both sides work with dates, [share a codec](#share-rich-values-with-a-codec) in the contract.
+A **codec** converts between the format you send and the type your code uses. For example, a date codec can send an ISO string over HTTP while the client and handler both work with a JavaScript `Date`.
 
-## Start with native JSON
+## Validate requests and responses
 
-Suppose an endpoint accepts a date and returns the following day. The smallest contract uses ordinary TypeScript types:
+Pass a schema to `request.json()` for the incoming body and to `response.json()` for the reply. Here the same Zod schema checks both timestamps. You can use any [Standard Schema](https://standardschema.dev/) library.
 
-```ts filename="src/api/contract.ts" {2}
+```ts filename="src/api/contract.ts"
+import { defineContract, request, response, route } from '@hulla/api'
+import { z } from 'zod'
+
+const timestamp = z.object({ at: z.iso.datetime() })
+
 const tomorrow = route.post('/tomorrow', {
-  body: request.json<{ at: string }>(),
-  responses: {
-    200: response.json<{ at: string }>(),
+  body: request.json(timestamp),
+  responses: { 200: response.json(timestamp) },
+})
+
+export const contract = defineContract({ routes: { tomorrow } })
+```
+
+With `{"at":"2030-01-01T12:00:00.000Z"}`, the handler receives `body.at` as a string. With `{"at":"noon"}`, the server rejects the request before calling the handler.
+
+TypeScript infers `at` as a `string` in both bodies. The schema also checks the timestamp format, so the server catches an invalid response before sending a `200`.
+
+<span
+  id="share-rich-values-with-a-codec"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Encode and decode a Date with a codec
+
+JSON has no `Date` type, so this route sends timestamps as strings. If both the client and handler need date methods, a codec saves you from repeating `new Date(...)` and `toISOString()` around every call.
+
+Replace the `timestamp` schema with a codec. Its first schema describes the JSON body and its second describes the value your application uses.
+
+```diff filename="src/api/contract.ts"
+-import { defineContract, request, response, route } from '@hulla/api'
++import { codec, defineContract, request, response, route } from '@hulla/api'
+ import { z } from 'zod'
+
+-const timestamp = z.object({ at: z.iso.datetime() })
++const timestamp = codec(
++  z.object({ at: z.iso.datetime() }),
++  z.object({ at: z.date() }),
++  {
++    decode: ({ at }) => ({ at: new Date(at) }),
++    encode: ({ at }) => ({ at: at.toISOString() }),
++  }
++)
+```
+
+The route already uses `timestamp` for both bodies. The sender calls `encode` to turn a `Date` into an ISO string, and the receiver calls `decode` to reconstruct the `Date`. The codec validates the input and output of each conversion.
+
+The [handler](/docs/api/core/servers) can now use date methods on `body.at` and return a `Date` directly.
+
+```ts filename="src/api/server.ts"
+import { defineServer } from '@hulla/api/server'
+import { contract } from './contract'
+
+export const implementation = defineServer(contract).implement({
+  tomorrow: ({ body, response }) => {
+    const at = new Date(body.at.getTime())
+    at.setUTCDate(at.getUTCDate() + 1)
+    return response(200, { at })
   },
 })
 ```
 
-This is **type-only mode**. The client sends a string, the handler receives a string, and the response contains a string.
-
-Use type-only declarations for already-trusted values or when another layer validates them.
-
-> [!WARNING] Types do not check incoming data
-> A generic type disappears at runtime. Pass a schema when a request can contain untrusted input.
-
-## Add runtime validation
-
-When the value comes from an untrusted request, replace the type argument with a Standard Schema:
-
-```diff filename="src/api/contract.ts"
-+import { z } from 'zod'
-
- const tomorrow = route.post('/tomorrow', {
--  body: request.json<{ at: string }>(),
-+  body: request.json(z.object({ at: z.iso.datetime() })),
-   responses: {
--    200: response.json<{ at: string }>(),
-+    200: response.json(z.object({ at: z.iso.datetime() })),
-   },
- })
-```
-
-Try sending `{ "at": "Friday" }`. That’s a string, so it fits the original TypeScript type. With `z.iso.datetime()` the server rejects it before calling the handler. A malformed date in the response fails on the server too.
-
-The example uses Zod. Other [Standard Schema](https://standardschema.dev/) validators work as well.
-
-## Convert values inside the server
-
-Validation can also transform a wire value for the handler. Change the request schema from `string → string` to `string → Date`, and reverse that direction for the response:
-
-```diff filename="src/api/contract.ts"
- const tomorrow = route.post('/tomorrow', {
--  body: request.json(z.object({ at: z.iso.datetime() })),
-+  body: request.json(
-+    z.object({
-+      at: z.iso.datetime().transform((value) => new Date(value)),
-+    }),
-+  ),
-   responses: {
--    200: response.json(z.object({ at: z.iso.datetime() })),
-+    200: response.json(
-+      z.object({
-+        at: z.date().transform((value) => value.toISOString()),
-+      }),
-+    ),
-   },
- })
-```
-
-Now the handler works with `Date` without doing manual parsing:
-
-```ts filename="src/api/server.ts" {2}
-tomorrow: ({ body, response }) => {
-  const at = new Date(body.at.getTime())
-  at.setUTCDate(at.getUTCDate() + 1)
-
-  return response(200, { at })
-}
-```
-
-The HTTP client still sends and receives ISO strings. A one-way transform changes the value for the side that runs that schema; it does not define a reversible client representation.
-
-Use this when rich values belong inside the server but the client should stay close to HTTP.
-
-## Share rich values with a codec
-
-If both the client and server should use `Date`, describe both directions with a codec:
-
-```ts filename="src/api/date-codec.ts" {8,9}
-import { codec } from '@hulla/api'
-import { z } from 'zod'
-
-export const dateCodec = codec(
-  z.object({ at: z.iso.datetime() }),
-  z.object({ at: z.date() }),
-  {
-    decode: ({ at }) => ({ at: new Date(at) }),
-    encode: ({ at }) => ({ at: at.toISOString() }),
-  }
-)
-```
-
-Then replace the directional transforms with the shared codec:
-
-```diff filename="src/api/contract.ts"
-+import { dateCodec } from './date-codec'
-
- const tomorrow = route.post('/tomorrow', {
--  body: request.json(
--    z.object({
--      at: z.iso.datetime().transform((value) => new Date(value)),
--    }),
--  ),
-+  body: request.json(dateCodec),
-   responses: {
--    200: response.json(
--      z.object({
--        at: z.date().transform((value) => value.toISOString()),
--      }),
--    ),
-+    200: response.json(dateCodec),
-   },
- })
-```
-
-The wire format remains JSON with an ISO string. The client and handler now both use `Date`:
+With the server mounted at the current origin, a [browser client](/docs/api/core/clients) using the same contract can also pass and receive a `Date`.
 
 ```ts filename="src/app.ts"
+import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
+import { contract } from './api/contract'
+
+const api = createClient(contract, { transport: fetchTransport() })
 const result = await api.tomorrow({
   body: { at: new Date('2030-01-01T12:00:00.000Z') },
 })
 
-result.body.at // Date
+console.log(result.body.at instanceof Date) // true
+console.log(result.body.at.toISOString()) // "2030-01-02T12:00:00.000Z"
 ```
 
-A codec is the right choice when the conversion belongs to the contract itself. It keeps callers from repeating `new Date(...)` and `toISOString()` around every request.
+The HTTP response still contains `{"at":"2030-01-02T12:00:00.000Z"}`. Callers that read the JSON directly receive the string.
 
-## Where can I call getTime()?
+## Transform values on the server
+
+If the client should send and receive strings, you can keep the same handler with two one-way schema transforms. In the original contract, replace the shared `timestamp` schema with a separate transform for each body.
+
+```diff filename="src/api/contract.ts"
+-const timestamp = z.object({ at: z.iso.datetime() })
++const input = z.object({
++  at: z.iso.datetime().transform((value) => new Date(value)),
++})
++const output = z.object({
++  at: z.date().transform((value) => value.toISOString()),
++})
+
+ const tomorrow = route.post('/tomorrow', {
+-  body: request.json(timestamp),
+-  responses: { 200: response.json(timestamp) },
++  body: request.json(input),
++  responses: { 200: response.json(output) },
+ })
+```
+
+The request transform parses the string before the handler runs. The response transform converts the handler's `Date` back to a string before the server sends it. The client can now call the route with the ISO string directly.
+
+```ts filename="src/app.ts"
+const result = await api.tomorrow({
+  body: { at: '2030-01-01T12:00:00.000Z' },
+})
+
+console.log(result.body.at) // "2030-01-02T12:00:00.000Z"
+```
+
+## Compare schemas, transforms and codecs
+
+The JSON contains an ISO string in every mode. Choose a schema when you need to check the string, a transform when the handler needs a `Date`, or a codec when the client needs a `Date` too.
 
 <Illustration
   kind="dates"
   title="Follow a date across HTTP"
-  summary="Type arguments and schemas leave strings at both ends. A one-way transform can give the handler a Date. A codec restores a Date at both ends. Only the type argument skips runtime validation."
+  summary="Compare the value you can call getTime() on in the client and handler. The HTTP body always carries a string."
 />
 
-See [how request fields are parsed](/docs/api/core/request-transport) or [how validation failures reach the caller](/docs/api/core/errors).
+> [!NOTE] Type-only declarations
+> `request.json<{ at: string }>()` and `response.json<{ at: string }>()` provide TypeScript types without runtime checks. Reserve them for trusted data or values another layer already validates.
+
+See [Where request fields go](/docs/api/core/request-transport) for schemas on URL parameters and headers, or [Error handling](/docs/api/core/errors) for how to handle failures.

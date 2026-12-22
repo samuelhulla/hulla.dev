@@ -5,11 +5,11 @@ description: 'A composer decides how @hulla/style combines classes. You can supp
 
 import WorkedExample from '@/components/docs/WorkedExample.astro'
 
-For example, a component might set `px-2` and its caller might supply `px-4`. By default, both appear in the class string and CSS determines which one takes effect. If the caller should control the padding, configure `tailwind-merge` to remove the earlier class.
+The default composer removes duplicate class names. It keeps both `px-2` and `px-4`, leaving CSS to determine the padding. If a caller should be able to override a component’s padding, use `tailwind-merge` as the composer and pass the caller’s classes last.
 
 ## Configure Tailwind-aware merging
 
-Install `tailwind-merge` in the same application package. Put the configuration in the shared style module so every component gets the same behavior.
+Install `tailwind-merge` alongside `@hulla/style` and pass `twMerge` to `style()` in your shared module.
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
@@ -29,18 +29,20 @@ import { twMerge } from 'tailwind-merge'
 export const { cn, vn } = style({ composer: twMerge })
 ```
 
-Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. The same composer is used for both `cn` calls and classes returned by `vn`, so the output of a variant participates when you compose it with other classes.
+Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. Both `cn()` and `vn()` use the configured composer, so you can also override padding supplied by a variant.
 
-## Why does the breakpoint survive?
+## How responsive classes merge
 
-`px-4` and `md:px-6` can both apply to the same element. Tailwind uses the second rule only at medium widths and above. To replace it, supply another `md:` class.
+`px-4` sets the base padding. `md:px-6` changes it at medium widths and above. Because the two utilities apply under different conditions, the composer keeps both. To change only the medium breakpoint rule, pass another `md:` horizontal padding utility last.
 
 <WorkedExample kind="merging" />
 
-Use a **composer** to resolve conflicts between strings. Change the **serializer** only if you need to change how each input becomes a string. For example, an object like `{ hidden: true }` has already become `'hidden'` by the time the composer sees it.
+### Diagnose a missing class
 
-See the [serializer examples](/docs/style/reference) if your class disappears before the merge.
+The **serializer** converts each input to a string before the **composer** sees it. For example, `{ hidden: true }` becomes `'hidden'`, while `{ hidden: false }` becomes an empty string.
 
-## Can a caller override a default?
+Check the [serializer examples](/docs/style/reference) if a class disappears before the merge. Change the composer when you need different rules for combining the resulting strings.
 
-Put the caller’s classes last when you want them to take precedence. For a component with multiple variants, [keep the override separate from the variant definitions](/guides/style/overrides) so one screen can adjust spacing without changing every instance.
+## Control which classes callers can override
+
+With `twMerge`, `cn('px-2', className)` lets a caller supply `px-4` to override the default padding. For a component with multiple variants, [keep the override separate from the variant definitions](/guides/style/overrides) so one screen can adjust spacing without changing every instance.

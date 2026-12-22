@@ -3,29 +3,30 @@ title: 'Sharing a contract between projects'
 description: 'A frontend can use the same contract as the server without importing the code that handles requests.'
 ---
 
-A profile page needs to know what `GET /profile` returns. The server needs that information too, along with a way to look up the user. If you export both from the same file, a browser build can end up trying to load a database driver.
+Export your contract and its schemas from a module that both projects can load. Keep the handlers in a server-only module so importing the contract in a browser never pulls in the database driver or server credentials.
 
-## One project
+## Organize a single project
 
 Keep the [route definitions](/docs/api/core/contracts) in a module that both projects can import. In this example, `server.ts` and `client.ts` both import `contract.ts`. Neither needs to import the other.
 
-### Shared contract
+### Export the shared contract
 
 A contract is a value that the client reads at runtime to construct a request. Share the actual definition, including any schemas it uses. A file containing only TypeScript types won’t give the client a URL or method.
 
 ```ts filename="api/contract.ts"
 import { defineContract, response, route } from '@hulla/api'
+import { z } from 'zod'
 
 export const contract = defineContract({
   routes: {
     profile: route.get('/profile', {
-      responses: { 200: response.json<{ name: string }>() },
+      responses: { 200: response.json(z.object({ name: z.string() })) },
     }),
   },
 })
 ```
 
-### Server
+### Keep the implementation on the server
 
 Only the server imports the [implementation](/docs/api/core/servers). Replace the example profile with a database lookup here. The browser never has to resolve that dependency.
 
@@ -40,7 +41,9 @@ export const server = defineServer(contract).implement({
 
 [Mount the server](/docs/api/transports/fetch) where your framework receives requests. In this example the browser expects `/profile` on the same origin.
 
-### Caller
+<span id="caller" class="block scroll-mt-24" aria-hidden="true" />
+
+### Import the contract in the client
 
 The browser imports the contract directly. Calling `client.profile()` sends an HTTP request to the server.
 
@@ -57,7 +60,13 @@ export const client = createClient(contract, {
 > [!TIP] If the browser build asks for a server dependency
 > Follow the imports from `contract.ts`. Look for an index file that also re-exports `server.ts` or a schema that imports a server service. Move the shared definitions into their own file and import them directly.
 
-## Separate repositories
+<span
+  id="separate-repositories"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Share a contract across repositories
 
 Publish the contract as a shared package and install it in both projects. A new package version lets you type-check each project against a proposed change. It won’t update clients already in use.
 

@@ -3,13 +3,11 @@ title: 'Server context and middleware'
 description: 'Server context holds values that handlers need for the current request. Middleware runs code before or after a handler.'
 ---
 
-Use context to give every handler access to a request ID or a verified session. Use middleware to apply the same behavior to several routes, such as logging how long each call took. The examples below show how to associate that log entry with a request.
+Pass a `context` function to `defineServer()` to create values once per request. Your middleware and handlers can then read those values from `input.context`. Register middleware with `server.use()` to share behavior across routes, such as logging requests or requiring a signed-in user.
 
-## Request context
+## Create request context
 
-### Give each request an ID
-
-The examples use the [shared contract](/docs/api/core/contracts). The context callback receives an abort `signal` and the matched `route`. Return the values your handlers need; their types are inferred as `input.context`.
+The examples use the [shared contract](/docs/api/core/contracts). The context callback receives an abort `signal` and the matched `route`. TypeScript infers the type of `input.context` from what you return.
 
 ```ts {5}
 import { defineServer } from '@hulla/api/server'
@@ -26,7 +24,7 @@ const server = defineServer(contract, {
 
 This context does not depend on Fetch or another host, so its implementations can be mounted through compatible adapters or called in process. Pass `signal` to cancellable work so downstream operations can stop when the request is cancelled.
 
-### Read a header from a Fetch request
+### Read headers in the context factory
 
 When application logic needs a native request value, create the adapter first and wrap the context factory with `adapter.context()`. This example reads an identity header; middleware and handlers receive the resulting `userId`, not the native `Request`.
 
@@ -48,11 +46,9 @@ const server = defineServer(contract, {
 
 The factory now needs a Fetch request. To run the same code in a worker or a test without Fetch, pass a verified ID into a shared function and keep the header lookup here.
 
-## Authentication middleware
+## Apply middleware to selected routes
 
-### Protect user routes and leave health checks public
-
-A health check should work even when nobody is signed in. Reading a user should require a session. Add the [named error](/docs/api/core/errors#declare-expected-application-failures) to the shared contract first.
+Pass a router to `server.use()` to protect its routes while keeping public endpoints like `health` accessible. First, declare the [authentication error](/docs/api/core/errors#declare-expected-application-failures) the middleware can return.
 
 ```diff
 +import { defineErrors } from '@hulla/api'
@@ -65,7 +61,7 @@ A health check should work even when nobody is signed in. Reading a user should 
 +  errors: { 401: errors.UNAUTHORIZED },
 ```
 
-Back on the server, let the logger continue every request. The session check can return early.
+Define each step with `server.middleware()`. Call `next()` to continue to the next step or return a declared error to stop the request before it reaches the handler.
 
 ```ts {1,6}
 const logRequest = server.middleware(async ({ context, route, next }) => {
@@ -79,7 +75,7 @@ const requireUser = server.middleware(async ({ context, errors, next }) => {
 })
 ```
 
-Both functions use the Fetch-backed `server` above, so `context.userId` is inferred. Returning the declared error skips the remaining middleware and handler. Middleware and handlers may also throw a declared error. See [error handling](/docs/api/core/errors).
+Both functions use the Fetch-backed `server` above, so `context.userId` is inferred. Middleware and handlers may also throw a declared error. See [error handling](/docs/api/core/errors).
 
 Apply middleware while building the implementation:
 
@@ -100,7 +96,7 @@ const implementation = server
   })
 ```
 
-### Try a signed-out request
+### Test an unauthenticated request
 
 Call `health` without a user. The logger runs and you still get `ok`. Now request Ada’s profile. The logger runs again, but `requireUser` returns `UNAUTHORIZED` before `byId` gets to look for Ada.
 

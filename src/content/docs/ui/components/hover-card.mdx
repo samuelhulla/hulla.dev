@@ -6,19 +6,21 @@ description: 'A hover card previews information about a link when someone points
 import CatalogExample from '@/components/docs/catalog/hover-card.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A short author biography can give readers context without interrupting an article. If the panel contains controls people need to reach on a phone, use a [Popover](/docs/ui/components/popover).
+A hover card gives readers a preview of a link without taking them away from the page. For example, hovering over an author’s name or focusing it with the keyboard can reveal a short biography. For controls people need to reach on a phone, use a [Popover](/docs/ui/components/popover).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Leave time for the pointer to move from the author link into the card. Closing immediately on pointer exit makes it difficult to read or select the preview text.
+## Preview linked content
+
+Set `triggerId` on `HoverCard` to the author link’s ID and point the link’s `aria-details` back to the card. Leave enough time for readers to move the pointer into the card to read or select the text.
 
 <CatalogExample />
 
-## Supporting touch
+### Support touch and keyboard users
 
 Keep the author’s name as a working link. The destination should include every detail in the preview so people who tap the link get the same information. A short text hint fits a [Tooltip](/docs/ui/components/tooltip).
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles family="hover-card" extras="" />
 

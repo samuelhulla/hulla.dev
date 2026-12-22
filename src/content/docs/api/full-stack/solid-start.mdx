@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use a route when other clients need to call the API by URL. SolidStart server code in the same process can call the implementation directly. The example starts with a health check and adds a write so you can test both HTTP methods.
+Export the handler from `solidStartAdapter().mount(implementation)` under each HTTP method you need in a catch-all API route. That gives browsers and other apps a URL to call. Within the same process, your server functions can call the implementation directly.
 
-## Serve your first route
+## Mount the API in SolidStart
 
 ### Install the integration
 
@@ -28,7 +28,7 @@ Start with an existing SolidStart v2 application whose `vite.config.ts` already 
 
 The adapter's peer dependency is `@solidjs/start` `^2.0.0`. It does not support the Vinxi event shape from SolidStart v1.
 
-### Read and write through an API route
+### Export handlers by HTTP method
 
 The catch-all route serves both `GET /api/health` and a `POST` that creates a user. SolidStart chooses a method export first. The adapter then uses the rest of the URL to choose the handler.
 
@@ -146,7 +146,7 @@ content-type: application/json
 {"id":"user-1","name":"Ada"}
 ```
 
-## Should the page make another HTTP request?
+## Call the API from a page
 
 For page data, wrap the read in a Solid Router `query()` and consume it with `createAsync()`. Submit edits through a form and an `action()` so the router can revalidate the page.
 
@@ -156,7 +156,7 @@ In server-only code, `inProcessTransport()` can call a local handler directly. U
 
 For a complete transport decision, see [server and browser calls](/docs/api/full-stack/hybrid-rendering).
 
-### Browser and external HTTP calls
+### Use HTTP in the browser
 
 For a call from the browser, create a client that imports only the contract and the Fetch transport.
 
@@ -173,7 +173,7 @@ export const api = createClient(contract, {
 
 An isomorphic HTTP query needs an absolute public origin during SSR because the server's `Request` constructor cannot resolve a relative URL. A server-side HTTP call also does not inherit browser cookies or authorization headers; forward only the credentials the API requires. Configure an absolute `baseUrl` and the required CORS policy for an API on another origin.
 
-### Solid Router query and action
+### Use queries and actions on the server
 
 Use `query()` and `createAsync()` to preload and refresh the list. Use `action()` to submit the form and show pending or failed saves. See SolidStart’s [data fetching](https://docs.solidjs.com/solid-start/v2/building-your-application/data-fetching) and [data mutation](https://docs.solidjs.com/solid-start/v2/building-your-application/data-mutation) guides for deeper cache and invalidation behavior.
 
@@ -255,7 +255,7 @@ The `'use server'` directive makes this query or action a SolidStart server func
 
 A direct call still runs the middleware you registered with `@hulla/api`. It skips SolidStart’s API route and any middleware attached to that route. Use `fetchTransport()` if you depend on those checks.
 
-## Use native API-event context
+## Read the SolidStart request event
 
 Use `adapter.context()` when contract handlers need SolidStart request state. The adapter exposes the native `APIEvent` alongside the matched contract route:
 
@@ -290,6 +290,14 @@ export const server = defineServer(contract, {
 
 Context created with `adapter.context()` is bound to `solid-start`; another adapter or `inProcessTransport()` cannot supply its native event and rejects the implementation.
 
+## Mount only selected routes
+
+A group of routes can have its own catch-all file if it needs separate middleware or a different deployment. In that file, mount a [fragment](/docs/api/core/server-composition) and export just the HTTP methods it supports.
+
+Keep raw SolidStart API routes for endpoints that benefit more from SolidStart's native `Request`/`Response` and event APIs than from a shared contract. For request-wide authentication and logging, use [SolidStart middleware](https://docs.solidjs.com/solid-start/v2/reference/config/solid-start) and translate its locals through the adapter context above.
+
+Next, read [server and browser calls](/docs/api/full-stack/hybrid-rendering) to choose a transport, [context and middleware](/docs/api/core/server-context) for shared contract policy, and [errors](/docs/api/core/errors) for declared application failures.
+
 ## Handle adapter errors
 
 Use `onError` for SolidStart-aware logging or to replace `@hulla/api`'s default response:
@@ -318,11 +326,3 @@ export { handler as GET, handler as POST }
 ```
 
 The hook receives the native event, request, matched contract metadata when available, error phase, and default `Response`. Return a replacement `Response` to customize the result, or `undefined` to keep the default. Model expected application failures as declared contract responses; use this hook for adapter or handler failures.
-
-## Mount only selected routes
-
-A group of routes can have its own catch-all file if it needs separate middleware or a different deployment. In that file, mount a [fragment](/docs/api/core/server-composition) and export just the HTTP methods it supports.
-
-Keep raw SolidStart API routes for endpoints that benefit more from SolidStart's native `Request`/`Response` and event APIs than from a shared contract. For request-wide authentication and logging, use [SolidStart middleware](https://docs.solidjs.com/solid-start/v2/reference/config/solid-start) and translate its locals through the adapter context above.
-
-Next, read [server and browser calls](/docs/api/full-stack/hybrid-rendering) to choose a transport, [context and middleware](/docs/api/core/server-context) for shared contract policy, and [errors](/docs/api/core/errors) for declared application failures.

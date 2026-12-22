@@ -9,11 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it to share route types with a client while keeping your Express middleware. Middleware runs in registration order. For routes that accept JSON, choose where to parse the body before you mount the routes.
+Call `expressAdapter(app).mount(implementation)` after registering the middleware your routes need. For JSON requests, run `app.use(express.json())` first so the adapter can validate the parsed body against the route schema.
 
-The example accepts a new name at `PATCH /api/users/u_123` and returns it with the ID. It doesn’t write to a database.
-
-## Serve your first route
+## Mount the API in Express
 
 ### Install the adapter
 
@@ -28,7 +26,7 @@ The adapter supports Express 4.18 and later, including Express 5.
   }}
 />
 
-### Register the rename route
+### Register middleware and routes
 
 Express needs to parse the JSON before the rename handler can read the new name. With `express.json()` in place, the contract can validate that value separately from the ID in `PATCH /api/users/:id`.
 
@@ -72,10 +70,7 @@ export const implementation = defineServer(contract).implement({
 </CollapsibleContent>
 </Collapsible>
 
-> Register body parsers and request-enriching middleware before `mount()`. Calling
-> `expressAdapter(app)` creates the adapter; `mount()` is the operation that registers routes.
-
-Create the Express app, install its JSON parser, and mount the implementation:
+Install the JSON parser and any middleware that adds request data before you call `mount()`. Express runs middleware in registration order.
 
 ```ts {11}
 // src/server.ts
@@ -95,9 +90,9 @@ app.listen(3000, '127.0.0.1', () => {
 })
 ```
 
-`mount()` returns the same `app`.
+`expressAdapter(app)` creates the adapter. Calling `mount()` registers the routes and returns the same `app`.
 
-### Test the rename route
+### Test a JSON request
 
 Once the server is running, send a request through Express.
 
@@ -112,10 +107,6 @@ The response has status `200`, an `application/json` content type, and this body
 ```json
 { "id": "u_123", "name": "Grace" }
 ```
-
-## Why does a valid name produce a 400?
-
-Check `req.body` just before the route. If it’s empty, first check the JSON parser and the request’s content type. If it contains a name, try an empty string. That should reach schema validation and fail there.
 
 ## Parse request bodies in Express
 
@@ -136,7 +127,10 @@ If a contract route expects a body but no earlier parser supplied one, the adapt
 `invalid-request-body` problem with status `400`. If the request content type does not match the declared
 representation, it returns `unsupported-media-type` with status `415`.
 
-## Scope routes with an Express Router
+> [!TIP] Troubleshoot a 400 response
+> Inspect `req.body` immediately before the route. If it’s empty, check the parser and the request’s content type. If it contains the expected fields, compare their values with the route schema.
+
+## Mount a route group on a Router
 
 Mount an implementation fragment on a `Router` when a route group needs its own Express middleware or prefix:
 
@@ -158,12 +152,12 @@ Express prepends `/account` to the contract paths registered on this router. Onl
 `userFragment` are registered. See [server fragments and composition](/docs/api/core/server-composition) for creating the
 fragment.
 
-## Add Express state to server context
+## Pass Express state to handlers
 
 Use
 `adapter.context()` when handlers need the native Express request, response, or `res.locals`.
 
-```ts {20,33}
+```ts {21,34}
 import { defineServer } from '@hulla/api/server'
 import { expressAdapter } from '@hulla/api-express'
 import express from 'express'
@@ -175,6 +169,7 @@ type Locals = {
 
 const app = express()
 
+app.use(express.json())
 app.use((request, response, next) => {
   response.locals.tenantId = request.header('x-tenant-id') ?? 'public'
   next()

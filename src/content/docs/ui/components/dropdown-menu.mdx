@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/dropdown-menu.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Actions such as Duplicate and Archive belong close to the project they affect. To choose a value that stays in a form, use [Select](/docs/ui/components/select).
+A dropdown menu puts related commands behind one button. In a project list, each row can have its own Actions button for commands like Rename and Archive. To choose a value that stays in a form, use [Select](/docs/ui/components/select).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A menu item acts on the row that opened the menu. Arrow keys move the highlight without running an action, so someone can explore the options and leave with Escape.
+## Group actions for an item
+
+Point the button’s `popovertarget` at the `DropdownMenu` ID. Give each menu a unique ID and run the selected command on that row’s project. Arrow keys move the highlight, and Escape closes the menu without running a command.
 
 <CatalogExample />
 
-## Choosing an action
+### Label the trigger and handle selection
 
 Give the trigger a name that includes the item, such as “Actions for Atlas”. Group related commands. If Delete needs confirmation, close the menu and open a [Dialog](/docs/ui/components/dialog) that names the item.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button typography"
@@ -45,7 +47,7 @@ import DropdownMenuItem from '@/components/dropdown-menu/dropdown-menu-item.astr
 </DropdownMenu>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="DropdownMenu" />
 

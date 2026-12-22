@@ -5,11 +5,11 @@ description: 'A Result can transform a successful value while passing an error t
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Use these methods when a caller needs a different representation of an existing result. A profile page might only need the trimmed name from a user record and a readable message if the lookup failed. Other callers can keep using the full record.
+Use `map()` to change the value in an `Ok` or `mapErr()` to change the error in an `Err`. Both methods return a new result on the same branch, so you can chain them without checking the branch between steps.
 
-## Which callback runs?
+## Transform values with map and mapErr
 
-The lookup can return either a name or an error. You can trim the name with `map` and add context to the error with `mapErr`. Only one callback runs for each lookup.
+A profile page can use `map()` to extract a trimmed name from a user record and `mapErr()` to add context to a failed lookup. Only the callback for the current branch runs.
 
 <Illustration
   kind="branch"
@@ -36,7 +36,7 @@ displayName(2) // Err with 'User 2: Unknown ID'
 
 On the second call, `map` skips the missing user. Only `mapErr` runs. The caller still gets an error and can style the message differently.
 
-## What if the next step can fail?
+## Handle a second operation that can fail
 
 Imagine the record exists but the name contains only spaces. Returning `err` inside `map` gives you an `Ok` containing an `Err`. A caller checking only the outer result will think the name is valid.
 
@@ -53,7 +53,7 @@ function requiredName(id: number): Result<string, Error> {
 
 The [configuration checker](/guides/control/config-checker) uses this pattern to report a file error separately from a bad setting.
 
-## When the callback returns a promise
+## Use asynchronous callbacks
 
 ```ts {2,3}
 const doubled = ok(Promise.resolve(20))

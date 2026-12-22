@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/table.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Comparing plan prices is easier when the values line up in a column. If each item needs a different layout, consider a [Card](/docs/ui/components/card).
+Use a table when several records share the same fields. Placing release durations in one column makes it easy to spot a slow deployment. If each item needs a different layout, consider a [Card](/docs/ui/components/card).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Right-align numbers so the digits are easy to compare. On narrow screens, let the table scroll within its container so readers can still read the surrounding text without panning.
+## Make values easy to compare
+
+Give each record a row and each field a column. Right-align numbers and use the same units throughout a column so readers can compare values at a glance.
 
 <CatalogExample />
 
-## Reading across a row
+### Add a caption and header associations
 
-Describe the dataset in `TableCaption`. Mark column headers with `scope="col"` and row headers with `scope="row"`. Wrap a wide table in `TableContainer` so it can scroll without widening the article.
+Describe the dataset in `TableCaption`. Mark column headers with `scope="col"` and row headers with `scope="row"`. Wrap wide tables in `TableContainer` so readers can scroll across a row without moving the surrounding article.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="table" extras="" />
 
@@ -58,7 +60,7 @@ import TableRow from '@/components/table/table-row.astro'
 </TableContainer>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Table" />
 

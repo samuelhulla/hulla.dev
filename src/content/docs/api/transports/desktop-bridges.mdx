@@ -10,7 +10,7 @@ import AlertIcon from '@/components/alert/alert-icon.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 import { TriangleAlert } from '@lucide/astro'
 
-Use a bridge when a desktop feature needs access to a native API. Electron can transfer a dedicated port. Tauri and Dioxus use a native command to carry each request and its reply.
+Use `@hulla/api-message-port` to call native functionality through a typed client in the web view. The host runs your handlers. How you connect them depends on the desktop framework. Electron can transfer a dedicated port, while Tauri and Dioxus use native commands to carry messages.
 
 The examples build on the `health` contract from [MessagePort](/docs/api/transports/message-port).
 
@@ -37,7 +37,7 @@ The examples build on the `health` contract from [MessagePort](/docs/api/transpo
   </AlertDescription>
 </Alert>
 
-## Choose a helper
+## Connect the web view to the host
 
 | Helper               | Use it when                                                      | Boundary supplied by the application                        |
 | -------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -244,11 +244,11 @@ try {
 
 Each bridge forwards one encoded string unchanged and returns a cleanup function from `subscribe()`. It must preserve ordering. If a custom channel is used, pass the same value to both desktop endpoints, the adapter, and the transport.
 
-## What happens when the window opens again?
+## Reconnect after a window reloads
 
 Close a window during a pending call. Then open it again and send a health check. If the new window waits forever, check that it received a fresh endpoint and that the old listener was removed. Logging the window ID beside each session makes a stale listener easy to spot.
 
-## What should the native relay forward?
+## Forward messages through a native relay
 
 The desktop bridge can encode JSON values, `undefined`, `Uint8Array` and `FormData`, including files. Cycles and objects such as `Date` or `Response` can’t be sent directly. Convert dates with a [codec](/docs/api/core/value-round-trips) first.
 

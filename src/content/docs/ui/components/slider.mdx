@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/slider.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A volume control gives immediate feedback as the handle moves. Pair a slider with a [Number field](/docs/ui/components/number-field) for precise entry.
+Use a slider when people can judge a value as they adjust it, such as volume. Pair it with a [Number field](/docs/ui/components/number-field) when they also need to type an exact value.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A range has two independently adjustable ends. Give each thumb a name such as Minimum price or Maximum price, so keyboard users can tell which end they’re moving.
+## Set the scale and range
+
+Set `min`, `max` and `step` on `Slider` to control the available values. A volume scale from 0 to 100 with a step of 5 moves from 60 to 65 in one increment.
 
 <CatalogExample />
 
-## Showing exact numbers
+### Show precise range values
 
-Label the two handles separately. Keep the [Field](/docs/ui/components/field) output in the same units as the scale. Update the displayed number immediately and defer expensive searches until the user finishes adjusting the filter.
+For a price filter, use `RangeSlider` and label its handles “Minimum price” and “Maximum price”. Update the [Field](/docs/ui/components/field) output as each handle moves, using the same units as the scale. Wait until the user finishes adjusting the filter before running an expensive search.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="slider" extras="field" />
 
@@ -86,7 +88,7 @@ import Slider from '@/components/slider/slider.astro'
 </script>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Slider" />
 

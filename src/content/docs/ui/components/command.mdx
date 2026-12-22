@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/command.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A command palette gives frequent users a shortcut to actions scattered across the app. For actions specific to one row, a [Dropdown menu](/docs/ui/components/dropdown-menu) keeps the target clear.
+Use a command menu to let people search for actions across the app and run them from the keyboard. For actions specific to one row, a [Dropdown menu](/docs/ui/components/dropdown-menu) keeps the target clear.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-After filtering, Enter should run the highlighted match. Clear the active item when the last match disappears so a stale selection can’t run an invisible command.
+## Find an action by keyword
+
+Add `keywords` to a `CommandItem` so a search for “document” can find “New file”. Enter runs the highlighted match. Clear the active item when the last match disappears so Enter can’t run an invisible command.
 
 <CatalogExample />
 
-## Running the chosen action
+### Run the selected command
 
 Map each value to a function. Keep translated labels separate from these IDs. Show `CommandEmpty` for a search with no results. A [Kbd](/docs/ui/components/kbd) hints at a shortcut, which the app must register separately.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="button typography" family="command" extras="" />
 
@@ -64,7 +66,7 @@ import Command from '@/components/command/command.astro'
 </script>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Command" />
 

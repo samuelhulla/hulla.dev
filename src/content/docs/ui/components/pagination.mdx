@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/pagination.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Include the current page and filters in the URL so that Back and shared links restore the same set of results.
+Use pagination to let people move between pages of results or jump to a specific page. Include the current page and filters in the URL so that Back and shared links restore the same search.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-An ellipsis stands for a gap in the page numbers. Keep the current page and its neighbours visible so the next action stays predictable as the gap moves.
+## Link to nearby pages
+
+Wrap each page link in a `PaginationItem` and set `aria-current="page"` on the current link only. Keep the neighbouring page numbers visible and use an ellipsis for gaps. Give the previous and next links accessible names.
 
 <CatalogExample />
 
-## Preserving a search
+### Preserve search filters across pages
 
-Build each link from the current URL and change just the page parameter. Reset to page one when the filters change. Expose one `aria-current="page"` and give previous and next links accessible names.
+Build each link from the current URL and change only the page parameter. Reset to page one when the filters change so a shorter result set doesn’t leave someone on an empty page.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="pagination" extras="" />
 
@@ -56,7 +58,7 @@ import Pagination from '@/components/pagination/pagination.astro'
 </Pagination>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Pagination" />
 

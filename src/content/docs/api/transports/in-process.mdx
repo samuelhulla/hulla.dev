@@ -3,7 +3,9 @@ title: Same-process calls
 description: 'The in-process transport calls your API implementation directly when the client and server run in the same JavaScript process.'
 ---
 
-Use it in tests or in a server-rendered page that can import the implementation. Validation and middleware still run. Because there’s no HTTP request, use a separate HTTP test to check routing and headers.
+Pass `inProcessTransport(implementation)` to `createClient()` in tests or server-rendered pages that can import the implementation. You can run your handlers, validation and middleware without starting an HTTP server.
+
+## Create a local client
 
 This example uses the server from [Build a task API](/guides/api/quick-start). Keep the client in a server-only module.
 
@@ -24,12 +26,12 @@ const result = await api.createTask({
 console.log(result.body.title) // Write the quick start
 ```
 
-## What did the test skip?
+## Test validation and middleware
 
-Try an empty title to exercise validation. Then change the URL you would use in a browser. The URL change can’t affect this test because the local client selects a handler by its contract key.
+An empty title still fails validation. The local client selects a handler by contract key, so changes to the HTTP path or headers need a separate HTTP test.
 
 A local call can also hide a JSON mistake. A `Date` in a type-only body can arrive intact here and turn into a string over HTTP. [Use a codec](/docs/api/core/value-round-trips) when both callers need a date and [test the Fetch handler](/docs/api/transports/fetch) to check the HTTP version.
 
-## Keep it server-only
+## Keep the implementation out of the browser
 
 Importing this client also imports the implementation. In a [server-rendered app](/docs/api/full-stack/hybrid-rendering), give the browser a separate client that imports only the contract and its transport.

@@ -1,6 +1,6 @@
 ---
 title: 'Build a template downloader'
-description: 'A project generator can reuse one downloaded template to create several independent projects. This guide builds a Bun script with @hulla/gittar.'
+description: 'Use @hulla/gittar to download a repository once and start independent projects from the same template.'
 tutorial:
   outcome: A Bun script that downloads a repository, reports its files, and reuses the cached copy.
   prerequisites:
@@ -10,11 +10,11 @@ tutorial:
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-You’ll download a repository snapshot to the local [cache](/docs/gittar/caching) and copy its files into two project directories. After editing the first copy, you can check that the second still matches the original template.
+A project generator needs a clean template every time it runs. With `@hulla/gittar`, you can keep a repository snapshot in a local [cache](/docs/gittar/caching) and give each project its own editable copy. You’ll change the first project’s README, then create a second project to verify that it still starts with the original files.
 
 ## 1. Create the project
 
-In an empty directory, initialize a package:
+Initialize a package in an empty directory.
 
 <DocsPackageManagerCommand
   commands={{
@@ -25,7 +25,7 @@ In an empty directory, initialize a package:
   }}
 />
 
-Install the downloader:
+Install `@hulla/gittar`.
 
 <DocsPackageManagerCommand
   commands={{
@@ -36,9 +36,9 @@ Install the downloader:
   }}
 />
 
-## 2. Copy the repository
+## 2. Copy a repository into a project
 
-Create `download.ts` at the project root. Keeping the cache in this project makes it easy to inspect the two directories:
+Create `download.ts` at the project root. Keep the snapshot under `.cache/gittar` and use the first command-line argument as the destination, defaulting to `downloaded-template`.
 
 ```ts filename="download.ts" {4}
 import gittar from '@hulla/gittar'
@@ -55,20 +55,20 @@ console.log(snapshot.fromCache ? 'Used cache' : 'Downloaded')
 console.log(`Copied ${snapshot.files.length} files to ${snapshot.outDir}`)
 ```
 
-`url` selects the repository. `branch` accepts a [tag or commit](/docs/gittar/caching#select-a-branch-tag-or-commit) too. Pinning the tag gives both projects the same starting files. `outDir` keeps the editable copy separate from the [cache](/docs/gittar/caching).
+`url` selects the repository. `branch` accepts a [tag or commit](/docs/gittar/caching#pin-a-branch-tag-or-commit) too. Pinning the tag gives both projects the same starting files. `outDir` keeps the editable copy separate from the [cache](/docs/gittar/caching).
 
 > [!WARNING] Choose an empty destination
 > Copying uses `cp -R` and can replace files with matching names. Use a new directory for this tutorial. Repeated copies don't remove files that disappeared upstream.
 
-## 3. Run it twice
+## 3. Reuse the cached download
 
-Run the script with Bun, even if you used another package manager to install it:
+Use Bun to run the script, even if you installed the package with another package manager.
 
 ```sh
 bun download.ts
 ```
 
-The first run prints `Downloaded` and a file count. Open `downloaded-template/package.json`: it should name `@hulla/gittar`. The cache directory contains the full extracted repository and its metadata.
+The first run prints `Downloaded` and a file count. Check that `downloaded-template/package.json` names `@hulla/gittar`. The cache directory contains the full extracted repository and its metadata.
 
 Add a line to the copied README and save it. Now ask for a second copy in a new directory.
 
@@ -76,11 +76,14 @@ Add a line to the copied README and save it. Now ask for a second copy in a new 
 bun download.ts second-project
 ```
 
-Open `second-project/README.md`. Your extra line should appear only in the first project. With the snapshot intact, the second run prints `Used cache`. The default policy still contacts the remote to check the commit; a cache hit doesn't mean an offline run.
+Open `second-project/README.md`. Your extra line should appear only in the first project. With the snapshot intact, the second run prints `Used cache`.
 
-## 4. Change the policy
+> [!NOTE] A cache hit can still involve a network request
+> The default policy checks the remote commit before reusing a snapshot.
 
-Add this property to the same config object when you want to reuse the local snapshot without a remote freshness check:
+## 4. Choose when to refresh the cache
+
+To skip the remote check when a local snapshot exists, add this property to the same config object.
 
 ```ts
 update: 'never',
@@ -88,10 +91,10 @@ update: 'never',
 
 Run `bun download.ts offline-copy` with a fresh destination. It uses the existing cache. On a fresh machine, `never` still downloads because no snapshot exists yet.
 
-## 5. Find the files it’s safe to edit
+## 5. Edit the project copy
 
 Open the README in the cache and the one in `second-project`. Change only the project copy and run the script with one more unused destination. The edit shouldn’t follow you.
 
-Now imagine the edit had landed in the cache. With `update: 'never'` every new project could inherit it. Switch to `'always'` for a fresh download if you need to restore the snapshot.
+An edit to the cached README could appear in every new project when you use `update: 'never'`. Switch to `'always'` for a fresh download if you need to restore the snapshot.
 
 For a project someone has already edited, [stage the next version and compare it first](/guides/gittar/review).

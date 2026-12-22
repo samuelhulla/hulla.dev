@@ -1,6 +1,6 @@
 ---
 title: 'Install your first component'
-description: 'Installing a component with the hulla CLI adds its source to your app. This guide sets up the registry in an Astro project and renders a Button.'
+description: 'Use the hulla CLI to copy a Button into an Astro project, check its dependencies, and render it on a page.'
 tutorial:
   outcome: Open /button and see a button imported from your own source tree.
   prerequisites:
@@ -8,11 +8,13 @@ tutorial:
     - title: An Astro application with its dependencies installed.
 ---
 
-The registry is a collection of component files for several frameworks. You’ll select a specific revision so another developer can install the same code. Start in the directory containing your Astro app’s `package.json`.
+The hulla CLI copies component source from a registry into your app. You can import the Button like any other local Astro component and edit it in your own repository. Pinning the registry revision lets teammates install the same starting files.
+
+Run the commands from the directory containing your Astro app’s `package.json`.
 
 ## 1. Install the CLI
 
-Install the CLI as a development dependency in the application. The exact version pin keeps team members and CI on the same CLI release; the `hulla` CLI itself requires Bun at runtime.
+Install the CLI as a development dependency. Pin the version so developers and CI use the same release. The `hulla` CLI requires Bun at runtime.
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
@@ -36,13 +38,13 @@ Look for `hulla v0.5.2`. If you see another version, check which project directo
 
 ## 2. Initialize project settings
 
-From the project root, create `.hulla/hulla.json`. The `--yes` flag accepts confirmations and prevents prompts; for this initialization, the CLI detects the package manager and records its package scripts.
+Run `hulla init --yes` to create `.hulla/hulla.json` without prompts. The CLI detects your package manager and records the commands it uses to manage packages.
 
 ```sh
 hulla init --yes
 ```
 
-In a workspace, initialization can inherit its package manager from the containing declared workspace. See [package-manager detection](/docs/cli/configuration#package-managers-in-workspaces).
+If the app belongs to a declared workspace, the CLI can inherit the workspace’s package manager. See [package-manager detection](/docs/cli/configuration#package-managers-in-workspaces).
 
 Open `.hulla/hulla.json` and check that `cli.scripts.add` matches the package manager you use. Commit this file so local development and automation use the same choices.
 
@@ -51,7 +53,7 @@ Open `.hulla/hulla.json` and check that `cli.scripts.add` matches the package ma
 Pin the registry to the same release as this guide. Review the proposed paths before accepting them. The CLI saves them in `.hulla/ui.json` and reuses them when you add a component.
 
 > [!TIP] Already using Tailwind?
-> Check the proposed changes to `astro.config.mjs`. If you import the Vite plugin as `tw`, keep a single `tw()` call in `vite.plugins`. The CLI can add an extra `tailwindcss()` call when the import uses a different name. [See the configuration example](/docs/cli/ui#configure-the-ui-install).
+> Check the proposed changes to `astro.config.mjs`. If you import the Vite plugin as `tw`, keep a single `tw()` call in `vite.plugins`. The CLI can add an extra `tailwindcss()` call when the import uses a different name. [See the configuration example](/docs/cli/ui#configure-the-registry).
 
 ```sh
 hulla ui init --framework astro --source https://github.com/hulladev/ui/tree/v0.2.3/generated
@@ -59,15 +61,15 @@ hulla ui list button
 hulla ui add button
 ```
 
-The first command pins the registry files. The second should list `button`. The last copies the component. If setup suggests an [agent skill](/docs/cli/agent-skills), you can skip it and carry on.
+After initialization, check that `hulla ui list button` lists `button` before copying it with `hulla ui add button`. If setup suggests an [agent skill](/docs/cli/agent-skills), you can skip it.
 
-Check the recorded UI paths, package entrypoints and peers before using the component:
+Check the recorded UI paths, package entrypoints, and peer dependencies.
 
 ```sh
 hulla ui --check
 ```
 
-A successful check returns exit code 0. Continue running the app's own build and type checks; [integration diagnostics](/docs/cli/reference#check-installed-integrations) do not render components or test connectivity.
+A successful check returns exit code 0. Keep running the app’s own build and type checks too. The CLI’s [integration diagnostics](/docs/cli/reference#check-installed-integrations) do not render components or test connectivity.
 
 ## 4. Put the component on a page
 

@@ -5,13 +5,13 @@ description: 'The cache stores downloaded repository snapshots. The output direc
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Use `subpath` to copy only one folder from a template. Set `update` to control when gittar checks for a newer snapshot. For a repeatable build, choose a specific commit so the requested files stay the same even if a branch moves.
+Set `outDir` to give each project its own editable copy of a template. By default, `@hulla/gittar` checks the remote commit before reusing a cached snapshot. Change that policy with `update` or pin a commit to reproduce the same build.
 
 These examples use the imports from the [template downloader](/guides/gittar/quick-start).
 
 ## Copy a folder
 
-Set `subpath` to a directory relative to the repository root. For this repository, `src` exists:
+Set `subpath` to a directory relative to the repository root. `@hulla/gittar` caches the whole repository and copies the contents of that directory into `outDir`.
 
 ```ts filename="download.ts" {4,6}
 const snapshot = await gittar({
@@ -23,7 +23,7 @@ const snapshot = await gittar({
 })
 ```
 
-After a successful run the two directories look like this. Notice where `index.ts` lands.
+With `subpath: 'src'`, `src/index.ts` lands directly in `downloaded-source`. Here are the relevant files in each directory.
 
 ```text
 .cache/gittar/master/      downloaded-source/
@@ -32,13 +32,12 @@ After a successful run the two directories look like this. Notice where `index.t
     └── index.ts
 ```
 
-The tree shows just the relevant files. `subpath` limits the copy. The download still includes the whole repository.
-
-If you omit `outDir`, the returned paths point into the cache. Editing those files changes the snapshot future calls will reuse.
+> [!NOTE] Editing cached files
+> If you omit `outDir`, the returned paths point into the cache. Changes you make there affect future copies.
 
 ## Decide when to check the remote
 
-Choose `commit` for a moving branch when checking the remote is cheaper than downloading the archive. Choose `never` when a previously cached revision is acceptable. Choose `always` when you need a fresh archive on every run.
+Keep the default `commit` policy to follow a moving branch without downloading the archive every time. Use `never` if an older snapshot is acceptable, or `always` if you need a fresh archive on every run.
 
 <Illustration
   kind="cache"
@@ -48,9 +47,10 @@ Choose `commit` for a moving branch when checking the remote is cheaper than dow
 
 Suppose you cached `main` yesterday and lose your connection today. With `commit`, a failed lookup can reuse yesterday’s files if the metadata identifies the same revision. Switching to `release` while offline fails because the cache describes a different ref.
 
-Even `never` can use the network on a cache miss. If your tool must work offline, prepare the requested snapshot before disconnecting.
+> [!NOTE] Working offline
+> All three policies download the archive on a cache miss. Cache the exact revision you need before disconnecting and set `update: 'never'` to skip the remote check.
 
-To require a download on every call, set `update: 'always'`:
+Set `update: 'always'` to force a fresh download.
 
 ```ts filename="download.ts" {4}
 const snapshot = await gittar({
@@ -61,11 +61,17 @@ const snapshot = await gittar({
 })
 ```
 
-`always` still writes the downloaded snapshot and metadata to the cache for later reuse. It bypasses cache reads rather than disabling cache storage.
+`always` skips cache reads but still saves the new snapshot and its metadata for later calls.
 
-### Select a branch, tag or commit
+<span
+  id="select-a-branch-tag-or-commit"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-The `branch` option accepts branch names, lightweight or annotated tag names, and full 40-character commit SHAs. For example, download a tagged revision:
+### Pin a branch, tag or commit
+
+The `branch` option accepts branch names, lightweight or annotated tag names, and full 40-character commit SHAs. To copy a release, pass its tag name.
 
 ```ts filename="download.ts"
 const snapshot = await gittar({
@@ -75,21 +81,27 @@ const snapshot = await gittar({
 })
 ```
 
-A branch takes precedence when a branch and tag share a name. Use `refs/tags/v0.0.7` to select the tag explicitly. The archive is downloaded by the resolved commit SHA, while `snapshot.branch` retains the requested ref name. A full SHA identifies its commit directly.
+A branch takes precedence over a tag with the same name. Use `refs/tags/v0.0.7` to select the tag explicitly. `@hulla/gittar` downloads the archive by its resolved commit SHA and keeps the requested name in `snapshot.branch`. A full SHA identifies the commit directly.
+
+An explicit `branch` disables the fallback from `main` to `master`. A tree URL can specify a branch and subpath, but explicit options take priority. For a ref containing `/`, use `branch` because the parser reads only the first segment after `tree/` as the ref.
 
 ### Keep refs in separate caches
 
-The default location is `~/.cache/hulla/gittar/{owner}/{repo}`. It does not encode the host or ref. Revision checks do not create separate storage, and switching refs replaces the directory's contents. Give different hosts, independently retained snapshots, or concurrent downloads their own `cacheDir`:
+The default cache path, `~/.cache/hulla/gittar/{owner}/{repo}`, omits the host and ref. Switching refs replaces the directory’s contents. Set a distinct `cacheDir` for each host or ref you need to keep, and use separate directories for concurrent downloads.
 
 ```ts
 cacheDir: resolve('.cache/gittar/github-hulladev-gittar-master'),
 ```
 
-An explicit `branch` prevents the `main` → `master` download fallback. A tree URL can also specify a branch and subpath; an explicit config value takes priority. Prefer the config fields when a ref contains `/`, since tree URLs treat the next path segment as the ref.
+<span
+  id="handle-failures-at-the-tool-boundary"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-## Handle failures at the tool boundary
+## Handle download and copy errors
 
-Wrap the download when you need a useful CLI error. The [exported error classes](/docs/gittar/reference#errors) distinguish URL/download failures from filesystem failures:
+In a CLI, catch the [exported error classes](/docs/gittar/reference#download-and-parsing-errors) so you can tell users whether to check the repository URL and network or their local filesystem.
 
 ```ts
 import { FSError, URLError } from '@hulla/gittar'
@@ -105,6 +117,6 @@ try {
 }
 ```
 
-## What if the starter changes?
+## Review upstream changes before copying
 
 Refreshing the cache updates the source for the next copy. It won’t merge new files into an existing project or remove files that disappeared upstream. If the destination contains user edits, [stage the new snapshot separately](/guides/gittar/review) and review the diff before copying anything.

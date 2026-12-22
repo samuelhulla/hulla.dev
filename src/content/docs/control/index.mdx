@@ -3,7 +3,7 @@ title: '@hulla/control'
 description: '@hulla/control is a TypeScript library for handling errors as return values. A Result contains either a successful value or a reason an operation failed.'
 ---
 
-Use a [Result](/docs/control/results) when callers need to decide how to recover from an expected failure. The function can report what happened without having to know where its output will be displayed.
+Return `ok(value)` for success and `err(reason)` for an expected failure. The [Result](/docs/control/results) type makes both outcomes visible to callers, so each caller can choose how to recover.
 
 <span
   id="handling-a-missing-title"
@@ -11,9 +11,7 @@ Use a [Result](/docs/control/results) when callers need to decide how to recover
   aria-hidden="true"
 />
 
-## Handle a missing title
-
-### Return a result from the lookup
+## Return a result
 
 For example, a catalog can show a placeholder when a title is missing. A print job needs to stop so it doesn’t produce a blank cover. Both can call the same lookup function.
 
@@ -25,7 +23,15 @@ function findTitle(id: string): Result<string, Error> {
 }
 ```
 
-### Choose a fallback title
+## Choose how to handle a result
+
+If you’re rendering one title, [`match()`](/docs/control/results#match-when-both-branches-produce-one-value) lets both branches produce a string. If a failed lookup should stop the import, [check `isErr()`](/docs/control/results#narrow-when-the-branches-need-different-work) and return early.
+
+When another function still needs the result, [watch which callback runs](/docs/control/chaining#try-branch) with `map()` and `mapErr()`. You can format a title or translate an error and keep the two cases distinct.
+
+If you’re starting with a library that throws or rejects a promise, [wrap the call with `tcf()`](/docs/control/attempts). Await an asynchronous call before checking the result.
+
+### Provide a fallback with match
 
 A catalog still needs a label for every entry. Both callbacks passed to `match` return a string, so the view can render the result directly.
 
@@ -36,7 +42,7 @@ const label = findTitle('missing').match(
 )
 ```
 
-### Stop the print job
+### Stop early with isErr
 
 Printing a placeholder would waste a cover. The same lookup can stop the job before the printer receives anything.
 
@@ -50,11 +56,3 @@ function printCover(id: string, print: (title: string) => void) {
 ```
 
 The [command-line guide](/guides/control/quick-start) shows how to include the missing ID in the error. For a batch job, you can [apply this check once per row](/guides/control/import-lines) and keep the successes.
-
-## Choose how to consume the result
-
-If you’re rendering one title, [`match()`](/docs/control/results#match-when-both-branches-produce-one-value) lets both branches produce a string. If a failed lookup should stop the import, [check `isErr()`](/docs/control/results#narrow-when-the-branches-need-different-work) and return early.
-
-When another function still needs the result, [watch which callback runs](/docs/control/chaining#try-branch) with `map()` and `mapErr()`. You can format a title or translate an error and keep the two cases distinct.
-
-If you’re starting with a library that throws or rejects a promise, [wrap the call with `tcf()`](/docs/control/attempts). Await an asynchronous call before checking the result.

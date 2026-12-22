@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/tooltip.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A hint can explain an icon button that already has an accessible name. For help that includes a link or another action, use a [Popover](/docs/ui/components/popover).
+Use a tooltip for optional context, such as what happens when someone archives a release. Keep required instructions visible beside the control. For help that includes a link or form, use a [Popover](/docs/ui/components/popover).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Hover and keyboard focus should reveal the same hint. Escape lets someone clear it without moving focus, which matters if the hint covers a nearby control.
+## Connect a hint to its control
+
+Set `triggerId` on `Tooltip` to the control’s ID. Point the control’s `aria-describedby` at the tooltip’s ID so screen readers can announce the hint with the control.
 
 <CatalogExample />
 
-## What belongs in a hint
+### Give the trigger an accessible name
 
-Use `aria-describedby` to point at the explanation. Keep required instructions visible beside the field. For a link, a form or anything else that needs focus, use [Popover](/docs/ui/components/popover).
+Give an icon button its own accessible name, such as “Archive”. Use the hint to add detail about where the item will go. Hovering and focusing the button should reveal the same hint, and Escape should dismiss it without moving focus.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="tooltip" extras="button" />
 
@@ -39,7 +41,7 @@ import Tooltip from '@/components/tooltip/tooltip.astro'
 </Tooltip>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Tooltip" />
 

@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/calendar.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-For a hotel booking, seeing which weekdays surround a stay helps people choose dates. A compact [Date picker](/docs/ui/components/date-picker) works better when most people already know the day.
+Use a calendar when people need to see nearby dates as they choose a day or a range. For example, guests booking a hotel can see which dates fall on a weekend. A compact [Date picker](/docs/ui/components/date-picker) works well when they already know the day.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-In a range, the first selection is only a starting point. Wait for a second date before quoting a price, and keep the start date when the reader moves to another month.
+## Select a date range
+
+Set `selectionMode="range"` so the first selection marks the start of the stay. Keep that date selected as guests move between months. Wait for the second date before calculating the length and price of the stay.
 
 <CatalogExample />
 
-## Working with dates
+### Preserve calendar dates across time zones
 
-Keep a calendar day as a date string until you know its time zone. In range mode, let the user choose the second date before calculating the length of the stay. For a compact form, [Date picker](/docs/ui/components/date-picker) puts the calendar behind a trigger.
+Keep each calendar day as a date string such as `2026-07-30` until you know which time zone to use. Pass a range to `defaultValue` with a `start` and an `end`. For compact forms, [Date picker](/docs/ui/components/date-picker) puts the calendar behind a trigger.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="calendar" extras="" />
 
@@ -36,7 +38,7 @@ import Calendar from '@/components/calendar/calendar.astro'
 />
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Calendar" />
 

@@ -8,11 +8,9 @@ tutorial:
       href: /docs/db/installation#sqlite-on-a-device-or-server
 ---
 
-In this example, a cashier adds orders and a baker watches the queue on the same laptop. You’ll open the file twice to check that a subscription sees changes made through a different connection.
+A cashier adds an order in one window and a baker watches the queue in another. Both run on the same laptop. Open `bakery.sqlite` twice in one script to simulate the two windows, then subscribe to the ticket list on the baker’s connection.
 
-A write through the same connection can notify a subscriber directly. A second connection can commit without calling any of the first window’s code. The reader checks SQLite’s data version periodically to discover these changes.
-
-The test below checks the ID of a newly inserted ticket. Checking the number of callbacks would be unreliable because the reader can see several writes in one update.
+A connection can notify its own subscribers when it writes. To discover writes from the cashier’s connection, the baker’s connection periodically checks SQLite’s data version. Several orders can arrive between checks, so verify that the baker sees the new ticket ID instead of counting updates.
 
 ## 1. Open two connections to the same file
 
@@ -33,11 +31,11 @@ await baker.ready()
 const cashier = sqlite(file)
 ```
 
-Only the baker provisions storage. Waiting for `ready()` prevents the cashier from racing the first table creation.
+The baker’s connection creates the table. Wait for `ready()` before opening the cashier’s connection so both can use the table immediately.
 
-## 2. Wait for a baseline
+## 2. Wait for the first query result
 
-An initial subscription result might already include a write made during setup. Read the initial IDs first. Then listen for one new ID. That makes the check repeatable even when yesterday’s tickets are still in the file.
+Save the IDs already on disk in `seen` and wait for the first subscription result before placing the order. The `listening` promise tells the cashier when to start. The `arrived` promise gives you the first ticket ID missing from `seen`.
 
 ```ts filename="bakery.ts" {4}
 const seen = new Set((await baker.functions.list()).map((row) => row.id))
@@ -56,9 +54,9 @@ const stop = baker.functions.list.subscribe((snapshot) => {
 })
 ```
 
-## 3. Check what the baker sees
+## 3. Verify that both connections see the write
 
-A successful insert proves the cashier saved the ticket. Compare the ID with the baker’s next update to prove the other half. Put a deadline on the check so a broken subscription can’t leave your terminal waiting forever.
+Compare the ID returned by the insert with the ID the baker sees. Give the subscription five seconds to deliver the update so a missing notification produces a clear failure.
 
 ```ts filename="bakery.ts" {9}
 const timeout = setTimeout(() => {
@@ -83,10 +81,10 @@ try {
 
 Run `bun bakery.ts` twice. Both runs should print `On the board: Two rye loaves`. This check assumes a single cashier. In a busy shop, track every new ID until the expected one arrives.
 
-## 4. Point the cashier at the wrong file
+## 4. Compare connections to separate files
 
 Change the cashier line to `sqlite.initialize({ ...file, filename: 'other.sqlite' })`. The insert still succeeds. The baker now times out because the two windows watch different files.
 
 Restore the original filename and run the script again. The baseline includes the tickets already on disk, so the next successful run must observe a new ID. Matching only the text “Two rye loaves” would let a stale result pass.
 
-If both windows use the same filename and the test still times out, check their working directories. Relative paths can point to different files. Use the same [absolute path on both connections](/docs/db/sqlite#watch-a-file-shared-by-two-connections) to rule that out.
+If both windows use the same filename and the test still times out, check their working directories. Relative paths can point to different files. Use the same [absolute path on both connections](/docs/db/sqlite#watch-a-shared-database-file) to rule that out.

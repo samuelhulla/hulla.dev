@@ -5,15 +5,11 @@ description: '@hulla/args is a TypeScript library for reading command-line argum
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Describe the arguments your command accepts, then pass the user’s input to `parse()`. The result tells you which arguments were present. You can also attach a schema to convert or validate the input.
+Define the inputs your command accepts with `parser()`, then call `parse()` with the words from the command line. Each argument has a record that tells you whether the user supplied it, what they typed and which value your program can use.
 
-## Parsing a number
+## Parse an option
 
-A label printer needs a positive number of copies. The terminal passes `--count 2` as two strings. The parser can turn the second string into a number before the printer starts.
-
-If someone omits `--count`, a printer can use its usual setting. If they type an invalid count, a fallback could print the wrong number of labels. Keep the two cases separate by checking whether the option was present.
-
-### What does the parser return?
+Use `option()` for a named value like `--count 2`. Command-line values arrive as text, so attach a Zod schema if you want to check and convert the input. Here the schema accepts positive whole numbers.
 
 ```ts {7}
 import { option, parser } from '@hulla/args'
@@ -32,13 +28,13 @@ console.log(count.raw, count.value) // '--count 2', 2
 
 [An option](/docs/args/arguments) consumes the word after its name. The schema turns that word into a number. With no `--count`, `count.detected` is false and [the schema never runs](/docs/args/validation#try-port). That’s where you can [look up the printer’s saved preference](/guides/args/labels).
 
-## Inspect a command in the terminal
+## Try flags and options in the terminal
 
 The `preview` command accepts a project name, an optional port and an `--open` flag. Run `storefront` on its own, then try `storefront --port=`. The second command supplies the option but leaves its value empty. Checking `port.detected` keeps that mistake from silently selecting the default.
 
 <PackageDemoFrame kind="args" class="my-8" />
 
-## Commands and subcommands
+## Group actions with commands
 
 For `labels print` and `labels preview`, [declare two commands](/docs/args/commands) and check which one matched.
 

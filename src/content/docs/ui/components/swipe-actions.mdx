@@ -6,19 +6,21 @@ description: 'Swipe actions let someone reveal controls by swiping a row in a Re
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Swiping is a shortcut for a frequent action like archiving a conversation. Keep the same action available through a visible menu for people who can’t use the gesture.
+Use swipe actions for frequent tasks such as archiving an item without opening its detail screen. Keep the Actions button visible so people can reach the same controls without swiping.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A short swipe can reveal the actions without committing one. Test diagonal movement on a device so scrolling a long conversation list won’t trigger an accidental archive.
+## Reveal actions with a swipe
+
+Swipe left to reveal Archive and right to close the row. Only pressing the button archives the item. Test diagonal gestures on a device to check that scrolling the list leaves each row in place.
 
 <NativeExample name="SwipeActions" />
 
-## Recovering a row
+### Restore a row after a failed action
 
-Offer an accessible action for people who can’t swipe. Keep a stable row key while a request runs and restore the row if it fails. For reversible actions, offer Undo in a [Toast](/docs/ui/components/toast).
+Keep the row’s key stable while the request runs and restore the row if it fails. For reversible actions, offer Undo in a [Toast](/docs/ui/components/toast).
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button typography"
@@ -26,7 +28,7 @@ Offer an accessible action for people who can’t swipe. Keep a stable row key w
   extras=""
 />
 
-### React Native
+### React Native example
 
 Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
 

@@ -1,6 +1,6 @@
 ---
 title: 'Build a reading counter'
-description: 'Astro can add interactivity to a page with a small browser script. This guide uses a Card and two Buttons from @hulla/ui to build a reading counter.'
+description: 'Build an Astro reading counter with a Card and two Buttons from @hulla/ui. Support keyboard controls and announce count changes to screen readers.'
 tutorial:
   outcome: Count pages in a reading session and reset the count from the keyboard.
   prerequisites:
@@ -11,9 +11,9 @@ tutorial:
 
 import ReadingCounter from '@/components/docs/ReadingCounter.astro'
 
-The buttons change the page count without reloading the document. You’ll use standard click events so the controls work from the keyboard, and a status message so assistive technology can announce the count.
+Use **Read a page** to count pages in a chapter and **Reset** to start the next one. Astro renders the Card and both Buttons. A small browser script updates the count in place, and a status region lets screen readers announce the change.
 
-Try the finished counter. Add two pages, then press Tab to reach **Reset** and Enter to start over.
+Try it here. Add two pages, then press Tab to reach **Reset** and Enter to start over.
 
 <ReadingCounter />
 
@@ -33,7 +33,7 @@ Make sure your layout imports the generated stylesheet, for example `import '../
 
 ## 2. Lay out the card
 
-Create `src/pages/reading.astro`. Import the installed parts and your app's layout; adjust the layout import to match your project:
+Create `src/pages/reading.astro`. Import the installed components and adjust the layout import to match your project.
 
 ```astro filename="src/pages/reading.astro"
 ---
@@ -47,7 +47,7 @@ import CardContent from '@/components/card/card-content.astro'
 ---
 ```
 
-Append the page markup below the closing `---` in the same file:
+Append the page markup below the closing `---` in the same file.
 
 ```astro filename="src/pages/reading.astro"
 <Layout>
@@ -74,11 +74,11 @@ Append the page markup below the closing `---` in the same file:
 </Layout>
 ```
 
-Open `/reading` now. You should see a count of zero and two buttons. The outline variant makes Reset quieter than the action you repeat. Neither button changes the count yet.
+Start your development server and open `/reading`. You should see a count of zero and two buttons. The outline variant gives **Reset** less emphasis than **Read a page**. Neither button changes the count yet.
 
-## 3. Make the buttons work
+## 3. Connect the buttons to the counter
 
-Append this script after `</Layout>`. Astro bundles a normal `<script>`; a React or Solid island isn't needed for these two listeners.
+Append this script after `</Layout>`. Astro bundles a standard `<script>`, so you can attach both listeners without adding a React or Solid island.
 
 ```astro filename="src/pages/reading.astro" {5}
 <script>
@@ -99,11 +99,11 @@ Append this script after `</Layout>`. Astro bundles a normal `<script>`; a React
 </script>
 ```
 
-The status region announces changes to assistive technology. The native buttons already support keyboard activation and focus styling; your script only changes the count.
+The Buttons render native buttons, so keyboard activation and pointer clicks trigger the same listeners. The component provides focus styling. Updating the text inside `role="status"` lets screen readers announce the new count while focus stays on the button.
 
-## 4. Try the finished page
+## 4. Test keyboard controls and announcements
 
-Start your app with its usual development command, then open `/reading`:
+With your development server running, open `/reading` and check the counter.
 
 1. Click **Read a page** twice. The count becomes `2`.
 2. Tab to **Reset** and press Enter. The count returns to `0`.
@@ -114,6 +114,6 @@ Start your app with its usual development command, then open `/reading`:
 
 Continue with [Composition and themes](/docs/ui/composition) to change the page without overriding component states. Use the [component guide](/docs/ui/components) to choose the next primitive.
 
-## What if a focused button disappears?
+### Handle focus when a button disappears
 
 [Keep keyboard focus in a reading queue](/guides/ui/reading-queue). Remove the current book, announce what changed and give focus a useful place to land.

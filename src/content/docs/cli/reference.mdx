@@ -3,9 +3,9 @@ title: 'Flags and diagnostics'
 description: 'The hulla CLI reads your project configuration from the directory where you run the command. Use hulla doctor to check what it found.'
 ---
 
-Install the `hulla` npm package in an environment with Bun. For the full set of flags accepted by one command, see [command help](/docs/cli/exports). To troubleshoot an installation, start with `hulla doctor` in the app directory.
+With Bun and the `hulla` npm package installed, run commands from your app directory or pass `--cwd` to select a project. Use `hulla --help` to browse commands or look up a specific flag in [command help](/docs/cli/exports).
 
-## Commands and aliases
+## Choose a command
 
 Run `hulla --version` to check which release is on your path. If you’re following a guide written for another version, check the installed command’s help before copying flags.
 
@@ -13,11 +13,11 @@ Run `hulla --version` to check which release is on your path. If you’re follow
 hulla --help
 ```
 
-### Choose the right install command
+### Install a dependency or copy component source
 
 `hulla install` adds a package to your dependencies. Its aliases are `hulla i` and `hulla add`. For example, `hulla add @hulla/style` installs the styling library.
 
-`hulla ui add` copies component source into your project. This extra `ui` matters. Run the command without names to choose components interactively, or pass several names to copy them together.
+`hulla ui add` copies component source into your project. Run the command without names to choose components interactively, or pass several names to copy them together.
 
 ```sh
 hulla ui add
@@ -25,7 +25,7 @@ hulla ui add
 
 The [component installer](/docs/cli/ui) can configure itself on first use. To review the source and destination first, run `hulla ui init`. The top-level `hulla init` configures the CLI itself.
 
-### Check the registry and the project
+### Inspect the registry and project
 
 Run `hulla ui list` to see what’s available from your source. The aliases `hulla ui ls` and `hulla ui search` accept the same filters.
 
@@ -66,7 +66,7 @@ hulla db migrate db/server.ts --check --cwd apps/server
 
 `hulla db --check` checks the local integration. `hulla db migrate --check` previews a schema migration. See the [database development workflow](/docs/db/code-generation#run-the-watcher-alongside-your-app).
 
-### Command help
+### Find command help
 
 Use `--help` or `-h` on any command to see its usage,
 aliases, subcommands, arguments, and options:
@@ -103,7 +103,7 @@ hulla ui add button --framework astro --cwd '<app-path>' --yes
 
 These commands target the same app. Use a distinct `--project-config` when an API command also needs `--config` for generation.
 
-### UI setup options
+## UI setup options
 
 These options work on `hulla ui init` and `hulla ui add`, or before the subcommand on `hulla ui`:
 
@@ -116,7 +116,7 @@ These options work on `hulla ui init` and `hulla ui add`, or before the subcomma
 | `--copy-root <path>`           | Saved support-file root; otherwise the code root.                               |
 | `--post-add-command <command>` | Save one ordinary post hook; `{files}` is optional. `none` disables post hooks. |
 
-For persistent settings and their corresponding inputs, see [the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs). Prefer configuring these values once during setup.
+For persistent settings and their corresponding inputs, see [the config-to-CLI mapping](/docs/cli/configuration#map-flags-to-configuration-fields). Prefer configuring these values once during setup.
 
 Paths must be project-relative directories. New nested paths are created; components must stay inside the code root. Source, output-root and post-command options on `ui add` rerun configuration. `--framework` alone selects a configured target without changing saved choices. They do not relocate previously installed files. See [UI components](/docs/cli/ui) for the first-install workflow.
 
@@ -124,7 +124,9 @@ Paths must be project-relative directories. New nested paths are created; compon
 
 With `--yes`, give explicit component names and resolve ambiguous framework choices with `--framework`.
 
-## Project config fields
+## Configuration fields
+
+### Project configuration
 
 `hulla init` writes `.hulla/hulla.json`; the schema also fills omitted optional defaults when loading it.
 
@@ -149,7 +151,7 @@ For UI settings and `cli.cacheDir`, the config's directory is the project root, 
 
 `cli.cacheDir` controls the location of cache data used by UI registry resolution; the UI source record file is `ui.cache.json` inside that directory. The `cli.cache` boolean is currently stored but not consulted by those cache paths. `cli.logs` is also stored, but its true/false value currently has no effect on logging.
 
-## UI config fields
+### UI configuration
 
 `configs.ui` points to the UI config; by default this is `.hulla/ui.json`, resolved from the project root. An absent UI file loads these defaults:
 
@@ -210,6 +212,6 @@ Results identify the package, directory, integration, and suggested fix. A failu
 status `1`; passes, warnings, and skips alone return `0`. A failing integration does not stop the
 remaining checks or sibling workspaces from reporting.
 
-## Exit and error behavior
+## Exit codes and errors
 
 A successful command returns exit code 0. Parser, config, filesystem, registry, and task errors are reported to stderr and return 1. Interactive cancellation may exit with 0. Caught failures show the error and a command-help hint. It does not run the consuming application's build or tests after copying files; run those checks in your project or CI. See [Automation](/docs/cli/automation) for a repeatable add command.

@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/checkbox.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A form can accept several topics or none at all. For a single choice among alternatives, use a [Radio group](/docs/ui/components/radio).
+Use a checkbox for each option people can turn on or off independently. Subscribers can choose several newsletter topics or leave all of them unchecked. For a single choice among alternatives, use a [Radio group](/docs/ui/components/radio).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Connecting the label to the checkbox makes the text a larger click target. A focused checkbox also responds to Space, so a separate click handler on the row can accidentally toggle it twice.
+## Make the label clickable
+
+Match the label’s `for` attribute to the checkbox’s `id`. Clicking the text now toggles the checkbox, and pressing Space does the same when the checkbox has focus. A second click handler on the row can toggle it twice.
 
 <CatalogExample />
 
-## Submitting a selection
+### Submit several checked values
 
 Give the boxes the same `name` and different `value` strings. Read them with `formData.getAll('topics')`. Unchecked boxes are omitted, so an empty array means the reader cleared every topic. For exactly one choice, use [Radio](/docs/ui/components/radio).
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="field typography"
@@ -54,7 +56,7 @@ import Field from '@/components/field/field.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Checkbox" />
 

@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it to serve typed API routes alongside existing Elysia handlers. You can pass values that Elysia adds to a request into the [server context](/docs/api/core/server-context). The example uses a PATCH request to change a user’s name.
+Call `elysiaAdapter(app).mount(implementation)` after registering the plugins your routes depend on. Your API can coexist with other Elysia routes and use values from those plugins through [server context](/docs/api/core/server-context).
 
-## Serve your first route
+## Mount the API in Elysia
 
 ### Install the adapter
 
@@ -26,7 +26,7 @@ The Elysia adapter supports Elysia 1.4 and later. This example uses Zod for its 
   }}
 />
 
-### Add a PATCH handler to Elysia
+### Register the contract routes
 
 A rename takes the user ID from `PATCH /api/users/:id` and the new name from JSON. Register the implementation on the same Elysia app that will receive the request so the route can use its extensions.
 
@@ -121,6 +121,45 @@ Register it before mounting and check its Elysia scope. Try a native route and t
 </CollapsibleContent>
 </Collapsible>
 
+## Match prefixed URLs
+
+With `new Elysia({ prefix: '/v1' })` the rename URL becomes `/v1/api/users/u_123`. The adapter registers each selected route with `app.route`, alongside your other Elysia routes. Elysia’s response hooks can still inspect the reply.
+
+The same router accepts custom `QUERY` routes. For a filter like `?tag=blue&tag=green` the adapter reads both values from the original query string.
+
+## Parse request bodies
+
+Elysia may parse a request body before the mounted handler runs. The adapter checks whether the Web request has already
+been consumed and chooses the available source:
+
+| Request state                     | Body source                                                                                           | Limit owner                                      |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| No earlier hook consumed the body | The adapter reads the Web `Request` in the contract's JSON, text, bytes, or form-data representation. | `maxBodyBytes` limits the adapter-owned read.    |
+| Elysia already consumed the body  | The adapter reuses `elysiaContext.body`.                                                              | Elysia's parser and limits own the earlier read. |
+
+For an Elysia-parsed body, JSON and text values are reused directly. Bytes must be an `ArrayBuffer` or `Uint8Array`,
+and form data must still be a native `FormData`. A body-aware hook that turns form data into a plain object therefore
+cannot feed a form-data contract route.
+
+The adapter does not impose a body limit by default. Set `maxBodyBytes` when adapter-owned reads need one:
+
+```ts
+const adapter = elysiaAdapter(app, { maxBodyBytes: 1_048_576 })
+```
+
+The limit is enforced while reading, including when `Content-Length` is missing. It cannot retroactively measure a body
+that Elysia already consumed.
+
+Contract body decoding happens before the server context factory. If an Elysia-bound context factory must also read the
+original request body, mount with `preserveRequestBody: true`:
+
+```ts
+adapter.mount(implementation, { preserveRequestBody: true })
+```
+
+For an adapter-owned read, this decodes a cloned request and leaves the original request readable. Use it only when a
+second consumer needs the body, because cloning can require buffering.
+
 ## Add Elysia values to server context
 
 Keep the context factory portable when it only needs services or route metadata. Use `adapter.context()` when handlers
@@ -171,45 +210,6 @@ The factory receives:
 
 `adapter.context()` binds the implementation to the Elysia adapter. Mounting it with Fetch, another framework adapter,
 or the in-process transport fails immediately. This prevents a handler from running without the host context it expects.
-
-## What URL should I call after adding a prefix?
-
-With `new Elysia({ prefix: '/v1' })` the rename URL becomes `/v1/api/users/u_123`. The adapter registers each selected route with `app.route`, alongside your other Elysia routes. Elysia’s response hooks can still inspect the reply.
-
-The same router accepts custom `QUERY` routes. For a filter like `?tag=blue&tag=green` the adapter reads both values from the original query string.
-
-## Choose who reads the body
-
-Elysia may parse a request body before the mounted handler runs. The adapter checks whether the Web request has already
-been consumed and chooses the available source:
-
-| Request state                     | Body source                                                                                           | Limit owner                                      |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| No earlier hook consumed the body | The adapter reads the Web `Request` in the contract's JSON, text, bytes, or form-data representation. | `maxBodyBytes` limits the adapter-owned read.    |
-| Elysia already consumed the body  | The adapter reuses `elysiaContext.body`.                                                              | Elysia's parser and limits own the earlier read. |
-
-For an Elysia-parsed body, JSON and text values are reused directly. Bytes must be an `ArrayBuffer` or `Uint8Array`,
-and form data must still be a native `FormData`. A body-aware hook that turns form data into a plain object therefore
-cannot feed a form-data contract route.
-
-The adapter does not impose a body limit by default. Set `maxBodyBytes` when adapter-owned reads need one:
-
-```ts
-const adapter = elysiaAdapter(app, { maxBodyBytes: 1_048_576 })
-```
-
-The limit is enforced while reading, including when `Content-Length` is missing. It cannot retroactively measure a body
-that Elysia already consumed.
-
-Contract body decoding happens before the server context factory. If an Elysia-bound context factory must also read the
-original request body, mount with `preserveRequestBody: true`:
-
-```ts
-adapter.mount(implementation, { preserveRequestBody: true })
-```
-
-For an adapter-owned read, this decodes a cloned request and leaves the original request readable. Use it only when a
-second consumer needs the body, because cloning can require buffering.
 
 ## Handle adapter failures
 

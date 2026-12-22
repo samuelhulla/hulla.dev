@@ -5,11 +5,11 @@ description: '@hulla/style is a TypeScript library for combining CSS classes and
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-Use `cn()` to combine classes that depend on the current state. When several components use the same choices, such as a size or a color, define those choices once with `vn()`. [React Native](/docs/style/native) uses the same helpers with style objects.
+Start with `cn()` to combine base classes with classes that depend on state. For a prop with a fixed set of choices, use `vn()` to map each choice to classes. TypeScript infers the allowed prop values from the map.
 
-## How a variant changes the output
+## Preview variant combinations
 
-The roomy button variant uses `px-6`. To fit it in a toolbar, you pass `px-4`. With a [Tailwind-aware composer](/docs/style/custom-merging), `px-4` replaces `px-6`. Without one, both classes reach the element and the order of the CSS rules determines its padding.
+A roomy button uses `px-6` for padding. To fit it in a toolbar, pass `px-4` after the variant classes. By default both classes reach the element and the CSS rule order determines its padding. With a [Tailwind-aware composer](/docs/style/custom-merging), `px-4` replaces `px-6`.
 
 <PackageDemoFrame kind="style" class="my-8" />
 
@@ -17,11 +17,11 @@ To see how a new option changes the component’s props, [add a success tone to 
 
 <span id="combine-classes" class="block scroll-mt-24" aria-hidden="true" />
 
-## Define a component style
+## Create a reusable component style
 
 ### Create shared helpers
 
-Call `style()` once in a shared module so every component uses the same helpers.
+Call `style()` once in a [shared module](/guides/style/quick-start) so every component uses the same rules for combining classes.
 
 ```ts filename="styles.ts"
 import { style } from '@hulla/style'
@@ -31,7 +31,7 @@ export const { cn, vn } = style()
 
 ### Combine classes with a condition
 
-Pass the base class as a string. The second argument adds `active` only when `isActive` is true.
+Pass the base class as a string and use an object to toggle `active`. The result is `button active` when `isActive` is true and `button` when it’s false.
 
 ```ts
 import { cn, vn } from './styles'
@@ -41,9 +41,9 @@ const isActive = true
 cn('button', { active: isActive }) // 'button active'
 ```
 
-Use [`vn()`](/docs/style/variants) to map names to classes. For Tailwind conflict resolution, [configure a custom composer](/docs/style/custom-merging).
+### Type a variant prop
 
-### Turn a choice into a prop
+Define the available ticket types with [`vn()`](/docs/style/variants). `typeof pass.infer` restricts the argument to `'day'` or `'weekend'`, and `pass(type)` returns the corresponding background class.
 
 ```ts {2,5}
 const pass = vn({ day: 'bg-sky-100', weekend: 'bg-lime-100' })
@@ -55,6 +55,6 @@ function ticket(type: Pass) {
 ticket('day') // 'rounded px-2 bg-sky-100'
 ```
 
-Add `evening` to the map and TypeScript accepts `ticket('evening')` too. [Build a component with two independent choices](/docs/style/composition) or [create shared helpers for an app](/guides/style/quick-start).
+Adding `evening` to the map makes `ticket('evening')` valid without a separate type change. For components with multiple props, [combine independent choices with `cn()`](/docs/style/composition).
 
-On React Native, [use the native composer](/docs/style/native) to get style objects and arrays. If you only need color utilities, import `@hulla/style-native/color` directly.
+For [React Native](/docs/style/native), configure the native composer to return style objects and arrays. If you only need color utilities, import `@hulla/style-native/color` directly.

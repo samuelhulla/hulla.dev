@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/field.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Wrap an [Input](/docs/ui/components/input) or another control in a field when the form needs to explain a format or show how to correct a value.
+A field keeps a form control, its label and any instructions together. Wrap an [Input](/docs/ui/components/input) in `Field` when someone needs to know how you’ll use a value or which format to enter.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Keep the label visible after typing starts. A long label can wrap independently of the control, and the message below it can change from a format hint to an error.
+## Associate a label with a control
+
+Put “Workspace name” in `FieldLabel` and explain in `FieldDescription` that the name will appear in the workspace URL. The label stays visible as someone types and can wrap independently of the input.
 
 <CatalogExample />
 
-## Connecting the message
+### Connect descriptions and errors
 
-Put the input’s ID in `FieldLabel`’s `for`. Give the hint and error separate IDs. When validation fails, set `aria-invalid` on the [Input](/docs/ui/components/input) and include the visible error ID in `aria-describedby`. Remove that ID when you clear the error.
+Match the `for` attribute on `FieldLabel` to the input’s ID. Give the hint and error separate IDs. Include the IDs of visible messages in `aria-describedby` on the [Input](/docs/ui/components/input). When validation fails, set `aria-invalid="true"`. Clear it and remove the error ID when the value is valid again.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button checkbox input typography"
@@ -51,7 +53,7 @@ import Input from '@/components/input/input.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Field" />
 

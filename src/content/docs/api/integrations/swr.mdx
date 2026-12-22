@@ -6,9 +6,9 @@ description: 'The SWR integration creates cache keys and fetchers for the routes
 import Illustration from '@/components/docs/Illustration.astro'
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-If your React app uses SWR, you can pass the generated key and fetcher to `useSWR`. After saving an edit, reuse the key to refresh every component showing that record.
+Pass your client to `createSWR()` to get a key and fetcher for each query. Use them with `useSWR` to share data between components. When a mutation changes that data, reuse the key to refresh all the components that read it.
 
-## Set up the integration
+## Connect a client to SWR
 
 ### Install the integration
 
@@ -76,7 +76,7 @@ export const client = createClient(contract, {
 </CollapsibleContent>
 </Collapsible>
 
-### Create the SWR view
+### Create cache keys and fetchers
 
 Create the integration once in `src/api/swr.ts`. `createSWR()` returns a parallel view of the client; it does not mutate or wrap the client.
 
@@ -106,7 +106,7 @@ const [key, fetcher] = swr.users.byId.queryOptions(input)
 
 Calling `queryOptions()` without that input throws because the helper cannot execute an input route deterministically. An input-free route can use `queryOptions()` with no argument.
 
-### Use a generated query and mutation in React
+## Read and update data in React
 
 In `src/components/UserPanel.tsx`, pass the generated query tuple to `useSWR`. The bound mutation tuple is also compatible with `useSWRMutation`: its fetcher takes no argument because `mutationOptions(input)` already captured the input.
 
@@ -194,7 +194,7 @@ hook still exposes the same failure through `mutation.error`.
 
 The bound form is usually shorter when a component edits one known resource. Use the unbound form when the same mutation hook should receive different route inputs over time.
 
-## Understand results and errors
+## Handle results and errors
 
 Declared route statuses are data. A `404` is not an SWR error; it is returned in `data` and must be narrowed like the `200` result in the component above.
 
@@ -204,7 +204,7 @@ Operational failures always reject and populate SWR's `error`: a failed transpor
 
 SWR’s `error` describes a rejected promise. It does not replace status narrowing for declared HTTP responses.
 
-## Sharing a cache across accounts
+## Isolate cached data by account
 
 If two accounts can both have a project with ID 42, its ID alone is a poor cache key. Include the account in a prefix. Keep your existing `SWRConfig` for retries and revalidation.
 
@@ -218,7 +218,7 @@ Recreate the view when the tenant or authentication scope changes. Do not put ac
 
 For server rendering, fallback data, hydration, and custom cache providers, follow the current [SWR documentation](https://swr.vercel.app/docs). Those are SWR/framework-owned lifecycles; `createSWR()` does not create request-scoped caches or hydrate them.
 
-## Which calls can I cache?
+## Choose which routes to cache
 
 - A contract node named `queryKey` is reserved by the integration. `createSWR()` throws if it encounters that name; rename the contract node.
 - `queryOptions(input)` requires input for routes with request data. `queryKey(input)` and bound `mutationOptions(input)` use the same input as their final structural key segment.

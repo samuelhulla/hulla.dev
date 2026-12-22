@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Register middleware before the routes that depend on it. For example, if middleware identifies the current user, you can pass that identity to a rename handler through the [server context](/docs/api/core/server-context).
+Call `honoAdapter(app).mount(implementation)` after registering the middleware your routes depend on. For instance, authentication middleware can identify the current user and pass that identity to your handlers through [server context](/docs/api/core/server-context).
 
-## Serve your first route
+## Mount the API in Hono
 
 ### Install the adapter
 
@@ -132,7 +132,7 @@ Set a request ID in middleware and read it in the handler’s context. If it’s
 </CollapsibleContent>
 </Collapsible>
 
-## Why didn’t the second handler run?
+## Order middleware and handlers
 
 Once the contract handler returns a response, it doesn’t call `next()`. Put a logger before the route and log after `await next()` to see the response. Unmatched URLs still reach other Hono routes. If the app uses `basePath('/v1')`, try `/v1/api/users/u_123`.
 

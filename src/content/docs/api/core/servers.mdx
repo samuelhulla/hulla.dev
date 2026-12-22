@@ -3,11 +3,11 @@ title: 'Implementing the server'
 description: 'A server implementation pairs each route in a contract with a handler, the function that runs when a request matches that route.'
 ---
 
-Call `defineServer` with your [contract](/docs/api/core/contracts). Its `implement` method checks that you’ve provided a handler for every route. You can test those handlers directly, then connect them to your web framework through an adapter.
+Pass the [contract](/docs/api/core/contracts) to `defineServer()`, then call `server.implement()` with a handler for each route. TypeScript checks that you covered every route and that each handler returns a status and body the contract allows.
 
 ## Write a handler for each route
 
-The [user contract](/docs/api/core/contracts) says what a profile looks like. It doesn’t say where to find Ada. For a first test, let `byId` recognize just one ID. The rename handler echoes the submitted name without saving it.
+Match the nesting in your [contract](/docs/api/core/contracts). Each handler receives the validated request fields and a `response` function. Use `response(status, body)` to return a declared result. Here `byId` returns a profile for `ada` and a `404` for other IDs. The rename handler echoes the new name without saving it.
 
 ```ts filename="src/api/server.ts" {4,6}
 import { defineServer } from '@hulla/api/server'
@@ -28,9 +28,19 @@ export const implementation = server.implement({
 })
 ```
 
-Try changing the 404 body to `{ name: 'Unknown' }`. TypeScript expects `message` for that status. Then remove `health`. The error now points at `implement` because the contract still lists that route.
+### How the contract checks a handler
 
-### What can I read in a handler?
+TypeScript uses the status you pass to `response()` to check the body. The same object can be valid for one status and invalid for another.
+
+| Route and status     | Expected response           | What TypeScript rejects              |
+| -------------------- | --------------------------- | ------------------------------------ |
+| `health` · `200`     | The text `'ok'`             | A JSON object such as `{ ok: true }` |
+| `users.byId` · `200` | A user with `id` and `name` | A user without a name                |
+| `users.byId` · `404` | An object with `message`    | A user object or a plain string      |
+
+The contract also checks coverage. Removing `health` makes `implement()` report the missing handler. [Try changing the response body](/docs/api#try-contract) in the editor to see the compiler errors.
+
+## Read request fields and context
 
 The server checks the request before calling `rename`. By the time the handler reads `body.name`, it has passed the string check.
 
@@ -43,13 +53,17 @@ Content-Type: application/json
 {"name":"Ada Lovelace"}
 ```
 
-- `params.id` comes from `/ada`. The JSON supplies `body.name`. Declare `query` or `headers` on the route if you need to read those values too.
-- `context` comes from your [server context factory](/docs/api/core/server-context). Pass `signal` to a cancellable operation, such as a second fetch. For logs, `route` gives you the route key, HTTP method and full path.
-- `response(200, { id: params.id, name: body.name })` returns the edited profile. TypeScript checks the status, body and optional headers. If you declared [named errors](/docs/api/core/errors), `errors` also gives you a factory for each one.
+| Handler input                        | What it provides                                                                                                                      |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `params`, `body`, `query`, `headers` | The [request fields](/docs/api/core/request-transport) you declared. Here `params.id` is `'ada'` and `body.name` is `'Ada Lovelace'`. |
+| `context`                            | Values created for this request by your [context factory](/docs/api/core/server-context).                                             |
+| `signal`                             | An abort signal you can pass to cancellable work, such as another fetch.                                                              |
+| `route`                              | The route key, HTTP method and full path for logging.                                                                                 |
+| `response`, `errors`                 | Helpers for returning a declared status, body and optional headers or a [named error](/docs/api/core/errors).                         |
 
 A handler can use just one of the allowed statuses. A client still has to handle every status in the contract.
 
-## Mount and inspect one request
+## Mount and test a Fetch handler
 
 The function returned by `fetchAdapter().mount()` takes a Web `Request` and returns a `Response`.
 

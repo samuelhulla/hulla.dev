@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/time-picker.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A recurring handoff can be expressed as a time of day. For an event on a particular date, pair it with a [Date picker](/docs/ui/components/date-picker) and specify the time zone.
+Use a time picker for a recurring choice such as a daily handoff. Set `min` and `max` to the available hours and `step` to the interval in minutes.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The trigger can follow the reader’s clock format. The form still needs an unambiguous value, particularly around noon and midnight, where 12 PM and 12 AM are easy to mix up.
+## Display and submit a time
+
+Set `defaultValue="17:30"` and `hourCycle="h12"` to display the time on a 12-hour clock. With a `name` set, the form still submits `17:30`. The same format distinguishes midnight (`00:00`) from noon (`12:00`).
 
 <CatalogExample />
 
-## Scheduling a meeting
+### Combine a time with a date and time zone
 
-A local time alone cannot identify an instant. Pair it with a [Date picker](/docs/ui/components/date-picker) and the meeting’s time zone. If a clock change skips the requested time, ask for another time before scheduling.
+A local time alone cannot identify an instant. Pair the time picker with a [Date picker](/docs/ui/components/date-picker) and the meeting’s time zone. If a clock change skips the requested time, ask for another time before scheduling.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="field typography"
@@ -49,7 +51,7 @@ import TimePicker from '@/components/time-picker/time-picker.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="TimePicker" />
 

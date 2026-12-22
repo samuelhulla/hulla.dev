@@ -5,7 +5,7 @@ description: 'A server-rendered page can call an API during rendering and call i
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Both calls can use the same [contract](/docs/api/core/contracts). The browser needs a public endpoint. The server can call the implementation directly if it runs in the same process.
+Share one [contract](/docs/api/core/contracts) and choose a transport based on where the call runs. Use `fetchTransport()` in the browser or when your API runs in another service. If the server can import the implementation, `inProcessTransport()` can run the same handlers without a network request.
 
 For example, a profile page can load the name on the server and refresh it from the browser after an edit. Separate client modules keep the database connection out of the browser bundle.
 

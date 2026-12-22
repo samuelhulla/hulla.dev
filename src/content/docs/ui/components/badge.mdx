@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/badge.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A status beside a document title makes it possible to scan a list for drafts. Keep the state in the label so readers can distinguish Draft from Published even without color.
+Use a badge to label an item with a short status or category. A “Draft” badge beside a document title lets readers find unfinished work as they scan a list.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Use the same tone for the same meaning across a list. A change in the status of one item should be easy to spot without making every badge look like a button.
+## Make statuses easy to scan
+
+Write the status in the badge so readers can distinguish “Draft” from “Published” without relying on color. Use the same `variant` for the same status throughout the list.
 
 <CatalogExample />
 
-## Changing status
+### Make a status editable
 
-Keep the state in text and reserve color for emphasis. If people can change it, pair the badge with a [Select](/docs/ui/components/select) or a menu. A static badge shouldn’t become an extra tab stop.
+Keep a static badge out of the tab order. If people can change the status, pair it with a [Select](/docs/ui/components/select) or a menu and update the label when the selection changes.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="badge" extras="" />
 
@@ -39,7 +41,7 @@ import Badge from '@/components/badge/badge.astro'
 </div>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Badge" />
 

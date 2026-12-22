@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/tag-input.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A tag input lets writers create labels as they type. If each entry has to match an existing record, use a [Combobox](/docs/ui/components/combobox).
+Use a tag input when writers can choose their own labels, such as topics for a post. If each entry has to match an existing record, use a [Combobox](/docs/ui/components/combobox).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Keep the unfinished text separate from the list of tags. Enter commits the draft. When the draft is empty, Backspace can act on the preceding tag without deleting text.
+## Add and remove labels
+
+Keep the draft text separate from the list of tags. Enter submits the draft as a new tag. When the draft is empty, Backspace moves focus to the last available remove button so the writer can decide whether to delete that tag.
 
 <CatalogExample />
 
-## Keeping form data in sync
+### Submit tags as repeated form fields
 
-Render a hidden input for each tag with the same `name`. When you remove a tag, remove its hidden input too. Decide how to treat spaces and duplicates before adding a new value. The [Combobox](/docs/ui/components/combobox) example shows a fixed set of choices.
+Render a hidden input for each tag with the same `name`. Remove that input when the writer removes the tag so the submitted form matches the visible list. Decide how to handle spaces and duplicates before adding a new value.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="tag-input" extras="" />
 
@@ -65,7 +67,7 @@ import TagInputTag from '@/components/tag-input/tag-input-tag.astro'
 
 `hulla-tag-add` fires when the user commits a label. Call `event.preventDefault()` before inserting it to reject a duplicate and keep the draft available for editing.
 
-### React Native
+### React Native example
 
 <NativeExample name="TagInput" />
 

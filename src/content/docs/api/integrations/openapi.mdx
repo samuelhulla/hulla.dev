@@ -3,17 +3,22 @@ title: 'OpenAPI'
 description: 'OpenAPI is a format for describing an HTTP API independently of the language used to build it.'
 ---
 
-The direction of conversion depends on which file you edit when the API changes. If you maintain a TypeScript contract, export it for other tools to read. If another team supplies an OpenAPI document, generate the TypeScript contract from that document.
+Use `@hulla/api-openapi` to share an API definition with other tools. Choose the command based on which file you maintain.
 
-## I’m publishing an API
+| You maintain             | Run                    | You get                             |
+| ------------------------ | ---------------------- | ----------------------------------- |
+| A TypeScript contract    | `hulla-openapi export` | An OpenAPI document for other tools |
+| An OpenAPI specification | `hulla-openapi import` | A contract for a typed client       |
+
+## Publish your contract
 
 [Export the TypeScript contract](/docs/api/integrations/openapi/export) to JSON or YAML. The exporter supports OpenAPI 3.1.2 and 3.2.0.
 
-Suppose the profile page needs an example response for Ada. Add the example to the documentation file beside the contract, also called the **sidecar**. Regenerating the document updates the example without changing the response a real user gets.
+Keep descriptions and example responses in a **sidecar**, a documentation file alongside the contract. Regenerating the document updates those examples without changing the responses your server sends.
 
 If you add a required field, change the contract itself and update the handler. An example in the sidecar can’t make a field required at runtime.
 
-## I’m consuming someone else’s API
+## Generate a client contract
 
 [Import the provider’s specification](/docs/api/integrations/openapi/import) to generate a contract. Keep your [client](/docs/api/core/clients) in a separate file so you can replace the generated files the next time the provider changes a route.
 

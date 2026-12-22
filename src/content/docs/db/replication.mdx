@@ -5,15 +5,13 @@ description: 'A replica is a local copy of selected server data. It lets an app 
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Use replication when a user needs to reopen an app without a network connection. A [live query](/docs/db/live-queries) alone needs a connection to fetch its first result.
+Use a replica when users need to reopen the app and read data offline. A [live query](/docs/db/live-queries) needs a connection for its first result. A replica keeps the rows from an authorized query in SQLite so they remain available after the app restarts.
 
-For example, a technician named Alice needs her assigned tasks during a site visit. The server decides which tasks Alice may download. Her device stores the results in SQLite. If she also needs to edit a task offline, the app can queue the change and submit it when she reconnects.
+Start with a read-only copy. For example, Alice can download her assigned tasks before leaving for a site visit. If she also needs to rename tasks offline, opt into a mutation queue and decide how to handle edits that conflict with someone else’s changes.
 
-## Step 1. Decide what the server may send
+## Choose which rows to replicate
 
-The device only needs some of the columns in the server’s `tasks` table. A **projection** selects the columns it can download. Here `pick` leaves out `internalNotes` and keeps the primary key so future updates can identify each task.
-
-The `version` column lets the server detect whether another person edited a task while Alice was offline.
+A replica query controls both the columns a device can store and the rows its user can see. Start with a **projection**, the set of columns to download. Use `pick` to omit `internalNotes`, retain the primary key for updates and include `version` to detect conflicting edits.
 
 ```ts filename="db/schema.ts" {11}
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -34,7 +32,7 @@ export const taskView = schema.tables.tasks.pick(
 )
 ```
 
-Alice should only receive tasks assigned to her. The projection limits the fields in each task. The `where` condition limits the rows. Here the [session verifier](/docs/db/authentication) supplies a string user ID and the handler rejects anonymous requests.
+Filter the rows on the server. The [session verifier](/docs/db/authentication) supplies a string user ID. The handler rejects anonymous requests and uses `where` to return only tasks assigned to that user.
 
 ```ts filename="db/tasks.ts" {7}
 import { schema, taskView } from './schema'
@@ -50,9 +48,9 @@ export const mine = schema.query({
 
 Return `db.select(taskView)` with the filters you need. If you map the rows to a new shape or return a total, the device can’t tell which records to update. Use an ordinary query for totals.
 
-## Step 2. Bind a device to the source
+## Register the source and open a device
 
-Register the task module on a PostgreSQL instance. Generate from `db/server.ts` with `hulla-db generate ./db/server.ts`. The filename determines the `_generated/server/` directory, and the registered `tasks` module supplies its function references.
+Register the task module on a PostgreSQL instance so the generator can create references to its functions.
 
 ```ts filename="db/server.ts"
 import { postgres } from '@hulla/db-postgres'
@@ -64,9 +62,11 @@ export const primary = postgres({
 })
 ```
 
-For private data, serve the generated entrypoint through a host config with `schema: 'db/server.ts'`, `database: { server: {} }`, and your provider's `auth(headers)` verifier. Start the service with that config. Supply the PostgreSQL URL on the server. See [verify the caller](/docs/db/authentication) and [deployment](/docs/db/deployment).
+Run `hulla-db generate ./db/server.ts`. The filename determines the output directory, `_generated/server/`.
 
-In the device schema, import the generated source. Its metadata can be bundled on the device without importing the server initializer or its handlers.
+Keep the PostgreSQL URL on the server. For private data, start the [service](/docs/db/deployment) with a host config that sets `schema: 'db/server.ts'`, `database: { server: {} }` and your provider’s [`auth(headers)` verifier](/docs/db/authentication).
+
+Import the generated source in the device schema. It contains table metadata the app can bundle without importing server handlers. Mark the matching task projection with `.replica()`. The `drafts` table belongs only to the device.
 
 ```ts filename="db/device-schema.ts" {5}
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -78,7 +78,7 @@ export const deviceSchema = defineSchema({
 })
 ```
 
-This Node or Bun device app receives its current account ID and token provider from your login code. Supply each replica source exactly once with its public service URL. For a browser or Expo app, substitute its [SQLite connection](/docs/db/sqlite#choose-a-device-connection) for `filename`.
+This Node or Bun device app receives its current account ID and token provider from your login code. Supply each replica source exactly once with its public service URL. For a browser or Expo app, substitute its [SQLite connection](/docs/db/sqlite#connect-from-a-browser-or-mobile-app) for `filename`.
 
 ```ts filename="db/device.ts" {6}
 import { sqlite } from '@hulla/db-sqlite'
@@ -111,9 +111,9 @@ Local drafts stay in the file after sign-out. On shared devices, use separate fi
   aria-hidden="true"
 />
 
-## Step 3. Download tasks for offline use
+## Download data for offline use
 
-Given the `device` returned by `openDevice`, bind the generated call to that instance. Call it once online to populate the copy, or subscribe to keep receiving changes.
+Bind the generated query to the `device` returned by `openDevice`. Call `myTasks()` once online to download the authorized rows, or subscribe to keep them up to date. After the download, `device.select('tasks')` works offline.
 
 ```ts filename="app/tasks.ts" {3}
 import { mine } from '../db/_generated/server/tasks'
@@ -124,13 +124,21 @@ const saved = await device.select('tasks') // local read
 await device.insert('drafts', { title: 'Site visit notes' })
 ```
 
-Declaring a replica doesn’t download any rows. If Alice has 100 tasks and the query returns 10, a local read can only find those 10.
+### Limit what stays on the device
 
-Two queries can include the same task. SQLite stores one row and keeps it while either result still includes it. To remove a saved result, stop its subscriptions first, then call `await device.forgetQuery(myTasks)`.
+Declaring a replica downloads nothing. If the query returns 10 of Alice’s 100 tasks, the device can read those 10. When two queries include the same task, SQLite keeps a single row until both results exclude it. To remove a saved result, stop its subscriptions and call `await device.forgetQuery(myTasks)`.
 
-A previously downloaded query may return its last result with `isStale` while disconnected. A local read sees confirmed downloaded rows. Neither a ready SQLite connection nor a successful local select proves the server is reachable. If a dispatcher reassigns a task while Alice is offline, her phone cannot learn that change until it reconnects. Choose fields with that period of offline access in mind.
+A local select reads confirmed rows even while disconnected. A previously downloaded query can return its last result with `isStale`. Neither opening SQLite nor reading local rows establishes that the server is reachable.
 
-## Step 4. Queue a rename with an explicit conflict policy
+**Offline access lasts until the next sync.** If a dispatcher reassigns a task while Alice is offline, her phone still has the old copy. Only include fields that can safely remain available during that interval.
+
+<span
+  id="queue-a-rename-with-an-explicit-conflict-policy"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Queue offline writes
 
 Add the `rename` mutation to `db/tasks.ts` and regenerate the client. The device sends the version Alice last saw as a decimal string. In one transaction the server checks that she can still edit the task and saves the new title only if the version still matches.
 
@@ -162,7 +170,9 @@ export const rename = schema.mutation({
 })
 ```
 
-Register the device policy at startup so it is also present when reopening an existing queue. This app asks the user to review a stale title and rejects other definitive conflicts.
+A bound mutation runs online by default, even for replicated rows. Add `.offline(...)` at startup so the same conflict policy applies when the app reopens a saved queue. The device needs a previously verified session for this source and account before it can queue edits offline.
+
+For a stale title, return `defer` so Alice can review the latest version. Return `reject` for other definitive conflicts.
 
 ```ts filename="app/edit-task.ts" {4,5}
 import { rename } from '../db/_generated/server/tasks'
@@ -181,13 +191,13 @@ await renameOffline({
 })
 ```
 
-The device persists the **call and its input**. The returned handle waits for an outcome. The device needs one prior verified session for that source and account before it can queue while disconnected. On reconnect, queued calls run in order per source and account. Each one goes through server authorization again. Calling the bound mutation without `.offline(...)` uses the normal online path, even when the table has a replica.
+The device saves the call and its input. Awaiting the returned handle waits for an outcome, which may take until the device reconnects. Calls run in order for each source and account, and the server checks authorization again for every call.
 
-## What if another technician saved first?
+## Resolve conflicting edits
 
 If Alice edits version 4 offline and Bob saves version 5 before she reconnects, the server rejects her edit with `stale_task`. The callback runs on Alice’s device so the app can ask her how to resolve the conflict.
 
-Try resolving the conflict in this simulation. Alice can keep Bob’s change, send a revised title or leave the edit on her phone until she’s ready to decide.
+Try each resolution to see what happens to the queued edit.
 
 <Illustration
   kind="conflict"
@@ -195,9 +205,13 @@ Try resolving the conflict in this simulation. Alice can keep Bob’s change, se
   summary="Deferring leaves the edit on the device. Rejecting discards the queued change. To retry, review the latest title and submit the new input with that version. A concurrent change can cause another conflict."
 />
 
-With `{ action: 'defer' }` the current call reports `offline_conflict`. You can reopen the pending edit even after a restart. Choosing `reject` ends the call as failed. To apply a revised edit, choose `retry` and pass the new input.
+| Decision | Result                                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `defer`  | The current call reports `offline_conflict`. The edit stays on the device across restarts and can hold up later calls in the same queue. |
+| `reject` | The call fails and the server keeps its current title.                                                                                   |
+| `retry`  | The device submits the revised input. The server checks its version again.                                                               |
 
-Use `await device.pendingMutations()` to list entries for the active account. Pass the selected conflict entry and decision to `device.resolveConflict(entry, decision)`. For example, after Alice reviews the latest server version, her UI can submit the title she chose. Here `entry` is the selected conflict from `pendingMutations()`, and `latest` is the freshly fetched task she reviewed.
+Call `await device.pendingMutations()` to list entries for the active account. To retry, fetch the latest task and let Alice review the title. Pass the selected conflict `entry`, her `chosenTitle` and the version she reviewed to `device.resolveConflict`.
 
 ```ts {2,6}
 await device.resolveConflict(entry, {
@@ -210,10 +224,12 @@ await device.resolveConflict(entry, {
 })
 ```
 
-The server checks that version again. If someone else has already edited it, Alice can get another conflict. Once the entry is committed or failed, `await device.acknowledgeMutation(entry)` removes it. An unresolved first edit can hold up later edits in the same queue.
+Another edit before the retry can cause a new conflict. Once the entry is committed or failed, remove it with `await device.acknowledgeMutation(entry)`.
 
-### What if Alice loses the reply?
+### Recover a lost acknowledgement
 
 If the server may have committed but its reply was lost, the SDK checks the receipt for the original attempt. A missing reply alone does not justify sending the rename twice. Queue recovery is automatic when possible, and `device.flush()` explicitly requests another pass.
 
-For immediate visual feedback, add [`.optimistic(...)`](/docs/db/optimistic-writes) to the bound mutation. It predicts an already-loaded query result and marks it `isOptimistic`. The SQLite replica retains the confirmed title until an authorized result updates it.
+## Show pending edits immediately
+
+Add [`.optimistic(...)`](/docs/db/optimistic-writes) to the bound mutation. It predicts an already-loaded query result and marks it `isOptimistic`. The SQLite replica retains the confirmed title until an authorized result updates it.

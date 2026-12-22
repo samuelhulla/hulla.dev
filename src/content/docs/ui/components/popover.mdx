@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/popover.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A compact editor can open beside the value it changes. If the user must make a decision before returning to the page, use a [Dialog](/docs/ui/components/dialog).
+A popover opens a small panel beside a button so people can check details or edit a value without leaving the page. If they must make a decision before continuing, use a [Dialog](/docs/ui/components/dialog).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-An outside click may move focus to another control. Returning focus to the opener makes sense after Escape, but doing it after every outside click can steal focus from the next field.
+## Open a panel from a trigger
+
+Give the button a label like “Delivery details” and set `placement="bottom"` on `Popover` to show the estimate below it. When someone presses Escape, return focus to the button. If they click another field to dismiss the panel, let that field keep focus.
 
 <CatalogExample />
 
-## Anchoring the panel
+### Anchor the panel to the right trigger
 
-Match the trigger’s `popovertarget` to the panel ID. Use a unique ID per row when rendering a list. A panel that needs a decision before someone can continue is a better fit for [Dialog](/docs/ui/components/dialog).
+Match the button’s `popovertarget` to the panel ID. For a list of delivery options, give each panel a unique ID so each button opens the estimate for its own row.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button typography"
@@ -44,7 +46,7 @@ import PopoverTitle from '@/components/popover/popover-title.astro'
 </Popover>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Popover" />
 

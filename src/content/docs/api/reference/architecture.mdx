@@ -3,9 +3,9 @@ title: 'Inspect compiled routes'
 description: 'Compiling a contract turns its nested routes into a list of operations with their final HTTP paths.'
 ---
 
-Use `compileContract()` if you’re building a tool that needs to list every route, such as a documentation generator. Clients and server adapters already compile contracts when you use them.
+Use `compileContract()` to inspect every route without walking the nested routers yourself. A documentation generator, for example, can read each operation’s full path and method from the compiled manifest. Clients and server adapters compile the contract for you.
 
-## Read the compiled routes
+## Inspect the route manifest
 
 Assuming `./contract` exports the value created by `defineContract()`, import `compileContract` and its public types from `@hulla/api/compiler`:
 
@@ -34,7 +34,7 @@ The two user routes share a path. If your inventory used just the path as a key,
 
 The manifest is frozen. It lists each router’s children in declaration order before moving on to the next sibling.
 
-## Public exports
+## Compiler exports
 
 The `@hulla/api/compiler` subpath exposes these six names:
 
@@ -49,7 +49,7 @@ The `@hulla/api/compiler` subpath exposes these six names:
 
 Most consumers only need `compileContract` and, when typing a tool, one of the manifest types.
 
-### Route entry fields
+## Read route fields
 
 Each `CompiledContractRoute` describes one route in both the contract's property tree and its HTTP path:
 
@@ -63,17 +63,17 @@ Each `CompiledContractRoute` describes one route in both the contract's property
 
 `CompiledContractRouteFor<typeof contract>` is the inferred union of route entries for a specific contract. Its keys, methods, paths, and route declarations stay correlated, so a tool can narrow the union by `key` or `method` without losing the matching path type.
 
-### Inherited path parameters
+### Resolve inherited parameters
 
 `pathParameters` keeps each schema beside the path segment where it was declared. A route nested under `/organizations/:organizationId` and `/users/:userId` has two entries in that order. The adapter can therefore validate each parameter scope with its declared schema while tooling can associate parameter names with the path that introduced them.
 
 The route's complete `path` is useful for HTTP registration. Its `key` is useful for matching a manifest entry back to the contract's nested property tree. These values answer different questions; do not derive one from the other when your integration needs both.
 
-## Selections
+## Select a subset of routes
 
 `defineContract()` attaches `$contract` metadata to the root contract, each router, and each route. This lets `createClient()` and `server.implement()` bind to a selected node without reconstructing its paths or parameter schemas. Application code should pass a selection directly to those APIs; the metadata is useful mainly to integrations that build their own tooling.
 
-## Freezing an existing manifest
+## Freeze a manifest
 
 `freezeCompiledRoutes(routes)` is a low-level helper for integrations that construct compiled route records. It freezes the supplied array and, in place, each entry's `key`, `pathParameters` array, path-parameter records and their `names` arrays, and the route entry itself. It returns the same array. It does not compile, validate, or clone the input, and it does not freeze the original route declaration or schemas referenced by the manifest.
 

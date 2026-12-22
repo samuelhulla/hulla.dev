@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/stepper.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Creating a workspace may require choosing a plan before inviting members. For views people can visit in any order, use [Tabs](/docs/ui/components/tabs).
+Use a stepper for tasks with a clear order, such as reviewing a cart before choosing a delivery address. For views people can visit in any order, use [Tabs](/docs/ui/components/tabs).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The active step and the completed steps answer different questions. Going back to edit an address should keep the rest of the draft, even if the change means recalculating a later total.
+## Mark the current and completed steps
+
+Set `state="current"` on the active `StepperItem` and `state="complete"` on finished steps. During delivery, the stepper shows that the cart is complete and announces delivery as the current step.
 
 <CatalogExample />
 
-## Changing steps
+### Choose links or buttons for navigation
 
-Keep drafts in the form while switching panels. Validate before advancing and move focus to the first field with an error. Use `StepperLink` when each step is a separate URL and `StepperButton` when it switches panels on the same page.
+Use `StepperLink` when each step has its own URL and `StepperButton` to switch panels on the same page. Keep the draft when people go back to edit an address and recalculate any totals it affects. Validate before advancing and move focus to the first field with an error.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="button typography" family="stepper" extras="" />
 
@@ -59,7 +61,7 @@ import StepperIndicator from '@/components/stepper/stepper-indicator.astro'
 </nav>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Stepper" />
 

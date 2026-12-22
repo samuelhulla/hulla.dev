@@ -1,6 +1,6 @@
 ---
 title: 'Style a button'
-description: 'A styling variant gives a component a named choice, such as a button’s tone. This guide defines two button styles with @hulla/style and plain CSS.'
+description: 'Use @hulla/style to choose a button’s tone and size independently, then switch its tone on click with plain CSS and TypeScript.'
 tutorial:
   outcome: Click a button to switch between two tones while keeping its size.
   prerequisites:
@@ -9,7 +9,7 @@ tutorial:
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The Save and Cancel buttons share most of their CSS. Only the emphasis changes. You’ll define a `tone` [variant](/docs/style/variants) so callers can select the right appearance without needing to know which CSS classes go together.
+A button’s color can change without affecting its size. Give each choice its own [variant](/docs/style/variants) so callers can ask for a large, quiet button without knowing the CSS class names. You’ll build a single button that switches between `primary` and `quiet` while keeping the same padding.
 
 ## 1. Install the package
 
@@ -35,7 +35,7 @@ In an empty project directory, initialize a package, then install `@hulla/style`
 
 ## 2. Create shared helpers
 
-In `src/lib/style.ts`, create the `cn` and `vn` functions once and import them from components. `cn` accepts strings, arrays, and objects whose truthy keys should be included.
+Create the helpers once in `src/lib/style.ts` and import them wherever you define component styles. Use `vn` to map a choice to a class name and `cn` to combine the selected classes.
 
 ```ts filename="src/lib/style.ts"
 import { style } from '@hulla/style'
@@ -43,11 +43,11 @@ import { style } from '@hulla/style'
 export const { cn, vn } = style()
 ```
 
-With the default configuration, `cn('button', { disabled: false })` returns `button`. Repeated identical tokens are kept once, in their first-seen order.
+`cn` accepts strings, arrays, and objects. It includes an object key only when its value is truthy, so `cn('button', { disabled: false })` returns `button`. By default, repeated classes appear once in the order you first supplied them.
 
 ## 3. Add a component variant
 
-In `src/button.ts`, declare style choices and derive the function's input types from the maps. Here `tone` is required and `size` defaults to `small`.
+In `src/button.ts`, define one map for each variant. Each map’s `infer` type limits callers to its keys. Require a `tone` and default `size` to `small`.
 
 ```ts filename="src/button.ts" {10,13}
 import { cn, vn } from './lib/style'
@@ -72,7 +72,7 @@ Run `bun src/button.ts`. It prints `button button-primary button-small`. TypeScr
 
 ## 4. Render the recipe
 
-Create `index.html` in the project root. The CSS defines the classes; `@hulla/style` only selects and combines them:
+Create `index.html` in the project root. The CSS defines what each class looks like.
 
 ```html filename="index.html"
 <!doctype html>
@@ -109,7 +109,7 @@ Create `index.html` in the project root. The CSS defines the classes; `@hulla/st
 </html>
 ```
 
-Create the module that uses the recipe:
+Create `src/preview.ts`. Each click changes the tone passed to `buttonClass()` while the size stays `large`.
 
 ```ts filename="src/preview.ts" {7}
 import { buttonClass } from './button'
@@ -129,7 +129,7 @@ button.addEventListener('click', () => {
 render()
 ```
 
-Serve the HTML with Bun's development server:
+Serve the HTML with Bun’s development server.
 
 ```sh
 bun --hot ./index.html

@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/link-card.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Give each destination a short description when a title alone won’t help readers choose. For an item with several independent actions, use a [Card](/docs/ui/components/card).
+Use a link card when readers need more than a title to choose a destination. The title and description form one clickable link, so pressing Tab once moves focus to the whole card.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A title and description can share a single link. That gives the whole card one keyboard stop and preserves the browser’s Open in New Tab action.
+## Link to a guide
+
+Set `href` on `LinkCard`, name the task in `LinkCardTitle` and use `LinkCardDescription` to explain what the reader will build. The browser’s Open in New Tab action works anywhere on the card.
 
 <CatalogExample />
 
-## One destination
+### Use one link per card
 
-The whole card is an anchor. Keep the description and decorative arrow inside it. If the surface needs a second action, use [Card](/docs/ui/components/card) with separate links or buttons.
+Keep the description and any decorative arrow inside the link. If the card needs another action, use [Card](/docs/ui/components/card) with separate links or buttons.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="link-card" extras="" />
 
@@ -43,7 +45,7 @@ import LinkCardDescription from '@/components/link-card/link-card-description.as
 </LinkCard>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="LinkCard" />
 

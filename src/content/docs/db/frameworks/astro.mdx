@@ -1,17 +1,19 @@
 ---
 title: Astro
-description: 'Astro can query @hulla/db in a page’s frontmatter and render the result as HTML on each request.'
+description: 'Read tasks with @hulla/db in Astro frontmatter and keep the list live with a React island.'
 ---
 
-If the data only needs to be current at page load, stop after the server read. For a task list that changes while the page is open, hydrate just that list as a React island. The rest of the page can stay static.
+Astro runs page frontmatter on the server, so you can call `readTasks(db)` there and render the rows directly in the page template. With on-demand rendering, each visitor gets the current list when they open the page.
 
-## Connect the browser and server
+If edits should appear while the page is open, hydrate just the task list. Astro sends the rows in the HTML, then a React island subscribes to changes. The rest of the page needs no client JavaScript.
+
+## Render on the server and subscribe in React
 
 ### Enable request-time rendering and React
 
-Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. This example uses Astro’s React integration. Other island frameworks use their matching database binding.
+Complete the [shared task setup](/docs/db/meta-frameworks#set-up-a-shared-query-service) with `@hulla/db-react`. For a standalone Node server, install `@astrojs/node` and `@astrojs/react` alongside React. If you use another island framework, pair its Astro integration with the corresponding database binding.
 
-Use a compatible server adapter. For a Node standalone deployment:
+Configure your adapter for [on-demand rendering](https://docs.astro.build/en/guides/on-demand-rendering/). Prerendered pages capture the rows at build time, so only prerender data you can share with every visitor.
 
 ```js
 // astro.config.mjs
@@ -27,15 +29,9 @@ export default defineConfig({
 })
 ```
 
-Install the framework's `@astrojs/node` and `@astrojs/react` integrations alongside
-React and the database packages. The [server-rendered page](https://docs.astro.build/en/guides/on-demand-rendering/)
-runs its frontmatter per request; static prerendered pages instead capture data
-at build time and must not contain a private user's result.
-
 ### Pass the first rows into a hydrated island
 
-Read the selected rows in frontmatter, then use `client:load` to enable browser
-observation without losing the server-rendered HTML:
+Pass the result of `readTasks` to `Tasks` as a prop. The [`client:load` directive](https://docs.astro.build/en/guides/framework-components/) tells Astro to render the list on the server and start React as soon as the page loads.
 
 ```astro {7,15}
 ---
@@ -59,7 +55,7 @@ const initialTasks = await readTasks(db)
 
 ### Subscribe in the React island
 
-The React component shares the same hooks as other React applications:
+Give `useQuery` the server rows as `initialData` and render `tasks.data`. This keeps the list visible while React connects to the query service. **Add task** calls the generated `create` mutation.
 
 ```tsx {7,8}
 // src/components/Tasks.tsx
@@ -90,24 +86,24 @@ export function Tasks({ initialTasks }: { initialTasks: Output<typeof list> }) {
 }
 ```
 
-Without a [client hydration directive](https://docs.astro.build/en/guides/framework-components/),
-the island remains HTML and never subscribes. `client:only` skips its server render;
-use `client:load` for this SSR handoff. Other hydration timings delay when live
-observation begins. Multiple React islands can observe the same generated query
-and share the database cache without sharing a React context.
+Multiple React islands can subscribe to the same generated query and share its cache without a common React context. Writes from Astro actions and API endpoints also reach those islands. Use `db` directly there, or `db.transaction` for writes that must succeed together.
 
-## The HTML looks right but the list stays still
+### Troubleshoot a static island
 
-Check that the task island hydrates. Without a client directive, Astro can render a perfect first list without ever starting React. Add a task from another tab after the island mounts.
+Open the page in two tabs and select **Add task** in one. **New task** should appear in both. If the second tab only updates on reload, check the directive on `<Tasks>`.
+
+- Without a directive, Astro sends HTML and React never subscribes.
+- A delayed directive such as `client:visible` postpones the subscription until the island hydrates.
+- `client:only` skips the server render. Use `client:load` to keep the initial HTML and subscribe on page load.
+
+Anything rendered from frontmatter outside the island keeps its original value until the page renders again.
 
 ## Protect request-time data
 
-Before reading private rows, verify `Astro.request.headers` with your session provider or use an identity already verified by middleware in `Astro.locals`. Pass the corresponding account key to the binding as `initialAuthKey`.
+Verify `Astro.request.headers` with your session provider or use an identity that middleware has verified in `Astro.locals`. Read only that account’s rows and pass its key to `useQuery` as `initialAuthKey`.
 
 Disable prerendering and public caching for private pages. [Check access inside each query and mutation](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication) as well.
 
-Astro actions and API endpoints can use direct `db` operations and transactions;
-their writes refresh live islands. The Astro page/frontmatter does not itself
-become live. Keep native assets with the server output, use a host permitting
-subprocesses, and deploy the persistent streaming service separately. See
-[deployment requirements](/docs/db/runtime#choose-an-application-host).
+## Deploy the Astro server
+
+Include the native database files in the server output and choose a host that allows subprocesses. Run the persistent [query service](/docs/db/runtime#choose-where-to-host-the-service) separately so islands can keep streaming updates between page requests.

@@ -5,29 +5,24 @@ description: 'A route’s contract determines what the client can send and what 
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-A profile form sends `{ "name": "  Ada  " }`. Your application wants to save `"Ada"` as `displayName`. You can describe that conversion in the contract, so every caller uses the same public field and the handler receives a value ready to save.
+When you call a client method, `@hulla/api` uses the shared [contract](/docs/api/core/contracts) to turn your arguments into a request. The server matches the route and validates the input before running your handler.
+
+| Stage   | What happens when you update a profile                                        |
+| ------- | ----------------------------------------------------------------------------- |
+| Client  | `client.update({ body: { name: 'Ada' } })` sends `PATCH /profile` over HTTP.  |
+| Server  | The request schema checks the name. An invalid name stops the request here.   |
+| Handler | Your code decides whether to save the change and returns a declared response. |
+| Client  | The response status tells TypeScript which fields you can read from the body. |
 
 <span id="try-seats" class="block scroll-mt-24" aria-hidden="true" />
 
-## What reaches the handler?
+## Validate request data
 
-<Illustration
-  kind="profile"
-  title="Compare three declarations for PATCH /profile"
-  summary="A TypeScript type leaves the JSON unchanged. A schema trims the name and rejects numbers or blank names. A transform gives the handler a displayName field while the client still sends name."
-/>
+Pass a schema to `request.json()` to check the body. For example, `z.string().trim().min(1)` removes surrounding spaces and rejects a blank name. With that rule in the contract, every caller gets the same validation.
 
-### Type only
+### Transform the validated input
 
-`request.json<{ name: string }>()` tells TypeScript which field the client must supply. The type disappears when the code runs. A request from a script or an older app can still put a number in that field. Use a type alone when another layer has already checked the input.
-
-### Request validation
-
-With `request.json(schema)`, the server runs the schema before it calls the handler. Here `trim()` removes the extra spaces. The minimum length check then rejects a name made entirely of spaces.
-
-### Changing the field the handler sees
-
-A transform can change the shape of the data after validation. The client still sends `name`. TypeScript infers `body.displayName` in the handler from what the transform returns.
+If your application stores the public `name` field as `displayName`, add a transform to the schema. The client still sends `name`, and the handler receives a trimmed `body.displayName`.
 
 ```ts filename="contract.ts" {5-7}
 import { defineContract, request, response, route } from '@hulla/api'
@@ -42,7 +37,7 @@ export const contract = defineContract({
   routes: {
     update: route.patch('/profile', {
       body: request.json(profile),
-      responses: { 200: response.json<{ updated: boolean }>() },
+      responses: { 200: response.json(z.object({ updated: z.boolean() })) },
     }),
   },
 })
@@ -54,7 +49,7 @@ export const contract = defineContract({
   aria-hidden="true"
 />
 
-## Where application code runs
+## Run application logic in the handler
 
 The [handler](/docs/api/core/servers) can use `body.displayName` directly. It still has to check whether the current user can edit this profile. A schema can check the format of a name, but it can’t tell you who signed in.
 
@@ -72,7 +67,7 @@ export const server = defineServer(contract).implement({
 
 This handler logs the value so you can inspect it. In an application, return success after the database write completes.
 
-## Sending the request over HTTP
+## Call the route over HTTP
 
 A [Fetch adapter](/docs/api/transports/fetch) matches an incoming HTTP request to the server route. In the browser, the client uses the same contract to turn `update()` into `PATCH /profile`.
 
@@ -88,6 +83,19 @@ const reply = await client.update({
 })
 ```
 
-### How the client reads the response
+### Read the response by status
 
 The client can now read `reply.body.updated` because the contract declares that field for status `200`. When a route can return several statuses, [check the status before reading the body](/docs/api/core/clients). A [codec](/docs/api/core/value-round-trips) can convert values in both directions when the client and server both need an application type such as `Date`.
+
+## Compare validation and transformation
+
+Try a padded name, a blank name and a number to see which values reach the handler.
+
+<Illustration
+  kind="profile"
+  title="Compare three declarations for PATCH /profile"
+  summary="A TypeScript type leaves the JSON unchanged. A schema trims the name and rejects numbers or blank names. A transform gives the handler a displayName field while the client still sends name."
+/>
+
+> [!NOTE] When another layer validates the request
+> `request.json<{ name: string }>()` gives the client and handler a TypeScript type. It skips runtime validation, so an HTTP caller can still send a number in place of a name.

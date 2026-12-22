@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/tabs.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A project overview and activity log can share one area. When people need to compare sections side by side or keep several open, use an [Accordion](/docs/ui/components/accordion) or separate headings.
+Use tabs to show one view at a time, such as a project overview or its activity log. If readers need to keep several sections open, use an [Accordion](/docs/ui/components/accordion) or separate headings.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Arrow keys move within the tab list. Tab takes focus onward toward the selected panel, so only one trigger in a set needs to be in the page’s tab order.
+## Connect each tab to its panel
+
+Give each `TabsTrigger` and its `TabsContent` the same `value`. Set `defaultValue` on `Tabs` to choose the first visible panel. Arrow keys move between tabs and Tab moves focus out of the list.
 
 <CatalogExample />
 
-## When a tab is slow
+### Delay activation for slow panels
 
-Give each trigger and its panel the same `value`. With `activationMode="manual"` the user can move focus without starting a request for every tab. Load the data when they confirm the selection.
+By default, moving focus to a tab selects it. Set `activationMode="manual"` to let people browse the tab list without starting a request for every panel. Load the data when they select a tab with Enter, Space or a click.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="tabs" extras="" />
 
@@ -47,7 +49,7 @@ import Tabs from '@/components/tabs/tabs.astro'
 </Tabs>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Tabs" />
 

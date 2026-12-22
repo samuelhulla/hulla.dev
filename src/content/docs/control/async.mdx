@@ -3,13 +3,11 @@ title: 'When to await a result'
 description: 'An asynchronous operation can return a promise that resolves to a Result, or a Result that contains a promise. The difference is when you find out whether the work succeeded.'
 ---
 
-For most requests, return `Promise<Result<T, E>>`. The caller waits for the work to finish before handling success or failure. A `Result<Promise<T>, E>` is useful when you can report a problem starting the work, but the caller still needs to wait for it to finish.
+For most asynchronous operations, return `Promise<Result<T, E>>`. The caller can `await` the operation and inspect a single result that accounts for failure at any point in the work.
 
-The examples use an HTTP lookup. A missing resource and an interrupted connection both prevent the caller from displaying the title.
+## Return a promise of a Result
 
-## Wait for the response first
-
-Return `Promise<Result<string, Error>>`. The status check handles a 404. The `catch` handles a failed connection or a response body that couldn’t be read.
+A request can fail even after the connection succeeds. Check the HTTP status and await the body inside the `try` block so a missing resource, a dropped connection and an unreadable response all produce an `Err`.
 
 ```ts {6,14}
 import { err, ok, type Result } from '@hulla/control'
@@ -31,19 +29,24 @@ else console.error(outcome.error.message)
 
 A resolved `Err` is a normal return value. A `catch` around `await readTitle()` will only see a rejection.
 
-## Keep a promise as a result payload
+## Wrap pending work in an Ok
 
 Use `Result<Promise<T>, E>` when the branch is already known but the successful value should remain pending. The result methods resolve promise payloads when they consume them:
 
 ```ts
 import { ok } from '@hulla/control'
 
-const pending = ok(fetch('/titles/welcome').then((response) => response.text()))
+const pending = ok(
+  fetch('/titles/welcome').then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return response.text()
+  })
+)
 const greeting = pending.map((title) => `Hello, ${title}`)
 const text = await greeting.unwrap()
 ```
 
-Here `pending.isOk()` is true as soon as the request **starts**. The server could still return a 404 and the greeting would include the error page. If the connection drops, `await greeting.unwrap()` throws.
+Here `pending.isOk()` is true as soon as the request **starts**. If the server returns a `404` or the connection drops, `await greeting.unwrap()` throws. The rejection does not change `pending` into an `Err`.
 
 Use this shape only if starting the work counts as success. Await `match()`, `pair()` or `unwrap()` to get the eventual value. Awaiting `pending` itself just gives you the same wrapper.
 

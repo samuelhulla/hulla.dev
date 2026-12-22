@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/spinner.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A spinner beside “Saving draft” gives feedback when the wait is hard to predict. Once you know the total amount of work, [Progress](/docs/ui/components/progress) can show how much remains.
+Show a spinner beside a short message such as “Saving changes…” while a request runs. If you can measure how much work remains, use [Progress](/docs/ui/components/progress).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Inside a button, keep the label or reserve its width while the request runs. Otherwise neighbouring actions can move just as someone reaches for them.
+## Show a pending action
+
+Keep the button label visible beside the spinner or reserve its width. This keeps nearby actions from moving just as someone reaches for them.
 
 <CatalogExample />
 
-## Naming the wait
+### Announce the pending action
 
-Use a single status message such as “Saving draft”. Hide a decorative spinner from assistive technology when the same label already explains the wait. Keep a failed save visible after the spinner stops.
+Wrap the spinner and message in one element with `role="status"`. The web spinner is hidden from assistive technology by default so screen readers announce the message once. If the save fails, leave the error visible after the spinner stops.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="spinner" extras="" />
 
@@ -36,7 +38,7 @@ import Spinner from '@/components/spinner/spinner.astro'
 </div>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Spinner" />
 

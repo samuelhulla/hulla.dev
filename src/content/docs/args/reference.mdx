@@ -3,23 +3,23 @@ title: 'Parsed values and errors'
 description: 'The parser returns a record for each declared argument. A record describes what the user typed and what the parser made of it.'
 ---
 
-Check `detected` before relying on an optional value. Use `raw` to display the original input in a diagnostic and `value` for the parsed value. For the precise return type of a declaration, see the [TypeScript reference](/docs/args/exports).
+Read a parsed argument at `result.arguments[name]`. Check `detected` to distinguish an omitted input from a supplied one. Use `raw` in diagnostics and `value` in application code. See the [TypeScript reference](/docs/args/exports) for the return type of each declaration.
 
-## Argument types
+## Argument constructors
 
-All constructors accept a name and optional description. Start with the shape of the command you want people to type.
+| Declaration          | How it matches                                | Default behavior                                               |
+| -------------------- | --------------------------------------------- | -------------------------------------------------------------- |
+| `flag()`             | A long or short switch                        | `false` until supplied                                         |
+| `option()`           | A named value                                 | String when supplied, `undefined` when omitted                 |
+| `positional()`       | One unclaimed word                            | A single string when supplied                                  |
+| `sequence()`         | A fixed group of positionals                  | A record keyed by member name when every member matches        |
+| `infiniteSequence()` | Remaining unclaimed words that aren’t options | An array of strings, or `[]` with `detected: false` when empty |
 
-**Named switches.** `flag` gives you a boolean, initially `false`. `option` reads the following value as a string by default. An omitted option has `value: undefined`. Both support `long` and `short` spellings.
-
-**Values in order.** A `positional` takes one unclaimed word. A `sequence` takes a fixed set of positionals and reports a match only when every member matches. Its value is a record keyed by member name.
-
-**A variable list.** `infiniteSequence` collects the remaining unclaimed non-option words. An empty list gives you `[]` and `detected: false`. Its schema checks an array of strings.
-
-**A branch.** A [command](/docs/args/commands) has its own arguments and nested commands. An alias still selects the canonical key in `result.commands`.
+Each constructor accepts a name and optional description. A [command](/docs/args/commands) groups arguments and nested commands. An alias still selects the canonical key in `result.commands`.
 
 All argument constructors accept a Zod `schema` except `sequence`, which uses its members' schemas. `infiniteSequence` accepts an array-of-strings schema. See [Validation](/docs/args/validation) for missing-input behavior.
 
-### Named forms and matching
+### Match long and short names
 
 For flags and options, `name: 'output'` accepts `--output` and `-o`. Customize the spellings with:
 
@@ -54,7 +54,7 @@ The top-level `argv` contains that parsed slice. It is lowercased when `caseSens
 
 Omitted options and positionals have `value: undefined`, `raw: undefined`, `index: -1`, and `detected: false`. Their schemas don't run, so a Zod `.default()` won't supply a fallback.
 
-### Why is a missing value marked as detected?
+### Distinguish empty and missing values
 
 An option can appear on its own. It remains detected and can use the option token itself as its candidate value. Empty equals-form values skip schema validation. Use `requireEquals` to reject a present option without `=`, and check both `detected` and `value` when input is required.
 
@@ -81,7 +81,7 @@ Other constructors have their own empty-input behavior:
 | `startIndex`       | `0`      | First argv entry to read.                                                                                                                                                                                    |
 | `stopIndex`        | `null`   | Exclusive end of the argv slice.                                                                                                                                                                             |
 
-[Compare the results for `--label Sam` and `--label=Sam`](/docs/args/options#choose-matching-behavior).
+[Compare the results for `--label Sam` and `--label=Sam`](/docs/args/options#match-names-and-aliases).
 
 ## Handle parser errors
 

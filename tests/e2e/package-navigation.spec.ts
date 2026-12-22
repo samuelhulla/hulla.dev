@@ -47,8 +47,7 @@ test('preview retains a visible docs destination and returns to the quick list',
   ).toHaveAttribute('href', /\/docs\/style$/)
   await preview
     .getByRole('tab', {
-      name: '@hulla/db PostgreSQL & live queries',
-      exact: true,
+      name: /^@hulla\/db\b/,
     })
     .click()
   await expect(
@@ -144,6 +143,9 @@ for (const width of [1280, 390]) {
         exact: true,
       })
       const editor = preview.locator('[data-demo="api"]')
+      await expect(
+        editor.getByRole('button', { name: 'Original', exact: true })
+      ).toBeEnabled()
       await editor.scrollIntoViewIfNeeded()
       for (const name of ['contract.ts', 'server.ts', 'profile.ts']) {
         await expect(
@@ -161,13 +163,18 @@ test('nearby links at the end of a short article reach distinct headings', async
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1400 })
-  await page.goto('/docs/api/reference/exports#caller')
+  await page.goto(
+    '/docs/api/reference/exports#import-the-contract-in-the-client'
+  )
   const outline = page.getByRole('navigation', { name: 'On this page' })
   const current = outline.locator('a[aria-current="location"]')
-  await expect(current).toHaveText('Caller')
+  await expect(current).toHaveText('Import the contract in the client')
   for (const [label, hash] of [
-    ['Separate repositories', '#separate-repositories'],
-    ['Caller', '#caller'],
+    [
+      'Share a contract across repositories',
+      '#share-a-contract-across-repositories',
+    ],
+    ['Import the contract in the client', '#import-the-contract-in-the-client'],
   ] as const) {
     await outline.getByRole('link', { name: label, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(hash + '$'))

@@ -6,9 +6,9 @@ description: 'The TanStack Query integration derives query keys and functions fr
 import Illustration from '@/components/docs/Illustration.astro'
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it when your React app already relies on TanStack Query for loading and caching data. For example, after a rename you can invalidate the saved profile using the same key that fetched it.
+Pass your client to `createTanStackQuery()` to build options for `useQuery` and `useMutation`. Each query has a key derived from its route and input, so you can invalidate just the data affected by a write.
 
-## Set up the integration
+## Connect a client to TanStack Query
 
 ### Install the integration
 
@@ -78,7 +78,7 @@ export const client = createClient(contract, {
 </CollapsibleContent>
 </Collapsible>
 
-### Create the TanStack Query view
+### Create query and mutation options
 
 Create the integration once beside the client, or in another browser-safe module that imports it. The `prefix` is a cache-key namespace, not a URL prefix.
 
@@ -101,7 +101,7 @@ After renaming `user-1`, you can refresh just that profile. If a change affects 
 
 TanStack Query hashes the input by value. Two objects with the same ID address the same profile, even if you create a new object on each render.
 
-### Use the options in a React component
+## Read and update data in React
 
 In `src/components/UserPanel.tsx`, pass the generated objects directly to React Query. The read query narrows the HTTP response status before reading `body`. The mutation uses the unbound overload, so `mutate` receives the route input. After a successful rename, invalidate the exact generated read key.
 
@@ -151,7 +151,7 @@ export function UserPanel() {
 
 For an input route, `query.users.byId.queryOptions()` is invalid: bind the input with `queryOptions(input)`. `mutationOptions` has two overloads: `mutationOptions(input)` binds the input and returns a zero-argument `mutationFn`; `mutationOptions()` returns an unbound `mutationFn(input)`. Input-free routes use `queryOptions()` and `mutationOptions()` without arguments.
 
-## Why is a 404 in `data`?
+## Handle declared errors in query data
 
 Keep using your existing `QueryClient`. The helper supplies the key and the function to run. Configure retries and freshness on your queries as usual.
 
@@ -161,13 +161,13 @@ For named errors declared with `defineErrors`, the default is `errorMode: 'retur
 
 When TanStack Query cancels a read, `queryFn` passes its `AbortSignal` to the client. A mutation has no equivalent automatic cancellation. Closing a form while it’s saving can still leave you with a successful write.
 
-## Namespaces, authentication, and server rendering
+## Isolate cached data by user and request
 
 Use a list of strings for `prefix` when multiple clients share one TanStack Query cache, for example `{ prefix: ['api', tenantId, sessionVersion] }`. Recreate the integration when the tenant or authentication scope changes. Do not put credentials or tokens in keys. On logout, remove or clear sensitive queries through the application’s `QueryClient` policy.
 
 Create a new `QueryClient` for each server request so one visitor can’t read another visitor’s cached queries. Use the same options to prefetch on the server and read the result after hydration. See the current [TanStack Query SSR and hydration guide](https://tanstack.com/query/latest/docs/framework/react/guides/ssr).
 
-## Which calls can I cache?
+## Choose which routes to cache
 
 - A contract node named `queryKey` is reserved by the integration and causes construction to fail.
 - Query and mutation keys include route inputs; keep those inputs structurally stable and serializable.

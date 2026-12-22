@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/drawer.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Editing a record in a drawer leaves its position in a list visible. A short confirmation usually fits in a [Dialog](/docs/ui/components/dialog).
+Use a drawer to open a panel from the edge of the screen while keeping the current view in sight. For example, people can edit a record without losing their place in a list. A short confirmation usually fits in a [Dialog](/docs/ui/components/dialog).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A confirmation opened from a drawer creates two layers. Dismissing the confirmation should bring you back to the draft. Only the next dismissal should take you back to the list.
+## Open a panel beside a list
+
+Set `side="right"` to open the drawer from the right edge. Give it a visible title with `DialogTitle` from [Dialog](/docs/ui/components/dialog) and point `aria-labelledby` to the title’s ID so screen readers announce which record is open.
 
 <CatalogExample />
 
-## Protecting a draft
+### Protect unsaved changes
 
-Use a [Dialog](/docs/ui/components/dialog) title to name the panel. Keep unsaved values until the user confirms a discard. If the panel opens a second dialog, dismissing it should return focus inside the drawer.
+Keep unsaved values until the user confirms a discard. If they cancel the confirmation, close only that dialog and return focus to the draft inside the drawer. Closing the drawer then returns them to the list.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button input typography"
@@ -40,7 +42,7 @@ import DialogTitle from '@/components/dialog/dialog-title.astro'
 </Drawer>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Drawer" />
 

@@ -5,13 +5,11 @@ description: 'A validation schema checks a command-line value before your progra
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-A missing value and an invalid value usually need different handling. For example, `serve` can use a default port of 3000. If someone explicitly passes `serve --port nope`, report the error so they know why the server didn’t start.
+Pass a Zod schema as the `schema` property of an [option or positional argument](/docs/args/arguments). When the user supplies a value, `parse()` checks it against the schema and puts the converted result in `value`.
 
-The examples use Zod to validate [named options and positional arguments](/docs/args/arguments).
+## Validate and convert option values
 
-## Validate a supplied value
-
-In `src/cli.ts`, a Zod schema can convert an option's string into a number and reject invalid input. The `detected` check distinguishes an omitted option from a supplied value.
+For a server port, use `z.coerce.number()` to convert text into a number, then restrict it to an integer from 1 to 65535. This lets you accept `--port 8080`, reject `--port nope` and use a default when the user omits the option.
 
 ```ts {8}
 import { option, parser } from '@hulla/args'
@@ -83,6 +81,6 @@ When a title is absent, the CLI's explicit check reports `A title is required`. 
 
 After validation, [dispatch to a command](/docs/args/commands) or [save the result in a notes file](/guides/args/recipes).
 
-## Which default should win?
+## Choose a default for missing input
 
 Read a saved preference only when the option is absent. If the option is present but empty, ask for a value. If it fails validation, report the error. The [label printer guide](/guides/args/labels) applies this rule to a command-line option, an environment variable and a shop default.

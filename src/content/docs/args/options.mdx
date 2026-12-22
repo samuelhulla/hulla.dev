@@ -5,11 +5,11 @@ description: 'Parser options control which part of the argument array @hulla/arg
 
 import WorkedExample from '@/components/docs/WorkedExample.astro'
 
-If you already pass only the user’s words to `parse()`, the default range is enough. If you pass Node’s entire `process.argv`, the first two entries identify the executable and the script. Skip them so the parser starts at the command.
+Pass a `settings` object to `parser()` to choose which arguments to read and how to match their names. If you already pass only the user’s arguments to `parse()`, you can leave the range settings out.
 
 ## Slice a larger argv array
 
-By default, `startIndex` is `0` and `stopIndex` is unset, so `parse()` reads the complete array. If you pass Node's or Bun's full `process.argv`, skip its executable and script path with `startIndex: 2`:
+When you pass the full `process.argv` from Node or Bun, set `startIndex: 2` to skip the executable and script path. Otherwise the parser reads the entire array.
 
 ```ts {5,9}
 import { parser, positional } from '@hulla/args'
@@ -25,7 +25,13 @@ const result = cli.parse(process.argv)
 
 This is equivalent to passing `process.argv.slice(2)` to a parser with default settings. Prefer one approach, so the runtime prefix is removed exactly once. `stopIndex` can bound the end of the slice.
 
-## Choose matching behavior
+<span
+  id="choose-matching-behavior"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Match names and aliases
 
 By default, the parser lowercases the token containing the option name. That can change the spelling of a label passed with `=`. In a separate token, the value keeps its original case.
 
@@ -33,7 +39,7 @@ By default, the parser lowercases the token containing the option name. That can
 
 For a filename, a person’s name or anything else where capitalization matters, set `caseSensitive: true`.
 
-## Parser defaults
+## Default parser settings
 
 | Setting            | Default  | Effect                                                                 |
 | ------------------ | -------- | ---------------------------------------------------------------------- |

@@ -1,6 +1,6 @@
 ---
 title: 'Handle a missing title'
-description: 'A Result lets a function return a specific error that its caller can handle. This guide uses @hulla/control to look up a page title by ID.'
+description: 'Return a Result from a page lookup with @hulla/control. Report a missing title in a command and show a fallback in an editor preview.'
 tutorial:
   outcome: Run one command with two different IDs to see a title and a useful error message.
   prerequisites:
@@ -9,11 +9,13 @@ tutorial:
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A page can be deleted while old links still point to it. The lookup will return the title if it exists and the missing ID if it doesn’t. The command that calls it will decide what to print in each case.
+A missing page title might block publication while an editor can still show a preview called `Untitled`. Both callers need the same lookup.
+
+A `Result` lets the lookup return either the title or an error that identifies the missing page. Each caller decides how to handle that error.
 
 ## 1. Prepare a project
 
-Create an empty project directory and initialize it:
+Create an empty project directory and initialize a package there.
 
 <DocsPackageManagerCommand
   commands={{
@@ -24,7 +26,7 @@ Create an empty project directory and initialize it:
   }}
 />
 
-Install `@hulla/control` in the TypeScript package that will define and call the function:
+Install `@hulla/control` in the project.
 
 <DocsPackageManagerCommand
   commands={{
@@ -35,9 +37,9 @@ Install `@hulla/control` in the TypeScript package that will define and call the
   }}
 />
 
-## 2. Return both possible outcomes
+## 2. Return a title or a lookup error
 
-Create `src/titles.ts`. The function returns `ok()` with a title it finds, or `err()` with a message for a missing title:
+Create `src/titles.ts`. In `Result<string, Error>`, the first type describes the value returned by `ok()` and the second describes the failure returned by `err()`.
 
 ```ts filename="src/titles.ts" {5,8}
 import { err, ok, type Result } from '@hulla/control'
@@ -51,11 +53,11 @@ export function findTitle(id: string): Result<string, Error> {
 }
 ```
 
-`findTitle('welcome')` returns `Ok('Welcome')`. Any other ID returns `Err`. Next, let the caller handle both.
+The only known ID is `welcome`. For any other ID, the error message includes the ID so the caller can identify the broken link.
 
-## 3. Handle the result
+## 3. Handle the result in the command
 
-Create `src/main.ts` to call the function. Check `isErr()` before reading `.error`; in the other branch, `.value` contains the title.
+Create `src/main.ts` to call the function. Check `isErr()` before reading `.error`. In the other branch, `.value` contains the title.
 
 ```ts filename="src/main.ts" {5}
 import { findTitle } from './titles'
@@ -70,9 +72,9 @@ if (title.isErr()) {
 }
 ```
 
-## 4. Run both paths
+## 4. Test both outcomes
 
-From the project root, run:
+Run the command from the project root with the default ID and then a missing one.
 
 ```sh
 bun src/main.ts
@@ -82,14 +84,14 @@ bun src/main.ts missing
 # No title for missing
 ```
 
-The second command exits with status `1`. Move the error logging into `findTitle` and every caller would have to live with that output. Keeping it in `main.ts` leaves a browser free to show a fallback for the same missing ID.
+The second command prints the error and exits with status `1`. Keeping both decisions in `main.ts` lets another caller use the same lookup without printing anything.
 
 > [!TIP] Narrow before reading
-> `.value` belongs to the success branch and `.error` belongs to the failure branch. The type guard tells TypeScript which one you have. `unwrap()` returns either payload; it doesn't throw an error for you.
+> The type guard tells TypeScript which property is available. If you use `unwrap()` instead, you’ll get either payload, including the `Error` object on failure. It won’t throw that error for you.
 
 ## 5. Show a fallback in a second caller
 
-In `src/main.ts`, replace the branch that sets the exit code with a preview for an editor.
+In `src/main.ts`, replace the entire `if`/`else` block with an editor preview. The first callback to `match()` handles success and the second supplies the fallback.
 
 ```ts
 const preview = title.match(

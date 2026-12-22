@@ -3,13 +3,13 @@ title: 'Organizing server code'
 description: 'You can split a server implementation across files while keeping a single contract and a single URL for each route.'
 ---
 
-If the goal is to make the code easier to navigate, group handlers by feature and combine them when you call `implement`. Use a [fragment](#create-independently-mountable-fragments) when a group of routes needs its own mount point.
+Group related handlers in a module and pass the combined object to `server.implement()` when all routes share an endpoint. If a group needs its own middleware or mount point, create a [fragment](#mount-a-subset-of-routes-with-a-fragment). A fragment implements just the routes you select from the shared contract.
 
 The examples use the contract and server definition from [Server implementations](/docs/api/core/servers).
 
-## Assemble handler objects across modules
+## Split handlers by feature
 
-`ServerHandlersOf<typeof server>` provides the fully typed handler tree for a server definition. Each module can export a checked subtree; the entry module joins those objects and calls root `implement()` once.
+`ServerHandlersOf<typeof server>` provides the fully typed handler tree for a server definition. Use it to check each module separately. When you combine the modules, `implement()` checks that the complete server covers every route.
 
 ```ts
 // src/api/health-handlers.ts
@@ -56,7 +56,7 @@ export const implementation = server.implement({
 
 This keeps modules independently typed while producing one ordinary handler tree. Root `implement()` still requires complete coverage. Use fragments instead when modules need standalone mounts or distinct middleware scopes.
 
-## Create independently mountable fragments
+## Mount a subset of routes with a fragment
 
 Call `implement(node, handlers)` with a contract route or router. A route node takes its single handler; a router node takes handlers for every route beneath it.
 
@@ -100,7 +100,7 @@ console.log(await result.text()) // ok
 
 A router fragment exposes every route below the selected router. Choose a host-specific mount in [server adapters](/docs/api/servers); [adapter behavior](/docs/api/reference/adapter-conformance) explains the behavior all mounts preserve.
 
-## Compose the root implementation
+## Combine fragments into one server
 
 When one deployment needs the whole contract, pass every fragment to `compose()`:
 
@@ -113,7 +113,7 @@ import { users } from './users'
 export const implementation = server.compose(health, users)
 ```
 
-## Why did composition fail?
+## Troubleshoot server composition
 
 **A route appears twice.** If the `users` fragment already includes `byId`, passing a second fragment for `byId` is a duplicate. Compose the complete router once. Removing both leaves a hole, which `compose` also rejects.
 

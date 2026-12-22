@@ -3,7 +3,7 @@ title: 'Adapter requirements'
 description: 'An adapter connects a framework’s router to your @hulla/api handlers. The framework determines which parts of an incoming request the adapter can read.'
 ---
 
-Use this comparison when choosing a host or debugging a route that behaves differently after deployment. For instance, a framework may parse the body before the request reaches your handler.
+Start with the adapter for your host. When a route behaves differently after deployment, check how the host matches the URL, parses the body and handles errors. The tables below show which behavior comes from the adapter and which settings belong to your framework.
 
 Jump to [routing](#where-does-routing-come-from), [body limits](#who-reads-and-limits-request-bodies), [responses](#what-happens-to-responses-and-errors) or [cancellation](#how-does-cancellation-reach-your-code). Each adapter page has a working route.
 

@@ -1,6 +1,6 @@
 ---
 title: 'Build a task API'
-description: 'A typed API lets a form and its server agree on what a valid submission looks like. This guide builds a task endpoint with @hulla/api and Zod.'
+description: 'Define a task endpoint with @hulla/api and Zod, then call it from a TypeScript client and see how it handles an empty title.'
 tutorial:
   outcome: The terminal prints a task with a new ID and a title you chose.
   prerequisites:
@@ -19,13 +19,13 @@ import StepperIndicator from '@/components/stepper/stepper-indicator.astro'
 import StepperItem from '@/components/stepper/stepper-item.astro'
 import StepperPanel from '@/components/stepper/stepper-panel.astro'
 
-The form only supplies a title. The server assigns an ID and sets the new task’s completion status. Both sides use a [contract](/docs/api/core/contracts) that describes those fields.
+A client creating a task only needs to supply a title. The server assigns an ID and marks the task incomplete. A shared [contract](/docs/api/core/contracts) describes both the request and the task the client gets back.
 
-You’ll start by calling the handler directly. Then you’ll send an invalid request to see why runtime validation matters even when the caller uses TypeScript.
+You’ll call `api.createTask()` from a script that runs the client and server in the same process. This lets you test the route and its validation before setting up HTTP.
 
-## Prepare the project
+## Set up the TypeScript project
 
-Start in an empty directory. Create a package and install the API with Zod for input validation:
+In an empty directory, initialize a package and install `@hulla/api` and Zod.
 
 <DocsPackageManagerCommand
   commands={{
@@ -45,20 +45,20 @@ Start in an empty directory. Create a package and install the API with Zod for i
   }}
 />
 
-Create `src/api/` for the three files below. This guide uses Bun to run TypeScript; you can use any of the package managers above to install dependencies.
+Create `src/api/` for the three files below. You can install dependencies with any of the package managers above. Use Bun to run the TypeScript files.
 
 <Stepper variant="ordered" aria-label="Build a task API">
   <StepperItem>
     <StepperIndicator>1</StepperIndicator>
-    <TableOfContentsSection data-doc-step="1" id="1-describe-the-route" label="Describe the route" class="self-center">
+    <TableOfContentsSection data-doc-step="1" id="1-describe-the-route" label="Define the route contract" class="self-center">
     <StepperContent>
-      <DocsStepperHeading for="1-describe-the-route">Describe the route</DocsStepperHeading>
+      <DocsStepperHeading for="1-describe-the-route">Define the route contract</DocsStepperHeading>
       <StepperDescription>Say what a task looks like and how to create one.</StepperDescription>
     </StepperContent>
     </TableOfContentsSection>
     <StepperPanel>
 
-First, describe the route in a [contract](/docs/api/core/contracts). Both the client and server will import this file so they agree on what to send and what to return.
+Define `POST /api/tasks` in a [contract](/docs/api/core/contracts) that both sides can import. Use separate schemas for the title the client sends and the full task the server returns.
 
 ```ts filename="src/api/contract.ts" {17}
 import { defineContract, request, response, route } from '@hulla/api'
@@ -87,7 +87,7 @@ export const contract = defineContract({
 })
 ```
 
-`z.string().min(1)` rejects an empty title. The name `createTask` will also be the name of the client method, so keep it handy for step 3.
+`z.string().min(1)` rejects an empty title. The route name `createTask` becomes the client method name.
 
     </StepperPanel>
 
@@ -95,9 +95,9 @@ export const contract = defineContract({
 
   <StepperItem>
     <StepperIndicator>2</StepperIndicator>
-    <TableOfContentsSection data-doc-step="2" id="2-add-the-server-behavior" label="Add the server behavior" class="self-center">
+    <TableOfContentsSection data-doc-step="2" id="2-add-the-server-behavior" label="Implement the handler" class="self-center">
     <StepperContent>
-      <DocsStepperHeading for="2-add-the-server-behavior">Add the server behavior</DocsStepperHeading>
+      <DocsStepperHeading for="2-add-the-server-behavior">Implement the handler</DocsStepperHeading>
       <StepperDescription>Give the route a handler that creates a task.</StepperDescription>
     </StepperContent>
     </TableOfContentsSection>
@@ -119,7 +119,7 @@ export const implementation = defineServer(contract).implement({
 })
 ```
 
-Try deleting `completed` from the response. Your editor should flag the missing property here, where the task is created. Restore it before you run the client. The handler supplies both the ID and the initial state, so the caller only sends a title.
+Try deleting `completed` from the response. Your editor should flag the missing property in the handler because the `201` schema requires it. Restore it before you run the client.
 
     </StepperPanel>
 
@@ -154,13 +154,13 @@ const result = await api.createTask({
 console.log(result.body)
 ```
 
-Run it from the project root:
+Run the client from the project root.
 
 ```sh
 bun src/api/example.ts
 ```
 
-The call prints a task shaped like this:
+Expect a task like this one, with a generated ID.
 
 ```ts
 {
@@ -184,11 +184,11 @@ A title containing only spaces still passes. Try `z.string().trim().min(1)` in `
   </StepperItem>
 </Stepper>
 
-## What did each check catch?
+## Compare type errors and runtime validation
 
-Removing `completed` breaks the handler at compile time. Submitting `''` is legal TypeScript, so only the request schema catches it. A title of three spaces is a third case. Without `trim()`, it passes both checks.
+TypeScript checks that the handler returns all the required fields, including `completed`. Zod checks the contents of each request at runtime. The difference between `''` and three spaces depends on the validation rule you chose.
 
-Pick the change you want to test next.
+You can build on this route in a few ways.
 
 - To send the same task as JSON, [plug the handler into Fetch](/docs/api/transports/fetch). This also tests the HTTP path.
 - To keep the task after the script exits, [save it in PostgreSQL](/guides/db/quick-start).

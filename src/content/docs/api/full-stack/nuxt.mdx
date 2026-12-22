@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it when a page loads data during server rendering and needs to make more calls in the browser. The example loads a user with `useAsyncData` and sends an edit from the page. When rendering on the server, create the client for the current request so sessions stay separate.
+Pass `nuxtAdapter().mount(implementation)` to `defineEventHandler()` in a catch-all server route. Your Vue components can then call the same routes during server rendering and in the browser. Create a client per server request to keep each user’s session separate.
 
-## Serve your first route
+## Mount the API in Nitro
 
 ### Install the integration
 
@@ -28,7 +28,7 @@ The file paths below use Nuxt 4's `app/` directory. In Nuxt 3, put the composabl
   }}
 />
 
-### Load and rename a user
+### Register a catch-all route
 
 The profile page loads with `GET /api/users/:id` and submits edits with `POST` to the same URL. Both calls go through Nitro, so the server-rendered page and the browser can share a contract.
 
@@ -202,7 +202,7 @@ export default defineNuxtConfig({
 
 Keep the implementation in an explicitly imported server module such as `server/api-implementation.ts`. Placing it in Nitro's auto-imported `server/utils` directory can create an initialization cycle when the route module imports it.
 
-## Load data with `useAsyncData`
+### Load data with `useAsyncData`
 
 Wrap the typed `@hulla/api` call so Nuxt controls SSR payload transfer, hydration deduplication, navigation, refreshes, and shared keyed state:
 
@@ -247,7 +247,7 @@ Use explicit stable keys in reusable composables so separate calls share only th
 returns a status-discriminated union, so `useAsyncData` is the cleaner fit. Do not create a custom composable named
 `useFetch`; Nuxt reserves and compiler-transforms that name.
 
-## Refresh the profile after a rename
+### Refresh cached data after a mutation
 
 Call the same client directly from browser interactions. Initial setup data belongs in `useAsyncData`, but wrapping an
 event-driven write in it would incorrectly treat a side effect as cached page data:
@@ -329,6 +329,12 @@ Nuxt server middleware can authenticate first and place trusted state on `event.
 translates that framework state into the smaller application context used by handlers. A factory wrapped by
 `adapter.context()` is bound to `nuxt`; mounting it through another adapter or the in-process transport fails early.
 
+## Mount only selected routes
+
+Use a fragment when a group of operations needs a separate Nitro route prefix, middleware policy, or owner. Define the fragment from the same contract, limit it to those operations, and mount it from another default-exported Nitro handler. Fragments can reduce imported scope, but they do not guarantee code splitting in the final Nitro bundle. See [fragments and composition](/docs/api/core/server-composition) for the complete fragment API.
+
+See also [`useAsyncData` documentation](https://nuxt.com/docs/4.x/api/composables/use-async-data).
+
 ## Handle adapter errors
 
 Configure a shared error hook on the adapter or override it for one mounted fragment:
@@ -351,9 +357,3 @@ export default defineEventHandler(adapter.mount(implementation))
 
 The hook can retain the default response or return a replacement `Response`. Declared contract failures are
 already represented by the response union; use the hook for logging, redaction, and unexpected failures.
-
-## Mount only selected routes
-
-Use a fragment when a group of operations needs a separate Nitro route prefix, middleware policy, or owner. Define the fragment from the same contract, limit it to those operations, and mount it from another default-exported Nitro handler. Fragments can reduce imported scope, but they do not guarantee code splitting in the final Nitro bundle. See [fragments and composition](/docs/api/core/server-composition) for the complete fragment API.
-
-See also [`useAsyncData` documentation](https://nuxt.com/docs/4.x/api/composables/use-async-data).

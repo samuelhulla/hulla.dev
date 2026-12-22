@@ -1,6 +1,6 @@
 ---
 title: 'Error handling'
-description: 'A server can return an error response even when the HTTP request succeeds. A call can also fail before the client receives any response.'
+description: 'Declare errors your callers can handle by status, and catch failures that prevent the client from reading a response.'
 ---
 
 import Illustration from '@/components/docs/Illustration.astro'
@@ -9,15 +9,16 @@ import Alert from '@/components/alert/alert.astro'
 import AlertDescription from '@/components/alert/alert-description.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 
-Declare expected outcomes, such as a missing project, in the [contract](/docs/api/core/contracts). The client can check the status and offer a link back to the project list.
+By default, the client returns a typed response for every status in the [contract](/docs/api/core/contracts), including errors. Check `result.status` to decide what to show the user. If a call fails before the client can read a valid response, the promise rejects.
 
-Handle a rejected promise separately. If the connection dropped while saving a project, the server may already have saved it. Check the result before offering to repeat the write.
+| Outcome                                           | How to handle it                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| The server returns a declared error such as `404` | Read the error body for that status and offer a way to recover.                      |
+| The connection drops or the reply is invalid      | Catch the rejection. For a write, check whether the server saved it before retrying. |
 
-## Declared errors
+## Declare expected application failures
 
-### Declare expected application failures
-
-Give each failure a code the client can check. Here `PROJECT_NOT_FOUND` carries the ID of the missing project, so the page can offer a link back to the list.
+Use `defineErrors()` when callers need to distinguish named failures or several routes share an error. Give each failure a code the client can check. Here `PROJECT_NOT_FOUND` carries the ID of the missing project, so the page can offer a link back to the list.
 
 ```ts filename="src/api/contract.ts" {4,17}
 import { defineContract, defineErrors, response, route } from '@hulla/api'
@@ -96,7 +97,7 @@ On HTTP, the missing project becomes concise JSON:
 
 Several named errors may share one status. Put them in an array under that status, then narrow by both `status` and `body.code` on the client.
 
-### Handle declared errors as values
+## Handle a declared error on the client
 
 By default, `await api.project(...)` gives you a result even for a missing project. Check the status before reading the name. If several errors share that status, `body.code` identifies the one you received.
 
@@ -112,7 +113,7 @@ if (result.status === 200) {
 }
 ```
 
-### Which failures reach `catch`?
+### Compare return and throw modes
 
 The same handler can serve a page that renders a missing project inline and another that uses an error boundary. The clients choose how to handle the reply independently.
 
@@ -124,7 +125,7 @@ The same handler can serve a page that renders a missing project inline and anot
 
 Both clients run in this page using the [in-process transport](/docs/api/transports/in-process). The disconnected case replaces the transport with one that throws before dispatch.
 
-## Let an error boundary catch a missing project
+### Send declared errors to an error boundary
 
 Set `errorMode: 'throw'` when the application already centralizes expected failures in an error boundary or interceptor:
 
@@ -147,7 +148,13 @@ try {
 
 In throw mode, the successful result union no longer includes declared errors. Transport and runtime failures still need their own handling.
 
-## What if the server never replied?
+### Return a conflict as a regular response
+
+A seat can become unavailable between loading the booking page and submitting a reservation. If the caller should always handle that conflict inline, declare `409` in `responses` alongside `201`. Throw mode only changes how the client handles entries in `errors`.
+
+The [reservation guide](/guides/api/reservations) implements both branches and checks that an invalid request never reaches the booking code.
+
+## Handle rejected calls
 
 Operational errors share the structural `APIError` interface:
 
@@ -176,7 +183,7 @@ export function reportError(error: unknown) {
 }
 ```
 
-### Error classes
+### Identify the error class
 
 The class name identifies where the call failed.
 
@@ -189,7 +196,7 @@ The class name identifies where the call failed.
 
 Invalid authoring arguments remain ordinary `TypeError` values. The structured interface is for failures an integration or application policy may need to inspect.
 
-## Send error details to an HTTP caller
+### Format HTTP errors with toAPIProblem
 
 `toAPIProblem()` turns an `APIError` into JSON-safe data. It preserves codes and issue locations while normalizing paths and symbols.
 
@@ -207,9 +214,3 @@ export function toProblem(error: unknown) {
 ```
 
 Use this conversion when writing an HTTP error for a caller outside the typed API. If the route already declares a conflict, return its `409` directly.
-
-## What happens when two calls compete?
-
-A seat can become unavailable between loading the booking page and submitting a reservation. If the caller should always handle that conflict inline, declare `409` in `responses` alongside `201`. Throw mode only changes how the client handles entries in `errors`.
-
-The [reservation guide](/guides/api/reservations) implements both branches and checks that an invalid request never reaches the booking code.

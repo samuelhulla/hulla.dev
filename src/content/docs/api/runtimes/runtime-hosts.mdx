@@ -3,7 +3,7 @@ title: Choose a web runtime
 description: 'A runtime determines how your server receives a request. That determines which @hulla/api adapter to use.'
 ---
 
-If the runtime passes you a Web `Request` and accepts a `Response`, mount the [Fetch adapter](/docs/api/transports/fetch). Platforms with their own event format need an adapter that understands that format.
+Check the function signature your host expects. If it passes a Web `Request` and accepts a `Response`, you can use `fetchAdapter()` from [the core package](/docs/api/transports/fetch). If it sends a platform event, choose an adapter that understands that event, such as [AWS Lambda](/docs/api/runtimes/aws-lambda).
 
 ## Create a Fetch handler
 
@@ -16,7 +16,7 @@ import { implementation } from './server'
 export const handler = fetchAdapter().mount(implementation)
 ```
 
-## Where does the handler go?
+## Connect the handler to your runtime
 
 [In Bun](/docs/api/runtimes/bun), pass it to `Bun.serve({ fetch: handler })`. This is where you set the port for local development.
 
@@ -26,7 +26,9 @@ export const handler = fetchAdapter().mount(implementation)
 
 If you have middleware that already parses the body or you need the framework’s request object, look for a [server adapter](/docs/api/servers) first.
 
-## A route works locally but returns 404 in production
+## Troubleshoot production routes
+
+### Check the forwarded path for a 404
 
 Call `handler` directly with a `Request` whose URL includes the full public path. If that works, check the deployment’s routing rules and any proxy rewrites. Log `new URL(request.url).pathname` just before calling `handler`. Does it still include `/api`?
 
@@ -34,6 +36,6 @@ If the request reaches the handler, compare that path with `basePath` and the ro
 
 For example, a rewrite from `/v1/api/profile` to `/api/profile` removes `/v1` before your code sees it. Adding that prefix to the contract would make the route miss a second time.
 
-## Large uploads stop early
+### Check upload limits
 
 Check the host’s upload limit and request timeout first. Setting `maxBodyBytes` on [the Fetch adapter](/docs/api/transports/fetch) can lower the limit for your API. It can’t recover a body the host rejected before invoking your function.

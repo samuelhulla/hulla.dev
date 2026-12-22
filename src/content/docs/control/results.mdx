@@ -5,11 +5,11 @@ description: 'A Result represents two possible outcomes of a function. The succe
 
 import WorkedExample from '@/components/docs/WorkedExample.astro'
 
-Return `ok(value)` when the operation succeeds and `err(reason)` when it fails. This makes the failure visible in the function’s return type and lets the caller choose how to handle it.
+Declare a return type of `Result<T, E>` when a function can succeed with a value of type `T` or fail with a reason of type `E`. Return `ok(value)` or `err(reason)` to tell the caller which outcome occurred.
 
 For example, an inventory form needs to accept zero as a valid count. A negative number should produce a message the form can display beside the field.
 
-## Check the input
+## Return success or failure
 
 ```ts
 import { err, ok, type Result } from '@hulla/control'
@@ -24,7 +24,7 @@ function parseCount(input: string): Result<number, string> {
 
 `Result<number, string>` tells you what each branch contains. `ok` carries the new count. `err` carries a message the form can display.
 
-## Reading a result
+## Read a Result
 
 ### Narrow when the branches need different work
 
@@ -67,7 +67,7 @@ A truthiness check on `unwrap()` gets both edge cases wrong. Zero is falsy, whil
 
 `unwrap()` returns whichever value the result holds, including an error. For a tuple, `pair()` gives you `[value, undefined]` or `[undefined, error]`. If the function can legitimately return `undefined`, check the branch before taking the tuple apart.
 
-## Wrap a value that may already be an error
+## Classify an existing value with result()
 
 A library might **return** an `Error`. In that case `result` checks `instanceof Error` for you.
 

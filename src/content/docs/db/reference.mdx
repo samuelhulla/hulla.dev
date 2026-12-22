@@ -3,15 +3,13 @@ title: 'Options and limits'
 description: 'A database connection can time out while the server is still running a query. The client and the service have separate limits.'
 ---
 
-Use the [generated TypeScript reference](/docs/db/exports) to look up an import or overload. If a call stalls, compare [browser timeouts](#browser-configuration-defaults) with [service limits](#execution-limits). Before retrying a failed write, check [what the error guarantees](#errors-and-retry-boundaries).
+If a call stalls, compare [browser timeouts](#browser-configuration-defaults) with [service limits](#execution-limits). The browser can stop waiting before the service finishes. Before retrying a failed write, check [what the error guarantees](#errors-and-retry-boundaries).
 
 ## Application entrypoints
 
-[Search the declarations](/docs/db/exports) by name. When your app imports from `_generated`, check which [entry file the CLI reads](/docs/db/code-generation#which-files-should-i-expect). With the server adapter, import `db` from your own server module. The schema-file setup generates the server module for you.
+Look up imports and overloads in the [generated TypeScript reference](/docs/db/exports). For imports from `_generated`, the [entry file the CLI reads](/docs/db/code-generation#find-generated-files-by-entry-point) determines which modules it creates. With the server adapter, import `db` from your own server module. The schema-file setup generates the server module for you.
 
-`Input<typeof fn>` and `Output<typeof fn>` work with declarations, generated
-callables and optimistic wrappers. Output describes resolved data rather than
-an invocation handle; query results are recursively readonly.
+Use `Input<typeof fn>` for the argument type and `Output<typeof fn>` for the resolved data type. Both work with declarations, generated callables and optimistic wrappers. Query results are recursively read-only.
 
 ## Adapter instances
 
@@ -27,14 +25,13 @@ See [SQLite setup](/docs/db/sqlite) and the [replication lifecycle](/docs/db/rep
 
 ## Configuration fields
 
-Import `defineConfig` from `@hulla/db/config`. The shipped config and browser
-startup accept different kinds of connection address:
+Import `defineConfig` from `@hulla/db/config`. Put the private PostgreSQL connection string in `database.server.url`. Browsers connect to the public query service at `database.client.url`.
 
 | Setting                                           | Purpose                                                                                     |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `database.server.url` in `defineConfig`           | Optional private PostgreSQL URL; falls back to `DATABASE_URL` or local development settings |
+| `database.server.url` in `defineConfig`           | Optional private PostgreSQL URL. Falls back to `DATABASE_URL` or local development settings |
 | `database.server.namespace`                       | Optional PostgreSQL schema namespace                                                        |
-| `schema`                                          | Schema source path; defaults to `db/schema.ts`                                              |
+| `schema`                                          | Schema source path. Defaults to `db/schema.ts`                                              |
 | `functions`                                       | Optional declaration discovery directory                                                    |
 | `service.host`, `service.port`, `service.origins` | Listener and allowed browser origins                                                        |
 | `auth(headers)`                                   | Verify credentials and return `{ key, identity }` or null                                   |
@@ -48,7 +45,7 @@ With both server URL options unset, `hulla-db dev` runs a persistent local Postg
 
 ## Database CLI commands
 
-Commands default to `db.config.ts`; pass a config path after the command to select another project. The [runtime guide](/docs/db/runtime) explains service setup, and [schema authoring](/docs/db/schemas#change-an-existing-schema) explains applying data schema changes.
+Commands default to `db.config.ts`. Pass a config path after the command to select another project. The [runtime guide](/docs/db/runtime) explains service setup, and [schema authoring](/docs/db/schemas#change-an-existing-schema) explains applying data schema changes.
 
 | Command                    | Effect                                                                            |
 | -------------------------- | --------------------------------------------------------------------------------- |
@@ -61,41 +58,32 @@ Commands default to `db.config.ts`; pass a config path after the command to sele
 | `hulla-db-serve`           | Runs prepared service artifacts against verified storage.                         |
 | `hulla-db studio`          | Opens the optional workbench against an already running database.                 |
 
-Studio options are `--studio-port <port>` (default `4983`, or `0` for an assigned port), `--read-only`, and `--write`. They apply to `studio` or `dev --studio`. `NODE_ENV=production` defaults Studio to read-only; `--write` explicitly enables editing. `serve --studio` is not supported. See [Database Studio](/docs/db/studio).
+For `studio` and `dev --studio`, use `--studio-port <port>` to override port `4983` or pass `0` for an assigned port. Choose `--read-only` or `--write` to set access. With `NODE_ENV=production`, [Database Studio](/docs/db/studio) defaults to read-only unless you pass `--write`. The `serve` command doesn’t support `--studio`.
 
 ## Declaration options
 
-Both `query` and `mutation` accept `{ input?, handler, output?, limits? }`, or a
-handler alone. Handlers receive `(ctx, input)`. Queries get `ReadDatabase`;
-mutations get `WriteDatabase`. Both receive `identity` from the configured
-credential verifier, or null for an anonymous caller.
+Both `query` and `mutation` accept a handler alone or `{ input?, handler, output?, limits? }`. Handlers receive `(ctx, input)`. Queries get a `ReadDatabase` and mutations get a `WriteDatabase`. Both receive the verified caller’s `identity` or `null` for anonymous callers.
 
-`.extend(handler)` and `.extend({ input?, handler })` prepare context/input in
-declaration order. They cannot set limits or output validation. Returned context
-keys cannot overwrite reserved or previously prepared keys. Parsed input keys
-cannot be redeclared by another stage or the final input schema. See
-[queries and mutations](/docs/db/functions).
+Use `.extend(handler)` or `.extend({ input?, handler })` to prepare context and input in declaration order. Each stage must use new keys. Reserved and previously prepared context keys are protected, and later stages and the final input schema cannot redeclare parsed input keys. Set limits and output validation on the final [query or mutation](/docs/db/functions).
 
 ## Calling and observing
 
 | Expression                                  | Behavior                                                      |
 | ------------------------------------------- | ------------------------------------------------------------- |
-| `await list(input)`                         | One server result; no continuing subscription                 |
+| `await list(input)`                         | Reads once without subscribing                                |
 | `const call = list(input)`                  | Starts a read and returns an inspectable, awaitable handle    |
-| `list.subscribe(input, listener, options?)` | Observes live snapshots; returns cleanup                      |
+| `list.subscribe(input, listener, options?)` | Observes live snapshots and returns a cleanup function        |
 | `await create(input)`                       | Resolves the mutation's server result after commit            |
 | `create.optimistic(...targets)`             | Returns a mutation wrapper with shared prediction behavior    |
 | `list.paginate(cursor => input)`            | Returns a live growing-list handle for an eligible page query |
 
-No-input functions omit the input argument. Query call options accept a `signal`;
-submitted mutations do not accept cancellation signals or a per-call optimistic
-mode. Handles are thenables: use `await` or `Promise.resolve(handle)` when you
-need a standard promise's methods.
+Omit the input argument for no-input functions. Query call options accept a `signal`. Submitted mutations support neither cancellation signals nor a per-call optimistic mode.
+
+Handles are thenables. Use `await` to read the result or `Promise.resolve(handle)` to use standard promise methods.
 
 ### Optimistic targets
 
-Pass target objects to `mutation.optimistic(...targets)`. Each identifies a
-query and returns its replacement result through `update`:
+Pass one target per query to `mutation.optimistic(...targets)`. Each target selects cached results and supplies an `update` function that returns their replacement.
 
 | Target query            | Selection                                                          |
 | ----------------------- | ------------------------------------------------------------------ |
@@ -104,29 +92,35 @@ query and returns its replacement result through `update`:
 | Existing input variants | `{ query, match: (queryInput, mutationInput) => boolean, update }` |
 
 `update(current, mutationInput, queryInput)` receives the selected query result
-and typed inputs. A `match` target needs no input mapper. Only already-cached
-results are predicted; the mutation still returns its server-confirmed result.
-See [optimistic updates](/docs/db/optimistic-writes) for complete examples.
+and typed inputs. Only cached results change. The mutation resolves with its server-confirmed result. See [optimistic updates](/docs/db/optimistic-writes) for complete examples.
 
 ### Query states
 
-`status` is `pending`, `success` or `error`. Success includes `data`; pending/error
-may retain data according to lifecycle and error policy. `isStale` marks a result
-that is not current, and `isOptimistic` marks predicted data.
+| `status`  | Available data                                             |
+| --------- | ---------------------------------------------------------- |
+| `pending` | May retain previous data while loading                     |
+| `success` | Current result in `data`                                   |
+| `error`   | Previous data may remain under the configured error policy |
+
+`isStale` marks a result that may be out of date. `isOptimistic` marks predicted data.
 
 ### Mutation states
 
-`status` is `pending`, `recovering`, `success` or `error`. Success includes `data`;
-error includes `error`. Framework mutation bindings start at `idle` before the
-first call. `recovering` checks the original submitted result; it does not rerun
-the mutation. See [live result behavior](/docs/db/live-queries).
+| `status`     | Meaning                                                                |
+| ------------ | ---------------------------------------------------------------------- |
+| `idle`       | Framework binding before the first call                                |
+| `pending`    | Waiting for the server to confirm the write                            |
+| `recovering` | Checking the original submission’s outcome without repeating the write |
+| `success`    | Server result available in `data`                                      |
+| `error`      | Failure available in `error`                                           |
+
+See [live result behavior](/docs/db/live-queries) for recovery and retry guidance.
 
 ## Browser configuration defaults
 
-`database.client` takes a public service `url`, optional `credentials` mode and timeouts.
-Generation emits lazy browser setup. Use generated `setHeaders` for current bearer credentials.
-Call `setAuth(null | { key, expiresAt? } | promise)` when provider state changes.
-`expiresAt` is optional Unix milliseconds. No manual loading status is needed.
+The generated browser client initializes on demand. Set the public service `url`, optional `credentials` mode and timeouts in `database.client`.
+
+Use the generated `setHeaders` for current bearer credentials. When provider state changes, call `setAuth(null | { key, expiresAt? } | promise)`. The client handles loading while a promise resolves. Express the optional `expiresAt` as Unix time in milliseconds.
 
 | Timeout                 | Default                                             |
 | ----------------------- | --------------------------------------------------- |
@@ -135,14 +129,13 @@ Call `setAuth(null | { key, expiresAt? } | promise)` when provider state changes
 | `confirmationTimeoutMs` | 30 seconds for mutation submission and confirmation |
 | `streamIdleTimeoutMs`   | 30 seconds without stream activity                  |
 
-Inactive query results have a five-minute grace period, bounded to 128 entries and
-16 MiB of encoded keys/results. Active queries remain pinned. In the HTTP-only setup, a fresh page starts with an empty result cache. A configured SQLite replica can retain previously downloaded rows. One live set supports 128 distinct queries;
-loaded page ranges share that budget. Separate tabs have separate caches.
+Each tab has a separate cache. Active queries stay pinned. Inactive results expire after five minutes or sooner if the cache reaches 128 entries or 16 MiB of encoded keys and results.
+
+A fresh HTTP-only page starts with an empty result cache. A configured SQLite replica can retain previously downloaded rows. A live set supports 128 distinct queries, including loaded page ranges.
 
 ## Execution limits
 
-Configure defaults in `defineConfig({ limits })` and optional per-function
-overrides on final declarations. These bound server work, not network latency:
+Set server work limits in `defineConfig({ limits })` and override them on individual function declarations. Network latency falls outside these budgets.
 
 | Limit         | Default                                      |
 | ------------- | -------------------------------------------- |
@@ -155,9 +148,7 @@ overrides on final declarations. These bound server work, not network latency:
 | `readRows`    | 100,000 returned rows                        |
 | `readBytes`   | 64 MiB of fetched PostgreSQL column payloads |
 
-Read budgets count fetched rows/payloads, including write returning data; they do
-not count every row scanned by PostgreSQL. Combined live rounds and page lists
-have additional bounds. See [pagination](/docs/db/live-queries#stay-within-a-bounded-live-view).
+Read budgets count fetched rows and payloads, including data returned by writes. PostgreSQL may scan more rows internally. Additional limits apply to combined live updates and [paginated lists](/docs/db/live-queries#stay-within-a-bounded-live-view).
 
 ## Errors and retry boundaries
 
@@ -165,14 +156,13 @@ Use `DatabaseError({ code, message, details? })` for information that’s safe t
 
 Use JSON-compatible values in `details`. The serialized error must fit in 16 KiB or the call fails with `execution_limit`. Your application’s error codes don’t affect retries or which account’s cache the client uses.
 
-Declared mutations can retry confirmed serializable conflicts up to three times
-after the first attempt. Direct `db.transaction` defaults to zero retries; opt in
-per call. Neither replays arbitrary application failures or uncertain commits.
-A mutation confirmation timeout is not proof of rollback.
+Declared mutations can retry confirmed serializable conflicts up to three times after the first attempt. Direct `db.transaction` calls default to zero retries. Opt in per call.
+
+Neither path automatically retries arbitrary application failures or uncertain commits. A mutation can commit even if confirmation times out. Check the stored data before submitting the write again.
 
 ## Lower-level entrypoints
 
-Most applications use generated code instead of constructing these pieces:
+Most applications use generated code. These imports support custom integrations.
 
 | Import                      | Purpose                                                                                      |
 | --------------------------- | -------------------------------------------------------------------------------------------- |

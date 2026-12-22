@@ -3,11 +3,11 @@ title: 'Legacy API generator'
 description: 'The legacy API generator produces client files for older @hulla/api projects that define their routes with createApi.'
 ---
 
-In [@hulla/api 2.x](/docs/api/core/contracts), the client imports the contract directly. You can skip generation for those routes. If you’re upgrading an existing app, [migrate one route](/docs/api/start/migration) before removing the old build step.
+Use `hulla api generate` to rebuild clients for projects that still use a `createApi` configuration. In [@hulla/api 2.x](/docs/api/core/contracts), clients import the shared contract directly, so new projects can skip generation.
 
-If your app already has an `api.config.ts`, check whether it uses `createApi` and the old generator before running these commands. Keep hand-written files outside the generated directory.
+## Identify a legacy build step
 
-## Check what the build calls
+Check whether `api.config.ts` uses `createApi` and your build runs `hulla api generate` or `hulla api dev`.
 
 For an older app, `hulla api init` detects the framework and database, then creates missing files such as `api.config.ts` and the router modules. It leaves existing files alone. Any imports it adds expect the legacy API.
 

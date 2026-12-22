@@ -10,9 +10,9 @@ import AlertIcon from '@/components/alert/alert-icon.astro'
 import AlertTitle from '@/components/alert/alert-title.astro'
 import { TriangleAlert } from '@lucide/astro'
 
-Use it when your service provider publishes OpenAPI and you want to call that API through a [typed client](/docs/api/core/clients). Keep your client code separate so you can regenerate the contract when the provider adds or changes routes.
+Run `hulla-openapi import` on your provider’s specification, then pass the generated contract to `createClient()`. Keep your [typed client](/docs/api/core/clients) in a separate module so you can regenerate the contract when the provider changes the API.
 
-## Set up the integration
+## Generate a contract from a specification
 
 ### Install the generator
 
@@ -160,7 +160,7 @@ export default defineOpenAPI(contract, {
 
 The application imports `contract` from `api.generated.ts`. The sidecar is used by OpenAPI generation and does not create a second client runtime.
 
-### Call the generated route
+## Call a generated route
 
 Use the generated contract with the same client and transport APIs as a hand-written contract:
 
@@ -188,7 +188,7 @@ if (result.status === 200) {
 
 Declared `4xx` and `5xx` responses remain status-discriminated data. Network failures, malformed JSON, content-type mismatches, statuses absent from the contract, and codec decoding failures reject the client call. Ordinary response schemas describe types but are not re-run by the client against otherwise valid JSON.
 
-## What if the provider renames an operation?
+## Handle renamed operations
 
 In a test copy of the input, change `operationId: getPet` to `findPet` and regenerate. The HTTP path stays the same, but TypeScript now flags `client.getPet`. Update the caller or restore the original specification. Editing the generated key by hand would only last until the next run.
 
@@ -206,7 +206,7 @@ hulla-openapi check ./openapi.yaml \
 
 The comparison is byte-for-byte. Exclude these generated files from formatters, or run `hulla-openapi import` after formatting, so a formatting-only rewrite does not fail the drift check.
 
-## What needs a manual check?
+## Review the generated contract
 
 The default `zodSchemaCodeGenerator()` converts the HTTP wire schema, not application-side codecs or their encode/decode functions.
 
@@ -234,7 +234,7 @@ Component names must produce unique TypeScript identifiers. Generation rejects n
 
 OpenAPI 3.0 input produces a warning and a generated 3.1.2 sidecar. Only an input whose version is exactly 3.2.0 keeps 3.2.0. If a document uses the `query` operation, make the source OpenAPI 3.2.0 so the generated sidecar can be exported again; OpenAPI 3.1 cannot represent HTTP `QUERY`.
 
-## Inspect generation programmatically
+## Run the generator from TypeScript
 
 Use the public functions when a build tool needs generated strings or must inspect non-fatal diagnostics:
 

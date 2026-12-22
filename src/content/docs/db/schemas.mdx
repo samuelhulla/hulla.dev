@@ -5,11 +5,11 @@ description: 'A schema describes the tables in your database and the values each
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Define the schema once so that every part of your app applies the same rules. For example, a task needs a title, but a form shouldn’t have to send `completed: false` each time someone creates one.
+Put rules that apply to every write in the schema. For example, every task needs a title, and most new tasks start unfinished. A length constraint rejects empty titles even when a caller skips form validation. A default lets the caller omit `completed`.
 
 ## Define a table
 
-Use `defineTable` for the fields and `defineSchema` to give the table a name. Save the schema separately from your database connection so other modules can import it.
+Declare fields with `defineTable` and register the table by name with `defineSchema`. Keep the schema separate from your connection so other modules can import it.
 
 ```ts filename="db/schema.ts" {5}
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -23,20 +23,23 @@ export const schema = defineSchema({ tasks })
 export default schema
 ```
 
-### What happens on insert?
+Pass the named export to `postgres({ schema })`. The default export lets the [CLI read this file directly](/docs/db/code-generation#find-generated-files-by-entry-point). You can split tables into modules and import them into `defineSchema`. Only the tables you register there belong to the schema.
+
+### Insert behavior
+
+With an [open connection](/docs/db/postgres), supply just the title.
 
 ```ts
 await db.insert('tasks', { title: 'Send the invoice' })
 ```
 
-With an [open connection](/docs/db/postgres), the insert gets a UUID and `completed: false`. Try an empty title. The table rejects it even if the caller bypassed the form that normally checks the length.
+The new task gets a UUID and `completed: false`. Titles must contain 1 to 200 characters.
 
 The length rule applies to this column. For a field nested inside JSON, add a [function validator](/docs/db/functions#validate-function-input) or an explicit SQL check if you need more than a shape check.
 
 ## Choose fields and defaults
 
-Fields are required unless they have a default. `.nullable()` permits null but
-does not make an insert optional:
+A default controls whether callers can omit a field. `.nullable()` controls whether they can supply `null`. Combine them if callers should be able to do either.
 
 ```ts
 const tasks = defineTable({
@@ -46,12 +49,24 @@ const tasks = defineTable({
 })
 ```
 
-Here `description` can be omitted or explicitly set to null. Without
-`.default(null)`, a nullable field would still be required on insert. An update
-ignores undefined values for known fields; null explicitly clears a nullable
-field. Unknown fields throw on inserts and updates.
+| Insert input                      | Result                                             |
+| --------------------------------- | -------------------------------------------------- |
+| Omit `title`                      | The insert fails because the field has no default. |
+| Omit `description` or pass `null` | The database stores `null`.                        |
+| Omit `status`                     | The database stores `'draft'`.                     |
+| Pass `null` for `status`          | The insert fails because the field isn’t nullable. |
 
-Generated UUIDs default to UUIDv7. For an explicit key, declare its field and name:
+On update, `undefined` leaves a known field unchanged and `null` clears a nullable field. Unknown fields throw on inserts and updates.
+
+<span
+  id="who-supplies-the-primary-key"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+### Generate or supply primary keys
+
+By default, the database generates a UUIDv7 key. Since 0.4, supplying an ID for a generated key fails by default. To use a key that callers supply, name an explicit field as the primary key.
 
 ```ts
 const projects = defineTable(
@@ -63,13 +78,7 @@ const projects = defineTable(
 )
 ```
 
-String keys need an explicit value unless you configure a generator. You can
-split tables into modules and import them into `defineSchema`; that final object
-remains the explicit set of registered tables.
-
-### Who supplies the primary key?
-
-For the tasks table above, insert `{ title: 'Pack lunch' }` and let the database assign the ID. Since 0.4, supplying an ID for a generated key fails by default. The projects table has no generator, so each insert must include its own `slug`.
+Each project insert must include a `slug` because this string key has no generator.
 
 If an import needs to preserve existing UUIDs, allow explicit keys just for the imported table. Leave the key out on ordinary writes and the generator still runs.
 
@@ -85,11 +94,9 @@ export const schema = defineSchema({ articles })
 
 To apply the same rule across tables, pass `{ defaultInsertKeyPolicy: 'allowExplicit' }` as the second argument to `defineSchema`. A table's own policy wins. Only tables with a generator can use `'generatedOnly'`.
 
-The named export works with `postgres({ schema })`. The default export also lets the [CLI read this file directly](/docs/db/code-generation#which-files-should-i-expect).
-
 ## Infer rows, inserts and patches
 
-Table declarations expose three type helpers:
+Use the table’s inferred types for a stored row, a new record and an update.
 
 ```ts
 type Task = typeof tasks.$inferSelect
@@ -97,7 +104,7 @@ type NewTask = typeof tasks.$inferInsert
 type TaskPatch = typeof tasks.$inferUpdate
 ```
 
-After generation, schema-bound aliases are also available:
+After generation, you can also import types keyed by table name.
 
 ```ts
 // Generated by the schema-file setup in the framework recipes.
@@ -116,8 +123,7 @@ different tables while the database validates the underlying key representation.
 
 ## Reference another table
 
-Use `v.id` for a foreign key. A string resolves a registered table name and avoids
-module cycles; a table declaration can be passed directly too:
+Use `v.id` to enforce a foreign key. Here every task belongs to a project. With `onDelete: 'cascade'`, deleting a project deletes its tasks too.
 
 ```ts {3}
 const projects = defineTable({ slug: v.string() }, { primaryKey: 'slug' })
@@ -129,18 +135,13 @@ const tasks = defineTable({
 export default defineSchema({ projects, tasks })
 ```
 
-`v.id('projects')` resolves the same registered key. Restrict is the default
-deletion policy. Choose cascade when children should be deleted too, or set-null
-on a nullable reference when they should remain. These are database-enforced
-relationships, not automatic joins or embedded related objects.
+Pass the table declaration directly or use `v.id('projects')` to resolve the registered key by name and avoid module cycles. The default delete policy restricts deletion while child rows exist. Choose set-null on a nullable reference to keep the child rows when the parent goes away.
 
-One-to-many data uses a foreign key on each child. A many-to-many relationship
-uses an explicit join table that you define. Query related rows with ordinary
-builders; there is no implicit `include` or automatically generated join table.
+For a one-to-many relationship, put the foreign key on each child. For many-to-many data, declare a join table. Query related rows with ordinary builders. References don’t automatically load related objects or create join tables.
 
-### Declare uniqueness and indexes
+## Declare uniqueness and indexes
 
-A unique constraint expresses a data rule; an index is an explicit query aid:
+Use a unique constraint to prevent two tasks in the same project from having the same title. Add an index on `project` and `completed` to speed up queries that filter by project and completion status.
 
 ```ts {3,10}
 const tasks = defineTable(
@@ -157,9 +158,11 @@ const tasks = defineTable(
 
 Ordering or filtering does not create an index for you. Declare indexes around
 your actual queries. Unique constraints also provide eligible targets for
-[`onConflict`](/docs/db/database#make-duplicate-inserts-deliberate).
+[`onConflict`](/docs/db/database#handle-duplicate-inserts-with-onconflict).
 
-Use a named SQL check for a rule involving several fields:
+### Check values across fields
+
+Use a named SQL check when one field limits the values allowed in another. This rule rejects ranges where `low` exceeds `high`.
 
 ```ts
 import { sql } from '@hulla/db/schema'
@@ -173,10 +176,9 @@ const ranges = defineTable(
 ```
 
 Interpolated fields and values remain separate from trusted SQL expression text.
-Checks use PostgreSQL null semantics; a SQL check is not automatically converted
-into a standalone function-input validator.
+Checks follow PostgreSQL null semantics. Validate function inputs separately when needed.
 
-## Reuse a row shape or share its data
+## Reuse a row shape or reference a table
 
 A standalone table can be extended, picked, or omitted to derive another table. Each declaration has its own rows. Here a publication starts with the same fields as a draft and adds a timestamp.
 
@@ -190,10 +192,9 @@ export const articles = defineSchema({ drafts, publications })
 
 To keep server rows on a device, select the columns it needs and include the primary key. Declare the same fields in the [device replica](/docs/db/replication) so updates can find the right row.
 
-## Reuse table validation
+### Reuse table validation
 
-The optional Zod adapter creates native strict schemas rather than requiring a
-conversion for every field:
+Use the optional Zod adapter to derive a strict input schema from a table. For a create-task form, expose only the title.
 
 ```ts filename="db/task-input.ts" {4}
 import { createInsertSchema } from '@hulla/db/zod'
@@ -214,9 +215,9 @@ SQLite verifies a matching schema on open and has no automatic migration support
 
 If the [database CLI](/docs/db/installation#local-development-requirements) started PostgreSQL for you, `dev` applies supported changes automatically. For an external database, preview the change with `migrate --check` before running `migrate`. Use the SDK and native executables from the same release.
 
-### During local development
+### Apply changes in development
 
-Suppose `tasks` already contains saved titles. Add a defaulted field to its declaration:
+To add an archive flag without losing saved titles, give the new field a default.
 
 ```diff filename="db/schema.ts"
  const tasks = defineTable({
@@ -232,32 +233,9 @@ restarts. Invalid function code fails generation before a migration is applied.
 An unsupported schema change leaves the database unchanged and the watcher waits
 for corrected source.
 
-### Apply a change to an external database
-
-Setting `database.server.url` or `DATABASE_URL` tells `dev` to use your own database.
-It does not initialize or migrate that database automatically. With the target
-connection configured and a provisioning credential available, run:
-
-<DocsPackageManagerCommand
-  commands={{
-    bun: 'bun --bun hulla-db migrate',
-    npm: 'npx hulla-db migrate',
-    pnpm: 'pnpm exec hulla-db migrate',
-    yarn: 'yarn exec hulla-db migrate',
-  }}
-/>
-
-The command compares your schema with the installed contract, applies supported
-changes in one transaction, and prints `Schema migration applied.` It does not ask
-for confirmation. An already-matching schema prints `Schema is already current.`
-without repeating a backfill.
-
-Use `init` once for fresh storage. After migrating an existing development database,
-save a source file or restart `dev` so it starts against the new schema.
-
 ### Preview without changing data
 
-Add `--check` to inspect the same plan without applying it:
+For an external PostgreSQL database, start with `--check` to see which changes the CLI can apply.
 
 <DocsPackageManagerCommand
   commands={{
@@ -269,11 +247,30 @@ Add `--check` to inspect the same plan without applying it:
 />
 
 A supported pending change lists the added tables, fields or references and prints
-`No changes applied.` Check mode reports a plan; it does not fail merely because
-supported changes are pending. Unsupported changes still fail with an error.
+`No changes applied.` Pending supported changes still give a successful exit status. Unsupported changes still fail with an error.
 
 Commands use `db.config.ts` in the current directory. Pass another config path when
 needed, for example `hulla-db migrate ./server/db.config.ts --check`.
+
+### Apply a change to an external database
+
+With `database.server.url` or `DATABASE_URL` set, `dev` leaves provisioning and migration to you. After reviewing the preview, run `migrate` with the target connection and a provisioning credential. The command applies changes without prompting.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun --bun hulla-db migrate',
+    npm: 'npx hulla-db migrate',
+    pnpm: 'pnpm exec hulla-db migrate',
+    yarn: 'yarn exec hulla-db migrate',
+  }}
+/>
+
+The command compares your schema with the installed contract, applies supported
+changes in one transaction, and prints `Schema migration applied.` An already-matching schema prints `Schema is already current.`
+without repeating a backfill.
+
+Use `init` once for fresh storage. After migrating an existing development database,
+save a source file or restart `dev` so it starts against the new schema.
 
 ### Supported schema changes
 
@@ -291,8 +288,7 @@ constraints require a separately reviewed data transformation. A required new
 field without a default is rejected even for an empty table.
 
 Backfilling a nullable field does not make future inserts optional. Use
-`.nullable().default(null)` when callers should be able to omit it; see
-[fields and defaults](#choose-fields-and-defaults).
+`.nullable().default(null)` when callers should be able to omit it. See [fields and defaults](#choose-fields-and-defaults).
 
 Migration validation, column changes, backfills and metadata publication commit
 together. Constraint or quota failures roll the operation back. Existing IDs,

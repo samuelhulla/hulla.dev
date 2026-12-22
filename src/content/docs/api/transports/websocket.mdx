@@ -5,7 +5,7 @@ description: 'The WebSocket transport carries API calls and streamed responses o
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it when the client and server share a persistent socket. The transport matches each response to the call that started it, so multiple calls can be in flight at once. For ordinary HTTP endpoints, use [Fetch](/docs/api/transports/fetch).
+Use `webSocketTransport()` with the client’s open socket and `webSocketAdapter()` with the socket accepted by the server. The transport matches each response to the call that started it, so several calls can share a connection. For ordinary HTTP endpoints, use [Fetch](/docs/api/transports/fetch).
 
 ## Install the transport
 
@@ -20,7 +20,7 @@ This guide uses `ws` to host a Node.js server. Browser clients can use the nativ
   }}
 />
 
-## Run one call over an accepted socket
+## Connect the client and server
 
 This example starts a local `ws` server, mounts one API session on the accepted socket, and prints the response from a client call.
 
@@ -83,27 +83,7 @@ try {
 
 `webSocketAdapter()` receives an already accepted socket. It does not perform the HTTP upgrade or authenticate the connection. Authenticate and authorize the connection before mounting the implementation. `webSocketTransport()` may receive a connecting browser or `ws` socket; calls wait for it to open.
 
-## Closing and reconnecting
-
-Create one session per socket. On the server, check the origin and authenticate the caller before accepting the upgrade. Configure TLS, connection limits and timeouts on the server that accepts the socket.
-
-If a connection drops, create a new socket and a new session. Decide whether it’s safe to retry each interrupted call. A lost reply can mean the server already processed a write.
-
-`transport.close()` and `server.close()` stop the API session, cancel active work, and remove package listeners. They do not call the supplied socket's `close()` or `terminate()` method.
-
-| Member    | Behavior                                                                    |
-| --------- | --------------------------------------------------------------------------- |
-| `ready`   | Resolves when the socket is open; rejects if the session ends first         |
-| `closed`  | Resolves with the terminal `Error`; it does not reject                      |
-| `close()` | Stops the API session and releases its listeners without closing the socket |
-
-A closed session cannot be reused. The package never replays a request after an abort, disconnect, or application reconnect. A call aborted while the socket is connecting rejects immediately and is not sent when the socket later opens.
-
-### Is it safe to retry after a disconnect?
-
-A second echo is harmless. A second booking might charge someone twice. Once the socket closes, the caller can’t tell whether the handler finished. For writes, [keep an ID with the booking](/guides/api/reservations) so the server can recognize another attempt.
-
-## Send portable values
+## Send supported values
 
 Requests support JSON, text, bytes, and form data. Responses support those representations plus empty bodies, pull-driven streams, and the transport-native `raw` representation described below.
 
@@ -115,7 +95,7 @@ A message can’t contain a cycle, an infinite number, `NaN` or a host object su
 
 Both peers must speak the `@hulla/api-websocket` protocol. `WEBSOCKET_PROTOCOL` identifies the envelope inside each frame; it is not a `Sec-WebSocket-Protocol` negotiation value, and this package is not a generic WebSocket message client.
 
-### Stream and cancel work
+## Stream and cancel responses
 
 WebSocket response streams are pull-driven. Each `iterator.next()` asks the server producer for one chunk. Unformatted producers must yield `Uint8Array`; formatted streams must encode each item to bytes before it crosses the transport.
 
@@ -131,7 +111,27 @@ The server aborts the request signal and calls the producer iterator's `return()
 
 If a consumer stops reading before a stream ends, return its iterator or dispose the response. Merely dropping the stream value does not cancel the server producer.
 
-## What happens after a disconnect?
+## Close and reconnect a session
+
+Create one session per socket. On the server, check the origin and authenticate the caller before accepting the upgrade. Configure TLS, connection limits and timeouts on the server that accepts the socket.
+
+If a connection drops, create a new socket and a new session. Decide whether it’s safe to retry each interrupted call. A lost reply can mean the server already processed a write.
+
+`transport.close()` and `server.close()` stop the API session, cancel active work, and remove package listeners. They do not call the supplied socket's `close()` or `terminate()` method.
+
+| Member    | Behavior                                                                    |
+| --------- | --------------------------------------------------------------------------- |
+| `ready`   | Resolves when the socket is open; rejects if the session ends first         |
+| `closed`  | Resolves with the terminal `Error`; it does not reject                      |
+| `close()` | Stops the API session and releases its listeners without closing the socket |
+
+A closed session cannot be reused. The package never replays a request after an abort, disconnect, or application reconnect. A call aborted while the socket is connecting rejects immediately and is not sent when the socket later opens.
+
+### Retry interrupted calls safely
+
+A second echo is harmless. A second booking might charge someone twice. Once the socket closes, the caller can’t tell whether the handler finished. For writes, [keep an ID with the booking](/guides/api/reservations) so the server can recognize another attempt.
+
+## Handle adapter and transport errors
 
 Declared contract responses follow the client's configured error mode: the default returns a status-discriminated result, while `errorMode: 'throw'` throws a declared error. Unexpected adapter failures can be observed or replaced through `onError`:
 
@@ -150,6 +150,8 @@ A refused upgrade happens before the adapter starts, so look in the HTTP server 
 
 Pass `onError` to `mount` to override it for one session. Pass `onError: undefined` to disable the inherited hook.
 
+### Transport error codes
+
 Session, protocol, and remote-operation failures are exposed as `WebSocketTransportError`. An aborted call rejects with its signal reason, and local wire-encoding failures can reject with `TypeError`:
 
 | Code              | Meaning                                                                  |
@@ -160,7 +162,7 @@ Session, protocol, and remote-operation failures are exposed as `WebSocketTransp
 
 Malformed protocol input terminates the session, so pending calls and active streams fail with the same terminal error.
 
-## Use browser and server socket implementations
+## Connect other WebSocket implementations
 
 You can pass a browser WebSocket or a `ws` socket directly. Other runtimes can supply a socket with `readyState`, `send()`, `addEventListener()` and `removeEventListener()`. The package doesn’t install its own WebSocket implementation.
 

@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it when a Worker serves the API or when handlers need Cloudflare resources. The Worker receives bindings such as a D1 database on each request. You can make them available to handlers through [server context](/docs/api/core/server-context). The profile lookup below works without a database.
+Set the Worker’s `fetch` property to `cloudflareAdapter().mount(implementation)`. If your handlers need a binding such as a D1 database, pass it through [server context](/docs/api/core/server-context) when the Worker receives a request.
 
-## Serve your first route
+## Mount the API in a Worker
 
 ### Install the adapter
 
@@ -116,11 +116,9 @@ Yes. Mount once, then read request-specific values when building context. Keep t
 </CollapsibleContent>
 </Collapsible>
 
-## Where should a binding be read?
+## Access Worker bindings
 
-Read it from the invocation’s environment in the context factory. Keep the route definition at module scope. To test two environments, call the same fetch handler twice with different bindings.
-
-## Add bindings to server context
+Read each binding from the invocation’s environment in the context factory. Keep the route definition at module scope. To test two environments, call the same fetch handler twice with different bindings.
 
 Run `wrangler types` in the Worker project when application context needs generated binding and runtime types:
 
@@ -175,7 +173,7 @@ const adapter = cloudflareAdapter<Env, ExecutionContext>()
 `adapter.context()` binds the implementation to the `cloudflare-workers` adapter. Mounting it through Pages, generic
 Fetch, or the in-process transport fails during setup rather than supplying incompatible native state.
 
-## Reading the request body once
+## Read the request body once
 
 The adapter reads a contract-declared body from the Web `Request` before creating context or calling the handler. Read
 the decoded value from the handler's typed `body` field. For a body route, the native `request` visible to a context
@@ -206,7 +204,7 @@ Declared streams become Web `ReadableStream` bodies. Cancelling the response str
 the hook can observe a late stream failure but cannot replace bytes already in flight. The handler's `signal` is the
 incoming `Request.signal`; pass it to work that supports cooperative cancellation.
 
-## What about scheduled jobs?
+## Reuse application logic in scheduled jobs
 
 The package root targets the Module Worker `fetch(request, env, ctx)` handler. It does not implement legacy Service
 Worker event syntax or Cloudflare's scheduled, queue, email, alarm, or Durable Object lifecycles. Those entrypoints do

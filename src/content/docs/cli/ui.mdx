@@ -5,11 +5,17 @@ description: 'The hulla ui commands copy components from a registry into your pr
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Your app imports the local files, so builds keep working when the registry is offline. Commit the installed files and configuration together. If you’ve customized a component, [compare it with the new version](/guides/cli/component-review) before replacing it.
+Run `hulla ui list` to find a component, then `hulla ui add button` to install it by name. The CLI follows the component’s imports and copies the files your framework needs. Your app imports the local files, so builds keep working when the registry is offline.
 
-## Install from the registry
+## Install a component
 
-### Configure the UI install
+<span
+  id="configure-the-ui-install"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+### Configure the registry
 
 Run setup from the project root. The CLI reads sources from `.hulla/ui.json` (or uses its built-in source), detects supported frameworks, and plans file, alias, style, and dependency changes. It shows diffs before replacing existing configuration files.
 
@@ -17,7 +23,7 @@ Run setup from the project root. The CLI reads sources from `.hulla/ui.json` (or
 hulla ui init
 ```
 
-Setup creates `.hulla/hulla.json`; its `configs.ui` field points to the UI config, default `.hulla/ui.json`. Read these files before changing source or output options. They hold the choices that ordinary adds reuse. See [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#config-values-and-cli-inputs).
+Setup creates `.hulla/hulla.json`; its `configs.ui` field points to the UI config, default `.hulla/ui.json`. Read these files before changing source or output options. They hold the choices that ordinary adds reuse. See [configuration locations and the config-to-CLI mapping](/docs/cli/configuration#map-flags-to-configuration-fields).
 
 For a reproducible install in a new Astro app, select a release tag during setup. This saves the chosen source. In an existing project, review your registry list first because `--source` replaces it.
 
@@ -34,7 +40,7 @@ For web targets, setup writes `lib/style.ts` with your chosen class composer. `c
 > [!TIP] Load shared styles on every route
 > In Astro, import the installed global stylesheet from a shared layout. The CLI doesn't configure your MDX component map; wire that through the renderer if you use Markdown.
 
-### Find a component's install name
+### Find the install name
 
 Inspect the selected registry before installing. `list` reads family names, source exports, and filenames from the downloaded library; `search` is an alias that accepts the same query:
 
@@ -46,7 +52,7 @@ hulla ui list --source ./my-registry
 
 The output includes the library, framework, files, source exports, and an install command. An unconfigured source/framework also gets a setup command to run once. An export may belong to a family with a different name. An explicit `--source` inspects another registry without saving it. Discovery can download/cache a remote registry, but does not initialize the app, copy components, or install dependencies.
 
-### Add your first component
+### Copy a component into your app
 
 After setup, add component families using the saved registry and destinations:
 
@@ -60,13 +66,21 @@ For a workspace app, stay in the repository root and select the app explicitly:
 hulla ui add button dialog --cwd '<app-path>' --framework react-native
 ```
 
-### What happens if a file already exists?
+### Review existing files before overwriting
+
+Commit the installed files and configuration together. If you’ve customized a component, [compare it with the new version](/guides/cli/component-review) before replacing it.
 
 A second `add` compares the incoming files with your local copies. Review the paths before accepting replacements, especially if several components use the same helper. Running it twice against unchanged files and the same registry revision should leave your Git diff empty.
 
 If the CLI can’t find one of the requested names, it suggests matches and stops before copying the component families. On a first install, setup may already have created a configuration file or empty directories. Use `hulla ui list` to check names before [running unattended](/docs/cli/automation).
 
-## Which dependencies get copied?
+<span
+  id="which-dependencies-get-copied"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Component dependencies
 
 The CLI follows imports in the selected framework’s registry. If two components both need Button, the CLI copies its source once. The same component can pull in different files on the web and on a phone.
 
@@ -101,11 +115,16 @@ Before updating, commit the changes you want to keep. Review incoming diffs agai
 
 The default project record is `.hulla/.cache/ui.cache.json`. Downloaded snapshots live separately under `~/.cache/hulla/gittar`; [the downloader's cache policy](/docs/gittar/caching) explains that layer.
 
-To remove one installed component, name it explicitly. The CLI asks before deleting its component directory; shared support files and dependencies may still serve other components and are retained conservatively.
+### Remove an installed component
+
+Name the component explicitly. The CLI asks before deleting its component directory; shared support files and dependencies may still serve other components and are retained conservatively.
 
 ```sh
 hulla ui remove button
 ```
+
+> [!WARNING] Shared component directories
+> If Astro and Solid use the same component directory, removing it can delete files for both frameworks. Check the directory before confirming and restore any files the other framework still needs.
 
 Inspect the resulting diff and run the application checks. Component removal does not promise to reverse every shared dependency, alias, or stylesheet change created during setup.
 
@@ -113,7 +132,13 @@ With `hulla ui remove --yes`, the deletion confirmation is accepted automaticall
 
 ## Project setup details
 
-### Check an existing Astro setup
+<span
+  id="check-an-existing-astro-setup"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+### Verify an Astro installation
 
 Keep imports on their own lines above `export default` in `astro.config.mjs`. With both statements on one line, the CLI can insert an import inside the config object.
 
@@ -128,7 +153,7 @@ export default defineConfig({
 })
 ```
 
-### Supply paths directly
+### Set output paths
 
 Prefer the saved configuration for routine work. For scripted setup or an intentional change, use setup flags to avoid the directory picker. This example runs against `<app-path>`; the local registry path is relative to that app:
 

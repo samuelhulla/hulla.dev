@@ -6,19 +6,21 @@ description: 'A sidebar keeps navigation for the current workspace or section be
 import CatalogExample from '@/components/docs/catalog/sidebar.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Persistent navigation makes it easy to move between related pages. For links to headings within one article, use a [Table of contents](/docs/ui/components/table-of-contents).
+Keep a sidebar in the shared layout so readers can move between pages without reopening a menu. For links to headings within one article, use a [Table of contents](/docs/ui/components/table-of-contents).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The current link marks the page you’re reading. Keyboard focus can move through other groups while that marker stays in place. Give the two states different treatments.
+## Mark the current page
+
+Set `aria-current="page"` on the link that matches the URL. Its highlight stays in place as keyboard focus moves through the other links.
 
 <CatalogExample />
 
-## Restoring a page
+### Expand the active group on page load
 
-Derive the current link from the URL and expand its parent on first load. Persist a visitor’s other open groups separately. Keep workspace controls in the header so scrolling a long menu leaves them easy to find.
+On first load, expand the group that contains the current page. Save the visitor’s other open groups separately. Put workspace controls in the sidebar header so they stay accessible while the menu scrolls.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles family="sidebar" extras="tabs" />
 

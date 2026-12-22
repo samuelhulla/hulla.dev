@@ -5,9 +5,7 @@ description: 'A contract is a TypeScript object that describes the requests and 
 
 import Illustration from '@/components/docs/Illustration.astro'
 
-Both the [server](/docs/api/core/servers) and the [client](/docs/api/core/clients) import the contract. This lets TypeScript catch a missing response handler or a misspelled field when you edit a route. Keep database code in the server so importing the contract in a browser is safe.
-
-For example, a user lookup can return a profile or a `404`. Declaring both responses means the caller can check the status before reading fields that only exist on a profile.
+Use `defineContract()` to describe your routes in a module that both the [server](/docs/api/core/servers) and the [client](/docs/api/core/clients) can import. When you change a route’s inputs or responses, TypeScript points out which handlers and calls need updating. Keep database access and credentials in the server module so you can safely import the contract in a browser.
 
 <span id="try-contract" class="block scroll-mt-24" aria-hidden="true" />
 <span
@@ -16,11 +14,28 @@ For example, a user lookup can return a profile or a `404`. Declaring both respo
   aria-hidden="true"
 />
 
-## Read one route
+## Define a route
 
-A route has two names. Your TypeScript code calls `client.users.byId(...)`. An HTTP client calls `GET /api/users/ada`. You can rename a method without changing the address a deployed app uses, or move an endpoint without changing the method.
+Give the route a name in `routes`, choose an HTTP method and path, and declare a response for each status your handler can return. This contract makes a single endpoint available as `client.health()`.
 
-The example below defines a lookup and an update under the same `/users` prefix. They share the ID schema and the response for a missing user.
+```ts
+import { defineContract, response, route } from '@hulla/api'
+import { z } from 'zod'
+
+export const contract = defineContract({
+  routes: {
+    health: route.get('/health', {
+      responses: { 200: response.text(z.literal('ok')) },
+    }),
+  },
+})
+```
+
+The `health` key names the method in TypeScript. The path `/health` determines where HTTP clients send the request. The schema checks that the handler returns the text `ok`.
+
+## Group routes under a shared path
+
+Use `basePath` for the whole API and `router()` for a group of related routes. Here, `users.byId` and `users.rename` share the `/users` prefix, the schema for `:id` and the response for a missing user.
 
 ```ts filename="src/api/contract.ts" {20,27}
 import { defineContract, request, response, route, router } from '@hulla/api'
@@ -65,7 +80,13 @@ export const contract = defineContract({
 
 Importing this file doesn’t start a server. It gives [handlers](/docs/api/core/servers) and [callers](/docs/api/core/clients) the same map of routes.
 
-### How route names become URLs
+<span
+  id="keys-name-code-paths-name-http"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+### Build the URL from the route path
 
 The key `byId` names the method. The base path `/api`, router prefix `/users` and pattern `/:id` determine the URL. Compare moving the URL with renaming the key. To see the compiler check a changed response, [edit a shared contract](/docs/api#try-contract).
 
@@ -79,9 +100,9 @@ Every `:param` needs a matching key in an object-shaped `params` schema. Router 
 
 > Paths describe route structure, not pre-encoded URLs. Keep query strings and fragments out of them, and put dynamic values in parameters. The client handles encoding once.
 
-### Request fields are opt-in
+## Declare request fields
 
-Look at `rename`. The user ID belongs to the URL and the new name belongs to the JSON body. A caller supplies them separately.
+Declare the parts of the request your handler needs. For `rename`, the ID identifies the user in the URL while the JSON body contains the new name. The caller supplies them separately.
 
 ```ts
 await client.users.rename({
@@ -94,7 +115,7 @@ Here `request.json` tells the server how to read the name. For an upload you mig
 
 `GET` routes cannot declare a body. If a route does not declare a field, the typed client cannot pass it and the handler does not receive it.
 
-### What can a lookup return?
+## Handle each response status
 
 For `byId`, both `200` and `404` are normal replies. Check the status before you read the body. TypeScript knows that only the second response has a `message`.
 
@@ -108,33 +129,21 @@ if (result.status === 200) {
 }
 ```
 
-The `200` body and `404` body cannot be mixed accidentally. Reusable named application failures belong in `defineErrors()`; see [Errors](/docs/api/core/errors).
+Use [named errors](/docs/api/core/errors) to share a failure across routes or give callers an error code to check.
 
-## Choose how much happens at runtime
+## Validate requests and responses
 
-Choose the level of checking for each field or response. One contract can mix all three.
-
-### When the caller already checked the data
-
-```ts
-response.json<User>()
-```
-
-This gives both sides a TypeScript type and uses native JSON conversion. It does not check that an application value matches `User` at runtime.
-
-Use it when the input has already been checked.
-
-### When the server should check the reply
+Use a schema wherever a value needs checking. For example, the server can check that a successful user lookup returns both an ID and a name.
 
 ```ts
 response.json(z.object({ id: z.string(), name: z.string() }))
 ```
 
-Pass Zod, Valibot, ArkType, Effect Schema, or another Standard Schema directly. Request schemas validate the decoded value before the handler; response schemas validate or transform the handler value before it is sent.
+You can pass Zod, Valibot, ArkType, Effect Schema, or another Standard Schema directly. The server validates incoming data before your handler runs and checks the handler’s response before sending it. The client receives the validated output without running the response schema again.
 
-The client does not rerun ordinary response schemas. It consumes the server's validated output.
+### Convert values with a codec
 
-### When a string should become a Date
+When both sides need a `Date`, use a codec to convert between the ISO string in JSON and the date in your application.
 
 ```ts {2}
 response.json(
@@ -145,9 +154,10 @@ response.json(
 )
 ```
 
-Use a codec when both sides should receive a richer application value than the transport can carry directly. Dates, branded IDs, and binary encodings are common examples.
+Read [Schemas and codecs](/docs/api/core/value-round-trips) for complete codec examples and [Where request fields go](/docs/api/core/request-transport) for parsing rules.
 
-Read [Validation and serialization](/docs/api/core/value-round-trips) for complete codec examples and [Request and response data](/docs/api/core/request-transport) for parsing rules.
+> [!NOTE] Type-only declarations
+> If another layer already validates the data, `response.json<User>()` supplies TypeScript types and uses native JSON conversion. It skips runtime checks against `User`.
 
 ## Implement or call the contract
 

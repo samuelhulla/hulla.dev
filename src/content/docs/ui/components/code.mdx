@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/code.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-An identifier fits inline with a sentence. A runnable example needs a block. For syntax colors, pair the block with [Shiki](/docs/ui/components/code-highlighter-shiki) or the [TanStack highlighter](/docs/ui/components/code-highlighter-tanstack).
+Use inline code for an identifier in a sentence and a code block for an example readers can copy. To add syntax colors, pair the block with [Shiki](/docs/ui/components/code-highlighter-shiki) or the [TanStack highlighter](/docs/ui/components/code-highlighter-tanstack).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-In a block with multiple files, the filename, highlighted lines and clipboard contents should all follow the active file. Line numbers belong to the display and should stay out of the pasted code.
+## Display a file in a code block
+
+Put the filename in `CodeBlockTitle` and the snippet in `CodeBlockContent`. If readers can switch files, update the title, highlighted lines and copy action together so they always copy the file they see.
 
 <CatalogExample />
 
-## Keeping the source intact
+### Keep displayed and copied code in sync
 
 Keep one plain string per file. Pass it to the highlighter and the copy action so line numbers stay out of the clipboard. See [Shiki](/docs/ui/components/code-highlighter-shiki) for build-time highlighting and [TanStack](/docs/ui/components/code-highlighter-tanstack) for explicit language imports.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="typography"
@@ -75,7 +77,7 @@ const highlighted = highlighter.highlight(source, {
 </script>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Code" />
 

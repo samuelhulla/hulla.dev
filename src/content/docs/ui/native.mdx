@@ -1,26 +1,26 @@
 ---
 title: React Native components
-description: 'The React Native registry contains components built with native views, text and touch controls for React Native and Expo apps.'
+description: 'Install editable @hulla/ui components in a React Native or Expo app. The components use native views, text and touch controls.'
 ---
 
-Choose the `react-native` target when installing components. Some names are shared with the web registry, but the parts can differ. For example, a native Button uses a `ButtonText` child to render its label.
+Choose the `react-native` target to get components that use React Native style objects. A component may share its name with the web version and have different parts. For example, a native Button renders its label through a `ButtonText` child.
 
-Start with an existing React Native or Expo app and a registry revision that lists `react-native` in `ui.config.ts`. Keep its React and React Native requirements aligned with your host app. The component sources do not require Expo or a CSS styling runtime.
+Start with a React Native or Expo app. Check that the registry revision lists `react-native` in `ui.config.ts` and that its React and React Native requirements match your app. Expo and a CSS runtime are both optional.
 
 ## Set up React Native
 
 ### Install the native target
 
-From the app directory, initialize the native target and select the output paths:
+Run the following command from your app directory to put components in `src/components/ui` and shared helpers in `src/lib`.
 
 ```sh
 hulla ui init --framework react-native --code-root src \
   --components-root src/components/ui --copy-root src
 ```
 
-Initialization installs `src/lib/theme.tsx` and editable design tokens in `src/lib/tokens.ts`. It installs `@hulla/style-native` for shared native color operations and configures `@/` imports for the selected code root. Expo apps retain their `expo/tsconfig.base` inheritance and existing compiler settings.
+The CLI configures `@/` imports for the selected code root and installs `@hulla/style-native` for shared color operations. Expo apps keep their `expo/tsconfig.base` inheritance and existing compiler settings.
 
-Other support files are copied with the components that need them:
+Initialization adds the theme provider and editable design tokens. Other helpers arrive with the components that use them.
 
 | Support file                     | Installed with                                        |
 | -------------------------------- | ----------------------------------------------------- |
@@ -28,37 +28,19 @@ Other support files are copied with the components that need them:
 | `lib/date.ts`                    | Calendar and DatePicker                               |
 | `lib/text-input-style.ts`        | Input, Textarea, Combobox, NumberField and TimePicker |
 
-The CLI follows transitive dependencies, so a component receives the helpers used by its component parts too. Existing support files remain editable application source and are preserved when adding components.
+The CLI follows imports through [composed components](/docs/cli/ui#component-dependencies). Adding DatePicker also brings in its component dependencies and their helpers. The CLI preserves existing support files, so your edits survive when you add more components.
 
-Add the controls your screen needs:
+Install Button and Input together to copy both components and all their exported parts.
 
 ```sh
 hulla ui add --framework react-native button input
 ```
 
-The CLI copies the full families, including their exported parts. [Composed components](/docs/cli/ui#which-dependencies-get-copied), such as DatePicker, bring their component dependencies too. Native components consume style objects; the web Tailwind and global CSS setup does not apply to this target.
-
-### Compose a native action
-
-Create a button whose press prints a message. Import its text part explicitly, since strings inside native views need a text component:
-
-```tsx filename="src/SaveButton.tsx" {5,6}
-import { Button, ButtonText } from './components/ui/button'
-
-export function SaveButton() {
-  return (
-    <Button onPress={() => console.log('Saved')}>
-      <ButtonText>Save</ButtonText>
-    </Button>
-  )
-}
-```
-
-Pass matching `variant` and `disabled` values to Button and ButtonText when you change those states. Parts keep those choices explicit; a wrapper does not infer them by inspecting its children. Give native inputs an accessible name with props such as `accessibilityLabel`, and connect field labels and descriptions explicitly.
+This target needs no Tailwind configuration or global CSS.
 
 ### Configure the app theme
 
-Wrap the app's content once to choose system appearance, a fixed mode, or custom fonts:
+Components follow the device’s appearance by default. Wrap the app in `NativeThemeProvider` to control the color mode, palette or fonts in one place.
 
 ```tsx filename="src/App.tsx" {8}
 import { NativeThemeProvider } from './lib/theme'
@@ -73,30 +55,54 @@ export default function App() {
 }
 ```
 
-`mode` accepts `system`, `light`, or `dark`. Components inherit the nearest provider; without a provider they use built-in colors that follow device appearance. A nested provider can scope mode, a custom `theme`, or `fonts` to one subtree. Ordinary component usage does not need a `theme` prop.
+With `mode="system"`, switching the device between light and dark mode updates the button. Use `light` or `dark` to keep the appearance fixed. Components inherit the nearest provider, so you can nest one to override the mode, `theme` or `fonts` for a single screen.
 
-Load your font assets with your app's font loader, then pass their family names through the provider's `fonts` keys: `regular`, `medium`, `semibold`, and `mono`. Without those values, components use platform fonts and preserve system text scaling.
+Load font assets with your app’s font loader. Pass the family names in the provider’s `fonts` prop under `regular`, `medium`, `semibold` and `mono`. By default, components use platform fonts and preserve system text scaling.
 
-Custom styles can import `useNativeTheme`, `NativeTheme`, and `nativeThemes` from `@/lib/theme`. Use a built-in palette as the base for a custom `theme` passed to the provider. A custom palette can declare `mode: 'light'` or `mode: 'dark'`; otherwise its mode is resolved from the background's lightness. Replace the theme object when changing its configuration.
+For a custom palette, start with a built-in palette from `nativeThemes` and pass the new object as the provider’s `theme`. Set `mode: 'light'` or `mode: 'dark'` on the palette to override the mode inferred from its background lightness. Replace the object when you change the palette.
 
-## Choose styles for the visible part
+Import `useNativeTheme`, `NativeTheme` and `nativeThemes` from `@/lib/theme` to use the same colors in your own styles.
+
+## Compose a native action
+
+Import `ButtonText` alongside `Button`. React Native requires a text component around the label. Pressing **Save** logs `Saved` to the console.
+
+```tsx filename="src/SaveButton.tsx" {5,6}
+import { Button, ButtonText } from './components/ui/button'
+
+export function SaveButton() {
+  return (
+    <Button onPress={() => console.log('Saved')}>
+      <ButtonText>Save</ButtonText>
+    </Button>
+  )
+}
+```
+
+When you change the button’s appearance or disable it, pass matching `variant` and `disabled` values to both parts. ButtonText reads its own props.
+
+For inputs, provide an accessible name with a prop such as `accessibilityLabel` and connect field labels and descriptions explicitly.
+
+## Style individual component parts
 
 A small Button still has a touch target of at least 48 by 48 logical units. Use `style` for the layout and touch target. Use `contentStyle` for the visible background and padding. Both props accept React Native style objects, arrays or a function that reads the pressed state.
 
-Use public component props for variants and state. For custom view, text, or image recipes, the optional [`@hulla/style-native` adapter](/docs/style/native) composes style objects through `style(native)`. The registry uses the package’s color entry point; opting into `style(native)` composition is separate. NativeThemeProvider continues to own appearance and font inheritance.
+Use the component’s props for variants and state. For custom view, text or image styles, the optional [`@hulla/style-native` adapter](/docs/style/native) lets you compose style objects with `style(native)`. The registry only needs the package’s color entry point. NativeThemeProvider still controls appearance and font inheritance.
 
 ## Choose a native interaction
 
-Some native families present the same task differently from the web component:
+Choose the interaction that fits the task on a touch screen.
 
-| Task                       | Native interaction                                                             |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| Supplementary help         | Tooltip exposes a visible tap-to-reveal control.                               |
-| Contextual content         | Popover uses a dismissible modal surface.                                      |
-| Choosing an item or action | Select and DropdownMenu use sheets.                                            |
-| Repeated row actions       | SwipeActions reveals actions and offers a visible alternative.                 |
-| File attachments           | FileUpload composes selected files; the host app supplies the document picker. |
+| Task                       | Native interaction                                             |
+| -------------------------- | -------------------------------------------------------------- |
+| Supplementary help         | Tooltip exposes a visible tap-to-reveal control.               |
+| Contextual content         | Popover uses a dismissible modal surface.                      |
+| Choosing an item or action | Select and DropdownMenu use sheets.                            |
+| Repeated row actions       | SwipeActions reveals actions and offers a visible alternative. |
+| File attachments           | FileUpload displays the files your app selects.                |
 
-FileUpload does not upload files. Keep the actual picker and transfer logic in the app. Native-only families also include KeyboardAware, List, NumberField, and EmptyState. Web-only families such as Sidebar, NavigationMenu, and the syntax highlighters are not advertised as native implementations.
+Your app supplies the document picker and handles file transfers. FileUpload manages the selection UI.
+
+KeyboardAware, List, NumberField and EmptyState are available only on native. Sidebar, NavigationMenu and the syntax highlighters are web-only.
 
 On a device, try larger system text, a screen reader and the on-screen keyboard. Check that the entire visual control responds to touch and that closing an overlay returns focus to its trigger.

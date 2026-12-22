@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/meter.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Storage usage rises as people add files and falls when they delete them. To show how much of a task has finished, use [Progress](/docs/ui/components/progress).
+A meter shows where a measurement falls within a known range. For example, a storage meter rises as people add files and falls as they delete them. To show how much of a task has finished, use [Progress](/docs/ui/components/progress).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The fill depends on the range. With a minimum of zero, 40 GB fills half an 80 GB plan and a quarter of a 160 GB plan. Keep the unit beside the reading.
+## Show a value within a known range
+
+Set `min` to zero, `max` to the plan’s quota and `value` to the storage in use. With all three values in gigabytes, 40 GB fills half an 80 GB plan and a quarter of a 160 GB plan.
 
 <CatalogExample />
 
-## What the number means
+### Provide a readable value and label
 
-Use the same unit for the value and maximum. Show the unit in the label or output so “8 of 10 GB” makes sense without the bar. For an operation that will finish, use [Progress](/docs/ui/components/progress).
+Label the meter “Storage used” and show the reading in text, such as “18.4 GB of 24 GB”. Readers can then tell how much space they’ve used without estimating from the bar.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="meter" extras="field" />
 
@@ -47,7 +49,7 @@ import Meter from '@/components/meter/meter.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Meter" />
 

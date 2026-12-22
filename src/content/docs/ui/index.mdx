@@ -7,23 +7,33 @@ import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
 import PathPicker from '@/components/docs/PathPicker.astro'
 
-Choose a component in the [catalog](/docs/ui/components) and select your framework under **Install and inspect**. The [CLI](/guides/cli/quick-start) adds the files to your project, where you can review them in Git. If you customize a component, review the diff before accepting an update that touches the same files.
+To add a component, find it in the [catalog](/docs/ui/components), select your framework under **Install and inspect** and run the [CLI](/guides/cli/quick-start) command in your app. You can import the new files directly, customize them and review changes in Git before accepting an update.
 
-## How components work together
+## Choose a framework
 
-An event invitation uses a [Card](/docs/ui/components/card) to group the date and title. Its footer contains a [Button](/docs/ui/components/button) that opens a [Dialog](/docs/ui/components/dialog). Saving the form changes the guest list on the card.
+<PathPicker kind="ui" />
 
-The editor renders a subset of Solid JSX. You can move the badge into `CardFooter`, edit the text or change a variant. The preview supplies `openForm` and `reservation()` so you can change the layout without wiring up the form.
+<span
+  id="how-components-work-together"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Compose components in a view
+
+An event invitation combines a [Card](/docs/ui/components/card) for the event details, a [Button](/docs/ui/components/button) for the RSVP action and a [Dialog](/docs/ui/components/dialog) for the form. Open the dialog and save a reservation to see the guest list change on the card.
+
+Try moving the badge into `CardFooter` or changing the button variant. The editor supports a subset of Solid JSX and provides `openForm` and `reservation()` so the form keeps working as you edit the layout.
 
 <PackageDemoFrame kind="ui" class="my-8" />
 
-### Use the same components in Solid
+## Use components in Solid
 
 ```sh
 hulla ui add --framework solid card badge button dialog input checkbox
 ```
 
-Import the parts from the files the CLI copies into your project. In a Solid component, a signal can hold the reservation while the dialog is closed.
+For an RSVP that needs just one click, import Card and Button from the files the CLI copied into your project. A Solid signal stores the response and displays it beside the button.
 
 ```tsx
 import { createSignal } from 'solid-js'
@@ -46,24 +56,20 @@ export function Invitation() {
 }
 ```
 
-This version confirms immediately. To collect a name first, open the dialog on click and call `setReservation` on submit. The [dialog example](/docs/ui/components/dialog#closing-safely) covers cancellation and focus.
+Click **RSVP** and the footer shows **Going**. To collect a name first, open the dialog on click and call `setReservation` when the guest submits the form. The [dialog example](/docs/ui/components/dialog#close-the-dialog-safely) covers cancellation and focus.
 
-## Choose a target
-
-<PathPicker kind="ui" />
-
-## Build an Astro page
-
-### Compose the controls
+## Use components in Astro
 
 An Astro component renders HTML on the server. A Button can submit an ordinary form without a client script. For an action that updates the current page, attach the event listener in a `<script>` block. The [reading counter guide](/guides/ui/quick-start) shows how to announce changes to a screen reader as well.
 
-### Keep the shared styles together
+## Share styles across components
 
 Install the component source and stylesheets from the same registry revision. A component can depend on a theme variable that an older stylesheet doesn’t define.
 
-### Color themes
+### Set a color theme
 
 Use a [variant](/docs/ui/composition#choose-a-variant-before-adding-css) to change one button’s emphasis. For a new brand color across the app, [change the theme](/docs/ui/composition#try-theming) so every primary control inherits it.
 
-If you maintain a registry for other teams, the [`@hulla/ui` package](/docs/ui/exports) includes tools for generating component source. An app that uses those components imports its local files directly.
+## Maintain a component registry
+
+If you distribute components to other teams, the [`@hulla/ui` package](/docs/ui/exports) provides tools for generating the source files. Apps that install those components import their local copies directly.

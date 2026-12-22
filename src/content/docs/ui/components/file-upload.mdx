@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/file-upload.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Choosing an attachment gives the page access to a local file. Your app decides when to send it and how to report progress or failure.
+Use `FileUpload` to let people choose attachments from their device. The selected files stay local until your app sends them, so you can show their names and check their size before starting an upload.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-A drop and a selection from the file picker should go through the same checks for size and format. The preview keeps the file in this tab.
+## Accept files by picker or drag and drop
+
+Place `FileUpload` inside `FileDropzone` and add `multiple` to accept several attachments. Apply the same size and format checks to files from either source. The preview lists the filenames without sending the files.
 
 <CatalogExample />
 
-## Choosing and uploading
+### Track upload success separately
 
 Keep the selected file until the server confirms the upload. A picker’s `accept` setting helps people find a file, but the server still needs to check it. Use [Progress](/docs/ui/components/progress) when you know how many bytes have been sent.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="file-upload" extras="" />
 
@@ -48,7 +50,7 @@ import FileDropzone from '@/components/file-upload/file-dropzone.astro'
 </FileDropzone>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="FileUpload" />
 

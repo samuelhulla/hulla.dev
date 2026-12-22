@@ -9,11 +9,11 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it in an H3 server when you want to share a [route contract](/docs/api/core/contracts) with a client. H3 receives the HTTP request first. The example shows how the URL parameter and JSON body reach a handler that updates a profile.
+Call `h3Adapter(app).mount(implementation)` on your H3 app. The adapter reads the request from the H3 event and uses your [contract](/docs/api/core/contracts) to validate the input before calling the matching handler.
 
 If Nuxt manages the server for you, see the [Nuxt integration](/docs/api/full-stack/nuxt).
 
-## Serve your first route
+## Mount the API in H3
 
 ### Install the adapter
 
@@ -145,7 +145,7 @@ Read the event when you build context for this request. Return just the values y
 </CollapsibleContent>
 </Collapsible>
 
-## Which ID should the handler read?
+## Read path parameters from the contract
 
 Try `/api/users/user%201`. The handler gets `user 1` in `params.id`. H3 keeps the wire spelling in `event.context.params`. An encoded slash is a special case. H3 preserves `%2F`, so avoid slashes in IDs if the same contract runs on several routers.
 

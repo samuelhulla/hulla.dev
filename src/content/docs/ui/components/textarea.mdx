@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/textarea.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A comment or release note needs Enter to start a new line. For a short value that must fit on one line, use [Input](/docs/ui/components/input).
+Use a textarea for comments or release notes where pressing Enter should start a new line. For a single line of text, use [Input](/docs/ui/components/input).
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Place help text and any character counter outside the editable area. They stay readable as the field grows and can’t cover the last line of a long draft.
+## Grow the field with its content
+
+Set `rows` to the number of lines you expect most people to write. Place help text and any character counter outside the editable area so they stay visible without covering the last line.
 
 <CatalogExample />
 
-## Counting a draft
+### Enforce and display a character limit
 
-Use `rows` for the initial height. If there’s a limit, put `maxlength` on the control and update a [Field](/docs/ui/components/field) output on input. Read the actual value so pasting or undoing an edit updates the count too.
+Set `maxlength` on the control to enforce a limit. On each `input` event, read the current value and update a [Field](/docs/ui/components/field) output with its length. This keeps the count accurate after a paste or an undo.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="field typography"
@@ -51,7 +53,7 @@ import Textarea from '@/components/textarea/textarea.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Textarea" />
 

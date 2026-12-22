@@ -10,15 +10,15 @@ tutorial:
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-When two people request the same seat, only one should receive a ticket. The other needs to choose a different seat. You’ll declare both responses in the [contract](/docs/api/core/contracts) and test the behavior with a typed client and with raw HTTP requests.
+Two people can choose seat 7 before either one checks out. The first successful reservation returns `201` with a ticket. The other returns `409` with the seat number so the app can prompt the buyer to choose again. A request for seat 0 fails validation with `400` before the server checks availability.
 
-The example runs a Fetch handler in this tab. Seats with stripes are already booked. Reset restores the original bookings.
+Try booking a seat in the Fetch handler running in this tab. Stripes mark booked seats. Reset restores the original bookings.
 
 <PackageDemoFrame kind="api" compact class="my-7" />
 
 ## 1. Declare the success and conflict responses
 
-Declare both outcomes so the UI can distinguish a ticket from a conflict. The input schema also rules out impossible seat numbers.
+In `seats.ts`, define a [contract](/docs/api/core/contracts) for `POST /seats`. Accept seat numbers 1 through 12 and specify the response body for each booking outcome. The typed client will use the status to tell the two bodies apart.
 
 ```ts filename="seats.ts" {11}
 import { defineContract, request, response, route } from '@hulla/api'
@@ -44,7 +44,7 @@ const contract = defineContract({
 
 ## 2. Check availability before saving a reservation
 
-This example runs in a single process. Keep the check and the write together with no `await` between them. Otherwise two requests could pass the check before either one writes.
+Use a set to track seats sold in this process. Keep the check and the write together with no `await` between them. Otherwise two requests could pass the check before either one writes.
 
 ```ts filename="seats.ts" {2,4}
 const sold = new Set<number>()
@@ -59,7 +59,9 @@ const server = defineServer(contract).implement({
 
 Restarting the process forgets every booking. In a real box office, enforce [uniqueness](/docs/db/schemas#declare-uniqueness-and-indexes) on the show and seat together. Translate only that constraint violation to `409`. A database outage deserves a different message.
 
-## 3. Book the same seat twice
+## 3. Test the success and conflict responses
+
+Send both requests through the same in-process client. Expect one ticket for A7 and one message asking the buyer to pick another seat.
 
 ```ts filename="seats.ts" {2,5}
 const client = createClient(contract, {
@@ -78,7 +80,7 @@ for (const reply of replies) {
 
 Narrow the status before reading `ticket`. TypeScript will flag an attempt to read it on the conflict branch. Neither caller needs a `catch` to handle the declared `409`.
 
-## 4. Send invalid JSON values over HTTP
+## 4. Test validation over HTTP
 
 Use a [Fetch handler](/docs/api/transports/fetch) to send raw JSON. This exercises the wire format without opening a listening port.
 
@@ -96,9 +98,7 @@ for (const seat of [7, 0, 8]) {
 }
 ```
 
-Run `bun seats.ts`. Seat 7 is still taken, seat 0 fails validation and seat 8 succeeds. Check that the invalid request never reaches `sold.add`.
-
-Compare the last three lines with this run.
+Run `bun seats.ts` and compare the last three lines with the output below. The Fetch handler uses the same server as the typed client, so seat 7 is still taken. Seat 0 fails validation before `sold.add` and seat 8 succeeds.
 
 ```text
 7 409
@@ -106,8 +106,8 @@ Compare the last three lines with this run.
 8 201
 ```
 
-A full row and an invalid seat need different fixes. For a conflict, offer another seat. For a 400, check the picker or the data it submitted. Retrying either request unchanged won’t help.
+For a `409`, offer another seat. For a `400`, check the picker or the data it submitted. Retrying either request unchanged won’t help.
 
-## 5. Account for lost responses
+## 5. Retry a reservation after a lost response
 
 Suppose a ticket was issued but the reply got lost. The current second call reports a conflict even to the original buyer. To support safe retries, store a request ID alongside the booking and return the original ticket for a repeated request from that same buyer.

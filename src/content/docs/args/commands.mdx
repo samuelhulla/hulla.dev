@@ -3,11 +3,9 @@ title: Commands
 description: 'A command groups the arguments for one action in a command-line program. Each command can have its own inputs and aliases.'
 ---
 
-Use commands when the same program performs several actions. For example, `notes add "Buy milk"` needs a title, while `notes list` doesn’t. After parsing, the `detected` field tells your program which action to run.
+Define each action with `command()` and pass it to the parser’s `commands` array. The parser matches the command name or alias, then reads that command’s own arguments. Check `detected` to decide which action to run.
 
-## Command structure
-
-### Define a command and alias
+## Define a command and alias
 
 The command below accepts a title and a `--pin` flag. Its alias `new` selects the command named `add`, while results remain keyed by the canonical name.
 
@@ -34,7 +32,7 @@ if (result.commands.add.detected) {
 
 By default, the root parser and `add` each see their own declarations. If both need a shared flag, set `settings.mergeArgs: true`. Check the [parser settings](/docs/args/options) before relying on a global option inside a subcommand.
 
-### Nest another command level
+## Nest another command level
 
 For `notes remote add archive`, the name belongs to `add`. A second command such as `remote list` can leave it out.
 
@@ -58,6 +56,6 @@ if (remote.detected && remote.commands.add.detected) {
 }
 ```
 
-### Check the nested command
+### Test a nested command
 
 Try `['remote', 'list']`. The outer check still passes, but the code that reads the name never runs. The [notes project](/guides/args/recipes) takes the next step and saves a change to disk.

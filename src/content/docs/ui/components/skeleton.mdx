@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/skeleton.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A list of profile rows has a predictable shape before the data arrives. Show an [Empty state](/docs/ui/components/empty-state) if the request finishes with no results.
+Use a skeleton when you know the layout before the data arrives. For a profile list, reserve a circle for each portrait and a short line for each name.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Reserve the space the final text and portraits will occupy. Matching row height matters more than matching every line of text because it keeps the content below from jumping.
+## Match the loaded row height
+
+Size each placeholder row to match the finished row. The text can vary in length without shifting the content below the list when the names appear.
 
 <CatalogExample />
 
-## Ending the loading state
+### Announce when loading finishes
 
-Mark the region busy while fetching. Replace the placeholders with content, an empty state or a retry action when the request settles. Keep an existing list visible during background refreshes.
+Set `aria-busy="true"` on the region while fetching. When the request finishes, clear the busy state and replace the placeholders with the results, an [Empty state](/docs/ui/components/empty-state) or a retry action. Keep existing results visible during background refreshes.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="button typography" family="skeleton" extras="" />
 
@@ -47,7 +49,7 @@ import Skeleton from '@/components/skeleton/skeleton.astro'
 </section>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Skeleton" />
 

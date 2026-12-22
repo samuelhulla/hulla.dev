@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/toggle.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A formatting toolbar can allow several active styles while limiting alignment to one choice.
+Use a toggle for a command that stays active, such as Bold in a text editor. Press it once to enable bold text and again to turn it off.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Bold and italic can both be active. A paragraph can only have one alignment. Decide whether pressing the selected alignment again should clear it or leave it selected.
+## Allow one or multiple selections
+
+Set `type="multiple"` on `ToggleGroup` so Bold and Italic can both be active. For text alignment, use `type="single"` so choosing Center clears the previous alignment. Decide whether pressing Center again should clear it.
 
 <CatalogExample />
 
-## Formatting a selection
+### Sync the selection with the editor
 
 Use a stable value such as `bold` for each item. When the cursor moves, derive the active values from the new selection. An icon-only toggle needs a name that still makes sense when pressed.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="toggle" extras="" />
 
@@ -41,7 +43,7 @@ import Toggle from '@/components/toggle/toggle.astro'
 </ToggleGroup>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Toggle" />
 

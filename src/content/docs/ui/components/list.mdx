@@ -6,23 +6,25 @@ description: 'List arranges related rows in a React Native screen with space for
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-Settings often need a title, an explanation and a control in the same row. Align the controls so it’s easy to scan down the screen.
+Use `List` for a short collection of related rows on a React Native screen. Each row can show a title, supporting text and a status or action, so people can compare items before choosing one.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Group the title and supporting text together. A long description can wrap beneath the title without pushing the next row’s control out of alignment.
+## Make a row tappable
+
+Set `onPress` on `ListItem` so tapping anywhere in the row opens the item. Group the title and description in `ListItemContent` and place a badge alongside it. Long descriptions can then wrap beneath the title while badges stay aligned.
 
 <NativeExample name="List" />
 
-## Long collections
+### Render long lists
 
-Keep each row’s identity tied to the record. For a long feed, let React Native’s `FlatList` virtualize the rows. Use [Empty state](/docs/ui/components/empty-state) after a successful load with no results.
+Use a stable record ID as the key for each row. For a long feed, render each `ListItem` in React Native’s `FlatList` so it can virtualize the rows. Show an [Empty state](/docs/ui/components/empty-state) after a successful load with no results.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="badge typography" family="list" extras="" />
 
-### React Native
+### React Native example
 
 Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
 

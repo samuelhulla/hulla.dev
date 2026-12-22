@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use a wildcard route to send requests under a common prefix to the same API implementation. The example uses a health check and a write to show how TanStack Start routes different HTTP methods to the adapter.
+Set `server.handlers` on a wildcard route to `tanStackStartAdapter().mount(implementation)`. For example, a route at `/api/$` forwards requests under `/api` to the adapter, which picks the handler by method and path.
 
-## Serve your first route
+## Connect a TanStack Start server route
 
 ### Install the integration
 
@@ -152,7 +152,7 @@ content-type: application/json
 {"id":"user-1","name":"Ada"}
 ```
 
-## Calling from the server or browser
+## Call the API from the server or browser
 
 A Start loader or component can call a server function. Inside that function, `inProcessTransport(implementation)` calls the handler directly. If you’re already in server-only code, you can skip the extra function.
 
@@ -224,7 +224,7 @@ A direct call still creates the API context and runs the middleware and handler 
 
 If several routes share data, [create TanStack Query options](/docs/api/integrations/tanstack-query) with `createTanStackQuery()`. Configure caching and invalidation in TanStack Query. Mounting the Start adapter alone won’t cache a response.
 
-## Use native Start context
+## Access the Start request context
 
 Use `adapter.context()` when a contract handler needs the native request, Start middleware context, or host-route parameters:
 
@@ -255,26 +255,6 @@ export const server = defineServer(contract, {
 ```
 
 The context factory receives `request`, `startContext`, `startParams`, and the matched contract `route`. An implementation created with this adapter-bound context cannot be passed to `inProcessTransport()` or another adapter because those transports cannot supply Start's native context. Keep context construction portable when it needs only contract metadata or request-independent services.
-
-## Customize adapter errors
-
-Use `onError` for Start-aware logging or to replace the default response:
-
-```ts {5,11}
-import { tanStackStartAdapter } from '@hulla/api-tanstack-start'
-import { implementation } from './server'
-
-const adapter = tanStackStartAdapter({
-  onError({ error, phase, request, route, defaultResponse }) {
-    console.error(phase, request.url, route?.key, error)
-    return defaultResponse
-  },
-})
-
-export const handlers = adapter.mount(implementation)
-```
-
-The hook receives the native request, matched contract route when available, error phase, and `@hulla/api`'s default `Response`. Return a replacement `Response` to customize the result, or return `undefined` to keep the default.
 
 ## Mount only selected routes
 
@@ -311,3 +291,23 @@ export const Route = createFileRoute('/api/$')({
 The adapter still receives the full `/api/users` path. A fragment lets you deploy a group of routes separately or attach different middleware. If you only want a shorter file, split the handlers into modules. For an endpoint with no shared contract, you can keep a native Start route.
 
 For shared context and middleware, continue to [context and middleware](/docs/api/core/server-context). For declared application failures, see [errors](/docs/api/core/errors). For fragment composition rules, see [fragments and composition](/docs/api/core/server-composition).
+
+## Customize adapter errors
+
+Use `onError` for Start-aware logging or to replace the default response:
+
+```ts {5,11}
+import { tanStackStartAdapter } from '@hulla/api-tanstack-start'
+import { implementation } from './server'
+
+const adapter = tanStackStartAdapter({
+  onError({ error, phase, request, route, defaultResponse }) {
+    console.error(phase, request.url, route?.key, error)
+    return defaultResponse
+  },
+})
+
+export const handlers = adapter.mount(implementation)
+```
+
+The hook receives the native request, matched contract route when available, error phase, and `@hulla/api`'s default `Response`. Return a replacement `Response` to customize the result, or return `undefined` to keep the default.

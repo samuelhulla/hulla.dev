@@ -3,9 +3,9 @@ title: 'Changes in 2.0'
 description: 'Version 2 separates route definitions from the code that handles requests. This page maps the 1.x API to its 2.x equivalents.'
 ---
 
-Use it to resolve import and type errors during an upgrade. For a working example, follow the [migration walkthrough](/docs/api/start/migration).
+Move each procedure’s HTTP method, path and schemas into a shared contract. Implement the route on the server and create the client from the same contract. Use the tables below to update individual imports and calls, or follow the [migration walkthrough](/docs/api/start/migration) for a complete route.
 
-## Where did the procedure go?
+## Replace procedures with contract routes
 
 Open the file that used to declare a procedure. Move its input and possible replies to the [contract](/docs/api/core/contracts). Move the code that reads the database to a [handler](/docs/api/core/servers).
 
@@ -73,10 +73,9 @@ See [Installation](/docs/api/installation) and the relevant host guide for exact
 
 ## Validation and values
 
-### Choose type-only, schema, or codec deliberately
+### Move validation into the contract
 
 ```ts
-response.json<Project>() // static type; no application-shape validation
 response.json(projectSchema) // validate/transform on the server
 response.json(projectCodec) // encode and decode across the boundary
 ```
@@ -84,6 +83,9 @@ response.json(projectCodec) // encode and decode across the boundary
 Ordinary response schemas run on the server. The client receives their serialized output without rerunning the schema.
 
 Use a [codec](/docs/api/core/value-round-trips) when the client and server both need a `Date` but HTTP carries an ISO string. In 2.x you declare validation on the fields that need it. You can remove the old client-wide `responseValidation` option.
+
+> [!NOTE] Type-only responses
+> If another layer already checks the response, `response.json<Project>()` provides a static type without checking the value at runtime.
 
 ### Async schemas need no marker
 

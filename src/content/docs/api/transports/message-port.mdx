@@ -5,7 +5,7 @@ description: 'The MessagePort transport lets two JavaScript contexts exchange AP
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use it to call code running in a worker from the main thread. Each side needs one end of the channel. The example uses a health check so you can verify the connection before moving more work into the worker.
+To call a worker from the main thread, give one end of a message channel to `messagePortAdapter()` and the other to `messagePortTransport()`. The adapter dispatches incoming calls to your handlers, and the transport delivers replies to the typed client.
 
 ## Install the transport
 
@@ -18,7 +18,7 @@ Use it to call code running in a worker from the main thread. Each side needs on
   }}
 />
 
-## Run one call across a `MessageChannel`
+## Connect two ports
 
 This Node.js example creates both ends of a channel, mounts a server on one port, and calls it from the other. Browser and worker runtimes expose `MessageChannel` globally, so omit the Node import there.
 
@@ -65,7 +65,7 @@ try {
 
 `messagePortAdapter()` receives the server-side endpoint. `messagePortTransport()` supplies the client transport. The client still returns the contract's status-discriminated result; only the route between client and implementation has changed.
 
-## Choose the endpoint shape
+## Choose an endpoint type
 
 | Boundary                                                        | What to pass                                                                        |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -91,7 +91,7 @@ Make sure the bridge preserves message order. It needs to carry every `MessagePo
 
 The desktop helpers are exported from `/electron`, `/desktop`, `/tauri`, and `/dioxus`; their host-specific setup and lifetime rules are covered in [desktop bridges](/docs/api/transports/desktop-bridges).
 
-### When can the client send a message?
+### Wait for the connection
 
 `server.ready` and `transport.ready` resolve after the local endpoint listener has been installed. They are not a handshake with the peer. Client calls wait for the transport listener automatically; awaiting both promises is useful when either endpoint subscribes asynchronously.
 
@@ -113,27 +113,7 @@ On the client, `transport.close()` rejects outstanding calls, tries to cancel th
 
 On the server, `server.close()` notifies the other side and signals active handlers and streams to stop. It also removes the listener. Neither method closes the supplied port.
 
-## Cancel work and consume streams
-
-Pass an `AbortSignal` through the generated client call:
-
-```ts
-const controller = new AbortController()
-const pending = client.health({ signal: controller.signal })
-
-controller.abort(new Error('No longer needed'))
-await pending // rejects with the abort reason
-```
-
-An abort during asynchronous endpoint setup rejects without sending the request. After a request has been sent, the transport sends a cancellation message. The server aborts the request signal and closes an active stream iterator when possible. Handler code must still cooperate with that signal; cancellation cannot forcibly stop arbitrary work.
-
-Response streams are pull-driven. Every client iterator read asks the producer for one `Uint8Array` chunk, so a slow consumer does not make the transport buffer the whole stream. Returning from the generated stream iterator early or aborting the call cancels the remote producer.
-
-### How can I tell whether cancellation worked?
-
-Log when the handler starts and when its signal aborts. Cancel once before the endpoint is ready and once while the handler is waiting. The first call should never reach the handler. The second can stop only if the work listens to the signal.
-
-## Which values fit in a message?
+## Send supported values
 
 Requests support JSON, text, bytes, and form data. Responses additionally support empty values, raw values, and streams. `response.raw()` is transport-native: over this transport the generated client receives the native message-port response envelope. Use an explicit representation or codec when the caller needs a portable body value.
 
@@ -153,7 +133,7 @@ Endpoint setup and local send failures may instead reject with the endpoint's ow
 
 Use the adapter's `onError` mount option when the server must log or replace its default protocol-safe failure response. The transport does not add authentication, retries, reconnection, replay, caching, or deduplication.
 
-## Read the original port in a handler
+## Access the port from a handler
 
 Bind context to the adapter when a server needs the original port, request envelope, normalized endpoint, or cancellation signal. Continuing with the same `contract` and server-side port:
 
@@ -177,6 +157,26 @@ const server = adapter.mount(contextualImplementation)
 
 Keep the server portable when it does not need those values. An implementation with context bound to another native adapter cannot be mounted here.
 
-## Can the other end run in a desktop app?
+## Stream responses and cancel calls
+
+Pass an `AbortSignal` through the generated client call:
+
+```ts
+const controller = new AbortController()
+const pending = client.health({ signal: controller.signal })
+
+controller.abort(new Error('No longer needed'))
+await pending // rejects with the abort reason
+```
+
+An abort during asynchronous endpoint setup rejects without sending the request. After a request has been sent, the transport sends a cancellation message. The server aborts the request signal and closes an active stream iterator when possible. Handler code must still cooperate with that signal; cancellation cannot forcibly stop arbitrary work.
+
+Response streams are pull-driven. Every client iterator read asks the producer for one `Uint8Array` chunk, so a slow consumer does not make the transport buffer the whole stream. Returning from the generated stream iterator early or aborting the call cancels the remote producer.
+
+### Verify cancellation
+
+Log when the handler starts and when its signal aborts. Cancel once before the endpoint is ready and once while the handler is waiting. The first call should never reach the handler. The second can stop only if the work listens to the signal.
+
+## Connect a desktop host
 
 Yes. [Transfer a port to an Electron window](/docs/api/transports/desktop-bridges) or use a string relay in Tauri or Dioxus. For a remote machine, see [WebSocket](/docs/api/transports/websocket).

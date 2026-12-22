@@ -1,16 +1,18 @@
 ---
 title: Read and write data
-description: 'A database connection lets you read and change rows in the tables you defined in your schema.'
+description: 'Use a typed database connection to select, insert, update and delete rows. Group related writes in a transaction when they must succeed together.'
 ---
 
 import DatabaseChoices from '@/components/docs/DatabaseChoices.astro'
 import TabsContent from '@/components/tabs/tabs-content.astro'
 
-Use a connection directly in a script, a server route or an app with a local database. To give a browser access to data on your server, expose [queries and mutations](/docs/db/functions) that check what the user can do.
+Use the database connection directly in a server route, a script or an app with local storage. The schema determines which tables and fields you can use and the types of the rows you get back.
+
+For server data, check permissions before each operation. Give browsers access through [queries and mutations](/docs/db/functions) with their own [authorization checks](/docs/db/authentication).
 
 ## Open a connection
 
-These examples use the [tasks table](/docs/db/schemas). Choose the adapter for your database. The first read works the same way with all three.
+Choose the adapter for your database. All three support the same first read from the [tasks table](/docs/db/schemas).
 
 <DatabaseChoices>
 
@@ -29,7 +31,7 @@ export const db = postgres({ schema, url: process.env.DATABASE_URL })
 
 <TabsContent value="sqlite-on-a-device-or-server" id="sqlite-on-a-device-or-server" aria-label="SQLite">
 
-For a new file in Node or Bun, initialize storage once. [On a phone or in a browser](/docs/db/sqlite#choose-a-device-connection), the app supplies a different connection.
+For a new file in Node or Bun, initialize storage once. [On a phone or in a browser](/docs/db/sqlite#connect-from-a-browser-or-mobile-app), the app supplies a different connection.
 
 ```ts
 import { sqlite } from '@hulla/db-sqlite'
@@ -56,11 +58,11 @@ const db = await d1({ schema, binding: env.DB })
 
 </DatabaseChoices>
 
-## Reading rows
+## Select rows
 
-### Read the inbox
+### Filter and sort a query
 
-For an inbox view, select the unfinished tasks and sort them by title. The limit keeps the result to the first 20 rows.
+To build an inbox, filter out completed tasks and order the remaining rows by title.
 
 ```ts
 const tasks = await db
@@ -70,33 +72,20 @@ const tasks = await db
   .limit(20)
 ```
 
-You get an array of rows, including their IDs. An empty table returns `[]`.
+The result is an array of up to 20 unfinished tasks, including their IDs. If no tasks match, you get `[]`.
 
-The remaining examples use PostgreSQL. You can also try the next read on SQLite. D1 has a separate [batch API for writes](/docs/db/d1#read-and-write-tasks-in-a-worker).
+The examples below use PostgreSQL. The next example also works on SQLite. For writes on D1, see the [batch API](/docs/db/d1#read-and-write-rows-in-a-worker).
 
-### Why didn’t a second read see the change?
+### Combine filter conditions
 
-```ts
-const open = db.select('tasks').where({ completed: false })
-const before = await open
-await db.insert('tasks', { title: 'Review the draft' })
-const again = await open
-const after = await db.select('tasks').where({ completed: false })
-```
-
-`again` reuses the result in `before`. Only `after` runs a fresh read. If you need a screen to follow later changes too, [subscribe to a query](/docs/db/live-queries).
-
-### Filter the rows you want
-
-Use an object for equality, or put the field, operator and value in order:
+Pass an object to match fields by equality. For other comparisons, pass the field, operator and value separately.
 
 ```ts
 const unfinished = await db.select('tasks').where({ completed: false })
 const matches = await db.select('tasks').where('title', 'contains', 'guide')
 ```
 
-Repeated `where` calls combine with AND. Use the callback helpers for an explicit
-compound expression:
+Repeated `where` calls combine with AND. Use `or` inside a callback to match either of two title prefixes while keeping the unfinished filter.
 
 ```ts
 const tasks = await db
@@ -107,17 +96,21 @@ const tasks = await db
   )
 ```
 
-Text matching is case-sensitive by default. Use `{ caseSensitive: false }` with literal helpers when needed:
+Literal text comparisons are case-sensitive by default. Pass `{ caseSensitive: false }` to ignore case.
 
 ```ts
 .where('title', 'contains', 'guide', { caseSensitive: false })
 ```
 
-`contains`, `startsWith`, and `endsWith` match literal text. `like` and `ilike` interpret SQL `%` and `_` wildcards. Negate in the operator position, as in `.where('title', 'not contains', 'draft')`, or use callback `not(...)`.
+| Comparison                           | Behavior                                                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `contains`, `startsWith`, `endsWith` | Match literal text, including `%` and `_`.                                                                         |
+| `like`, `ilike`                      | Treat `%` and `_` as SQL wildcards.                                                                                |
+| Negation                             | Prefix the operator with `not`, as in `.where('title', 'not contains', 'draft')`, or use `not(...)` in a callback. |
+| Equality or inequality with `null`   | Produces `IS NULL` or `IS NOT NULL`, respectively.                                                                 |
+| Any comparison with `undefined`      | Throws an error so a missing value can’t silently remove a filter.                                                 |
 
-Equality with `null` becomes `IS NULL`; inequality becomes `IS NOT NULL`. Undefined filter values throw instead of silently dropping a condition.
-
-If you [generate from a schema file](/docs/db/code-generation#which-files-should-i-expect), you can also refer to columns through the generated tables module. In the adapter setup, keep using string field names.
+Field names are typed relative to the selected table. Use `title` without a table prefix. If you [generate from a schema file](/docs/db/code-generation#find-generated-files-by-entry-point), you can also import typed column references from `_generated/tables`.
 
 ```ts
 import { tasks } from '../db/_generated/tables'
@@ -125,14 +118,11 @@ import { tasks } from '../db/_generated/tables'
 const rows = await db.select(tasks).where(tasks.completed, '=', false)
 ```
 
-Both forms are typed. Field-name strings are relative to the selected table:
-use `title`, not `tasks.title`. Generated references come from `_generated/tables`,
-not the authored schema declaration. Strings in the value position are literals; a generated
-field reference there compares compatible columns of the same table.
+Use string field names when setting up the adapter. In the value position, a string always means literal text. To compare two compatible columns in the same table, pass a generated field reference as the value.
 
-### Choose columns and result size
+### Select columns and limit results
 
-Pass an array or inclusion map as the second argument to `select`:
+If a list only needs IDs and titles, pass the fields to `select` as an array or an inclusion map.
 
 ```ts
 const titles = await db.select('tasks', ['id', 'title']).limit(20)
@@ -141,15 +131,17 @@ const titlesAgain = await db
   .limit(20)
 ```
 
-You can filter and sort by unselected fields. Conditional inclusion produces
-optional result properties. An empty effective selection is an error.
+You can still filter and sort on fields you leave out. Conditionally included fields are optional in the result. Selecting zero fields throws an error.
 
-`limit(1)` returns an array with at most one row. `unique()` returns one row or
-null and rejects multiple matches. `paginate({ limit, cursor })` returns a page.
-These are terminal alternatives; do not combine them. See
-[live pagination](/docs/db/live-queries) for browser lists and stable ranges.
+Choose one of these methods to control the result size.
 
-For a numbered page, supply a nonnegative safe integer as the offset. To read the third page of 20 unfinished tasks, skip the first 40 after filtering and sorting. Order by a unique field so tied values cannot shuffle between pages.
+| Method                        | Result                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `limit(1)`                    | An array with zero or one row, even if more rows match.                                                                  |
+| `unique()`                    | One row or `null`. Rejects if more than one row matches.                                                                 |
+| `paginate({ limit, cursor })` | A page you can continue from a cursor. See [live pagination](/docs/db/live-queries) for browser lists and stable ranges. |
+
+For numbered pages, pass a nonnegative safe integer as the offset. To read page three, skip the first 40 matching rows and take the next 20. Sorting by a unique field keeps rows with otherwise tied values in a consistent order.
 
 ```ts
 const thirdPage = await db
@@ -161,9 +153,25 @@ const thirdPage = await db
 
 Rows inserted or removed between reads can shift page boundaries. Use a cursor when readers need to continue from a specific row.
 
-## Writing rows
+### Refresh a previous selection
+
+Awaiting the same selection twice reuses its first result. Build a new selection to see changes made since the first read.
+
+```ts
+const open = db.select('tasks').where({ completed: false })
+const before = await open
+await db.insert('tasks', { title: 'Review the draft' })
+const again = await open
+const after = await db.select('tasks').where({ completed: false })
+```
+
+Here, `again` still holds the original list. Only `after` includes the new task. To keep a screen up to date as rows change, [subscribe to a query](/docs/db/live-queries).
+
+## Insert, update and delete rows
 
 ### Insert and return a row
+
+Pass one object to insert a single row or an array to insert several. The schema supplies defaults and generated IDs.
 
 ```ts {7}
 const task = await db.insert('tasks', { title: 'Write the guide' })
@@ -175,13 +183,11 @@ const ids = await db
   .returning(['id'])
 ```
 
-A single insert returns one row. Bulk inserts return an array. Defaults and
-generated IDs come from the schema. `returning` narrows the result with the same
-array or inclusion-map syntax as `select`.
+`task` is the full inserted row. The bulk insert uses `returning` to get an array of objects containing only `id`. It accepts the same array or inclusion map as `select`.
 
 ### Update or delete matching rows
 
-Updates take their patch as the second argument. Both operations require `where`:
+Pass the fields to change as the second argument to `update`. Both `update` and `delete` require a `where` filter. Here the update marks matching titles complete, then the delete removes **all** completed tasks.
 
 ```ts {4}
 const completed = await db
@@ -192,13 +198,11 @@ const completed = await db
 const deleted = await db.delete('tasks').where({ completed: true })
 ```
 
-Both return arrays of rows actually changed; no match returns `[]`. An update
-that leaves a stored row unchanged does not invent a changed-row result. Add `.expectRows(1)`
-when a missing row should fail before commit. A synchronous predicate such as
-`.expectRows(count => count >= 1 && count <= 10)` checks a range. The expectation
-checks the write; it does not limit how many rows it attempts to change.
+Both operations return an array of changed rows. A filter that matches nothing returns `[]`, as does an update that leaves every matching row unchanged.
 
-When a caller only needs a count, use `affectedRows()` after the filter. PostgreSQL and SQLite can return the number without sending all the changed rows. You can still add `expectRows()` before `affectedRows()`.
+- To require exactly one change, add `.expectRows(1)`. The write fails before commit if the count differs.
+- To accept a range, pass a synchronous predicate such as `.expectRows(count => count >= 1 && count <= 10)`. The check runs against the result, so use `where` to restrict which rows the write attempts to change.
+- To get just the count, call `affectedRows()` after the filter and any `expectRows()` check. PostgreSQL and SQLite can return the count without sending the changed rows.
 
 ```ts
 const changed = await db
@@ -207,14 +211,11 @@ const changed = await db
   .affectedRows()
 ```
 
-An explicit `.where(true)` permits a whole-table operation. Undefined patch values
-leave known fields unchanged; null requires a nullable field. Unknown properties
-throw. JSON fields are replaced as complete values, without implicit deep patches.
+Use `.where(true)` only when you intend to change the whole table. In an update, `undefined` leaves a known field unchanged, `null` requires a nullable field and unknown fields throw. Supply the entire new value for a JSON field because updates replace it in full.
 
-### Commit several writes together
+## Run writes in a transaction
 
-Separate direct operations commit independently. Group dependent changes in one
-transaction and use the provided `tx` throughout:
+Direct writes commit independently. When both tasks must be created together, run both inserts through the transaction’s `tx` handle.
 
 ```ts
 await db.transaction(async (tx) => {
@@ -223,19 +224,22 @@ await db.transaction(async (tx) => {
 })
 ```
 
-If a write or the callback fails, the group rolls back. Calling the outer `db`
-inside this callback throws; it cannot accidentally start a separate transaction.
-Await every operation before returning.
+If either insert or the callback fails, the transaction rolls back both inserts. Await every operation before returning. Calling the outer `db` inside the callback throws.
 
-Direct transaction callbacks run once by default. Opt into conflict retries with
-`{ retries: 3 }` only when the whole callback is safe to replay. Keep external
-effects outside it. A declared mutation already has its transaction and bounded
-conflict retries, so use its `ctx.db` without opening another transaction.
+A direct transaction runs once by default. Set `{ retries: 3 }` to retry conflicts only if the whole callback is safe to replay. Keep external effects outside the transaction.
 
-### Make duplicate inserts deliberate
+> [!NOTE] Declared mutations already run in a transaction
+> Use `ctx.db` throughout a mutation. The runtime already retries conflicts a bounded number of times.
 
-An `onConflict` policy targets a real primary or unique key declared in the schema.
-For example, configure uniqueness on the task title in your schema:
+<span
+  id="make-duplicate-inserts-deliberate"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Handle duplicate inserts with onConflict
+
+Use `onConflict` to skip a duplicate or update the existing row. The database needs a primary or unique key to identify a duplicate. To allow only one task per title, declare a unique key on `title`.
 
 ```ts filename="db/schema.ts"
 export const tasks = defineTable(
@@ -244,8 +248,7 @@ export const tasks = defineTable(
 )
 ```
 
-Keep this table registered in `defineSchema`, regenerate, and explicitly provision
-the matching storage. Then an insert can skip an existing title:
+Register the table in `defineSchema`, regenerate and provision the matching storage. Then use `skip()` to leave a task with the same title untouched.
 
 ```ts
 const task = await db
@@ -253,8 +256,7 @@ const task = await db
   .onConflict(({ on }) => on('title').skip())
 ```
 
-The result is the inserted row or null for a skip. To write the incoming completion
-state into an existing task instead:
+This returns the inserted row or `null` if the title already exists. To copy the incoming completion state to the existing task, use `update()`.
 
 ```ts
 const task = await db
@@ -264,14 +266,11 @@ const task = await db
   )
 ```
 
-The callback can also read `current` fields. A composite unique constraint needs
-all its fields in `on(...)`. The policy never bypasses other database constraints. Bulk results contain only written
-rows and have no promised correspondence to input positions.
+The callback can read both `incoming` and `current` fields. For a composite unique key, pass all its fields to `on(...)`. Other constraints still apply. Bulk results contain only written rows, so you can’t rely on their positions to match the inputs.
 
-### Increment a value in the database
+## Update a counter atomically
 
-For a counter that several callers can update, use a numeric column and a write
-expression instead of reading a value into JavaScript and writing it back:
+When several callers increment a counter, two of them might read the same value and overwrite each other’s changes. Use a numeric column and let the database add to its stored value in a single update.
 
 ```ts filename="db/schema.ts"
 export const counts = defineTable(
@@ -280,8 +279,7 @@ export const counts = defineTable(
 )
 ```
 
-Register `counts` in `defineSchema`, regenerate and provision it. Insert a named
-counter once, then update that row with an expression:
+Register `counts` in `defineSchema`, regenerate and provision the table. Insert the `visits` counter once. Run the update for each visit.
 
 ```ts
 await db.insert('counts', { name: 'visits' })
@@ -291,15 +289,11 @@ await db
   .expectRows(1)
 ```
 
-The addition runs in PostgreSQL against the stored value, avoiding a separate
-application read/replace race. The callback constructs an expression; it is not
-called once per fetched row. Column constraints still apply. For a codec, SQL
-arithmetic follows its storage type, as explained in
-[data types and codecs](/docs/db/data-types#use-a-codec-for-a-different-application-value).
+The callback builds the expression once. PostgreSQL evaluates it against the stored value for each matching row. Column constraints still apply, and SQL arithmetic on a [codec](/docs/db/data-types#convert-field-values-with-a-codec) uses its storage type.
 
-## Ask for a summary
+## Aggregate and group results
 
-Named aggregates return a compact result instead of loading every row:
+Use `aggregate` to compute a summary in the database. To count unfinished tasks, give the count a name and read it from `total.unfinished`.
 
 ```ts
 const total = await db
@@ -308,7 +302,7 @@ const total = await db
   .aggregate(({ count }) => ({ unfinished: count() }))
 ```
 
-Use `groupBy` before `aggregate` for one summary per group:
+To count completed and unfinished tasks separately, group by `completed`. This query keeps groups with at least two tasks and shows the largest group first.
 
 ```ts {3,5}
 const totals = await db
@@ -319,13 +313,6 @@ const totals = await db
   .orderBy('total', 'desc')
 ```
 
-`where` filters rows; `having` filters aggregate groups and is available only
-after `groupBy(...).aggregate(...)`. Numeric fields support
-`sum` and `avg`; orderable fields support `min` and `max`. Null values are skipped;
-empty sums/averages/extrema return null, while `count()` returns zero. Grouped
-pagination is not supported. Representation details are in
-[data types and codecs](/docs/db/data-types).
+Use `where` to filter individual rows before grouping. Use `having` to filter groups after `groupBy(...).aggregate(...)`. Grouped results don’t support pagination.
 
-When this code runs in your application server, enforce authorization before the
-operation. A live browser declaration needs its own guard; see
-[queries and mutations](/docs/db/functions) and [authentication](/docs/db/authentication).
+Numeric fields support `sum` and `avg`. Orderable fields support `min` and `max`. These functions skip nulls and return `null` when no values remain. On an empty input, `count()` returns zero. See [data types and codecs](/docs/db/data-types) for result types.

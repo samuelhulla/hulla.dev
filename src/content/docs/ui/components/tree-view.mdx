@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/tree-view.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A file browser benefits from showing which folder contains each file. A flat list is easier to scan when every item is at the same level.
+Use a tree view when the parent of an item matters, such as the folder that contains a file. A flat list is easier to scan when every item sits at the same level.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Down moves through visible rows. Right expands a folder or enters its children. Left collapses it or returns to its parent, so keyboard users can skip an entire branch.
+## Navigate folders with the keyboard
+
+Nest a folder’s children in a `TreeGroup` inside its `TreeItem`. Down Arrow moves to the next visible row. Right Arrow expands a folder or enters its first child. Left Arrow collapses it or returns to its parent.
 
 <CatalogExample />
 
-## Moving files
+### Preserve selection when items move
 
-Use stable IDs for selection. A path changes when a file moves. Keep expanded folders separate from the selected file so closing a folder needn’t close the editor.
+Use a stable ID for each item’s `value` so a change of path preserves the selection. Track expanded folders separately from the selected file so closing a folder can leave the file open in the editor.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles nativeExtras="typography" family="tree-view" extras="" />
 
@@ -54,7 +56,7 @@ import TreeView from '@/components/tree-view/tree-view.astro'
 </TreeView>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="TreeView" />
 

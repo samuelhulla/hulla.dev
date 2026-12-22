@@ -3,11 +3,11 @@ title: Configuration
 description: 'The hulla CLI saves settings per project so later commands use the same component registry and file locations.'
 ---
 
-The CLI starts with `.hulla/hulla.json` in the selected project. That file points to the UI configuration, usually `.hulla/ui.json`. The UI configuration records which framework you use and where component files belong.
+Run `hulla ui init` in the app you want to configure. The CLI saves the project settings in `.hulla/hulla.json`. Its `configs.ui` field points to the file that controls the registry, framework and component destinations, usually `.hulla/ui.json`.
 
 In a monorepo, check the selected app before changing a path. Two apps can use the same registry but keep their components in different directories.
 
-## Set up once and locate the saved settings
+## Initialize project settings
 
 Run setup from the target app directory. It initializes project settings if needed, then records the chosen registry, framework and destinations:
 
@@ -32,7 +32,7 @@ If a teammate sees different paths, check the script for `--project-config`. Tha
 
 `configs.ui` resolves from the project root, or can be absolute. UI/setup `--config` selects the project file, not the UI JSON directly. The CLI uses that pointer rather than searching for another UI config. Custom project root rules are explained below.
 
-## Project settings
+## Project configuration in .hulla/hulla.json
 
 `hulla init` detects the project's package manager and writes `.hulla/hulla.json`. A typical file records install/update scripts and the paths to the UI and API configuration files.
 
@@ -81,7 +81,7 @@ Use `--scripts` or `--no-scripts` for one install. These settings affect `packag
 
 `cli.cacheDir` defaults to `.hulla/.cache`, resolved from the same project root. A custom relative cache path also resolves from that root; an absolute path stays absolute. Saving the config omits the default and preserves custom relative paths, so the config can move between checkouts without carrying another checkout's absolute cache path.
 
-## UI install records
+## Component sources and destinations in .hulla/ui.json
 
 `.hulla/ui.json` records configured sources, installed library roots, framework targets, and optional pre/post operation hooks. Let `hulla ui init` create and maintain the install records, especially when a library supports multiple frameworks or shared support files.
 
@@ -95,7 +95,13 @@ Use `--scripts` or `--no-scripts` for one install. These settings affect `packag
 
 Set `sources` to the desired registries before running UI setup; paths are relative to the project root. This example selects a local registry. UI initialization fills `installs` with the selected framework paths and any shared files; do not add a hand-written install record from this abbreviated example.
 
-## Config values and CLI inputs
+<span
+  id="config-values-and-cli-inputs"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Map flags to configuration fields
 
 The UI rows below are relative to the active UI config. Let setup populate `installs`; edit its
 records only for intentional changes. Source, output-root and post-command options on `ui add`

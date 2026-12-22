@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use this adapter with payload format 2.0. AWS routes a request to the function first. The adapter then uses the path in the event to select a route in your contract. The profile lookup below shows how to verify both steps.
+Export `awsLambdaAdapter().mount(implementation)` as your Lambda handler and configure the endpoint to send payload format 2.0. Once a request reaches Lambda, the adapter uses the event’s method and `rawPath` to select the route.
 
-## Serve your first route
+## Connect Lambda to an HTTP endpoint
 
 ### Install the adapter
 
@@ -120,10 +120,6 @@ Inspect `rawPath` on the event. Compare it with the contract’s base path and p
 </CollapsibleContent>
 </Collapsible>
 
-## Did API Gateway invoke the function?
-
-If you see no invocation, check the gateway route. Once Lambda runs, the adapter matches `requestContext.http.method` and `rawPath`. It returns 404 for an unknown path and 405 for a different method on a known path. Repeated fields in `rawQueryString` stay separate. Event cookies supply the cookie header when it’s missing.
-
 ## Match the contract to `rawPath`
 
 For an HTTP API custom domain, payload format 2.0 omits the API mapping key from `rawPath`. Match the contract's
@@ -190,7 +186,7 @@ The standard Lambda handler shape does not expose a client-disconnect signal. Th
 does not abort when a caller disconnects or the invocation approaches its deadline. Use
 `lambdaContext.getRemainingTimeInMillis()` when application work needs its own deadline policy.
 
-## Reading bodies and sending streams
+## Read request bodies and stream responses
 
 | Contract representation | Lambda adapter behavior                                                                                                          |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -234,7 +230,7 @@ Keep expected application outcomes in declared contract responses. Use `onError`
 decoding or validating inputs, creating context, running middleware or handlers, validating outputs, or serializing the
 Lambda result.
 
-## Which events can I pass in?
+## Supported event formats
 
 The adapter accepts API Gateway HTTP API payload format 2.0 and Lambda Function URL events. It does not accept REST API
 payload format 1.0, Application Load Balancer, WebSocket, or non-HTTP trigger events. Queue, stream, schedule, and storage
@@ -242,3 +238,7 @@ events should call application services directly because they do not represent a
 
 The adapter returns a handler but does not create the Lambda function, select a Node.js runtime, configure API Gateway,
 create a Function URL, grant invocation permissions, or deploy infrastructure.
+
+## Troubleshoot API Gateway routing
+
+If you see no invocation, check the gateway route. Once Lambda runs, the adapter matches `requestContext.http.method` and `rawPath`. It returns 404 for an unknown path and 405 for a different method on a known path. Repeated fields in `rawQueryString` stay separate. Event cookies supply the cookie header when it’s missing.

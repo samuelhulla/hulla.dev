@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-A mounted handler takes the same `Request` that `Deno.serve` receives and returns a `Response`. The example runs a local server for a profile lookup. Deno needs network permission to listen for requests.
+Pass `fetchAdapter().mount(implementation)` to `Deno.serve()` and grant Deno permission to listen for requests. The handler accepts the Web `Request` that Deno supplies and returns a `Response` for Deno to send.
 
-## Serve your first route
+## Run an API with Deno.serve
 
 ### Install the packages
 
@@ -41,7 +41,7 @@ If the project uses `deno.json` instead of `package.json`, map the same packages
 }
 ```
 
-### Serve the profile route with Deno
+### Define the contract and handlers
 
 The profile endpoint needs a Fetch handler. Keeping it separate from `Deno.serve` lets a test import the handler and call it with a `Request` without starting a second listener.
 
@@ -143,11 +143,7 @@ Choose one entry point. An exported handler is enough for `deno serve`. A script
 </CollapsibleContent>
 </Collapsible>
 
-## Is the listener up?
-
-Try changing the path to `/api/missing`. A 404 shows that Deno accepted the connection. A request to the correct path with a different method gets a 405 with an `Allow` header. If neither gets a reply, check the address and port printed by Deno.
-
-## Which permissions are needed?
+## Grant network permissions
 
 `deno serve` automatically grants the permission needed to listen for HTTP requests. Grant additional permissions only
 for capabilities the application uses, such as `--allow-read` for filesystem access or `--allow-env` for environment
@@ -171,7 +167,7 @@ Deno passes a second `ServeHandlerInfo` argument to handlers. `fetchAdapter().mo
 `Request`; use [`createFetchHandler()`](/docs/api/transports/fetch) with `contextInput` when application context must
 include Deno's connection metadata.
 
-## Fetch options
+## Configure Fetch options
 
 The adapter uses Web body and response types on both sides of the Deno handler. A declared request body is read from the
 one-shot `Request` body; set `preserveRequestBody` only when code outside the adapter must read the original request
@@ -179,3 +175,7 @@ again. The default adapter body limit is unlimited, but Deno, a proxy, or a depl
 before the handler runs.
 
 The adapter returns streams as Web `ReadableStream` bodies. It passes `request.signal` to the handler and calls the producer’s `return()` if the client cancels. See [adapter behavior](/docs/api/reference/adapter-conformance) for request size limits and error handling.
+
+## Troubleshoot the HTTP listener
+
+Try changing the path to `/api/missing`. A 404 shows that Deno accepted the connection. A request to the correct path with a different method gets a 405 with an `Allow` header. If neither gets a reply, check the address and port printed by Deno.

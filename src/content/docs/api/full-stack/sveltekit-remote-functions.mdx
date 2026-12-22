@@ -9,7 +9,18 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use this approach for operations private to your SvelteKit app. SvelteKit handles the request from the browser, and the server can invoke the handler without sending a second HTTP request. To let other clients use the same operation, expose an [HTTP endpoint](/docs/api/full-stack/sveltekit) as well.
+Use `svelteKitRemoteTransport(implementation)` inside a remote module to run your existing handlers with the current SvelteKit request context. The component makes a single request to SvelteKit, which calls the handler directly. To share an operation with external clients, expose an [HTTP endpoint](/docs/api/full-stack/sveltekit) as well.
+
+## Choose an endpoint or a remote function
+
+| Need                                                                     | Use                                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| External client, browser Fetch, mobile app, generated client, or OpenAPI | [`@hulla/api-sveltekit/server`](/docs/api/full-stack/sveltekit) and a `+server.ts` endpoint |
+| SvelteKit page data that should use the HTTP endpoint                    | SvelteKit `load` with its enhanced `event.fetch`                                            |
+| Application-local query, command, or form                                | This page and `svelteKitRemoteTransport()`                                                  |
+| Operation that needs no shared contract boundary                         | Native SvelteKit load/action or another application function                                |
+
+For the broader transport model, read [server and browser calls](/docs/api/full-stack/hybrid-rendering). For endpoint context and errors, return to [the SvelteKit endpoint guide](/docs/api/full-stack/sveltekit).
 
 ## Prerequisites
 
@@ -152,13 +163,13 @@ Call the generated functions from a Svelte component:
 
 Use SvelteKit's `form()` when the mutation should be attached to a form and use SvelteKit's form lifecycle. The same `svelteKitRemoteTransport()` client can be called from the form callback; see SvelteKit's [remote functions](https://svelte.dev/docs/kit/remote-functions) documentation for form fields, pending state, and progressive enhancement.
 
-### Does a remote function make two HTTP requests?
+### How the remote call reaches the handler
 
 The browser sends a request to SvelteKit. Once the callback is running on the server, `svelteKitRemoteTransport()` calls the implementation directly. It skips the catch-all `+server.ts` endpoint, so middleware attached only to that endpoint won’t run.
 
 The `health` query above turns a `503` into a SvelteKit error. If your page should display a maintenance notice, return a value the component can render instead. Use SvelteKit’s usual query refresh methods after a mutation.
 
-### Use SvelteKit request context
+## Use SvelteKit request context
 
 An implementation created with `svelteKitAdapter().context()` can run through both the endpoint adapter and the remote transport. The remote transport reads the current SvelteKit `RequestEvent` and supplies it to the same context factory:
 
@@ -187,14 +198,3 @@ Use trusted `locals` or cookies for authorization. Do not authorize from the pag
 Do not substitute generic `inProcessTransport()` for this transport: it cannot supply the SvelteKit-bound `RequestEvent` required by `adapter.context()`.
 
 SvelteKit’s `prerender` callbacks have no request to pass to `getRequestEvent()`. Only use handlers that can run without request context there. With `query.live`, SvelteKit also manages the connection and closes the iterator when the subscription ends.
-
-## Choose endpoint or remote function
-
-| Need                                                                     | Use                                                                                         |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| External client, browser Fetch, mobile app, generated client, or OpenAPI | [`@hulla/api-sveltekit/server`](/docs/api/full-stack/sveltekit) and a `+server.ts` endpoint |
-| SvelteKit page data that should use the HTTP endpoint                    | SvelteKit `load` with its enhanced `event.fetch`                                            |
-| Application-local query, command, or form                                | This page and `svelteKitRemoteTransport()`                                                  |
-| Operation that needs no shared contract boundary                         | Native SvelteKit load/action or another application function                                |
-
-For the broader transport model, read [server and browser calls](/docs/api/full-stack/hybrid-rendering). For endpoint context and errors, return to [the SvelteKit endpoint guide](/docs/api/full-stack/sveltekit).

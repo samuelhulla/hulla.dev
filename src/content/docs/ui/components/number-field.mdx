@@ -6,19 +6,21 @@ description: 'A number field lets people enter an exact number or adjust it one 
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-An exact quantity such as a print count is easiest to enter as a number. A [Slider](/docs/ui/components/slider) works well for exploring a range.
+Use `NumberField` in React Native when people need an exact quantity. They can type the number or adjust it one step at a time. A [Slider](/docs/ui/components/slider) works well for exploring a range.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Repetitions need whole numbers, while a weight may change in fractions. Set the step for each unit separately and allow a temporary blank while someone replaces the value.
+## Set the increment
+
+Use whole steps for repetitions and set `step={2.5}` for weights that change in 2.5 kg increments. Increasing a weight of 60 kg by one step gives 62.5 kg.
 
 <NativeExample name="NumberField" />
 
-## Drafts and bounds
+### Validate minimum and maximum values
 
-Choose `step` in the unit shown beside the control. Keep the committed number separate from temporary text while editing. For controlled values, pass the next number from `onValueChange` back into `value`.
+Set `min` and `max` to the allowed range. Keep the saved number separate from the text being edited so someone can clear the field before typing a replacement. For a controlled field, pass the next number from `onValueChange` back into `value`.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="field typography"
@@ -26,7 +28,7 @@ Choose `step` in the unit shown beside the control. Keep the committed number se
   extras=""
 />
 
-### React Native
+### React Native example
 
 Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
 

@@ -9,9 +9,9 @@ import CollapsibleContent from '@/components/collapsible/collapsible-content.ast
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Use this setup for a standalone Bun process. Pass the mounted handler to `Bun.serve` and let it match requests to the routes in your contract. The profile lookup below is a working example you can run locally.
+Pass `fetchAdapter().mount(implementation)` as the `fetch` option to `Bun.serve()`. The handler matches each incoming request to a route in your contract and returns the response directly to Bun.
 
-## Serve your first route
+## Run an API with Bun.serve
 
 ### Install the packages
 
@@ -26,7 +26,7 @@ The example uses Zod for its request and response schemas. No Bun-specific `@hul
   }}
 />
 
-### Serve a profile with Bun
+### Define the contract and handlers
 
 For `GET /api/profiles/ada`, Bun supplies a standard `Request`. The mounted function extracts `ada` from the URL and returns a `Response` that Bun can send directly.
 
@@ -96,7 +96,7 @@ const server = Bun.serve({
 console.log(`Listening on ${server.url}`)
 ```
 
-### Run the server
+### Start the server and test the route
 
 Start the server from the project root:
 

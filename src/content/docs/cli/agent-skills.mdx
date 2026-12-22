@@ -5,13 +5,11 @@ description: 'An agent skill is a set of instructions a coding assistant can con
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Install a skill if you want the assistant to have the package’s conventions available across tasks. For a single question, you can [share one documentation page](#give-an-agent-a-single-page-instead). Installing a skill leaves your application dependencies unchanged.
+Use the [skills CLI](https://github.com/vercel-labs/skills) to install package conventions for a coding assistant. This makes the instructions available across tasks without changing your application dependencies. For a single question, you can [share one documentation page](#give-an-agent-a-single-page-instead).
 
-The [skills repository](https://github.com/hulladev/skills) may describe a different release from the one in your app. Check the installed package’s types before adopting an example.
+## Install a skill in your project
 
-## Choose the project directory
-
-Run the following from your application directory. The external [skills CLI](https://github.com/vercel-labs/skills) lets you choose skills and a supported agent, including Codex, Claude Code, or Cursor:
+Run the installer from your application directory and choose the skills and assistant you use, such as Codex, Claude Code or Cursor.
 
 <DocsPackageManagerCommand
   commands={{
@@ -37,7 +35,7 @@ For example, select only the API skill for Codex:
 
 After installation, ask the agent to use the selected skill for a relevant task, such as adding a route while keeping its server implementation out of the browser bundle. Discovery and activation depend on the agent and its configured skill locations; installing an npm package alone does not activate this guidance.
 
-## Which skill covers my task?
+## Choose a skill by package
 
 Skill IDs use the package's unscoped name: `api` for `@hulla/api`, `ui` for `@hulla/ui`, and so on. The [Agent Skills format](https://agentskills.io/specification#name-field) does not allow `@` or `/` in IDs.
 
@@ -59,7 +57,7 @@ This is useful in apps that keep component source in their own tree, where agent
 
 ## Check the version before applying advice
 
-Each skill records the package version and source revision it was reviewed against. Compare that compatibility information with your application's installed version before updating. Skills describe intended usage; they do not replace installed declarations, component source, runtime validation, or application tests.
+Each skill in the [skills repository](https://github.com/hulladev/skills) records the package version and source revision it was reviewed against. If your app uses another release, check the installed declarations and component source before adopting an example.
 
 If you installed an earlier `hulla-`-prefixed skill, install its short-name replacement and review the old entry before removing it with your installer. Older tagged snapshots retain their original names.
 

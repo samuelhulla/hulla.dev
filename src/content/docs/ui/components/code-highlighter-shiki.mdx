@@ -6,19 +6,21 @@ description: 'The Shiki highlighter converts source text into syntax-highlighted
 import CatalogExample from '@/components/docs/catalog/code-highlighter-shiki.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-When the snippets are known at build time, Shiki can generate the markup before the first request. Readers can see syntax colors without waiting for the browser to load a grammar.
+Use Shiki to highlight code snippets at build time when you already know their source and language. Readers see syntax colors as soon as the page loads, without waiting for the browser to download a grammar.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-The source string stays intact. Pass it to the copy action and render the highlighted result in the code block. Copying the rendered markup would include the spans Shiki added.
+## Highlight a TypeScript snippet
+
+Create a highlighter with `languages: ['ts']` and call `highlight` with the source and `language: 'ts'`. Pass the result to `CodeBlockContent` as `highlighted`. Give the copy action the original string so readers can paste the code without Shiki’s markup.
 
 <CatalogExample />
 
-## Reusing a highlighter
+### Reuse a highlighter across snippets
 
 Create the highlighter once for the languages on a page. Reuse it for each block. Pass the highlighted result to [Code](/docs/ui/components/code) and use `highlightDiff` when added and removed lines need distinct emphasis.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles family="code-highlighter-shiki" extras="code" />
 

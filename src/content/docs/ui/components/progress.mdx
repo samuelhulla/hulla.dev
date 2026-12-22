@@ -7,19 +7,21 @@ import CatalogExample from '@/components/docs/catalog/progress.astro'
 import NativeExample from '@/components/docs/NativeExample.astro'
 import ComponentFiles from '@/components/docs/ComponentFiles.astro'
 
-A file upload has a known total once you know the file size. When the total is unknown, show a [Spinner](/docs/ui/components/spinner) and describe the current operation.
+Use `Progress` when you know how much work a task requires and how much has finished. For an upload, the file size gives you the total. If the total is unknown, show a [Spinner](/docs/ui/components/spinner) and describe the current operation.
 
-## Examples
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
 
-Derive the track and the percentage from the same byte count. If the server processes a file after upload, label that as a separate phase so 100% has a clear meaning.
+## Show how much work is complete
+
+Set `max` to the file size in bytes and `value` to the bytes sent. Calculate the visible percentage from the same counts so it matches the bar. If your upload service already reports a percentage, use that as `value` and set `max` to 100.
 
 <CatalogExample />
 
-## Reporting work
+### Distinguish uploading from processing
 
-Set `max` to the total bytes and `value` to the bytes uploaded. If the server still needs to process the file, change the label at that point. Use a [Spinner](/docs/ui/components/spinner) until you have a useful estimate.
+An upload reaches 100% when all bytes have been sent. If the server still needs to process the file, change the label to “Processing file” and show a [Spinner](/docs/ui/components/spinner) until you can measure that step or the server finishes processing the file.
 
-## Install and inspect
+## Installation and source files
 
 <ComponentFiles
   nativeExtras="button typography"
@@ -44,7 +46,7 @@ import Progress from '@/components/progress/progress.astro'
 </Field>
 ```
 
-### React Native
+### React Native example
 
 <NativeExample name="Progress" />
 
