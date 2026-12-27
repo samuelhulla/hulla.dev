@@ -22,7 +22,7 @@ Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requir
   }}
 />
 
-The CLI writes `db/_generated/server/` and prints `Generated database entrypoints.` Run it again whenever you add or rename a function or change its inputs or return type.
+The CLI writes the client, shared metadata and service files under `db/_generated/` and prints `Generated database entrypoints.` Run it again whenever you add or rename a function or change its inputs or return type.
 
 If you use [service settings](/docs/db/runtime#configure-the-listener-and-browser-origin) such as allowed origins or an auth verifier, set `schema` to `./db/server.ts` in `db.config.ts`. Pass `db.config.ts` to the command in place of `db/server.ts` to generate the same files.
 
@@ -40,9 +40,10 @@ If you use [service settings](/docs/db/runtime#configure-the-listener-and-browse
 The output depends on what the entry file exports. A registered adapter already provides the server database. With a default schema export, the CLI generates the server module and helpers for defining functions.
 
 ```text
-db/server.ts                  → db/_generated/server/
-  registered adapter              _client.ts
-                                  …
+db/server.ts                  → db/_generated/
+  registered adapter              client/index.ts
+                                  shared/index.ts
+                                  server/
 
 db/schema.ts                  → db/_generated/
   default schema export           server.ts
@@ -55,10 +56,10 @@ The [framework recipes](/docs/db/meta-frameworks#set-up-a-shared-query-service) 
 
 ## Choose a client or server import
 
-For the adapter in `db/server.ts`, import `createClient` from the generated `_client.ts` in your browser app. With [a proxy at `/db`](/docs/db/runtime#connect-a-browser-client), you can share one client across screens by exporting its functions from `src/db.ts`.
+For the adapter in `db/server.ts`, import `createClient` from `db/_generated/client` in your browser app. With [a proxy at `/db`](/docs/db/runtime#connect-a-browser-client), you can share one client across screens by exporting its functions from `src/db.ts`.
 
 ```ts filename="src/db.ts" {1,4}
-import { createClient } from '../db/_generated/server/_client'
+import { createClient } from '../db/_generated/client'
 
 const client = createClient({ url: '/db', credentials: 'include' })
 export const api = client.functions
@@ -69,7 +70,9 @@ Now `api.list()` calls the server. If you grouped the exports with `export * as 
 The client contains function references and types. The service loads the compiled handlers you registered with `schema.query` and `schema.mutation`.
 
 - **Server code** can import the adapter directly from `db/server.ts`. For local SQLite, call registered functions through `db.functions`.
-- **[Device replicas](/docs/db/replication)** need `source` and the operation references from `db/_generated/server/`.
+- **[Device replicas](/docs/db/replication)** import `source` from `db/_generated/shared` and operation references from `db/_generated/client`.
+
+For a second entry point such as `db/archive.ts`, the CLI adds the filename under each destination. Import its client from `db/_generated/client/archive`. The two databases can share the same project directory.
 
 ## Regenerate files during development
 
@@ -128,4 +131,4 @@ The command adds the output path to the ignore file and preserves existing entri
 
 ## Build and serve a release
 
-For the PostgreSQL adapter, deploy the `db/_generated/server/` directory from your build alongside the server code, runtime dependencies and native assets. Set the production PostgreSQL URL in the server environment, then start the service with `hulla-db-serve db/server.ts` or `hulla-db-serve db.config.ts`. The service loads the generated files and verifies existing storage before accepting calls.
+For the PostgreSQL adapter, deploy the `db/_generated/server/` and `db/_generated/shared/` directories from your build alongside the server code, runtime dependencies and native assets. Set the production PostgreSQL URL in the server environment, then start the service with `hulla-db-serve db/server.ts` or `hulla-db-serve db.config.ts`. The service loads the generated files and verifies existing storage before accepting calls.

@@ -20,13 +20,13 @@
         "@fontsource/ibm-plex-mono": "^5.3.0",
         "@fontsource/inter": "^5.3.0",
         "@fontsource/playfair-display": "^5.3.0",
-        "@hulla/api": "2.0.2",
-        "@hulla/api-swr": "2.0.2",
-        "@hulla/api-tanstack-query": "2.0.2",
+        "@hulla/api": "2.0.3",
+        "@hulla/api-swr": "2.0.3",
+        "@hulla/api-tanstack-query": "2.0.3",
         "@hulla/args": "0.0.6",
         "@hulla/control": "0.1.1",
-        "@hulla/db": "0.5.0",
-        "@hulla/db-sqlite": "0.5.0",
+        "@hulla/db": "0.6.0",
+        "@hulla/db-sqlite": "0.6.0",
         "@hulla/style": "1.1.0",
         "@hulla/style-native": "1.1.0",
         "@lezer/common": "1.5.4",
@@ -308,19 +308,19 @@
 
     "@fontsource/playfair-display": ["@fontsource/playfair-display@5.3.0", "", {}, "sha512-uJSABalvdWc10fEPppQjQocamT21LEyRfzzWfRfqbkPz+sRv+kKpYDKyluBUskvJREkJTos9epj1WjQROGu99Q=="],
 
-    "@hulla/api": ["@hulla/api@2.0.2", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-zvJRTjimJnn09Jq8YyedZpuToopdleQLUISf1vTPfy46mAFG3xLdTDzJykiUE8vOU+oJ98VigwXKVDQMjUh7Og=="],
+    "@hulla/api": ["@hulla/api@2.0.3", "", { "dependencies": { "@standard-schema/spec": "^1.1.0" } }, "sha512-tb7MBUQHDuw8BwS5b3kUfoHlvtF1lGlrDLz0VcJ0OdDueIjitHvUUwmj9dVLk1BQ5O06pVUQRVrXnOxQqvSN9Q=="],
 
-    "@hulla/api-swr": ["@hulla/api-swr@2.0.2", "", { "peerDependencies": { "@hulla/api": "^2.0.2" } }, "sha512-fi6K7OMZbOGK+ClHdHlFGuGNK0RXxhFNuQv5ZhmFkwzLMJmmxOh/XdElX9Kdc9mAng/5gCbf7oomrahC7OHspw=="],
+    "@hulla/api-swr": ["@hulla/api-swr@2.0.3", "", { "peerDependencies": { "@hulla/api": "^2.0.3" } }, "sha512-+qPjP46OoUNuYMp/ZutuCYdQPB6znghPo6JMJ/bns0RkIg6qgPN9AscQ/6r8w/58CaN2AJkSJpHfQqHFn/9s6A=="],
 
-    "@hulla/api-tanstack-query": ["@hulla/api-tanstack-query@2.0.2", "", { "peerDependencies": { "@hulla/api": "^2.0.2" } }, "sha512-roE0pYONpUqhYOMYYcdkz4C8k//CClItczE9xT16QUGFkouXMLtbFSPOm+iAFDV+Q7t07zoCGkdIdtAAm++YIQ=="],
+    "@hulla/api-tanstack-query": ["@hulla/api-tanstack-query@2.0.3", "", { "peerDependencies": { "@hulla/api": "^2.0.3" } }, "sha512-6gPZ5FjuWzqv+LOiLj9lKNWVnn2sjTkn2AEW/iknXKzZwhhNE9t3p1CJAmUWK4cJEWKPduwLKp7MOaYkt91hSQ=="],
 
     "@hulla/args": ["@hulla/args@0.0.6", "", { "peerDependencies": { "zod": ">=3.0.0" } }, "sha512-/mclK7JYW/AQTCJ/SC41enTdmP2HiNj5YQgHkUzdqa314lf+ozuxNUJDY9mdCrrzN+4f9wGEgFB61ONYbfSlgQ=="],
 
     "@hulla/control": ["@hulla/control@0.1.1", "", {}, "sha512-4Nqp+/YXaAAkiBQelzDCz7sZVtE3WmuONvA6f/P1UBpB2ijzpvEFNgeYOIVV8pPFPSqQG4WIrJK7zy39vC/dpQ=="],
 
-    "@hulla/db": ["@hulla/db@0.5.0", "", { "peerDependencies": { "zod": "^4.0.0" }, "optionalPeers": ["zod"] }, "sha512-sTZyAI21zUoQ8j7k+EPYmejnMtrkPETxS9M6QWVLeXReZ+419tVfQjZ0PeC1dB5HlSzP8Vv3tvmeqYhFiFN6Tg=="],
+    "@hulla/db": ["@hulla/db@0.6.0", "", { "peerDependencies": { "zod": "^4.0.0" }, "optionalPeers": ["zod"] }, "sha512-59p0zVf1yaX0aTysyxF1RoNAQiXXEYHfJ7ZJhetPs7NuSh8SDFwLnoveBAVqjqhhIzpx7Q1AZ7rWCG24duG/3g=="],
 
-    "@hulla/db-sqlite": ["@hulla/db-sqlite@0.5.0", "", { "peerDependencies": { "@hulla/db": "^0.5.0", "expo-crypto": "*", "expo-sqlite": "*" }, "optionalPeers": ["expo-crypto", "expo-sqlite"] }, "sha512-f8lmc8MoCsXOLeUqkrcvT1MI7v8zmGqmllOqIr6vIaOw8J1Yw9v+Kl7Z50+NhkQUwNdPh28t7W+LTG6Nd0CuGw=="],
+    "@hulla/db-sqlite": ["@hulla/db-sqlite@0.6.0", "", { "peerDependencies": { "@hulla/db": "^0.6.0", "expo-crypto": "*", "expo-sqlite": "*" }, "optionalPeers": ["expo-crypto", "expo-sqlite"] }, "sha512-kfBVGJcLTJ9D0BnQBmOuXa6aMB1Pp9lChEZdWNuNK0teL+z8V9ZYna7womkSPGMDmxNgBf7JujrnGnjWk5F8zg=="],
 
     "@hulla/style": ["@hulla/style@1.1.0", "", {}, "sha512-lpSnfEWRzLdGiCAnCALJ5ufVNU7F/E5C2Zc6azVMpfmyEwCZKhVjb7ZeYa7wNvJmNO7pgi2NWXLyLs5HewlopA=="],
 

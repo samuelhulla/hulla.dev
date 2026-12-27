@@ -23,10 +23,10 @@ Run the install command in your Worker project. The adapter uses `@hulla/db-sqli
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-    npm: 'npm install @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-    pnpm: 'pnpm add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
-    yarn: 'yarn add @hulla/db@0.5.0 @hulla/db-sqlite@0.5.0 @hulla/db-d1@0.5.0',
+    bun: 'bun add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    npm: 'npm install @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    pnpm: 'pnpm add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    yarn: 'yarn add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
   }}
 />
 
@@ -57,7 +57,9 @@ import { schema } from './src/schema'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 mkdirSync('migrations', { recursive: true })
-writeFileSync('migrations/0001_tasks.sql', d1.migration(schema), { flag: 'wx' })
+writeFileSync('migrations/0001_tasks.sql', await d1.migration(schema), {
+  flag: 'wx',
+})
 ```
 
 ```sh
@@ -93,7 +95,7 @@ export default {
     if (request.method === 'POST') {
       const title = (await request.text()).trim()
       if (!title) return new Response('A title is required', { status: 400 })
-      await db.batch([db.prepare.insert('tasks', { title })])
+      await db.insert('tasks', { title })
       return new Response(null, { status: 201 })
     }
 
@@ -114,7 +116,9 @@ export default {
 } satisfies ExportedHandler<Env>
 ```
 
-`db.prepare.insert` checks the new row and prepares a write. `db.batch` sends the writes to D1, where they succeed or fail together. A [read](/docs/db/database) can run directly with `await`.
+Each request opens its own handle. The default `verify: 'first-use'` waits for the first operation. A first read checks the installed schema fingerprint and fetches the rows in the same D1 batch. A first write verifies before submitting the guarded write. To check readiness immediately, pass `verify: 'open'`.
+
+Use a conditional update to claim an unfinished task. For example, `await db.update('tasks', { completed: true }).where({ id: taskId, completed: false }).affectedRows()` returns one for a successful change and zero if the row is absent or already complete. Use `.returning(['id', 'title'])` instead when the caller needs the changed fields.
 
 Use a batch when you know all the writes in advance. If you need to read a value inside a transaction before choosing the next write, the [PostgreSQL](/docs/db/postgres) and [SQLite](/docs/db/sqlite) adapters support interactive transactions.
 
@@ -151,18 +155,67 @@ If the Worker can’t find the table, check that you applied the migration with 
 
 This example lets anyone who can reach the Worker read and add tasks. Before deploying a private list, verify the session in the Worker and restrict each query to the current user’s rows.
 
+## Bind named queries and mutations
+
+A task screen can fetch the first 20 open tasks and the total in one binding call. Define the operations once, then bind them to the current request’s D1 database. The example uses the same public task list as the Worker above.
+
+```ts filename="src/tasks.ts"
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+const inbox = schema.query(({ db }) =>
+  db.batch((q) => {
+    const open = q.select('tasks').where({ completed: false })
+    return [
+      open.orderBy('title').limit(20),
+      open.aggregate((a) => ({ total: a.count() })),
+    ]
+  })
+)
+
+const finishAll = schema.mutation(({ db }) =>
+  db
+    .update('tasks', { completed: true })
+    .where({ completed: false })
+    .affectedRows()
+)
+
+export async function tasksForRequest(env: Env) {
+  const db = await d1({
+    schema,
+    binding: env.DB,
+    functions: { inbox, finishAll },
+  })
+  return db.functions
+}
+```
+
+Inside the Worker, use `const tasks = await tasksForRequest(env)` and `const [rows, { total }] = await tasks.inbox()`. Calling `await tasks.finishAll()` returns the number of tasks changed.
+
+Return a builder or batch directly from each handler. Input validators can run asynchronously. The callback that constructs the batch must be synchronous because D1 needs the whole list before it starts. A SQL failure rolls back the batch. A predicate matching zero rows allows later operations to continue. Only a batch that changes rows advances the revision.
+
+For literal text matching, use `contains`, `startsWith` or `endsWith`. Pattern operators such as `like` are unavailable in this engine. For an exact average of non-null integer amounts, select the sum and count and divide with the precision your application requires.
+
 ## Retry a write safely
 
 Each POST above creates a new row. If the connection drops after D1 saves the task, repeating the POST could create a duplicate.
 
 For an operation that needs retries, keep the same request ID and the same prepared writes across attempts. For example, updating an existing task has a stable row ID.
 
-```ts
-const update = db.prepare.update('tasks', taskId, { completed: true })
-await db.batch([update], { requestId })
+```ts filename="src/finish-task.ts"
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+export async function finishTask(env: Env, taskId: string, requestId: string) {
+  const db = await d1({ schema, binding: env.DB })
+  const update = db.prepare.update('tasks', taskId, { completed: true })
+  await db.batch([update], { requestId })
+}
 ```
 
-The task ID identifies the row. The request ID identifies one edit. Generate it once for that edit and scope it to the authorized user. D1 stores a receipt with the write, so repeating the same batch can return the original success. Different writes with the same request ID cause a conflict.
+Prepared writes also support primary-key upserts. Use the callback form of `db.batch` when you need ordered read results or a conditional write count. Retry receipts apply to prepared writes.
+
+Check the caller’s permission to edit this task before calling `finishTask`, including on retries. The task ID identifies the row. The request ID identifies one edit. Generate it once for that edit and scope it to the authorized user. D1 stores a receipt with the write, so repeating the same batch can return the original success. Different writes with the same request ID cause a conflict.
 
 Keep receipts for as long as you allow retries. For inserts that may be retried across requests, [supply a stable primary key](/docs/db/schemas#generate-or-supply-primary-keys) so the reconstructed batch has the same values.
 
@@ -172,14 +225,21 @@ A normal GET returns a single result. To update an open page after another user 
 
 On a task detail page, subscribe to one task. Supply an `authorizedTaskId` function that verifies the session and returns the permitted task ID or `null`. Include the account and permissions in the query key if they affect which fields the user can see.
 
-```ts {6}
-import { liveResponse } from '@hulla/db-d1'
+```ts filename="src/watch-task.ts" {12}
+import { d1, liveResponse } from '@hulla/db-d1'
+import { schema } from './schema'
 
-// Inside a separate GET handler, after opening db
-return liveResponse(request, {
-  authorize: (request) => authorizedTaskId(request),
-  query: (id) => db.live((q) => q.select('tasks').where({ id })),
-})
+export async function watchTask(
+  request: Request,
+  env: Env,
+  authorizedTaskId: (request: Request) => Promise<string | null>
+) {
+  const db = await d1({ schema, binding: env.DB })
+  return liveResponse(request, {
+    authorize: authorizedTaskId,
+    query: (id) => db.live((q) => q.select('tasks').where({ id })),
+  })
+}
 ```
 
 The helper checks access when the stream opens, before each result and every 30 seconds while idle. If you serve that handler at `/tasks/live`, open the stream from the browser and use your own `renderTasks` function to display the latest rows.
@@ -206,7 +266,7 @@ By default, the adapter checks for changes every two seconds. Writes made throug
 
 If you’re bringing existing SQL tables into a new project, generate the initial migration on a fresh database and inspect the SQL. Compare the generated keys, field types and constraints with your current tables. One way to test the move is to copy sample rows into the new schema and check them through the Worker. Running the initial migration against tables with the same names can fail.
 
-For a database already managed by the adapter, keep a copy of the previous schema. Calling `d1.migration(nextSchema, previousSchema)` generates an upgrade for that exact version. Save the SQL in a new numbered migration and test it locally.
+For a database already managed by the adapter, keep a copy of the previous schema. Calling `await d1.migration(nextSchema, previousSchema)` generates an upgrade for that exact version. Save the SQL in a new numbered migration and test it locally.
 
 The generator supports new tables, ordinary indexes and columns that allow nulls or have constant defaults. Changes to existing keys, constraints or field types require a custom migration. It must update the stored schema metadata in place so the adapter can detect the change.
 

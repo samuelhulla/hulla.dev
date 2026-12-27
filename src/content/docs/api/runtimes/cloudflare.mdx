@@ -111,7 +111,7 @@ the real bindings and execution context to that same mounted function.
 <CollapsibleTrigger>Can several requests share the same implementation?</CollapsibleTrigger>
 <CollapsibleContent>
 
-Yes. Mount once, then read request-specific values when building context. Keep the current user and any per-request work out of module-level variables.
+Yes. Statically import the server implementation and mount it once at module scope. Each request gets its own context and cancellation signal. If the incoming request needs a fallback signal, `@hulla/api` creates it during request handling. Read bindings and the current user inside the context factory.
 
 </CollapsibleContent>
 </Collapsible>

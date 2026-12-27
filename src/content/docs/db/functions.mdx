@@ -27,8 +27,9 @@ export const list = schema.query((ctx) =>
 
 For a query or mutation that accepts arguments, pass an object with an `input` schema and a `handler`. Here the caller can request between 1 and 100 unfinished tasks.
 
-```ts filename="db/tasks.ts" {3,4}
+```ts filename="db/tasks.ts" {4,5}
 import { z } from 'zod'
+import { schema } from './schema'
 
 export const unfinished = schema.query({
   input: z.object({ limit: z.number().int().min(1).max(100) }),
@@ -48,6 +49,9 @@ Table fields use `v` to describe what the database can store. Function validator
 Use `schema.mutation` to get write access through `ctx.db`. This mutation accepts a nonempty title and returns the inserted task.
 
 ```ts filename="db/tasks.ts"
+import { z } from 'zod'
+import { schema } from './schema'
+
 export const create = schema.mutation({
   input: z.object({ title: z.string().min(1) }),
   handler: (ctx, input) => ctx.db.insert('tasks', input),
@@ -75,6 +79,28 @@ export const db = postgres({ schema, functions: operations })
 ```
 
 The adapter reads the connection URL from `DATABASE_URL` when set. Before exposing private records, check permissions in each handler or add a shared guard. Then [generate the client](/docs/db/code-generation) and [start the service](/docs/db/runtime) to make the registered functions available to the browser.
+
+### Choose how local functions run
+
+When a framework loader owns the request, use the [database builders](/docs/db/database) directly for a one-off read. Register a named query when several callers share validation or access rules, or when a client needs to subscribe to changes.
+
+SQLite and PostgreSQL use `execution: 'transaction'` by default. Keep it when the handler awaits a result before choosing the next operation, uses an extension or needs to validate output before commit.
+
+For a fixed set of functions that return one builder or [ordered batch](/docs/db/database#read-a-page-and-a-count-together) synchronously, use statement mode. The local adapter can send the complete operation to storage at once.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+import { list, create } from './tasks'
+
+export const db = postgres({
+  schema,
+  functions: { list, create },
+  execution: 'statement',
+})
+```
+
+Input validation still runs before dispatch. Return the builder directly without making the handler `async`. [Cloudflare D1](/docs/db/d1#bind-named-queries-and-mutations) uses this model for all named operations.
 
 ### Add shared authorization with an extension
 
@@ -118,6 +144,9 @@ Each extension’s `input` schema validates fields from the same input object th
 Add an `output` schema to check the handler’s result before the transaction commits. You can also transform the value the caller receives without changing the stored row.
 
 ```ts filename="db/tasks.ts"
+import { z } from 'zod'
+import { schema } from './schema'
+
 export const createTitle = schema.mutation({
   input: z.object({ title: z.string().min(1) }),
   output: z.string().transform((title) => title.toUpperCase()),

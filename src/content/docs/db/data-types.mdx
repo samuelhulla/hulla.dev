@@ -29,7 +29,7 @@ These examples use PostgreSQL. The table shows the values your app reads and wri
 
 ## Keep large integers exact
 
-Use `v.int64({ mode: 'bigint' })` when an integer may exceed JavaScript's safe integer range. With the default `v.int64()`, reading or writing an unsafe integer throws an error.
+Use `v.int64({ mode: 'bigint' })` when an integer may exceed JavaScript's safe integer range. With the default `v.int64()`, reading or writing an unsafe integer throws an error. This check also applies to the result of an arithmetic update, even when you request only the affected row count.
 
 Both modes require stored values to fit PostgreSQL's int64 range. Sums and averages can have different return types from the field itself.
 

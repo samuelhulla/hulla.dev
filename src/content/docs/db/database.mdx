@@ -74,7 +74,7 @@ const tasks = await db
 
 The result is an array of up to 20 unfinished tasks, including their IDs. If no tasks match, you get `[]`.
 
-The examples below use PostgreSQL. The next example also works on SQLite. For writes on D1, see the [batch API](/docs/db/d1#read-and-write-rows-in-a-worker).
+The examples below use PostgreSQL. Equality filters, projections, ordered reads and conditional writes also work on SQLite and [Cloudflare D1](/docs/db/d1#read-and-write-rows-in-a-worker).
 
 ### Combine filter conditions
 
@@ -213,6 +213,29 @@ const changed = await db
 
 Use `.where(true)` only when you intend to change the whole table. In an update, `undefined` leaves a known field unchanged, `null` requires a nullable field and unknown fields throw. Supply the entire new value for a JSON field because updates replace it in full.
 
+## Read a page and a count together
+
+If you know both reads in advance, return them in order from `db.batch`. PostgreSQL, SQLite and D1 run them against one consistent snapshot. A framework loader can call this helper directly after authorizing the request.
+
+```ts filename="server/inbox.ts"
+import { db } from '../db/server'
+
+export async function inbox() {
+  const [tasks, summary] = await db.batch((q) => {
+    const open = q.select('tasks').where({ completed: false })
+    return [
+      open.orderBy('title').limit(20),
+      open.aggregate((a) => ({ total: a.count() })),
+    ]
+  })
+  return { tasks, total: summary.total }
+}
+```
+
+Build each operation with the callback’s `q`. You can also return an array from `map`. An empty array resolves to `[]` locally. For many keys with the same projection, a single `where('id', 'in', ids)` usually needs fewer statements.
+
+A [named query](/docs/db/functions) can return a read batch, and a mutation can mix writes and reads. Put the batch inside the function that owns authorization and validation. Separate calls to named functions run independently.
+
 ## Run writes in a transaction
 
 Direct writes commit independently. When both tasks must be created together, run both inserts through the transaction’s `tx` handle.
@@ -224,7 +247,9 @@ await db.transaction(async (tx) => {
 })
 ```
 
-If either insert or the callback fails, the transaction rolls back both inserts. Await every operation before returning. Calling the outer `db` inside the callback throws.
+If either insert or the callback fails, the transaction rolls back both inserts. You can return a builder directly, as in `await db.transaction((tx) => tx.select('tasks').limit(10))`. The transaction resolves it before committing. Await any other started work inside the callback. Calling the outer `db` there throws.
+
+PostgreSQL shares the transaction’s input and output byte budgets across calls, including batched statements. SQLite checks the deadline before each batch item and before committing. An expired batch rolls back.
 
 A direct transaction runs once by default. Set `{ retries: 3 }` to retry conflicts only if the whole callback is safe to replay. Keep external effects outside the transaction.
 

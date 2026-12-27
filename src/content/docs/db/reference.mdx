@@ -58,6 +58,8 @@ Commands default to `db.config.ts`. Pass a config path after the command to sele
 | `hulla-db-serve`           | Runs prepared service artifacts against verified storage.                         |
 | `hulla-db studio`          | Opens the optional workbench against an already running database.                 |
 
+For `dev` and `serve`, pass `--port <port>` to override `service.port`. Pass `--port 0` to let the operating system choose an available port.
+
 For `studio` and `dev --studio`, use `--studio-port <port>` to override port `4983` or pass `0` for an assigned port. Choose `--read-only` or `--write` to set access. With `NODE_ENV=production`, [Database Studio](/docs/db/studio) defaults to read-only unless you pass `--write`. The `serve` command doesn’t support `--studio`.
 
 ## Declaration options

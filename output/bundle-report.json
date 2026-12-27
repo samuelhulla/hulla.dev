@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-22T13:28:28.805Z",
+  "generatedAt": "2026-12-27T14:28:03.584Z",
   "summary": {
     "routes": 363,
     "javascriptAssets": 106,
-    "javascriptBytes": 10610157,
-    "javascriptGzipBytes": 2466757
+    "javascriptBytes": 10616007,
+    "javascriptGzipBytes": 2468507
   },
   "routes": [
     {
@@ -14,428 +14,428 @@
     },
     {
       "path": "docs/api/application/index.html",
-      "bytes": 1185725,
-      "gzipBytes": 80059
+      "bytes": 1185693,
+      "gzipBytes": 80056
     },
     {
       "path": "docs/api/core/clients/index.html",
-      "bytes": 1370450,
-      "gzipBytes": 91208
+      "bytes": 1370419,
+      "gzipBytes": 91203
     },
     {
       "path": "docs/api/core/contracts/index.html",
-      "bytes": 1317364,
-      "gzipBytes": 89655
+      "bytes": 1317334,
+      "gzipBytes": 89651
     },
     {
       "path": "docs/api/core/errors/index.html",
-      "bytes": 1362507,
-      "gzipBytes": 92959
+      "bytes": 1362474,
+      "gzipBytes": 92955
     },
     {
       "path": "docs/api/core/index.html",
-      "bytes": 1187736,
-      "gzipBytes": 80209
+      "bytes": 1187704,
+      "gzipBytes": 80206
     },
     {
       "path": "docs/api/core/request-transport/index.html",
-      "bytes": 1309883,
-      "gzipBytes": 89160
+      "bytes": 1309851,
+      "gzipBytes": 89154
     },
     {
       "path": "docs/api/core/server-composition/index.html",
-      "bytes": 1300638,
-      "gzipBytes": 86098
+      "bytes": 1300606,
+      "gzipBytes": 86094
     },
     {
       "path": "docs/api/core/server-context/index.html",
-      "bytes": 1278230,
-      "gzipBytes": 85856
+      "bytes": 1278198,
+      "gzipBytes": 85852
     },
     {
       "path": "docs/api/core/servers/index.html",
-      "bytes": 1254018,
+      "bytes": 1253986,
       "gzipBytes": 85424
     },
     {
       "path": "docs/api/core/value-round-trips/index.html",
-      "bytes": 1319024,
-      "gzipBytes": 89001
+      "bytes": 1318993,
+      "gzipBytes": 88994
     },
     {
       "path": "docs/api/exports/adapters/index.html",
-      "bytes": 1430958,
-      "gzipBytes": 95563
+      "bytes": 1430926,
+      "gzipBytes": 95560
     },
     {
       "path": "docs/api/exports/astro/index.html",
-      "bytes": 1324773,
-      "gzipBytes": 91527
+      "bytes": 1324741,
+      "gzipBytes": 91523
     },
     {
       "path": "docs/api/exports/azure/index.html",
-      "bytes": 1310893,
-      "gzipBytes": 90972
+      "bytes": 1310861,
+      "gzipBytes": 90969
     },
     {
       "path": "docs/api/exports/client-middleware/index.html",
-      "bytes": 1339547,
-      "gzipBytes": 91683
+      "bytes": 1339515,
+      "gzipBytes": 91680
     },
     {
       "path": "docs/api/exports/client-routes/index.html",
-      "bytes": 1315616,
-      "gzipBytes": 91692
+      "bytes": 1315584,
+      "gzipBytes": 91691
     },
     {
       "path": "docs/api/exports/client-transport/index.html",
-      "bytes": 1343044,
-      "gzipBytes": 92763
+      "bytes": 1343012,
+      "gzipBytes": 92759
     },
     {
       "path": "docs/api/exports/client/index.html",
-      "bytes": 1320821,
-      "gzipBytes": 91638
+      "bytes": 1320789,
+      "gzipBytes": 91635
     },
     {
       "path": "docs/api/exports/cloudflare/index.html",
-      "bytes": 1387935,
-      "gzipBytes": 93800
+      "bytes": 1387903,
+      "gzipBytes": 93798
     },
     {
       "path": "docs/api/exports/compiler/index.html",
-      "bytes": 1308293,
-      "gzipBytes": 91111
+      "bytes": 1308261,
+      "gzipBytes": 91107
     },
     {
       "path": "docs/api/exports/contracts/index.html",
-      "bytes": 1373068,
-      "gzipBytes": 94825
+      "bytes": 1373035,
+      "gzipBytes": 94822
     },
     {
       "path": "docs/api/exports/control/index.html",
-      "bytes": 1322246,
-      "gzipBytes": 91455
+      "bytes": 1322214,
+      "gzipBytes": 91452
     },
     {
       "path": "docs/api/exports/desktop/index.html",
-      "bytes": 1350192,
-      "gzipBytes": 92678
+      "bytes": 1350160,
+      "gzipBytes": 92674
     },
     {
       "path": "docs/api/exports/elysia/index.html",
-      "bytes": 1307590,
-      "gzipBytes": 91070
+      "bytes": 1307558,
+      "gzipBytes": 91068
     },
     {
       "path": "docs/api/exports/errors/index.html",
-      "bytes": 1407281,
-      "gzipBytes": 94761
+      "bytes": 1407249,
+      "gzipBytes": 94760
     },
     {
       "path": "docs/api/exports/express/index.html",
-      "bytes": 1326317,
-      "gzipBytes": 91494
+      "bytes": 1326285,
+      "gzipBytes": 91491
     },
     {
       "path": "docs/api/exports/fastify/index.html",
-      "bytes": 1318364,
-      "gzipBytes": 91252
+      "bytes": 1318332,
+      "gzipBytes": 91249
     },
     {
       "path": "docs/api/exports/fetch/index.html",
-      "bytes": 1366900,
-      "gzipBytes": 93553
+      "bytes": 1366868,
+      "gzipBytes": 93551
     },
     {
       "path": "docs/api/exports/google/index.html",
-      "bytes": 1329605,
-      "gzipBytes": 91474
+      "bytes": 1329573,
+      "gzipBytes": 91471
     },
     {
       "path": "docs/api/exports/h3/index.html",
-      "bytes": 1313141,
-      "gzipBytes": 91222
+      "bytes": 1313109,
+      "gzipBytes": 91219
     },
     {
       "path": "docs/api/exports/handlers/index.html",
-      "bytes": 1338846,
-      "gzipBytes": 92251
+      "bytes": 1338814,
+      "gzipBytes": 92248
     },
     {
       "path": "docs/api/exports/hono/index.html",
-      "bytes": 1309924,
-      "gzipBytes": 91188
+      "bytes": 1309892,
+      "gzipBytes": 91184
     },
     {
       "path": "docs/api/exports/in-process/index.html",
-      "bytes": 1293315,
-      "gzipBytes": 90575
+      "bytes": 1293283,
+      "gzipBytes": 90572
     },
     {
       "path": "docs/api/exports/index.html",
-      "bytes": 1405873,
-      "gzipBytes": 98497
+      "bytes": 1405841,
+      "gzipBytes": 98496
     },
     {
       "path": "docs/api/exports/koa/index.html",
-      "bytes": 1307893,
-      "gzipBytes": 90990
+      "bytes": 1307861,
+      "gzipBytes": 90986
     },
     {
       "path": "docs/api/exports/lambda/index.html",
-      "bytes": 1315372,
-      "gzipBytes": 91324
+      "bytes": 1315340,
+      "gzipBytes": 91319
     },
     {
       "path": "docs/api/exports/message-port/index.html",
-      "bytes": 1408386,
-      "gzipBytes": 94452
+      "bytes": 1408354,
+      "gzipBytes": 94450
     },
     {
       "path": "docs/api/exports/messages/index.html",
-      "bytes": 1345542,
-      "gzipBytes": 91521
+      "bytes": 1345510,
+      "gzipBytes": 91519
     },
     {
       "path": "docs/api/exports/nestjs/index.html",
-      "bytes": 1327855,
-      "gzipBytes": 91880
+      "bytes": 1327823,
+      "gzipBytes": 91877
     },
     {
       "path": "docs/api/exports/netlify/index.html",
-      "bytes": 1327912,
-      "gzipBytes": 91365
+      "bytes": 1327880,
+      "gzipBytes": 91361
     },
     {
       "path": "docs/api/exports/next/index.html",
-      "bytes": 1436898,
-      "gzipBytes": 95587
+      "bytes": 1436866,
+      "gzipBytes": 95584
     },
     {
       "path": "docs/api/exports/node/index.html",
-      "bytes": 1356320,
-      "gzipBytes": 92762
+      "bytes": 1356288,
+      "gzipBytes": 92760
     },
     {
       "path": "docs/api/exports/nuxt/index.html",
-      "bytes": 1336263,
-      "gzipBytes": 91923
+      "bytes": 1336231,
+      "gzipBytes": 91920
     },
     {
       "path": "docs/api/exports/openapi-import/index.html",
-      "bytes": 1335692,
-      "gzipBytes": 91733
+      "bytes": 1335660,
+      "gzipBytes": 91731
     },
     {
       "path": "docs/api/exports/openapi-types/index.html",
-      "bytes": 1394186,
-      "gzipBytes": 93405
+      "bytes": 1394154,
+      "gzipBytes": 93402
     },
     {
       "path": "docs/api/exports/openapi/index.html",
-      "bytes": 1404949,
-      "gzipBytes": 94548
+      "bytes": 1404917,
+      "gzipBytes": 94547
     },
     {
       "path": "docs/api/exports/problems/index.html",
-      "bytes": 1334329,
-      "gzipBytes": 91932
+      "bytes": 1334297,
+      "gzipBytes": 91930
     },
     {
       "path": "docs/api/exports/query/index.html",
-      "bytes": 1314625,
-      "gzipBytes": 90874
+      "bytes": 1314593,
+      "gzipBytes": 90870
     },
     {
       "path": "docs/api/exports/react-router/index.html",
-      "bytes": 1331205,
-      "gzipBytes": 91623
+      "bytes": 1331173,
+      "gzipBytes": 91619
     },
     {
       "path": "docs/api/exports/requests/index.html",
-      "bytes": 1317084,
-      "gzipBytes": 91411
+      "bytes": 1317052,
+      "gzipBytes": 91408
     },
     {
       "path": "docs/api/exports/responses/index.html",
-      "bytes": 1351356,
-      "gzipBytes": 93126
+      "bytes": 1351324,
+      "gzipBytes": 93123
     },
     {
       "path": "docs/api/exports/routers/index.html",
-      "bytes": 1348553,
-      "gzipBytes": 92418
+      "bytes": 1348521,
+      "gzipBytes": 92414
     },
     {
       "path": "docs/api/exports/schemas/index.html",
-      "bytes": 1310055,
-      "gzipBytes": 91062
+      "bytes": 1310023,
+      "gzipBytes": 91058
     },
     {
       "path": "docs/api/exports/server-adapters/index.html",
-      "bytes": 1290353,
-      "gzipBytes": 90956
+      "bytes": 1290321,
+      "gzipBytes": 90952
     },
     {
       "path": "docs/api/exports/server-context/index.html",
-      "bytes": 1369385,
-      "gzipBytes": 93065
+      "bytes": 1369353,
+      "gzipBytes": 93064
     },
     {
       "path": "docs/api/exports/server-errors/index.html",
-      "bytes": 1317615,
-      "gzipBytes": 91369
+      "bytes": 1317583,
+      "gzipBytes": 91365
     },
     {
       "path": "docs/api/exports/server/index.html",
-      "bytes": 1337626,
-      "gzipBytes": 92504
+      "bytes": 1337594,
+      "gzipBytes": 92500
     },
     {
       "path": "docs/api/exports/solid-start/index.html",
-      "bytes": 1311430,
-      "gzipBytes": 91080
+      "bytes": 1311398,
+      "gzipBytes": 91076
     },
     {
       "path": "docs/api/exports/stream/index.html",
-      "bytes": 1393242,
-      "gzipBytes": 93439
+      "bytes": 1393210,
+      "gzipBytes": 93437
     },
     {
       "path": "docs/api/exports/sveltekit/index.html",
-      "bytes": 1329554,
-      "gzipBytes": 91840
+      "bytes": 1329522,
+      "gzipBytes": 91838
     },
     {
       "path": "docs/api/exports/tanstack-start/index.html",
-      "bytes": 1334360,
-      "gzipBytes": 91732
+      "bytes": 1334328,
+      "gzipBytes": 91729
     },
     {
       "path": "docs/api/exports/validation/index.html",
-      "bytes": 1370751,
-      "gzipBytes": 93388
+      "bytes": 1370719,
+      "gzipBytes": 93385
     },
     {
       "path": "docs/api/exports/websocket/index.html",
-      "bytes": 1358955,
-      "gzipBytes": 92698
+      "bytes": 1358923,
+      "gzipBytes": 92695
     },
     {
       "path": "docs/api/full-stack/astro/index.html",
-      "bytes": 1512828,
-      "gzipBytes": 97026
+      "bytes": 1512796,
+      "gzipBytes": 97025
     },
     {
       "path": "docs/api/full-stack/hybrid-rendering/index.html",
-      "bytes": 1259157,
-      "gzipBytes": 86372
+      "bytes": 1259126,
+      "gzipBytes": 86369
     },
     {
       "path": "docs/api/full-stack/index.html",
-      "bytes": 1191111,
-      "gzipBytes": 80526
+      "bytes": 1191079,
+      "gzipBytes": 80525
     },
     {
       "path": "docs/api/full-stack/next-data/index.html",
-      "bytes": 1349116,
-      "gzipBytes": 90203
+      "bytes": 1349084,
+      "gzipBytes": 90200
     },
     {
       "path": "docs/api/full-stack/next/index.html",
-      "bytes": 1375789,
-      "gzipBytes": 90965
+      "bytes": 1375757,
+      "gzipBytes": 90961
     },
     {
       "path": "docs/api/full-stack/nuxt/index.html",
-      "bytes": 1534176,
-      "gzipBytes": 102631
+      "bytes": 1534144,
+      "gzipBytes": 102630
     },
     {
       "path": "docs/api/full-stack/react-router/index.html",
-      "bytes": 1449791,
-      "gzipBytes": 94438
+      "bytes": 1449759,
+      "gzipBytes": 94436
     },
     {
       "path": "docs/api/full-stack/solid-start/index.html",
-      "bytes": 1489505,
-      "gzipBytes": 97596
+      "bytes": 1489473,
+      "gzipBytes": 97594
     },
     {
       "path": "docs/api/full-stack/sveltekit-remote-functions/index.html",
-      "bytes": 1370460,
-      "gzipBytes": 91481
+      "bytes": 1370428,
+      "gzipBytes": 91477
     },
     {
       "path": "docs/api/full-stack/sveltekit/index.html",
-      "bytes": 1418312,
-      "gzipBytes": 92827
+      "bytes": 1418280,
+      "gzipBytes": 92823
     },
     {
       "path": "docs/api/full-stack/tanstack-start/index.html",
-      "bytes": 1474910,
-      "gzipBytes": 94747
+      "bytes": 1474878,
+      "gzipBytes": 94746
     },
     {
       "path": "docs/api/index.html",
-      "bytes": 1259900,
-      "gzipBytes": 88308
+      "bytes": 1259870,
+      "gzipBytes": 88303
     },
     {
       "path": "docs/api/installation/index.html",
-      "bytes": 1240308,
-      "gzipBytes": 83729
+      "bytes": 1240276,
+      "gzipBytes": 83726
     },
     {
       "path": "docs/api/integrations/control/index.html",
-      "bytes": 1320022,
-      "gzipBytes": 88209
+      "bytes": 1319990,
+      "gzipBytes": 88199
     },
     {
       "path": "docs/api/integrations/index.html",
-      "bytes": 1186989,
-      "gzipBytes": 80167
+      "bytes": 1186957,
+      "gzipBytes": 80163
     },
     {
       "path": "docs/api/integrations/openapi/export/index.html",
-      "bytes": 1363492,
-      "gzipBytes": 90704
+      "bytes": 1363460,
+      "gzipBytes": 90701
     },
     {
       "path": "docs/api/integrations/openapi/import/index.html",
-      "bytes": 1416691,
-      "gzipBytes": 93663
+      "bytes": 1416659,
+      "gzipBytes": 93660
     },
     {
       "path": "docs/api/integrations/openapi/index.html",
-      "bytes": 1194095,
-      "gzipBytes": 80980
+      "bytes": 1194063,
+      "gzipBytes": 80977
     },
     {
       "path": "docs/api/integrations/query-libraries/index.html",
-      "bytes": 1216856,
-      "gzipBytes": 82685
+      "bytes": 1216824,
+      "gzipBytes": 82683
     },
     {
       "path": "docs/api/integrations/swr/index.html",
-      "bytes": 1407629,
-      "gzipBytes": 95795
+      "bytes": 1407596,
+      "gzipBytes": 95789
     },
     {
       "path": "docs/api/integrations/tanstack-query/index.html",
-      "bytes": 1359380,
+      "bytes": 1359350,
       "gzipBytes": 93241
     },
     {
       "path": "docs/api/internals/index.html",
-      "bytes": 1185687,
-      "gzipBytes": 80045
+      "bytes": 1185655,
+      "gzipBytes": 80043
     },
     {
       "path": "docs/api/mental-model/index.html",
-      "bytes": 1271489,
-      "gzipBytes": 86806
+      "bytes": 1271458,
+      "gzipBytes": 86803
     },
     {
       "path": "docs/api/quick-start/index.html",
@@ -444,28 +444,28 @@
     },
     {
       "path": "docs/api/reference/adapter-conformance/index.html",
-      "bytes": 1226115,
-      "gzipBytes": 85249
+      "bytes": 1226083,
+      "gzipBytes": 85246
     },
     {
       "path": "docs/api/reference/architecture/index.html",
-      "bytes": 1237341,
-      "gzipBytes": 84472
+      "bytes": 1237309,
+      "gzipBytes": 84468
     },
     {
       "path": "docs/api/reference/exports/index.html",
-      "bytes": 1238691,
-      "gzipBytes": 83949
+      "bytes": 1238659,
+      "gzipBytes": 83944
     },
     {
       "path": "docs/api/reference/index.html",
-      "bytes": 1405577,
+      "bytes": 1405545,
       "gzipBytes": 98403
     },
     {
       "path": "docs/api/reference/migration/index.html",
-      "bytes": 1266177,
-      "gzipBytes": 85767
+      "bytes": 1266145,
+      "gzipBytes": 85763
     },
     {
       "path": "docs/api/reservations/index.html",
@@ -474,208 +474,208 @@
     },
     {
       "path": "docs/api/runtimes/aws-lambda/index.html",
-      "bytes": 1389468,
-      "gzipBytes": 94028
+      "bytes": 1389436,
+      "gzipBytes": 94026
     },
     {
       "path": "docs/api/runtimes/azure-functions/index.html",
-      "bytes": 1393704,
-      "gzipBytes": 94332
+      "bytes": 1393672,
+      "gzipBytes": 94329
     },
     {
       "path": "docs/api/runtimes/bun/index.html",
-      "bytes": 1316275,
-      "gzipBytes": 87387
+      "bytes": 1316243,
+      "gzipBytes": 87381
     },
     {
       "path": "docs/api/runtimes/cloudflare-pages/index.html",
-      "bytes": 1386445,
-      "gzipBytes": 93165
+      "bytes": 1386413,
+      "gzipBytes": 93163
     },
     {
       "path": "docs/api/runtimes/cloudflare/index.html",
-      "bytes": 1375057,
-      "gzipBytes": 92112
+      "bytes": 1375388,
+      "gzipBytes": 92152
     },
     {
       "path": "docs/api/runtimes/deno/index.html",
-      "bytes": 1345699,
-      "gzipBytes": 88967
+      "bytes": 1345667,
+      "gzipBytes": 88962
     },
     {
       "path": "docs/api/runtimes/google-cloud-functions/index.html",
-      "bytes": 1401562,
-      "gzipBytes": 94477
+      "bytes": 1401530,
+      "gzipBytes": 94475
     },
     {
       "path": "docs/api/runtimes/index.html",
-      "bytes": 1190910,
-      "gzipBytes": 80508
+      "bytes": 1190878,
+      "gzipBytes": 80507
     },
     {
       "path": "docs/api/runtimes/netlify-functions/index.html",
-      "bytes": 1411185,
-      "gzipBytes": 95294
+      "bytes": 1411153,
+      "gzipBytes": 95291
     },
     {
       "path": "docs/api/runtimes/runtime-hosts/index.html",
-      "bytes": 1210394,
-      "gzipBytes": 82715
+      "bytes": 1210362,
+      "gzipBytes": 82713
     },
     {
       "path": "docs/api/runtimes/vercel/index.html",
-      "bytes": 1356807,
-      "gzipBytes": 89993
+      "bytes": 1356775,
+      "gzipBytes": 89990
     },
     {
       "path": "docs/api/servers/elysia/index.html",
-      "bytes": 1388108,
-      "gzipBytes": 93114
+      "bytes": 1388076,
+      "gzipBytes": 93112
     },
     {
       "path": "docs/api/servers/express/index.html",
-      "bytes": 1396939,
-      "gzipBytes": 93346
+      "bytes": 1396907,
+      "gzipBytes": 93343
     },
     {
       "path": "docs/api/servers/fastify/index.html",
-      "bytes": 1401178,
-      "gzipBytes": 93058
+      "bytes": 1401146,
+      "gzipBytes": 93054
     },
     {
       "path": "docs/api/servers/h3/index.html",
-      "bytes": 1403261,
-      "gzipBytes": 93889
+      "bytes": 1403229,
+      "gzipBytes": 93887
     },
     {
       "path": "docs/api/servers/hono/index.html",
-      "bytes": 1404562,
-      "gzipBytes": 93720
+      "bytes": 1404530,
+      "gzipBytes": 93718
     },
     {
       "path": "docs/api/servers/index.html",
-      "bytes": 1189370,
-      "gzipBytes": 80327
+      "bytes": 1189338,
+      "gzipBytes": 80325
     },
     {
       "path": "docs/api/servers/koa/index.html",
-      "bytes": 1344415,
-      "gzipBytes": 89628
+      "bytes": 1344383,
+      "gzipBytes": 89623
     },
     {
       "path": "docs/api/servers/nestjs/index.html",
-      "bytes": 1364627,
-      "gzipBytes": 91542
+      "bytes": 1364595,
+      "gzipBytes": 91539
     },
     {
       "path": "docs/api/servers/node-http/index.html",
-      "bytes": 1381644,
-      "gzipBytes": 92349
+      "bytes": 1381612,
+      "gzipBytes": 92347
     },
     {
       "path": "docs/api/start-here/index.html",
-      "bytes": 1186312,
-      "gzipBytes": 80051
+      "bytes": 1186280,
+      "gzipBytes": 80050
     },
     {
       "path": "docs/api/start/migration/index.html",
-      "bytes": 1267593,
-      "gzipBytes": 85297
+      "bytes": 1267561,
+      "gzipBytes": 85293
     },
     {
       "path": "docs/api/tooling/index.html",
-      "bytes": 1186223,
-      "gzipBytes": 80078
+      "bytes": 1186191,
+      "gzipBytes": 80077
     },
     {
       "path": "docs/api/transports/desktop-bridges/index.html",
-      "bytes": 1407975,
-      "gzipBytes": 94844
+      "bytes": 1407943,
+      "gzipBytes": 94841
     },
     {
       "path": "docs/api/transports/fetch/index.html",
-      "bytes": 1243310,
-      "gzipBytes": 83964
+      "bytes": 1243278,
+      "gzipBytes": 83960
     },
     {
       "path": "docs/api/transports/in-process/index.html",
-      "bytes": 1209774,
-      "gzipBytes": 82348
+      "bytes": 1209742,
+      "gzipBytes": 82342
     },
     {
       "path": "docs/api/transports/index.html",
-      "bytes": 1188057,
-      "gzipBytes": 80436
+      "bytes": 1188025,
+      "gzipBytes": 80435
     },
     {
       "path": "docs/api/transports/message-port/index.html",
-      "bytes": 1350815,
-      "gzipBytes": 91703
+      "bytes": 1350783,
+      "gzipBytes": 91700
     },
     {
       "path": "docs/api/transports/websocket/index.html",
-      "bytes": 1332559,
-      "gzipBytes": 91247
+      "bytes": 1332527,
+      "gzipBytes": 91244
     },
     {
       "path": "docs/api/upgrade/index.html",
-      "bytes": 1185649,
-      "gzipBytes": 80033
+      "bytes": 1185617,
+      "gzipBytes": 80032
     },
     {
       "path": "docs/api/validation/index.html",
-      "bytes": 1185764,
-      "gzipBytes": 80055
+      "bytes": 1185732,
+      "gzipBytes": 80053
     },
     {
       "path": "docs/args/arguments/index.html",
-      "bytes": 664628,
-      "gzipBytes": 71529
+      "bytes": 664598,
+      "gzipBytes": 71528
     },
     {
       "path": "docs/args/commands/index.html",
-      "bytes": 625519,
-      "gzipBytes": 67727
+      "bytes": 625487,
+      "gzipBytes": 67725
     },
     {
       "path": "docs/args/concepts/index.html",
-      "bytes": 573609,
-      "gzipBytes": 64592
+      "bytes": 573577,
+      "gzipBytes": 64587
     },
     {
       "path": "docs/args/exports/arguments/index.html",
-      "bytes": 696277,
-      "gzipBytes": 69239
+      "bytes": 696245,
+      "gzipBytes": 69237
     },
     {
       "path": "docs/args/exports/commands/index.html",
-      "bytes": 605924,
-      "gzipBytes": 66784
+      "bytes": 605892,
+      "gzipBytes": 66782
     },
     {
       "path": "docs/args/exports/errors/index.html",
-      "bytes": 594509,
-      "gzipBytes": 66342
+      "bytes": 594477,
+      "gzipBytes": 66339
     },
     {
       "path": "docs/args/exports/index.html",
-      "bytes": 582399,
-      "gzipBytes": 65453
+      "bytes": 582367,
+      "gzipBytes": 65449
     },
     {
       "path": "docs/args/exports/parser/index.html",
-      "bytes": 635431,
-      "gzipBytes": 67742
+      "bytes": 635399,
+      "gzipBytes": 67739
     },
     {
       "path": "docs/args/guides/index.html",
-      "bytes": 573613,
-      "gzipBytes": 64684
+      "bytes": 573581,
+      "gzipBytes": 64680
     },
     {
       "path": "docs/args/index.html",
-      "bytes": 627993,
-      "gzipBytes": 70944
+      "bytes": 627962,
+      "gzipBytes": 70941
     },
     {
       "path": "docs/args/labels/index.html",
@@ -684,8 +684,8 @@
     },
     {
       "path": "docs/args/options/index.html",
-      "bytes": 624290,
-      "gzipBytes": 70065
+      "bytes": 624257,
+      "gzipBytes": 70062
     },
     {
       "path": "docs/args/quick-start/index.html",
@@ -699,33 +699,33 @@
     },
     {
       "path": "docs/args/reference-overview/index.html",
-      "bytes": 582140,
-      "gzipBytes": 65408
+      "bytes": 582108,
+      "gzipBytes": 65403
     },
     {
       "path": "docs/args/reference/index.html",
-      "bytes": 635692,
-      "gzipBytes": 69985
+      "bytes": 635660,
+      "gzipBytes": 69983
     },
     {
       "path": "docs/args/validation/index.html",
-      "bytes": 644314,
-      "gzipBytes": 70542
+      "bytes": 644283,
+      "gzipBytes": 70539
     },
     {
       "path": "docs/cli/agent-skills/index.html",
-      "bytes": 670651,
-      "gzipBytes": 70699
+      "bytes": 670619,
+      "gzipBytes": 70696
     },
     {
       "path": "docs/cli/api/index.html",
-      "bytes": 582780,
-      "gzipBytes": 65396
+      "bytes": 582748,
+      "gzipBytes": 65392
     },
     {
       "path": "docs/cli/automation/index.html",
-      "bytes": 621368,
-      "gzipBytes": 68414
+      "bytes": 621336,
+      "gzipBytes": 68412
     },
     {
       "path": "docs/cli/component-review/index.html",
@@ -734,48 +734,48 @@
     },
     {
       "path": "docs/cli/concepts/index.html",
-      "bytes": 577987,
-      "gzipBytes": 64921
+      "bytes": 577955,
+      "gzipBytes": 64917
     },
     {
       "path": "docs/cli/configuration/index.html",
-      "bytes": 675512,
-      "gzipBytes": 71834
+      "bytes": 675480,
+      "gzipBytes": 71832
     },
     {
       "path": "docs/cli/exports/api/index.html",
-      "bytes": 621746,
-      "gzipBytes": 68469
+      "bytes": 621714,
+      "gzipBytes": 68465
     },
     {
       "path": "docs/cli/exports/index.html",
-      "bytes": 598404,
-      "gzipBytes": 67532
+      "bytes": 598372,
+      "gzipBytes": 67529
     },
     {
       "path": "docs/cli/exports/packages/index.html",
-      "bytes": 613880,
-      "gzipBytes": 67873
+      "bytes": 613848,
+      "gzipBytes": 67870
     },
     {
       "path": "docs/cli/exports/project/index.html",
-      "bytes": 623015,
-      "gzipBytes": 68763
+      "bytes": 622983,
+      "gzipBytes": 68760
     },
     {
       "path": "docs/cli/exports/ui/index.html",
-      "bytes": 634383,
-      "gzipBytes": 69040
+      "bytes": 634351,
+      "gzipBytes": 69038
     },
     {
       "path": "docs/cli/guides/index.html",
-      "bytes": 578727,
-      "gzipBytes": 65010
+      "bytes": 578695,
+      "gzipBytes": 65005
     },
     {
       "path": "docs/cli/index.html",
-      "bytes": 622287,
-      "gzipBytes": 69648
+      "bytes": 622259,
+      "gzipBytes": 69646
     },
     {
       "path": "docs/cli/quick-start/index.html",
@@ -784,38 +784,38 @@
     },
     {
       "path": "docs/cli/reference-overview/index.html",
-      "bytes": 598417,
-      "gzipBytes": 67573
+      "bytes": 598385,
+      "gzipBytes": 67570
     },
     {
       "path": "docs/cli/reference/index.html",
-      "bytes": 741436,
-      "gzipBytes": 75679
+      "bytes": 741404,
+      "gzipBytes": 75677
     },
     {
       "path": "docs/cli/ui/index.html",
-      "bytes": 726660,
-      "gzipBytes": 77515
+      "bytes": 726631,
+      "gzipBytes": 77514
     },
     {
       "path": "docs/control/async/index.html",
-      "bytes": 610861,
-      "gzipBytes": 67835
+      "bytes": 610829,
+      "gzipBytes": 67833
     },
     {
       "path": "docs/control/attempts/index.html",
-      "bytes": 635202,
-      "gzipBytes": 69630
+      "bytes": 635170,
+      "gzipBytes": 69631
     },
     {
       "path": "docs/control/chaining/index.html",
-      "bytes": 625610,
+      "bytes": 625579,
       "gzipBytes": 69308
     },
     {
       "path": "docs/control/concepts/index.html",
-      "bytes": 565247,
-      "gzipBytes": 64669
+      "bytes": 565215,
+      "gzipBytes": 64664
     },
     {
       "path": "docs/control/config-checker/index.html",
@@ -824,23 +824,23 @@
     },
     {
       "path": "docs/control/exports/functions/index.html",
-      "bytes": 679243,
-      "gzipBytes": 72194
+      "bytes": 679211,
+      "gzipBytes": 72191
     },
     {
       "path": "docs/control/exports/index.html",
-      "bytes": 568311,
-      "gzipBytes": 64866
+      "bytes": 568279,
+      "gzipBytes": 64862
     },
     {
       "path": "docs/control/exports/types/index.html",
-      "bytes": 595164,
-      "gzipBytes": 66993
+      "bytes": 595132,
+      "gzipBytes": 66991
     },
     {
       "path": "docs/control/guides/index.html",
-      "bytes": 565024,
-      "gzipBytes": 64610
+      "bytes": 564992,
+      "gzipBytes": 64605
     },
     {
       "path": "docs/control/import-lines/index.html",
@@ -849,8 +849,8 @@
     },
     {
       "path": "docs/control/index.html",
-      "bytes": 605933,
-      "gzipBytes": 67661
+      "bytes": 605901,
+      "gzipBytes": 67659
     },
     {
       "path": "docs/control/quick-start/index.html",
@@ -859,282 +859,282 @@
     },
     {
       "path": "docs/control/reference-overview/index.html",
-      "bytes": 568060,
-      "gzipBytes": 64810
+      "bytes": 568028,
+      "gzipBytes": 64806
     },
     {
       "path": "docs/control/reference/index.html",
-      "bytes": 632992,
-      "gzipBytes": 70384
+      "bytes": 632960,
+      "gzipBytes": 70379
     },
     {
       "path": "docs/control/results/index.html",
-      "bytes": 647343,
-      "gzipBytes": 70115
+      "bytes": 647313,
+      "gzipBytes": 70114
     },
     {
       "path": "docs/db/access/index.html",
-      "bytes": 886743,
-      "gzipBytes": 74786
+      "bytes": 886711,
+      "gzipBytes": 74783
     },
     {
       "path": "docs/db/authentication/index.html",
-      "bytes": 999869,
-      "gzipBytes": 81953
+      "bytes": 999837,
+      "gzipBytes": 81951
     },
     {
       "path": "docs/db/better-auth/index.html",
-      "bytes": 1016103,
-      "gzipBytes": 83639
+      "bytes": 1016071,
+      "gzipBytes": 83634
     },
     {
       "path": "docs/db/browser/index.html",
-      "bytes": 887548,
-      "gzipBytes": 74887
+      "bytes": 887516,
+      "gzipBytes": 74884
     },
     {
       "path": "docs/db/code-generation/index.html",
-      "bytes": 1063110,
-      "gzipBytes": 84960
+      "bytes": 1064895,
+      "gzipBytes": 85096
     },
     {
       "path": "docs/db/d1/index.html",
-      "bytes": 1088305,
-      "gzipBytes": 87846
+      "bytes": 1141151,
+      "gzipBytes": 91573
     },
     {
       "path": "docs/db/data-types/index.html",
-      "bytes": 1034990,
-      "gzipBytes": 83935
+      "bytes": 1035072,
+      "gzipBytes": 83989
     },
     {
       "path": "docs/db/database-guides/index.html",
-      "bytes": 888511,
-      "gzipBytes": 75065
+      "bytes": 888479,
+      "gzipBytes": 75063
     },
     {
       "path": "docs/db/database/index.html",
-      "bytes": 1177659,
-      "gzipBytes": 88857
+      "bytes": 1199980,
+      "gzipBytes": 90139
     },
     {
       "path": "docs/db/deployment/index.html",
-      "bytes": 1011186,
-      "gzipBytes": 84360
+      "bytes": 1011154,
+      "gzipBytes": 84357
     },
     {
       "path": "docs/db/exports/auth/index.html",
-      "bytes": 954839,
-      "gzipBytes": 82092
+      "bytes": 959420,
+      "gzipBytes": 82461
     },
     {
       "path": "docs/db/exports/bindings/index.html",
-      "bytes": 1029288,
-      "gzipBytes": 84325
+      "bytes": 1033869,
+      "gzipBytes": 84696
     },
     {
       "path": "docs/db/exports/codegen/index.html",
-      "bytes": 999313,
-      "gzipBytes": 84046
+      "bytes": 1003894,
+      "gzipBytes": 84409
     },
     {
       "path": "docs/db/exports/config/index.html",
-      "bytes": 1028709,
-      "gzipBytes": 84689
+      "bytes": 1033381,
+      "gzipBytes": 85076
     },
     {
       "path": "docs/db/exports/d1/index.html",
-      "bytes": 959508,
-      "gzipBytes": 82504
+      "bytes": 968411,
+      "gzipBytes": 83340
     },
     {
       "path": "docs/db/exports/database/index.html",
-      "bytes": 1025440,
-      "gzipBytes": 85334
+      "bytes": 1084053,
+      "gzipBytes": 88086
     },
     {
       "path": "docs/db/exports/engine/index.html",
-      "bytes": 1005441,
-      "gzipBytes": 84162
+      "bytes": 1012055,
+      "gzipBytes": 84751
     },
     {
       "path": "docs/db/exports/fields/index.html",
-      "bytes": 1030639,
-      "gzipBytes": 85335
+      "bytes": 1062264,
+      "gzipBytes": 87507
     },
     {
       "path": "docs/db/exports/index.html",
-      "bytes": 997374,
-      "gzipBytes": 85711
+      "bytes": 1006930,
+      "gzipBytes": 86431
     },
     {
       "path": "docs/db/exports/internal-engine/index.html",
-      "bytes": 1171860,
-      "gzipBytes": 91109
+      "bytes": 1275227,
+      "gzipBytes": 95323
     },
     {
       "path": "docs/db/exports/internal-runtime/index.html",
-      "bytes": 1086878,
-      "gzipBytes": 87493
+      "bytes": 1126223,
+      "gzipBytes": 90156
     },
     {
       "path": "docs/db/exports/internal-storage/index.html",
-      "bytes": 1050795,
-      "gzipBytes": 85748
+      "bytes": 1081717,
+      "gzipBytes": 87075
     },
     {
       "path": "docs/db/exports/mutations/index.html",
-      "bytes": 1040580,
-      "gzipBytes": 85953
+      "bytes": 1048320,
+      "gzipBytes": 86960
     },
     {
       "path": "docs/db/exports/offline/index.html",
-      "bytes": 962565,
-      "gzipBytes": 82638
+      "bytes": 967146,
+      "gzipBytes": 83016
     },
     {
       "path": "docs/db/exports/postgres/index.html",
-      "bytes": 1022753,
-      "gzipBytes": 84544
+      "bytes": 1017049,
+      "gzipBytes": 84755
     },
     {
       "path": "docs/db/exports/react/index.html",
-      "bytes": 957394,
-      "gzipBytes": 82062
+      "bytes": 961975,
+      "gzipBytes": 82452
     },
     {
       "path": "docs/db/exports/results/index.html",
-      "bytes": 1020495,
-      "gzipBytes": 85410
+      "bytes": 1026796,
+      "gzipBytes": 86011
     },
     {
       "path": "docs/db/exports/rows/index.html",
-      "bytes": 1019514,
-      "gzipBytes": 84437
+      "bytes": 1024265,
+      "gzipBytes": 84812
     },
     {
       "path": "docs/db/exports/solid/index.html",
-      "bytes": 966825,
-      "gzipBytes": 82308
+      "bytes": 971406,
+      "gzipBytes": 82684
     },
     {
       "path": "docs/db/exports/sqlite/index.html",
-      "bytes": 1023207,
-      "gzipBytes": 84568
+      "bytes": 1029014,
+      "gzipBytes": 85192
     },
     {
       "path": "docs/db/exports/studio/index.html",
-      "bytes": 985508,
-      "gzipBytes": 82834
+      "bytes": 990089,
+      "gzipBytes": 83199
     },
     {
       "path": "docs/db/exports/subscriptions/index.html",
-      "bytes": 988776,
-      "gzipBytes": 83691
+      "bytes": 1003386,
+      "gzipBytes": 84672
     },
     {
       "path": "docs/db/exports/svelte/index.html",
-      "bytes": 962104,
-      "gzipBytes": 82132
+      "bytes": 966685,
+      "gzipBytes": 82515
     },
     {
       "path": "docs/db/exports/tables/index.html",
-      "bytes": 1038454,
-      "gzipBytes": 85936
+      "bytes": 1043305,
+      "gzipBytes": 86316
     },
     {
       "path": "docs/db/exports/vue/index.html",
-      "bytes": 966644,
-      "gzipBytes": 82303
+      "bytes": 971225,
+      "gzipBytes": 82685
     },
     {
       "path": "docs/db/framework-bindings/index.html",
-      "bytes": 1142058,
-      "gzipBytes": 90082
+      "bytes": 1142026,
+      "gzipBytes": 90076
     },
     {
       "path": "docs/db/frameworks/astro/index.html",
-      "bytes": 971009,
-      "gzipBytes": 80777
+      "bytes": 970977,
+      "gzipBytes": 80773
     },
     {
       "path": "docs/db/frameworks/next/index.html",
-      "bytes": 967590,
-      "gzipBytes": 81403
+      "bytes": 967558,
+      "gzipBytes": 81401
     },
     {
       "path": "docs/db/frameworks/nuxt/index.html",
-      "bytes": 962138,
-      "gzipBytes": 79956
+      "bytes": 962106,
+      "gzipBytes": 79955
     },
     {
       "path": "docs/db/frameworks/solidstart/index.html",
-      "bytes": 973609,
-      "gzipBytes": 81264
+      "bytes": 973577,
+      "gzipBytes": 81262
     },
     {
       "path": "docs/db/frameworks/sveltekit/index.html",
-      "bytes": 960829,
+      "bytes": 960797,
       "gzipBytes": 79940
     },
     {
       "path": "docs/db/functions/index.html",
-      "bytes": 1011005,
-      "gzipBytes": 82309
+      "bytes": 1033696,
+      "gzipBytes": 83182
     },
     {
       "path": "docs/db/guides/index.html",
-      "bytes": 887352,
-      "gzipBytes": 74807
+      "bytes": 887320,
+      "gzipBytes": 74808
     },
     {
       "path": "docs/db/index.html",
-      "bytes": 937426,
-      "gzipBytes": 80980
+      "bytes": 937396,
+      "gzipBytes": 80982
     },
     {
       "path": "docs/db/installation/index.html",
-      "bytes": 1084867,
-      "gzipBytes": 84336
+      "bytes": 1084835,
+      "gzipBytes": 84333
     },
     {
       "path": "docs/db/integrations/index.html",
-      "bytes": 889436,
-      "gzipBytes": 75030
+      "bytes": 889404,
+      "gzipBytes": 75029
     },
     {
       "path": "docs/db/live-queries/index.html",
-      "bytes": 990066,
-      "gzipBytes": 84762
+      "bytes": 990039,
+      "gzipBytes": 84758
     },
     {
       "path": "docs/db/mental-model/index.html",
-      "bytes": 915128,
-      "gzipBytes": 77994
+      "bytes": 915099,
+      "gzipBytes": 77992
     },
     {
       "path": "docs/db/meta-frameworks/index.html",
-      "bytes": 981011,
-      "gzipBytes": 82146
+      "bytes": 980979,
+      "gzipBytes": 82143
     },
     {
       "path": "docs/db/native/index.html",
-      "bytes": 885792,
-      "gzipBytes": 74591
+      "bytes": 885760,
+      "gzipBytes": 74589
     },
     {
       "path": "docs/db/operations/index.html",
-      "bytes": 887558,
-      "gzipBytes": 74887
+      "bytes": 887526,
+      "gzipBytes": 74885
     },
     {
       "path": "docs/db/optimistic-writes/index.html",
-      "bytes": 1036160,
-      "gzipBytes": 84014
+      "bytes": 1036129,
+      "gzipBytes": 84010
     },
     {
       "path": "docs/db/postgres/index.html",
-      "bytes": 938111,
+      "bytes": 938079,
       "gzipBytes": 78249
     },
     {
@@ -1144,37 +1144,37 @@
     },
     {
       "path": "docs/db/reference-overview/index.html",
-      "bytes": 997044,
-      "gzipBytes": 85600
+      "bytes": 1006600,
+      "gzipBytes": 86323
     },
     {
       "path": "docs/db/reference/index.html",
-      "bytes": 977479,
-      "gzipBytes": 81447
+      "bytes": 978670,
+      "gzipBytes": 81509
     },
     {
       "path": "docs/db/replication/index.html",
-      "bytes": 1081223,
-      "gzipBytes": 88066
+      "bytes": 1081414,
+      "gzipBytes": 88075
     },
     {
       "path": "docs/db/runtime/index.html",
-      "bytes": 1027291,
-      "gzipBytes": 85255
+      "bytes": 1028467,
+      "gzipBytes": 85311
     },
     {
       "path": "docs/db/rust/index.html",
-      "bytes": 950665,
-      "gzipBytes": 79154
+      "bytes": 950633,
+      "gzipBytes": 79151
     },
     {
       "path": "docs/db/schemas/index.html",
-      "bytes": 1166989,
-      "gzipBytes": 89576
+      "bytes": 1166957,
+      "gzipBytes": 89573
     },
     {
       "path": "docs/db/server/index.html",
-      "bytes": 886933,
+      "bytes": 886901,
       "gzipBytes": 74824
     },
     {
@@ -1184,58 +1184,58 @@
     },
     {
       "path": "docs/db/sqlite/index.html",
-      "bytes": 1009746,
-      "gzipBytes": 82743
+      "bytes": 1009714,
+      "gzipBytes": 82739
     },
     {
       "path": "docs/db/storage/index.html",
-      "bytes": 887776,
-      "gzipBytes": 75022
+      "bytes": 887744,
+      "gzipBytes": 75020
     },
     {
       "path": "docs/db/studio/index.html",
-      "bytes": 934008,
-      "gzipBytes": 78707
+      "bytes": 933976,
+      "gzipBytes": 78706
     },
     {
       "path": "docs/db/sync/index.html",
-      "bytes": 886111,
+      "bytes": 886079,
       "gzipBytes": 74757
     },
     {
       "path": "docs/gittar/caching/index.html",
-      "bytes": 635462,
-      "gzipBytes": 69871
+      "bytes": 635430,
+      "gzipBytes": 69867
     },
     {
       "path": "docs/gittar/exports/download/index.html",
-      "bytes": 570641,
-      "gzipBytes": 65900
+      "bytes": 570609,
+      "gzipBytes": 65897
     },
     {
       "path": "docs/gittar/exports/errors/index.html",
-      "bytes": 561932,
-      "gzipBytes": 64874
+      "bytes": 561900,
+      "gzipBytes": 64870
     },
     {
       "path": "docs/gittar/exports/index.html",
-      "bytes": 547316,
-      "gzipBytes": 64029
+      "bytes": 547284,
+      "gzipBytes": 64024
     },
     {
       "path": "docs/gittar/exports/repository/index.html",
-      "bytes": 563343,
-      "gzipBytes": 65510
+      "bytes": 563311,
+      "gzipBytes": 65504
     },
     {
       "path": "docs/gittar/guides/index.html",
-      "bytes": 542694,
-      "gzipBytes": 63594
+      "bytes": 542662,
+      "gzipBytes": 63588
     },
     {
       "path": "docs/gittar/index.html",
-      "bytes": 592092,
-      "gzipBytes": 68995
+      "bytes": 592061,
+      "gzipBytes": 68993
     },
     {
       "path": "docs/gittar/quick-start/index.html",
@@ -1244,13 +1244,13 @@
     },
     {
       "path": "docs/gittar/reference-overview/index.html",
-      "bytes": 547086,
-      "gzipBytes": 63976
+      "bytes": 547054,
+      "gzipBytes": 63970
     },
     {
       "path": "docs/gittar/reference/index.html",
-      "bytes": 610576,
-      "gzipBytes": 68963
+      "bytes": 610544,
+      "gzipBytes": 68960
     },
     {
       "path": "docs/gittar/review/index.html",
@@ -1259,58 +1259,58 @@
     },
     {
       "path": "docs/index.html",
-      "bytes": 102945,
-      "gzipBytes": 20042
+      "bytes": 102914,
+      "gzipBytes": 20036
     },
     {
       "path": "docs/style/composition/index.html",
-      "bytes": 633048,
-      "gzipBytes": 69923
+      "bytes": 633016,
+      "gzipBytes": 69920
     },
     {
       "path": "docs/style/concepts/index.html",
-      "bytes": 568652,
-      "gzipBytes": 64581
+      "bytes": 568620,
+      "gzipBytes": 64577
     },
     {
       "path": "docs/style/custom-merging/index.html",
-      "bytes": 636093,
-      "gzipBytes": 69614
+      "bytes": 636062,
+      "gzipBytes": 69609
     },
     {
       "path": "docs/style/exports/classes/index.html",
-      "bytes": 640901,
-      "gzipBytes": 68054
+      "bytes": 640869,
+      "gzipBytes": 68052
     },
     {
       "path": "docs/style/exports/index.html",
-      "bytes": 575927,
-      "gzipBytes": 65253
+      "bytes": 575895,
+      "gzipBytes": 65249
     },
     {
       "path": "docs/style/exports/native/index.html",
-      "bytes": 599851,
-      "gzipBytes": 66653
+      "bytes": 599819,
+      "gzipBytes": 66650
     },
     {
       "path": "docs/style/exports/variants/index.html",
-      "bytes": 580943,
-      "gzipBytes": 65514
+      "bytes": 580911,
+      "gzipBytes": 65509
     },
     {
       "path": "docs/style/guides/index.html",
-      "bytes": 569943,
-      "gzipBytes": 64749
+      "bytes": 569911,
+      "gzipBytes": 64745
     },
     {
       "path": "docs/style/index.html",
-      "bytes": 638047,
-      "gzipBytes": 70612
+      "bytes": 638016,
+      "gzipBytes": 70610
     },
     {
       "path": "docs/style/native/index.html",
-      "bytes": 759931,
-      "gzipBytes": 74992
+      "bytes": 759899,
+      "gzipBytes": 74991
     },
     {
       "path": "docs/style/overrides/index.html",
@@ -1324,388 +1324,388 @@
     },
     {
       "path": "docs/style/reference-overview/index.html",
-      "bytes": 575608,
-      "gzipBytes": 65201
+      "bytes": 575576,
+      "gzipBytes": 65197
     },
     {
       "path": "docs/style/reference/index.html",
-      "bytes": 676874,
-      "gzipBytes": 71249
+      "bytes": 676842,
+      "gzipBytes": 71247
     },
     {
       "path": "docs/style/variants/index.html",
-      "bytes": 619431,
-      "gzipBytes": 70266
+      "bytes": 619403,
+      "gzipBytes": 70267
     },
     {
       "path": "docs/ui/chapters/actions-and-forms/index.html",
-      "bytes": 880345,
-      "gzipBytes": 72365
+      "bytes": 880313,
+      "gzipBytes": 72363
     },
     {
       "path": "docs/ui/chapters/choosing-values/index.html",
-      "bytes": 876241,
-      "gzipBytes": 71981
+      "bytes": 876209,
+      "gzipBytes": 71979
     },
     {
       "path": "docs/ui/chapters/feedback/index.html",
-      "bytes": 876171,
-      "gzipBytes": 72044
+      "bytes": 876139,
+      "gzipBytes": 72042
     },
     {
       "path": "docs/ui/chapters/layout-and-content/index.html",
-      "bytes": 882425,
-      "gzipBytes": 72590
+      "bytes": 882393,
+      "gzipBytes": 72588
     },
     {
       "path": "docs/ui/chapters/menus-and-overlays/index.html",
-      "bytes": 878995,
-      "gzipBytes": 72250
+      "bytes": 878963,
+      "gzipBytes": 72247
     },
     {
       "path": "docs/ui/chapters/native-patterns/index.html",
-      "bytes": 876319,
-      "gzipBytes": 71942
+      "bytes": 876287,
+      "gzipBytes": 71939
     },
     {
       "path": "docs/ui/chapters/navigation/index.html",
-      "bytes": 878918,
-      "gzipBytes": 72191
+      "bytes": 878886,
+      "gzipBytes": 72188
     },
     {
       "path": "docs/ui/components/accordion/index.html",
-      "bytes": 1101391,
-      "gzipBytes": 84863
+      "bytes": 1101359,
+      "gzipBytes": 84860
     },
     {
       "path": "docs/ui/components/alert/index.html",
-      "bytes": 1074513,
-      "gzipBytes": 83473
+      "bytes": 1074481,
+      "gzipBytes": 83470
     },
     {
       "path": "docs/ui/components/avatar/index.html",
-      "bytes": 1082470,
-      "gzipBytes": 83889
+      "bytes": 1082438,
+      "gzipBytes": 83886
     },
     {
       "path": "docs/ui/components/backdrop/index.html",
-      "bytes": 956739,
-      "gzipBytes": 77774
+      "bytes": 956707,
+      "gzipBytes": 77773
     },
     {
       "path": "docs/ui/components/badge/index.html",
-      "bytes": 1028408,
-      "gzipBytes": 81009
+      "bytes": 1028376,
+      "gzipBytes": 81006
     },
     {
       "path": "docs/ui/components/breadcrumbs/index.html",
-      "bytes": 1071310,
-      "gzipBytes": 82522
+      "bytes": 1071278,
+      "gzipBytes": 82520
     },
     {
       "path": "docs/ui/components/button/index.html",
-      "bytes": 1113538,
-      "gzipBytes": 85415
+      "bytes": 1113506,
+      "gzipBytes": 85412
     },
     {
       "path": "docs/ui/components/calendar/index.html",
-      "bytes": 1347642,
-      "gzipBytes": 94971
+      "bytes": 1347610,
+      "gzipBytes": 94969
     },
     {
       "path": "docs/ui/components/card/index.html",
-      "bytes": 1122099,
-      "gzipBytes": 86662
+      "bytes": 1122067,
+      "gzipBytes": 86658
     },
     {
       "path": "docs/ui/components/checkbox/index.html",
-      "bytes": 1076659,
-      "gzipBytes": 85059
+      "bytes": 1076627,
+      "gzipBytes": 85056
     },
     {
       "path": "docs/ui/components/code-highlighter-shiki/index.html",
-      "bytes": 944857,
-      "gzipBytes": 76583
+      "bytes": 944825,
+      "gzipBytes": 76580
     },
     {
       "path": "docs/ui/components/code-highlighter-tanstack/index.html",
-      "bytes": 944894,
-      "gzipBytes": 76619
+      "bytes": 944862,
+      "gzipBytes": 76617
     },
     {
       "path": "docs/ui/components/code/index.html",
-      "bytes": 1186060,
-      "gzipBytes": 95866
+      "bytes": 1186028,
+      "gzipBytes": 95864
     },
     {
       "path": "docs/ui/components/collapsible/index.html",
-      "bytes": 1044223,
-      "gzipBytes": 80980
+      "bytes": 1044191,
+      "gzipBytes": 80979
     },
     {
       "path": "docs/ui/components/combobox/index.html",
-      "bytes": 1372411,
+      "bytes": 1372379,
       "gzipBytes": 101204
     },
     {
       "path": "docs/ui/components/command/index.html",
-      "bytes": 1200199,
-      "gzipBytes": 97120
+      "bytes": 1200167,
+      "gzipBytes": 97118
     },
     {
       "path": "docs/ui/components/date-picker/index.html",
-      "bytes": 1645851,
-      "gzipBytes": 109668
+      "bytes": 1645819,
+      "gzipBytes": 109664
     },
     {
       "path": "docs/ui/components/dialog/index.html",
-      "bytes": 1184671,
-      "gzipBytes": 92522
+      "bytes": 1184639,
+      "gzipBytes": 92518
     },
     {
       "path": "docs/ui/components/draggable/index.html",
-      "bytes": 991060,
-      "gzipBytes": 79220
+      "bytes": 991028,
+      "gzipBytes": 79218
     },
     {
       "path": "docs/ui/components/drawer/index.html",
-      "bytes": 1108417,
-      "gzipBytes": 86630
+      "bytes": 1108385,
+      "gzipBytes": 86628
     },
     {
       "path": "docs/ui/components/dropdown-menu/index.html",
-      "bytes": 1165106,
-      "gzipBytes": 88448
+      "bytes": 1165074,
+      "gzipBytes": 88441
     },
     {
       "path": "docs/ui/components/empty-state/index.html",
-      "bytes": 954001,
-      "gzipBytes": 78349
+      "bytes": 953969,
+      "gzipBytes": 78348
     },
     {
       "path": "docs/ui/components/field/index.html",
-      "bytes": 1139326,
-      "gzipBytes": 89293
+      "bytes": 1139294,
+      "gzipBytes": 89288
     },
     {
       "path": "docs/ui/components/file-upload/index.html",
-      "bytes": 1145111,
-      "gzipBytes": 87018
+      "bytes": 1145079,
+      "gzipBytes": 87015
     },
     {
       "path": "docs/ui/components/hover-card/index.html",
-      "bytes": 1004217,
-      "gzipBytes": 80146
+      "bytes": 1004185,
+      "gzipBytes": 80145
     },
     {
       "path": "docs/ui/components/index.html",
-      "bytes": 922637,
-      "gzipBytes": 78167
+      "bytes": 922608,
+      "gzipBytes": 78166
     },
     {
       "path": "docs/ui/components/input/index.html",
-      "bytes": 1121622,
-      "gzipBytes": 86881
+      "bytes": 1121590,
+      "gzipBytes": 86877
     },
     {
       "path": "docs/ui/components/kbd/index.html",
-      "bytes": 958365,
-      "gzipBytes": 78071
+      "bytes": 958333,
+      "gzipBytes": 78069
     },
     {
       "path": "docs/ui/components/keyboard-aware/index.html",
-      "bytes": 950953,
-      "gzipBytes": 78514
+      "bytes": 950921,
+      "gzipBytes": 78511
     },
     {
       "path": "docs/ui/components/link-card/index.html",
-      "bytes": 1059461,
-      "gzipBytes": 81910
+      "bytes": 1059429,
+      "gzipBytes": 81908
     },
     {
       "path": "docs/ui/components/list/index.html",
-      "bytes": 966587,
+      "bytes": 966555,
       "gzipBytes": 79654
     },
     {
       "path": "docs/ui/components/meter/index.html",
-      "bytes": 1033759,
-      "gzipBytes": 81887
+      "bytes": 1033727,
+      "gzipBytes": 81884
     },
     {
       "path": "docs/ui/components/navigation-menu/index.html",
-      "bytes": 1072777,
-      "gzipBytes": 88088
+      "bytes": 1072745,
+      "gzipBytes": 88084
     },
     {
       "path": "docs/ui/components/number-field/index.html",
-      "bytes": 951874,
-      "gzipBytes": 78505
+      "bytes": 951842,
+      "gzipBytes": 78502
     },
     {
       "path": "docs/ui/components/pagination/index.html",
-      "bytes": 1084893,
-      "gzipBytes": 84856
+      "bytes": 1084861,
+      "gzipBytes": 84853
     },
     {
       "path": "docs/ui/components/popover/index.html",
-      "bytes": 1120997,
-      "gzipBytes": 85997
+      "bytes": 1120965,
+      "gzipBytes": 85994
     },
     {
       "path": "docs/ui/components/progress/index.html",
-      "bytes": 1026670,
-      "gzipBytes": 81864
+      "bytes": 1026638,
+      "gzipBytes": 81862
     },
     {
       "path": "docs/ui/components/radio/index.html",
-      "bytes": 1097693,
-      "gzipBytes": 85900
+      "bytes": 1097661,
+      "gzipBytes": 85899
     },
     {
       "path": "docs/ui/components/resizable/index.html",
-      "bytes": 1001051,
-      "gzipBytes": 79831
+      "bytes": 1001019,
+      "gzipBytes": 79830
     },
     {
       "path": "docs/ui/components/select/index.html",
-      "bytes": 1390533,
-      "gzipBytes": 102396
+      "bytes": 1390501,
+      "gzipBytes": 102393
     },
     {
       "path": "docs/ui/components/separator/index.html",
-      "bytes": 1026313,
-      "gzipBytes": 80736
+      "bytes": 1026281,
+      "gzipBytes": 80735
     },
     {
       "path": "docs/ui/components/sidebar/index.html",
-      "bytes": 1137181,
-      "gzipBytes": 90404
+      "bytes": 1137149,
+      "gzipBytes": 90399
     },
     {
       "path": "docs/ui/components/skeleton/index.html",
-      "bytes": 1055375,
-      "gzipBytes": 83041
+      "bytes": 1055343,
+      "gzipBytes": 83038
     },
     {
       "path": "docs/ui/components/slider/index.html",
-      "bytes": 1146555,
-      "gzipBytes": 89878
+      "bytes": 1146523,
+      "gzipBytes": 89875
     },
     {
       "path": "docs/ui/components/spinner/index.html",
-      "bytes": 999893,
+      "bytes": 999861,
       "gzipBytes": 79916
     },
     {
       "path": "docs/ui/components/stepper/index.html",
-      "bytes": 1168911,
-      "gzipBytes": 94451
+      "bytes": 1168879,
+      "gzipBytes": 94449
     },
     {
       "path": "docs/ui/components/swipe-actions/index.html",
-      "bytes": 958766,
-      "gzipBytes": 78520
+      "bytes": 958734,
+      "gzipBytes": 78517
     },
     {
       "path": "docs/ui/components/switch/index.html",
-      "bytes": 1069548,
-      "gzipBytes": 84324
+      "bytes": 1069516,
+      "gzipBytes": 84322
     },
     {
       "path": "docs/ui/components/table-of-contents/index.html",
-      "bytes": 986560,
-      "gzipBytes": 79043
+      "bytes": 986528,
+      "gzipBytes": 79041
     },
     {
       "path": "docs/ui/components/table/index.html",
-      "bytes": 1127932,
-      "gzipBytes": 90479
+      "bytes": 1127900,
+      "gzipBytes": 90476
     },
     {
       "path": "docs/ui/components/tabs/index.html",
-      "bytes": 1147805,
-      "gzipBytes": 86581
+      "bytes": 1147773,
+      "gzipBytes": 86578
     },
     {
       "path": "docs/ui/components/tag-input/index.html",
-      "bytes": 1097952,
-      "gzipBytes": 86611
+      "bytes": 1097920,
+      "gzipBytes": 86608
     },
     {
       "path": "docs/ui/components/textarea/index.html",
-      "bytes": 1063788,
-      "gzipBytes": 84891
+      "bytes": 1063756,
+      "gzipBytes": 84888
     },
     {
       "path": "docs/ui/components/time-picker/index.html",
-      "bytes": 1114340,
-      "gzipBytes": 86174
+      "bytes": 1114308,
+      "gzipBytes": 86171
     },
     {
       "path": "docs/ui/components/toast/index.html",
-      "bytes": 1139270,
-      "gzipBytes": 91649
+      "bytes": 1139238,
+      "gzipBytes": 91647
     },
     {
       "path": "docs/ui/components/toggle/index.html",
-      "bytes": 1116458,
-      "gzipBytes": 85320
+      "bytes": 1116426,
+      "gzipBytes": 85318
     },
     {
       "path": "docs/ui/components/tooltip/index.html",
-      "bytes": 1044361,
-      "gzipBytes": 81875
+      "bytes": 1044329,
+      "gzipBytes": 81874
     },
     {
       "path": "docs/ui/components/tree-view/index.html",
-      "bytes": 1154181,
-      "gzipBytes": 88971
+      "bytes": 1154149,
+      "gzipBytes": 88967
     },
     {
       "path": "docs/ui/components/typography/index.html",
-      "bytes": 981616,
-      "gzipBytes": 79359
+      "bytes": 981584,
+      "gzipBytes": 79360
     },
     {
       "path": "docs/ui/composition/index.html",
-      "bytes": 921132,
-      "gzipBytes": 76473
+      "bytes": 921100,
+      "gzipBytes": 76471
     },
     {
       "path": "docs/ui/exports/build/index.html",
-      "bytes": 916942,
-      "gzipBytes": 74180
+      "bytes": 916910,
+      "gzipBytes": 74179
     },
     {
       "path": "docs/ui/exports/config/index.html",
-      "bytes": 917829,
-      "gzipBytes": 74216
+      "bytes": 917797,
+      "gzipBytes": 74215
     },
     {
       "path": "docs/ui/exports/index.html",
-      "bytes": 881108,
-      "gzipBytes": 72532
+      "bytes": 881076,
+      "gzipBytes": 72530
     },
     {
       "path": "docs/ui/exports/library/index.html",
-      "bytes": 912058,
-      "gzipBytes": 74116
+      "bytes": 912026,
+      "gzipBytes": 74114
     },
     {
       "path": "docs/ui/guides/index.html",
-      "bytes": 875465,
-      "gzipBytes": 71859
+      "bytes": 875433,
+      "gzipBytes": 71856
     },
     {
       "path": "docs/ui/index.html",
-      "bytes": 946124,
-      "gzipBytes": 79182
+      "bytes": 946094,
+      "gzipBytes": 79184
     },
     {
       "path": "docs/ui/native/index.html",
-      "bytes": 944733,
-      "gzipBytes": 77330
+      "bytes": 944701,
+      "gzipBytes": 77327
     },
     {
       "path": "docs/ui/quick-start/index.html",
@@ -1719,115 +1719,115 @@
     },
     {
       "path": "docs/ui/reference-overview/index.html",
-      "bytes": 880677,
-      "gzipBytes": 72413
+      "bytes": 880645,
+      "gzipBytes": 72410
     },
     {
       "path": "guides/api/quick-start/index.html",
-      "bytes": 1427760,
-      "gzipBytes": 93302
+      "bytes": 1427728,
+      "gzipBytes": 93300
     },
     {
       "path": "guides/api/reservations/index.html",
-      "bytes": 1370021,
-      "gzipBytes": 91551
+      "bytes": 1369989,
+      "gzipBytes": 91549
     },
     {
       "path": "guides/args/labels/index.html",
-      "bytes": 732286,
-      "gzipBytes": 74630
+      "bytes": 732255,
+      "gzipBytes": 74628
     },
     {
       "path": "guides/args/quick-start/index.html",
-      "bytes": 717535,
-      "gzipBytes": 72207
+      "bytes": 717503,
+      "gzipBytes": 72204
     },
     {
       "path": "guides/args/recipes/index.html",
-      "bytes": 803075,
-      "gzipBytes": 78390
+      "bytes": 803043,
+      "gzipBytes": 78388
     },
     {
       "path": "guides/cli/component-review/index.html",
-      "bytes": 643970,
-      "gzipBytes": 69840
+      "bytes": 643940,
+      "gzipBytes": 69839
     },
     {
       "path": "guides/cli/quick-start/index.html",
-      "bytes": 688570,
-      "gzipBytes": 71846
+      "bytes": 688538,
+      "gzipBytes": 71841
     },
     {
       "path": "guides/control/config-checker/index.html",
-      "bytes": 711989,
+      "bytes": 711957,
       "gzipBytes": 73832
     },
     {
       "path": "guides/control/import-lines/index.html",
-      "bytes": 713522,
-      "gzipBytes": 75357
+      "bytes": 713492,
+      "gzipBytes": 75358
     },
     {
       "path": "guides/control/quick-start/index.html",
-      "bytes": 733310,
-      "gzipBytes": 72704
+      "bytes": 733278,
+      "gzipBytes": 72703
     },
     {
       "path": "guides/db/quick-start/index.html",
-      "bytes": 1221877,
-      "gzipBytes": 96003
+      "bytes": 1221813,
+      "gzipBytes": 95994
     },
     {
       "path": "guides/db/shared-file/index.html",
-      "bytes": 1017368,
-      "gzipBytes": 83329
+      "bytes": 1017336,
+      "gzipBytes": 83324
     },
     {
       "path": "guides/gittar/quick-start/index.html",
-      "bytes": 685285,
+      "bytes": 685253,
       "gzipBytes": 70822
     },
     {
       "path": "guides/gittar/review/index.html",
-      "bytes": 637092,
-      "gzipBytes": 71114
+      "bytes": 637060,
+      "gzipBytes": 71109
     },
     {
       "path": "guides/index.html",
-      "bytes": 112735,
-      "gzipBytes": 20595
+      "bytes": 112704,
+      "gzipBytes": 20589
     },
     {
       "path": "guides/style/overrides/index.html",
-      "bytes": 699669,
-      "gzipBytes": 72715
+      "bytes": 699639,
+      "gzipBytes": 72717
     },
     {
       "path": "guides/style/quick-start/index.html",
-      "bytes": 835671,
-      "gzipBytes": 78616
+      "bytes": 835639,
+      "gzipBytes": 78615
     },
     {
       "path": "guides/ui/quick-start/index.html",
-      "bytes": 1016498,
-      "gzipBytes": 81475
+      "bytes": 1016466,
+      "gzipBytes": 81473
     },
     {
       "path": "guides/ui/reading-queue/index.html",
-      "bytes": 1013453,
-      "gzipBytes": 81344
+      "bytes": 1013422,
+      "gzipBytes": 81342
     },
     {
       "path": "index.html",
-      "bytes": 361733,
-      "gzipBytes": 45936
+      "bytes": 361704,
+      "gzipBytes": 45935
     }
   ],
   "javascript": [
     {
-      "path": "_astro/api-typecheck.worker-CpDtDooi.js",
+      "path": "_astro/api-typecheck.worker-FA5DTiV0.js",
       "bytes": 7669016,
-      "gzipBytes": 1595374
+      "gzipBytes": 1595379
     },
     {
       "path": "examples/native.js",
@@ -1835,9 +1835,9 @@
       "gzipBytes": 143609
     },
     {
-      "path": "_astro/orders.B1_Yqd1C.js",
-      "bytes": 340975,
-      "gzipBytes": 101107
+      "path": "_astro/orders.BAsaOoCU.js",
+      "bytes": 346831,
+      "gzipBytes": 102856
     },
     {
       "path": "_astro/CodeMirrorSurface.CJRbgs94.js",
@@ -1870,9 +1870,9 @@
       "gzipBytes": 30210
     },
     {
-      "path": "_astro/terminal.DoEC6vpP.js",
+      "path": "_astro/terminal.DiQiQK8h.js",
       "bytes": 111354,
-      "gzipBytes": 12682
+      "gzipBytes": 12684
     },
     {
       "path": "_astro/schemas.BcRg99UF.js",
@@ -1890,9 +1890,9 @@
       "gzipBytes": 9680
     },
     {
-      "path": "_astro/PackageDemo.CQuWdQcW.js",
+      "path": "_astro/PackageDemo.zJwUK5Yt.js",
       "bytes": 43132,
-      "gzipBytes": 15354
+      "gzipBytes": 15352
     },
     {
       "path": "pagefind/pagefind-worker.js",
@@ -1915,9 +1915,9 @@
       "gzipBytes": 10503
     },
     {
-      "path": "_astro/server.D6MC9Mdd.js",
-      "bytes": 32200,
-      "gzipBytes": 10108
+      "path": "_astro/server.CSgCEUCR.js",
+      "bytes": 32194,
+      "gzipBytes": 10103
     },
     {
       "path": "_astro/bundle-mjs.Csrr8akz.js",
@@ -1945,9 +1945,9 @@
       "gzipBytes": 6889
     },
     {
-      "path": "_astro/PackageWorkflowDemo.6hJhMOU3.js",
+      "path": "_astro/PackageWorkflowDemo.Bxte2z4b.js",
       "bytes": 15888,
-      "gzipBytes": 6132
+      "gzipBytes": 6133
     },
     {
       "path": "_astro/es.BBAK1jzW.js",
@@ -1970,14 +1970,14 @@
       "gzipBytes": 4604
     },
     {
-      "path": "_astro/StreetLab.Bv-LJmDc.js",
+      "path": "_astro/StreetLab.BzLvWX6y.js",
       "bytes": 11898,
-      "gzipBytes": 4792
+      "gzipBytes": 4791
     },
     {
-      "path": "_astro/Requests.CDVSCTbN.js",
+      "path": "_astro/Requests.YWKzRDn8.js",
       "bytes": 10444,
-      "gzipBytes": 4067
+      "gzipBytes": 4064
     },
     {
       "path": "_astro/Design.DqKtqD2q.js",
@@ -2000,9 +2000,9 @@
       "gzipBytes": 3503
     },
     {
-      "path": "_astro/error-modes.BxQ4gVJt.js",
+      "path": "_astro/error-modes.BX8pPCkZ.js",
       "bytes": 9155,
-      "gzipBytes": 3620
+      "gzipBytes": 3621
     },
     {
       "path": "_astro/time-picker.DwpwissA.js",
@@ -2045,9 +2045,9 @@
       "gzipBytes": 2664
     },
     {
-      "path": "_astro/ApiPlayground.Br_v78LF.js",
+      "path": "_astro/ApiPlayground.Dwdn4gwe.js",
       "bytes": 6097,
-      "gzipBytes": 2630
+      "gzipBytes": 2632
     },
     {
       "path": "_astro/input.Btn8kQX8.js",
@@ -2070,9 +2070,9 @@
       "gzipBytes": 2042
     },
     {
-      "path": "_astro/fetch.CwCcX-gN.js",
+      "path": "_astro/fetch.BWOg8G_5.js",
       "bytes": 4943,
-      "gzipBytes": 2005
+      "gzipBytes": 2004
     },
     {
       "path": "_astro/Worked.DwJs6i64.js",
@@ -2090,7 +2090,7 @@
       "gzipBytes": 1533
     },
     {
-      "path": "_astro/OrderItem.JAI037md.js",
+      "path": "_astro/OrderItem.Cd-1SY9c.js",
       "bytes": 4032,
       "gzipBytes": 2089
     },
@@ -2130,9 +2130,9 @@
       "gzipBytes": 1211
     },
     {
-      "path": "_astro/Terminal.DlFE94YZ.js",
+      "path": "_astro/Terminal.C-T2SLYe.js",
       "bytes": 2689,
-      "gzipBytes": 1353
+      "gzipBytes": 1356
     },
     {
       "path": "_astro/DialogOverlays.astro_astro_type_script_index_0_lang.BGjrr5S8.js",
@@ -2155,9 +2155,9 @@
       "gzipBytes": 1121
     },
     {
-      "path": "_astro/ReadModes.BkIqbQRY.js",
+      "path": "_astro/ReadModes.B1g2kMRp.js",
       "bytes": 2486,
-      "gzipBytes": 1226
+      "gzipBytes": 1225
     },
     {
       "path": "_astro/InstallGraph.CIO2ygAG.js",
@@ -2200,14 +2200,14 @@
       "gzipBytes": 411
     },
     {
-      "path": "_astro/seats.DPmqq1u1.js",
+      "path": "_astro/seats.C1s1F7V2.js",
       "bytes": 892,
       "gzipBytes": 568
     },
     {
-      "path": "_astro/profile.NjV58AqT.js",
+      "path": "_astro/profile.CMJUVyLI.js",
       "bytes": 817,
-      "gzipBytes": 510
+      "gzipBytes": 511
     },
     {
       "path": "_astro/source.DX-va46k.js",
@@ -2335,9 +2335,9 @@
       "gzipBytes": 218
     },
     {
-      "path": "_astro/versions.pbwpbavG.js",
+      "path": "_astro/versions.C4TQuEzL.js",
       "bytes": 127,
-      "gzipBytes": 122
+      "gzipBytes": 121
     },
     {
       "path": "_astro/index.DcULyGYQ.js",

@@ -98,7 +98,7 @@ Set `database.server.url` or `DATABASE_URL` when using your own PostgreSQL insta
 
 ### Resolve port conflicts
 
-When a CLI listener's address is in use, an interactive terminal offers the next available port, a custom address, or exit. Press Enter to choose the next available port. Without an interactive terminal, the CLI exits with an error. Set `service.port` explicitly for automation.
+When a CLI listener's address is in use, an interactive terminal offers the next available port, a custom address, or exit. Press Enter to choose the next available port. Without an interactive terminal, the CLI exits with an error. For automation, set `service.port` or pass `--port` to `dev` or `serve`. For example, `hulla-db dev db/server.ts --port 0` picks an available service port. Use `--studio-port` to choose a separate port for Studio.
 
 Development remembers the selected address across worker reloads. Use the printed service URL when setting up your generated client.
 
@@ -114,7 +114,7 @@ For a PostgreSQL adapter entrypoint, configure the generated client in one modul
 that screens can import.
 
 ```ts filename="src/db.ts"
-import { createClient } from '../db/_generated/server/_client'
+import { createClient } from '../db/_generated/client'
 
 export const client = createClient({ url: '/db', credentials: 'include' })
 export const api = client.functions

@@ -62,7 +62,7 @@ export const primary = postgres({
 })
 ```
 
-Run `hulla-db generate ./db/server.ts`. The filename determines the output directory, `_generated/server/`.
+Run `hulla-db generate ./db/server.ts`. Import the schema metadata from `_generated/shared` and the callable references from `_generated/client`.
 
 Keep the PostgreSQL URL on the server. For private data, start the [service](/docs/db/deployment) with a host config that sets `schema: 'db/server.ts'`, `database: { server: {} }` and your provider’s [`auth(headers)` verifier](/docs/db/authentication).
 
@@ -70,7 +70,7 @@ Import the generated source in the device schema. It contains table metadata the
 
 ```ts filename="db/device-schema.ts" {5}
 import { defineSchema, defineTable, v } from '@hulla/db'
-import { source } from './_generated/server/source'
+import { source } from './_generated/shared'
 
 export const deviceSchema = defineSchema({
   tasks: source.tables.tasks.pick('id', 'owner', 'title', 'version').replica(),
@@ -82,7 +82,7 @@ This Node or Bun device app receives its current account ID and token provider f
 
 ```ts filename="db/device.ts" {6}
 import { sqlite } from '@hulla/db-sqlite'
-import { source } from './_generated/server/source'
+import { source } from './_generated/shared'
 import { deviceSchema } from './device-schema'
 
 export function openDevice(userId: string, token: () => Promise<string>) {
@@ -116,7 +116,7 @@ Local drafts stay in the file after sign-out. On shared devices, use separate fi
 Bind the generated query to the `device` returned by `openDevice`. Call `myTasks()` once online to download the authorized rows, or subscribe to keep them up to date. After the download, `device.select('tasks')` works offline.
 
 ```ts filename="app/tasks.ts" {3}
-import { mine } from '../db/_generated/server/tasks'
+import { mine } from '../db/_generated/client/tasks'
 
 const myTasks = device.bind(mine)
 await myTasks() // authorized download
@@ -175,7 +175,7 @@ A bound mutation runs online by default, even for replicated rows. Add `.offline
 For a stale title, return `defer` so Alice can review the latest version. Return `reject` for other definitive conflicts.
 
 ```ts filename="app/edit-task.ts" {4,5}
-import { rename } from '../db/_generated/server/tasks'
+import { rename } from '../db/_generated/client/tasks'
 
 const renameOffline = device
   .bind(rename)

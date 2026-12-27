@@ -1,7 +1,7 @@
 {
   "api": {
-    "release": "v2.0.2",
-    "commit": "b7d6815bc26aa33c644d5e654392c9dccd6dfffe",
+    "release": "v2.0.3",
+    "commit": "df68d21367778cc71caeec11a4ad776ba3b25238",
     "sources": {
       "architecture.md": "5fdcde8658a1f78edadc8442d89e7e260188147dfa2e228848cd802d9e809e28",
       "contract-authoring.md": "4b9db4b46fbd796931942c5cf20c784ec712f96a24be970c5c0436c42b43163c",
@@ -34,7 +34,7 @@
       "sveltekit.md": "597ae51fcc8885e897b698874d45b64ed75cc2433f510513f7b9b9bee341036f",
       "nuxt.md": "11da425ab1cc47feffc3dc1f75b3e83cdba663d752a24fc4578cac5bc7655889",
       "astro.md": "5064261772ac78c3ea41d9ef35a95530fd1c3cc15f936731da3794c43c850322",
-      "cloudflare.md": "5e8913a68aa57e21c8ffb6e8953d086fb4196d13698a2ac9433ad2c5fd6be958",
+      "cloudflare.md": "20f256d1687b882e40f1a70f595f47d41a584120fa88b12fa4897d7d1673c648",
       "aws-lambda.md": "432aa7f4d090c6d27b777983edccb83fe5dc909d83f05d1ebdc73880f33e781f",
       "azure-functions.md": "db23543d7668e5d5ceb4b454069eab023a165170f3d49c1609f13bee3b61f381",
       "google-cloud-functions.md": "3f471b0e6c26de70f6eca44b7822d1aad4b3045a5fafb9113d2f615c966f010c",

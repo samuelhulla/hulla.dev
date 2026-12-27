@@ -31,7 +31,7 @@ The same content collection automatically produces a Markdown sibling for every 
 
 Keep page layout and Markdown classes in `src/styles/site.css`. The CLI owns `src/styles.css` and the generated components. Do not add prose-container descendant selectors or overrides targeting shared component parts.
 
-The API content targets `@hulla/api` `2.0.2`. Coverage and example checks use the matching API workspace declarations. Run `bun run build && bun run docs:links` to check all local page, section, and Markdown destinations; the complete `verify` command includes that check.
+The API content targets `@hulla/api` `2.0.3`. Coverage and example checks use the matching API workspace declarations. Run `bun run build && bun run docs:links` to check all local page, section, and Markdown destinations; the complete `verify` command includes that check.
 
 In guides, add `filename="path/to/file.ts"` to code fences that contribute to the finished project. The Project files panel joins blocks with the same filename in reading order. Leave experiments and terminal output unnamed. Diff blocks are excluded.
 

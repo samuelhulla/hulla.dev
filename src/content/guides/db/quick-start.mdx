@@ -160,7 +160,7 @@ Create `src/db.ts` and use the service URL printed by `dev`. The generated
 client exposes the registered functions over HTTP.
 
 ```ts filename="src/db.ts"
-import { createClient } from '../db/_generated/server/_client'
+import { createClient } from '../db/_generated/client'
 
 export const client = createClient({ url: 'http://127.0.0.1:3001' })
 export const api = client.functions
