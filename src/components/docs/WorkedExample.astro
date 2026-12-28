@@ -1,0 +1,13 @@
+---
+import { Spelling, Count, Merging } from './figures/Worked'
+import type { examples } from '@/data/worked-examples'
+import '@/styles/figures.css'
+type Props = { kind: keyof typeof examples }
+const { kind } = Astro.props
+---
+
+<div data-component-boundary class="lesson-figure py-5">
+  {kind === 'spelling' && <Spelling client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'count' && <Count client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'merging' && <Merging client:visible={{ rootMargin: '320px' }} />}
+</div>

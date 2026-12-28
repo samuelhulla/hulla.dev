@@ -1,0 +1,129 @@
+---
+import { profileKeys } from '@/lib/demos/query-keys'
+import QueryKey from './figures/QueryKey'
+import {
+  Conflict,
+  Service,
+  Ranges,
+  Prediction,
+  Offline,
+} from './figures/Database'
+import {
+  Paths,
+  ResponseType,
+  Contract,
+  ErrorModes,
+  Caller,
+  ProfileRequest,
+  Dates,
+} from './figures/Requests'
+import ReadModes from './figures/ReadModes'
+import InstallGraph from './figures/InstallGraph'
+import { componentImports } from '@/lib/component-imports'
+import { Classes, Variants, Registry, Theming } from './figures/Design'
+import { Arguments, Branch, Cache, Port } from './figures/Values'
+import { MousePointerClick, Link2 } from '@lucide/astro'
+import '@/styles/figures.css'
+type Props = {
+  kind:
+    | 'conflict'
+    | 'query'
+    | 'swr'
+    | 'service'
+    | 'paths'
+    | 'response'
+    | 'error-modes'
+    | 'install'
+    | 'live'
+    | 'ranges'
+    | 'prediction'
+    | 'offline'
+    | 'contract'
+    | 'caller'
+    | 'profile'
+    | 'dates'
+    | 'classes'
+    | 'variants'
+    | 'registry'
+    | 'theming'
+    | 'arguments'
+    | 'branch'
+    | 'cache'
+    | 'port'
+  title: string
+  summary: string
+}
+const { kind, title, summary } = Astro.props
+const plans =
+  kind === 'install' &&
+  Object.fromEntries(
+    ['date-picker', 'time-picker', 'dialog', 'select'].map((name) => [
+      name,
+      {
+        astro: componentImports(name, 'astro').parts,
+        'react-native': componentImports(name, 'react-native').parts,
+      },
+    ])
+  )
+---
+
+<figure
+  id={`try-${kind}`}
+  class="lesson-figure"
+  data-component-boundary
+  data-figure={kind}>
+  <figcaption>
+    <MousePointerClick size={16} aria-hidden="true" />
+    {title}
+    <span class="figure-loading" role="status">
+      Loading…
+    </span>
+    <a href={`#try-${kind}`} aria-label={`Link to ${title}`}>
+      <Link2 size={16} aria-hidden="true" />
+    </a>
+  </figcaption>
+  {kind === 'conflict' && <Conflict client:visible={{ rootMargin: '320px' }} />}
+  {plans && (
+    <InstallGraph plans={plans} client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'error-modes' && (
+    <ErrorModes client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'live' && <ReadModes client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'ranges' && <Ranges client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'prediction' && (
+    <Prediction client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'offline' && <Offline client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'contract' && <Contract client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'caller' && <Caller client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'profile' && (
+    <ProfileRequest client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'dates' && <Dates client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'classes' && <Classes client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'variants' && <Variants client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'registry' && <Registry client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'theming' && <Theming client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'arguments' && (
+    <Arguments client:visible={{ rootMargin: '320px' }} />
+  )}
+  {kind === 'branch' && <Branch client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'cache' && <Cache client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'port' && <Port client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'service' && <Service client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'paths' && <Paths client:visible={{ rootMargin: '320px' }} />}
+  {kind === 'response' && (
+    <ResponseType client:visible={{ rootMargin: '320px' }} />
+  )}
+  {(kind === 'swr' || kind === 'query') && (
+    <QueryKey
+      library={kind}
+      keys={profileKeys(kind)}
+      client:visible={{ rootMargin: '320px' }}
+    />
+  )}
+  <noscript>
+    <p class="fig-note">{summary}</p>
+  </noscript>
+</figure>

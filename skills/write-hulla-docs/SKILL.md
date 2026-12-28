@@ -24,6 +24,14 @@ priorities.
 8. End with constraints, tradeoffs, or the next decision. Do not finish on an unexplained code block.
 9. Verify code against the installed package and run the repository's docs checks.
 
+## What belongs where
+
+Start with the task the reader wants to complete. When several adapters can solve it, put the choice before installation. Use a short `PathPicker` with the same links in the Markdown export. Preserve old URLs when moving chapters.
+
+A guide should leave the reader with a working project and a way to test an assumption. Include a realistic failure or an alternative policy and show what changes. Keep each runnable file in named fences. Consecutive fences with the same filename are joined for the project download.
+
+Run `bun run reference:generate` after updating release versions and the archive integrity entries in `scripts/reference-lock.json`. Review missing or changed signatures with `bun run reference:check`. Keep explanations of limits and tradeoffs in authored pages. The export index comes from release declarations and CLI help.
+
 ## Writing rules
 
 - Refer to the ecosystem as `@hulla/*` and prefer the exact package name, such as `@hulla/api` or `@hulla/ui`, whenever it is known.
@@ -50,7 +58,7 @@ priorities.
 - Say why an abstraction exists and when not to use it.
 - Prefer a short table for choices, a numbered list for a sequence, and bullets for independent constraints.
 - Reject a table when any cell needs a paragraph. Turn that row into a subsection, or compare fewer dimensions.
-- Treat a code block longer than roughly 15 lines as a reading problem. Split it, replace repeated versions with a `diff`, or add a focused range that matches the paragraph's exact lesson.
+- Break a long example where the reader can try something. Keep a complete block when splitting would hide a dependency or make it hard to copy.
 - When evolving an example, show the complete baseline once. Teach each later improvement with inserted and deleted lines, followed by the type, runtime, or ownership consequence of that change.
 - Use code focus, inserted/deleted lines, warnings, errors, and comments to direct attention. Do not repeat the entire snippet in prose when a line state can carry the comparison.
 - Never add decorative highlighting. A highlighted or focused line must answer the question introduced immediately before the block, and most of the block should not be marked.
@@ -60,7 +68,7 @@ priorities.
 ## UI fidelity
 
 - Compose docs UI from the installed `@hulla/ui` primitives exactly as catalog examples do.
-- Use Lucide icons. Do not substitute dots, letter badges, hand-drawn SVGs, or decorative glyphs when a semantic icon exists.
+- Use Lucide icons for controls. Original package artwork and illustrative scenes can show state changes. Do not substitute dots, letter badges, hand-drawn SVGs, or decorative glyphs when a semantic icon exists.
 - Keep product-component styling in the primitive. Limit docs-local CSS to page layout, prose rhythm, and Markdown presentation.
 - If docs need behavior the installed component cannot express, verify the catalog and generated source before adding an override.
 - Keep code indentation at two spaces and preserve copy-ready source. Use the official language mark for known languages and Lucide for actions, files, or terminal commands.

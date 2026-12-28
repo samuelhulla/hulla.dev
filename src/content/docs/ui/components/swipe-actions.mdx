@@ -1,0 +1,90 @@
+---
+title: 'Swipe actions'
+description: 'Swipe actions let someone reveal controls by swiping a row in a React Native list.'
+---
+
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use swipe actions for frequent tasks such as archiving an item without opening its detail screen. Keep the Actions button visible so people can reach the same controls without swiping.
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Reveal actions with a swipe
+
+Swipe left to reveal Archive and right to close the row. Only pressing the button archives the item. Test diagonal gestures on a device to check that scrolling the list leaves each row in place.
+
+<NativeExample name="SwipeActions" />
+
+### Restore a row after a failed action
+
+Keep the row’s key stable while the request runs and restore the row if it fails. For reversible actions, offer Undo in a [Toast](/docs/ui/components/toast).
+
+## Installation and source files
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="swipe-actions"
+  extras=""
+/>
+
+### React Native example
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import { SwipeActions } from '@/components/ui/swipe-actions'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+export default function SwipeActionsExample() {
+  const [open, setOpen] = useState(false)
+  const [archived, setArchived] = useState(false)
+  return (
+    <View style={{ gap: 16 }}>
+      {!archived ? (
+        <SwipeActions
+          open={open}
+          onOpenChange={setOpen}
+          actionLabel="Bench press actions"
+          actions={
+            <Button
+              variant="outline"
+              onPress={() => {
+                setArchived(true)
+                setOpen(false)
+              }}>
+              <ButtonText variant="outline">Archive exercise</ButtonText>
+            </Button>
+          }>
+          <Text>Bench press</Text>
+          <Text variant="caption" tone="muted">
+            3 sets · 60 kg · 8 reps
+          </Text>
+        </SwipeActions>
+      ) : (
+        <Button variant="ghost" onPress={() => setArchived(false)}>
+          <ButtonText variant="ghost">Undo archive</ButtonText>
+        </Button>
+      )}
+      <Text accessibilityLiveRegion="polite">
+        {archived
+          ? 'Exercise archived. Undo is available.'
+          : 'Exercise in your workout.'}
+      </Text>
+      <SwipeActions
+        disabled
+        actionLabel="Locked exercise actions"
+        actions={<Text>Unavailable</Text>}>
+        <Text>Locked exercise</Text>
+      </SwipeActions>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Swipe left 48 units to reveal actions or use the visible Actions button.
+        Swipe right closes. Vertical scrolling and cancelled gestures do not
+        change the row; swiping never executes an action.
+      </Text>
+    </View>
+  )
+}
+```

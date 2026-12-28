@@ -1,0 +1,88 @@
+---
+title: 'Progress'
+description: 'Progress shows how much of a task has finished relative to its total.'
+---
+
+import CatalogExample from '@/components/docs/catalog/progress.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use `Progress` when you know how much work a task requires and how much has finished. For an upload, the file size gives you the total. If the total is unknown, show a [Spinner](/docs/ui/components/spinner) and describe the current operation.
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Show how much work is complete
+
+Set `max` to the file size in bytes and `value` to the bytes sent. Calculate the visible percentage from the same counts so it matches the bar. If your upload service already reports a percentage, use that as `value` and set `max` to 100.
+
+<CatalogExample />
+
+### Distinguish uploading from processing
+
+An upload reaches 100% when all bytes have been sent. If the server still needs to process the file, change the label to “Processing file” and show a [Spinner](/docs/ui/components/spinner) until you can measure that step or the server finishes processing the file.
+
+## Installation and source files
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="progress"
+  extras="field"
+/>
+
+### Astro example
+
+```astro {9}
+---
+import Field from '@/components/field/field.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Progress from '@/components/progress/progress.astro'
+---
+
+<Field>
+  <FieldLabel for="upload-progress">Uploading assets</FieldLabel>
+  <Progress id="upload-progress" value={68} max={100}>
+    68%
+  </Progress>
+</Field>
+```
+
+### React Native example
+
+<NativeExample name="Progress" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {13,25}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { Button, ButtonText } from '@/components/ui/button'
+import { useState } from 'react'
+import { Progress } from '@/components/ui/progress'
+
+export default function ProgressExample() {
+  const [sets, setSets] = useState(2)
+  return (
+    <View style={{ gap: 20 }}>
+      <Text accessibilityLiveRegion="polite">{sets} of 5 sets complete</Text>
+      <Progress
+        value={sets}
+        max={5}
+        accessibilityLabel="Workout progress"
+        accessibilityValue={{ text: `${sets} of 5 sets complete` }}
+      />
+      <Button disabled={sets === 5} onPress={() => setSets(sets + 1)}>
+        <ButtonText disabled={sets === 5}>Complete next set</ButtonText>
+      </Button>
+      <Button variant="ghost" onPress={() => setSets(0)}>
+        <ButtonText variant="ghost">Reset progress</ButtonText>
+      </Button>
+      <Text>Syncing session</Text>
+      <Progress accessibilityLabel="Syncing session" />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Determinate progress exposes a bounded value. Unknown progress exposes a
+        busy state without mandatory animation.
+      </Text>
+    </View>
+  )
+}
+```

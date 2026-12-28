@@ -1,0 +1,18 @@
+---
+import { cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'li'>
+
+const { class: className, ...props } = Astro.props as Props
+---
+
+<li
+  {...props}
+  data-slot="pagination-item"
+  class={cn(
+    'inline-flex min-w-0 items-center *:inline-flex *:h-9 *:min-w-9 *:select-none *:items-center *:justify-center *:gap-1.5 *:rounded-md *:px-2.5 *:font-mono *:text-xs *:font-medium *:leading-none *:tabular-nums *:transition-[background-color,color,transform,box-shadow] *:duration-150 *:ease-out [&>a[href]:not([aria-current=page]):not([aria-disabled=true])]:hover:bg-hover-surface [&>a[href]]:active:translate-y-px [&>button:not(:disabled):not([aria-current=page])]:hover:bg-hover-surface [&>button:not(:disabled)]:active:translate-y-px [&>button:disabled]:pointer-events-none [&>button:disabled]:text-disabled-foreground [&>[aria-current=page]]:bg-foreground [&>[aria-current=page]]:font-semibold [&>[aria-current=page]]:text-background! [&>[aria-current=page]]:shadow-sm [&>[aria-disabled=true]]:pointer-events-none [&>[aria-disabled=true]]:text-disabled-foreground motion-reduce:*:transition-none motion-reduce:[&>a[href]]:active:translate-y-0 motion-reduce:[&>button:not(:disabled)]:active:translate-y-0',
+    className
+  )}>
+  <slot />
+</li>

@@ -1,0 +1,190 @@
+---
+import CardTitle from '@/components/card/card-title.astro'
+import Card from '@/components/card/card.astro'
+import Code from '@/components/code/code.astro'
+import ToggleGroup from '@/components/toggle/toggle-group.astro'
+import Toggle from '@/components/toggle/toggle.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const sizes = ['sm', 'md', 'lg'] as const
+const variants = ['outline', 'ghost', 'inverted'] as const
+---
+
+<ComponentPreview
+  component="Toggle"
+  hint="Press to toggle · subtle press feedback"
+  propsLabel="Visual axes"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-4">
+    <Card aria-labelledby="toggle-formatting-title">
+      <div class="flex items-start justify-between gap-6 max-[560px]:flex-col">
+        <div class="grid gap-1">
+          <span class="font-mono text-[0.6875rem] tracking-wider text-primary uppercase">
+            Composer controls
+          </span>
+          <CardTitle id="toggle-formatting-title">Text formatting</CardTitle>
+          <p class="m-0 max-w-sm text-xs leading-relaxed text-muted-foreground">
+            Each control exposes its persistent state through{' '}
+            <Code>aria-pressed</Code>.
+          </p>
+        </div>
+
+        <ToggleGroup
+          type="multiple"
+          defaultValue={['bold', 'code']}
+          aria-label="Text formatting">
+          <Toggle value="bold" aria-label="Bold">
+            <strong aria-hidden="true">B</strong>
+          </Toggle>
+          <Toggle value="italic" aria-label="Italic">
+            <em aria-hidden="true">I</em>
+          </Toggle>
+          <Toggle value="code" aria-label="Inline code">
+            <span class="font-mono" aria-hidden="true">
+              &lt;/&gt;
+            </span>
+          </Toggle>
+        </ToggleGroup>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+        <ToggleGroup
+          type="single"
+          defaultValue="list"
+          required
+          aria-label="Document view">
+          <Toggle value="list" size="sm">
+            List
+          </Toggle>
+          <Toggle value="board" size="sm">
+            Board
+          </Toggle>
+          <Toggle value="timeline" size="sm">
+            Timeline
+          </Toggle>
+        </ToggleGroup>
+
+        <Toggle defaultPressed variant="outline" size="sm">
+          <span
+            class="size-1.5 rounded-full bg-success"
+            aria-hidden="true"></span>
+          Follow live
+        </Toggle>
+      </div>
+    </Card>
+
+    <div class="grid gap-3" aria-label="Toggle variants">
+      {variants.map((variant) => (
+        <div class="flex items-center justify-between gap-3 rounded-md border border-border bg-surface/80 px-3 py-2">
+          <span class="font-mono text-[0.6875rem] text-muted-foreground">
+            {variant}
+          </span>
+          <div class="flex gap-1">
+            <Toggle variant={variant}>Pin</Toggle>
+            <Toggle variant={variant} defaultPressed>
+              Pinned
+            </Toggle>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div
+      class="flex flex-wrap items-center gap-3"
+      aria-label="Disabled toggle states">
+      <Toggle disabled>Unavailable</Toggle>
+      <Toggle disabled defaultPressed>
+        On · unavailable
+      </Toggle>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Variant</span>
+        <select aria-label="Toggle variant" data-toggle-variant>
+          {variants.map((variant) => (
+            <option value={variant}>{variant}</option>
+          ))}
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Size</span>
+        <select aria-label="Toggle size" data-toggle-size>
+          {sizes.map((size) => (
+            <option value={size} selected={size === 'md'}>
+              {size}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      {variants.map((variant) =>
+        sizes.map((size) => (
+          <Toggle
+            variant={variant}
+            size={size}
+            data-playground-toggle
+            data-playground-size={size}
+            data-playground-variant={variant}
+            hidden={variant !== 'outline' || size !== 'md'}>
+            Pin release
+          </Toggle>
+        ))
+      )}
+    </div>
+
+    <code class="prop-readout" data-toggle-readout aria-live="polite">
+      &lt;Toggle variant="outline" size="md"&gt;Pin release&lt;/Toggle&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncTogglePlayground = (preview: HTMLElement) => {
+    const variant =
+      preview.querySelector<HTMLSelectElement>('[data-toggle-variant]')
+        ?.value ?? 'outline'
+    const size =
+      preview.querySelector<HTMLSelectElement>('[data-toggle-size]')?.value ??
+      'md'
+
+    preview
+      .querySelectorAll<HTMLButtonElement>('[data-playground-toggle]')
+      .forEach((toggle) => {
+        toggle.toggleAttribute(
+          'hidden',
+          toggle.dataset.playgroundVariant !== variant ||
+            toggle.dataset.playgroundSize !== size
+        )
+      })
+
+    const activeToggle = preview.querySelector<HTMLButtonElement>(
+      `[data-playground-toggle][data-playground-variant="${variant}"][data-playground-size="${size}"]`
+    )
+    const readout = preview.querySelector<HTMLElement>('[data-toggle-readout]')
+    if (readout) {
+      const pressed =
+        activeToggle?.getAttribute('aria-pressed') === 'true' ? ' pressed' : ''
+      readout.textContent = `<Toggle variant="${variant}" size="${size}"${pressed}>Pin release</Toggle>`
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="toggle-preview"]'
+    )
+    if (preview) syncTogglePlayground(preview)
+  })
+
+  document.addEventListener('hulla-toggle-pressed-change', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="toggle-preview"]'
+    )
+    if (preview) syncTogglePlayground(preview)
+  })
+</script>

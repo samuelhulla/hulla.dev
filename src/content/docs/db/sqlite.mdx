@@ -1,13 +1,23 @@
 ---
-title: Run a SQLite database
-description: Provision storage, save a draft, and reopen it on Node, Bun, the web, or Expo.
+title: 'SQLite'
+description: 'The SQLite adapter runs queries in your application and can store the data in a local file.'
 ---
 
-A drafts table belongs to the SQLite instance that opens it. Saving a draft can finish while the device is offline, including the first time the app runs. The same setup works for a Node or Bun server that owns a persistent file.
+Use SQLite for data the app needs to read and write locally, such as drafts that must survive a restart. Pass a persistent filename to keep rows on disk. For tests, an in-memory database lasts only as long as its connection.
 
-## Save a draft and reopen the file
+[Install the SQLite packages](/docs/db/installation#sqlite-on-a-device-or-server) for the Node.js or Bun example below. For a browser or mobile app, see [device connections](#connect-from-a-browser-or-mobile-app). If several devices need to share rows, see [replication](/docs/db/replication).
 
-Install `@hulla/db` and `@hulla/db-sqlite` from the same release line. Put this declaration in a module that both startup code and handlers can import.
+<span
+  id="save-a-draft-and-reopen-the-file"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Create a local database
+
+### Define a table
+
+Define the draft once in a [schema](/docs/db/schemas) so each connection checks the same table definition.
 
 ```ts filename="db/schema.ts"
 import { defineSchema, defineTable, v } from '@hulla/db'
@@ -17,9 +27,11 @@ export const schema = defineSchema({
 })
 ```
 
-On Node or Bun, run this script in a writable directory. The first instance provisions the file. The second reads the committed row from disk.
+### Insert and read a row
 
-```ts filename="check-drafts.ts"
+Use `sqlite.initialize(...)` to provision an empty database or verify an existing one. Once the file exists, `sqlite(...)` opens it and checks the schema. To verify persistence, save a draft, close the connection and look up its ID through a new connection.
+
+```ts filename="check-drafts.ts" {4,9}
 import { sqlite } from '@hulla/db-sqlite'
 import { schema } from './db/schema.ts'
 
@@ -34,23 +46,39 @@ console.log(saved?.title) // Visit notes
 await reopened.close()
 ```
 
-Run `bun run check-drafts.ts` or, in a Node 24 ESM project, `node check-drafts.ts`. Both should print `Visit notes`.
+### Verify the write
+
+From a writable directory, run `bun run check-drafts.ts` or, in a Node 24 ESM project, `node check-drafts.ts`. Both should print `Visit notes`.
+
+### Check persistence across restarts
+
+If the draft disappears after restarting the app, check the working directory. A relative filename can point to different databases when the app launches from different directories.
+
+## Manage the connection
 
 In a long-running application, create one instance at startup. Calls wait for it automatically. Use `ready()` to await startup explicitly, or `state` and `subscribe(listener)` to observe initialization and errors. Reserve `close()` for shutdown. To reopen, construct a new instance.
 
-`sqlite.initialize(...)` provisions an empty database and verifies a matching existing one. Ordinary `sqlite(...)` expects provisioned storage and checks the schema. A schema mismatch fails on open. The SQLite adapter currently has no schema migration command. Plan how existing installations will retain their data before shipping a schema change.
+A schema mismatch fails on open. The SQLite adapter currently has no schema migration command. Plan how existing installations will retain their data before shipping a schema change.
 
-## Choose a device connection
+<span
+  id="choose-a-device-connection"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Connect from a browser or mobile app
 
 | Runtime     | How to open durable storage                                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | Node or Bun | Pass a persistent `filename` to `@hulla/db-sqlite`. The adapter selects the runtime's built-in SQLite driver.                   |
 | Browser     | Provide a dedicated SQLite WASM connection. Set up your WASM runtime and its storage, such as OPFS, in the context it requires. |
-| Expo        | Pass a persistent `filename` to `@hulla/db-sqlite/expo`.                                                |
+| Expo        | Pass a persistent `filename` to `@hulla/db-sqlite/expo`.                                                                        |
 
-For a browser using the SQLite WASM OO1 API, the example assumes your app already initialized `sqlite3` in an OPFS-capable worker. The adapter does not install the WASM runtime.
+### Browser
 
-```ts filename="db/browser.ts"
+Initialize `sqlite3` in a worker that supports the origin private file system (OPFS). The adapter expects you to install the WASM runtime and supply a dedicated connection. With SQLite’s WASM OO1 API, open the file through `OpfsDb`.
+
+```ts filename="db/browser.ts" {4,6}
 import { sqlite, wasmSQLiteDriver } from '@hulla/db-sqlite/browser'
 import { schema } from './schema'
 
@@ -60,7 +88,9 @@ const db = sqlite.initialize({
 })
 ```
 
-Install `@hulla/db` and `@hulla/db-sqlite` as described in [installation](/docs/db/installation#sqlite-on-a-device-or-server). Use Expo to select compatible native modules:
+### Expo
+
+[Install the SQLite packages](/docs/db/installation#sqlite-on-a-device-or-server), then use Expo to select compatible native modules.
 
 ```sh
 npx expo install expo-sqlite expo-crypto
@@ -68,7 +98,7 @@ npx expo install expo-sqlite expo-crypto
 
 The Expo adapter opens a dedicated connection and uses Expo Crypto when Web Crypto is unavailable.
 
-```ts filename="db/mobile.ts"
+```ts filename="db/mobile.ts" {4,6}
 import { sqlite } from '@hulla/db-sqlite/expo'
 import { schema } from './schema'
 
@@ -80,7 +110,13 @@ const db = sqlite.initialize({
 
 For custom connection options, provide `open` with a dedicated connection wrapped by `expoSQLiteDriver` from the same entrypoint. Keep the existing filename and schema when changing the opener.
 
-## Run functions against this instance
+<span
+  id="run-functions-against-this-instance"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Run functions against SQLite
 
 A reusable query takes its database from the handler context. Export it from a module beside the schema.
 
@@ -94,7 +130,7 @@ export const listDrafts = schema.query(({ db }) =>
 
 Import the module as a namespace and register it when opening the provisioned file.
 
-```ts filename="db/local.ts"
+```ts filename="db/local.ts" {5,7}
 import { sqlite } from '@hulla/db-sqlite'
 import { schema } from './schema'
 import * as operations from './drafts'
@@ -110,6 +146,26 @@ export const api = db.functions
 
 Import `api` in a screen and pass `api.listDrafts` to your framework's query binding. The callable is available as soon as the instance is created. Its execution waits for storage to open.
 
-Local mutations execute in a transaction. Local query subscriptions observe committed writes through this instance, including replica updates. Writes made by another SQLite connection do not trigger those subscriptions.
+Local mutations run in a transaction. The query updates after a write commits, including changes from a replica.
+
+### Supported operations
 
 SQLite supports scalar filters, ordering, CRUD, upserts, bulk writes, and ungrouped aggregates. It can store JSON, but querying inside JSON, grouped aggregates, pattern matching with `LIKE`, and pagination currently need another approach. For shared records, add [an authorized replica](/docs/db/replication) alongside your drafts.
+
+For a database hosted by Cloudflare, see [D1 bindings and live streams](/docs/db/d1).
+
+<span
+  id="watch-a-file-shared-by-two-connections"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Watch a shared database file
+
+Within one connection, a named query tracks the tables it reads. A commit to an unrelated table usually leaves that query alone. Cascading changes count too. Replica updates and writes with unknown dependencies refresh all active queries. Read-only handlers use deferred transactions so readers can keep a stable snapshot during a write in WAL mode.
+
+### Detect external writes
+
+While it has subscribers, the first connection checks SQLite’s `PRAGMA data_version` every 500 ms. A commit from another connection refreshes all active queries because SQLite cannot identify which tables changed. A private in-memory instance skips this check.
+
+Follow [Keep two SQLite windows in sync](/guides/db/shared-file) to verify that a draft saved in one window appears in the other.

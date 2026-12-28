@@ -1,0 +1,150 @@
+---
+import BreadcrumbEllipsis from '@/components/breadcrumbs/breadcrumb-ellipsis.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import Card from '@/components/card/card.astro'
+import BreadcrumbItem from '@/components/breadcrumbs/breadcrumb-item.astro'
+import Breadcrumbs from '@/components/breadcrumbs/breadcrumbs.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Breadcrumbs"
+  hint="Tab through links"
+  propsLabel="Composition"
+  requirePropsView={true}
+  variantsLabel="Routes">
+  <div slot="variants" class="grid gap-8">
+    <Card>
+      <div class="flex items-start justify-between gap-6">
+        <div class="grid gap-1">
+          <span class="font-mono text-[0.65rem] tracking-widest text-primary uppercase">
+            Project route
+          </span>
+          <CardTitle>Atlas settings</CardTitle>
+        </div>
+        <span class="font-mono text-xs text-muted-foreground">/04</span>
+      </div>
+
+      <Breadcrumbs>
+        <BreadcrumbItem>
+          <a href="#examples">Workspace</a>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <a href="#examples">Projects</a>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <a href="#examples">Atlas</a>
+        </BreadcrumbItem>
+        <BreadcrumbItem aria-current="page">Settings</BreadcrumbItem>
+      </Breadcrumbs>
+    </Card>
+
+    <div class="grid grid-cols-2 gap-8 max-[760px]:grid-cols-1">
+      <section class="grid content-start gap-3">
+        <span class="font-mono text-xs text-muted-foreground">
+          Collapsed history
+        </span>
+        <Breadcrumbs aria-label="Documentation breadcrumb">
+          <BreadcrumbItem>
+            <a href="#examples">Docs</a>
+          </BreadcrumbItem>
+          <BreadcrumbItem>
+            <BreadcrumbEllipsis />
+          </BreadcrumbItem>
+          <BreadcrumbItem>
+            <a href="#examples">Components</a>
+          </BreadcrumbItem>
+          <BreadcrumbItem aria-current="page">Breadcrumbs</BreadcrumbItem>
+        </Breadcrumbs>
+      </section>
+
+      <section class="grid content-start gap-3">
+        <span class="font-mono text-xs text-muted-foreground">
+          Compact route
+        </span>
+        <Breadcrumbs aria-label="Release breadcrumb">
+          <BreadcrumbItem>
+            <a href="#examples">Releases</a>
+          </BreadcrumbItem>
+          <BreadcrumbItem>
+            <a href="#examples">v2.8.0</a>
+          </BreadcrumbItem>
+          <BreadcrumbItem aria-current="page">Checks</BreadcrumbItem>
+        </Breadcrumbs>
+      </section>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control prop-control--wide">
+        <span class="label">Composition</span>
+        <select
+          aria-label="Breadcrumbs composition"
+          data-breadcrumbs-composition>
+          <option value="full" selected>
+            Full path
+          </option>
+          <option value="collapsed">Collapsed path</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      <Breadcrumbs data-playground-breadcrumbs data-composition="full">
+        <BreadcrumbItem>
+          <a href="#examples">Workspace</a>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <a href="#examples">Projects</a>
+        </BreadcrumbItem>
+        <BreadcrumbItem aria-current="page">Atlas</BreadcrumbItem>
+      </Breadcrumbs>
+
+      <Breadcrumbs
+        data-playground-breadcrumbs
+        data-composition="collapsed"
+        hidden>
+        <BreadcrumbItem>
+          <a href="#examples">Workspace</a>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <BreadcrumbEllipsis />
+        </BreadcrumbItem>
+        <BreadcrumbItem aria-current="page">Atlas</BreadcrumbItem>
+      </Breadcrumbs>
+    </div>
+
+    <code class="prop-readout" data-breadcrumbs-readout aria-live="polite">
+      &lt;Breadcrumbs&gt;…full path…&lt;/Breadcrumbs&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest<HTMLSelectElement>(
+      '[data-breadcrumbs-composition]'
+    )
+    if (!control) return
+
+    const preview = control.closest<HTMLElement>(
+      '[data-preview-component="breadcrumbs-preview"]'
+    )
+    preview
+      ?.querySelectorAll<HTMLElement>('[data-playground-breadcrumbs]')
+      .forEach((breadcrumbs) => {
+        breadcrumbs.hidden = breadcrumbs.dataset.composition !== control.value
+      })
+
+    const readout = preview?.querySelector<HTMLElement>(
+      '[data-breadcrumbs-readout]'
+    )
+    if (readout) {
+      const description =
+        control.value === 'collapsed' ? '…collapsed path…' : '…full path…'
+      readout.textContent = `<Breadcrumbs>${description}</Breadcrumbs>`
+    }
+  })
+</script>

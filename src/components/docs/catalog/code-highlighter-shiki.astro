@@ -1,0 +1,13 @@
+---
+import CodeBlock from '@/components/code/code-block.astro'
+import CodeBlockContent from '@/components/code/code-block-content.astro'
+import { createShikiCodeHighlighter } from '@/components/code-highlighter-shiki/code-highlighter-shiki'
+const highlighter = await createShikiCodeHighlighter({ languages: ['ts'] })
+const highlighted = highlighter.highlight('const stops = ["Prague", "Brno"]', {
+  language: 'ts',
+})
+---
+
+<CodeBlock>
+  <CodeBlockContent {highlighted} />
+</CodeBlock>

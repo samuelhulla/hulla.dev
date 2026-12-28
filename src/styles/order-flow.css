@@ -1,0 +1,204 @@
+.order-flow {
+  display: grid;
+  grid-template-columns: minmax(3.2rem, 18%) minmax(0, 1fr) minmax(3.2rem, 18%);
+  align-items: center;
+  padding: 1rem clamp(0.4rem, 3cqi, 1.8rem);
+  border-bottom: 1px solid var(--color-border);
+  background:
+    radial-gradient(
+        color-mix(in srgb, var(--color-foreground) 11%, transparent) 0.8px,
+        transparent 1px
+      )
+      center / 14px 14px,
+    linear-gradient(
+      110deg,
+      var(--lesson-tint),
+      transparent 43%,
+      color-mix(in srgb, var(--color-primary) 6%, transparent)
+    );
+  color: var(--lesson-blue);
+}
+.order-node {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  font: 600 0.8rem/1.3 var(--font-mono);
+}
+.order-node:last-child,
+.order-lane[data-reverse='true'] {
+  color: var(--color-primary-text);
+}
+.order-node svg {
+  width: clamp(2.5rem, 8cqi, 3.8rem);
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.node-fill {
+  fill: color-mix(in srgb, currentColor 8%, var(--color-surface));
+}
+.node-tickets {
+  fill: color-mix(in srgb, currentColor 22%, var(--color-surface));
+}
+.order-lanes {
+  display: grid;
+  gap: 1.55rem;
+}
+.order-lane {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+.order-lane > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.order-lane span {
+  font: 500 0.76rem/1.4 var(--font-mono);
+  color: var(--color-muted-foreground);
+}
+.order-wire {
+  height: 2px;
+  position: relative;
+  background: color-mix(in srgb, currentColor 45%, transparent);
+}
+.order-wire:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: translateY(-50%) rotate(45deg);
+}
+.order-lane[data-reverse='true'] .order-wire {
+  order: -1;
+  transform: rotate(180deg);
+}
+.order-lane[data-stopped='true'],
+.order-lane[data-failed='true'] {
+  color: var(--color-muted-foreground);
+}
+.order-lane[data-stopped='true'] .order-wire,
+.order-lane[data-failed='true'] .order-wire {
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 4px,
+    transparent 4px 9px
+  );
+}
+.order-lane:is([data-stopped='true'], [data-failed='true']) .order-wire:after {
+  border: 0;
+  border-inline: 2px solid;
+  transform: translateY(-50%);
+  background: var(--color-surface);
+  height: 0.85rem;
+  width: 0.4rem;
+}
+.order-lane[data-failed='true'] .order-wire {
+  color: var(--color-danger);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .order-wire i {
+    position: absolute;
+    top: 50%;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 100%;
+    background: currentColor;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, currentColor 15%, transparent),
+      0 0 12px currentColor;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    animation: deliver 0.55s cubic-bezier(0.35, 0.05, 0.5, 1);
+  }
+  .order-wire i:before {
+    content: '';
+    position: absolute;
+    right: 50%;
+    top: calc(50% - 1px);
+    width: clamp(1rem, 7cqi, 4rem);
+    height: 2px;
+    background: linear-gradient(90deg, transparent, currentColor);
+  }
+  @keyframes deliver {
+    0% {
+      left: 0;
+      opacity: 0;
+    }
+    15%,
+    82% {
+      opacity: 1;
+    }
+    100% {
+      left: 100%;
+      opacity: 0;
+    }
+  }
+}
+@container (max-width:27rem) {
+  .order-lane > div:first-child {
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.79rem;
+  }
+  .order-lane span {
+    font-size: 0.72rem;
+  }
+  .order-lanes {
+    gap: 1rem;
+  }
+}
+.order-statement {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.order-lane[data-stopped='true'] .order-wire i {
+  animation: none;
+}
+.order-line strong {
+  white-space: pre-wrap;
+}
+.order-source label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+.order-source label span {
+  white-space: nowrap;
+  font: 0.8rem var(--font-mono);
+}
+.order-source input {
+  max-width: 14rem;
+}
+.order-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+}
+.order-code [data-demo-editor] {
+  background: var(--hulla-code-background);
+}
+@container (min-width:40rem) {
+  .order-code {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .order-code .cm-scroller {
+    min-height: 120px;
+  }
+}

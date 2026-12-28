@@ -1,17 +1,17 @@
 ---
 title: Queries and mutations
-description: Declare browser-callable reads and atomic writes, with typed input and server-side validation.
+description: 'Queries and mutations are named functions that give callers access to specific operations on your database.'
 ---
 
-A query reads a consistent database snapshot. A mutation writes in one
-transaction. In the PostgreSQL service workflow shown here, both run on the service and the browser imports generated callables. With an adapter instance, declare functions on the schema and register them where they should execute. See [local execution](/docs/db/sqlite#run-functions-against-this-instance) and [replica queries](/docs/db/replication#decide-what-the-server-may-send).
+Use a **query** to read a consistent view of the data. Use a **mutation** when you need to change it. All writes in a mutation commit together.
 
-Import the schema to declare operations. Register the module in your server or
-device entrypoint. The examples use the quickstart's `tasks` table.
+For example, you can let a browser create a task by sending just a title. The function can check who’s signed in and decide which fields to accept. The database password stays on the server.
 
-## Start with a read
+These examples use the [task schema](/docs/db/schemas) and register operations on the [PostgreSQL adapter](/docs/db/postgres). The same declarations can [run on a device](/docs/db/sqlite#run-functions-against-sqlite).
 
-A handler alone is the shorthand for a declaration without options:
+## Define a query
+
+Pass a handler directly to `schema.query` when the caller supplies no input. This query returns up to 100 tasks in title order.
 
 ```ts filename="db/tasks.ts"
 import { schema } from './schema'
@@ -21,18 +21,15 @@ export const list = schema.query((ctx) =>
 )
 ```
 
-`ctx.db` is read-only in a query. The service tracks its database reads so a
-subscription can reevaluate after relevant changes. Return selected rows, an
-aggregate or another supported value; the result does not have to be a table.
+`ctx.db` is read-only in a query. The service tracks what the query reads so it can rerun the query for subscribers when relevant data changes. You can return rows, an aggregate or another supported value.
 
-## Validate function input
+### Validate function input
 
-Use an options object when a query accepts input. Both queries and mutations
-support the same declaration shape:
+For a query or mutation that accepts arguments, pass an object with an `input` schema and a `handler`. Here the caller can request between 1 and 100 unfinished tasks.
 
-```ts filename="db/tasks.ts"
-import { schema } from './schema'
+```ts filename="db/tasks.ts" {4,5}
 import { z } from 'zod'
+import { schema } from './schema'
 
 export const unfinished = schema.query({
   input: z.object({ limit: z.number().int().min(1).max(100) }),
@@ -41,39 +38,75 @@ export const unfinished = schema.query({
 })
 ```
 
-The handler receives `ctx` first and validated `input` second. The browser call is
-`api.unfinished({ limit: 20 })`; its input and result types come from the declaration.
-Zod is one Standard Schema validator, not a requirement of the database.
+Calling `api.unfinished({ limit: 20 })` from the browser returns at most 20 unfinished tasks. A limit of 0 fails validation before the handler runs. The client infers the argument and result types from the declaration.
 
-Table fields use `v` to describe storage rules. Function validators describe the
-values the handler accepts, including explicit transformations. See
-[schema validation](/docs/db/schemas#reuse-table-validation) to reuse table fields.
+Table fields use `v` to describe what the database can store. Function validators describe what callers can pass and can transform values before the handler receives them. Use Zod, another Standard Schema validator or [reuse validation from your table fields](/docs/db/schemas#reuse-table-validation).
 
-## Write atomically
+<span id="write-atomically" class="block scroll-mt-24" aria-hidden="true" />
+
+## Write data with a mutation
+
+Use `schema.mutation` to get write access through `ctx.db`. This mutation accepts a nonempty title and returns the inserted task.
 
 ```ts filename="db/tasks.ts"
+import { z } from 'zod'
+import { schema } from './schema'
+
 export const create = schema.mutation({
   input: z.object({ title: z.string().min(1) }),
   handler: (ctx, input) => ctx.db.insert('tasks', input),
 })
 ```
 
-All database operations performed by this handler share its transaction. Throwing
-rolls back its writes. A failed database operation also prevents commit if caught.
-There is no caller-supplied storage version or separate transaction declaration.
+### Handle retried writes
 
-Mutations use serializable OCC with up to three conflict retries after the first
-attempt. Each retry follows a confirmed rollback and reruns the handler against
-current data. Application failures and uncertain commits are not replayed. Keep
-handlers free of external effects and await their database operations.
+On PostgreSQL, a mutation handler can run more than once. If another writer causes a serialization conflict, the service can retry up to three times with current data. Each retry requires a confirmed rollback. An application error or an uncertain commit doesn’t trigger a retry.
 
-## Add shared authorization with an extension
+If `create` inserts a task and then throws, the transaction rolls back. A failed database operation also causes a rollback, even if the handler catches the error.
 
-The server exposes the declarations registered in its catalogue. Protect them in the handler or a shared guard.
-With [auth configured](/docs/db/authentication) to return an identity containing
-`id`, a guarded query constructor can prepare a user once:
+To send a confirmation email, store a delivery request alongside the task in the same transaction. A separate job can send the email once the transaction commits. That way a rolled-back attempt leaves no email to send.
 
-```ts filename="db/guards.ts"
+## Register queries and mutations
+
+Pass the exported declarations to the [PostgreSQL adapter](/docs/db/postgres) as `functions`. The namespace import registers `list`, `unfinished` and `create` together.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+import * as operations from './tasks'
+
+export const db = postgres({ schema, functions: operations })
+```
+
+The adapter reads the connection URL from `DATABASE_URL` when set. Before exposing private records, check permissions in each handler or add a shared guard. Then [generate the client](/docs/db/code-generation) and [start the service](/docs/db/runtime) to make the registered functions available to the browser.
+
+### Choose how local functions run
+
+When a framework loader owns the request, use the [database builders](/docs/db/database) directly for a one-off read. Register a named query when several callers share validation or access rules, or when a client needs to subscribe to changes.
+
+SQLite and PostgreSQL use `execution: 'transaction'` by default. Keep it when the handler awaits a result before choosing the next operation, uses an extension or needs to validate output before commit.
+
+For a fixed set of functions that return one builder or [ordered batch](/docs/db/database#read-a-page-and-a-count-together) synchronously, use statement mode. The local adapter can send the complete operation to storage at once.
+
+```ts filename="db/server.ts"
+import { postgres } from '@hulla/db-postgres'
+import { schema } from './schema'
+import { list, create } from './tasks'
+
+export const db = postgres({
+  schema,
+  functions: { list, create },
+  execution: 'statement',
+})
+```
+
+Input validation still runs before dispatch. Return the builder directly without making the handler `async`. [Cloudflare D1](/docs/db/d1#bind-named-queries-and-mutations) uses this model for all named operations.
+
+### Add shared authorization with an extension
+
+If several queries require a signed-in user, use `schema.query.extend` to share the check. Once you [configure authentication](/docs/db/authentication) to return an identity with a string `id`, this extension makes the verified ID available as `ctx.user.id`.
+
+```ts filename="db/guards.ts" {3}
 import { schema } from './schema'
 
 export const authenticatedQuery = schema.query.extend(({ identity }) => {
@@ -89,8 +122,7 @@ export const authenticatedQuery = schema.query.extend(({ identity }) => {
 })
 ```
 
-The derived constructor keeps the declaration syntax. For a table with an
-`owner` field, scope the read to the verified user:
+Use `authenticatedQuery` like `schema.query`. For a table with an `owner` field, filter by the verified ID so each user sees only their own tasks.
 
 ```ts filename="db/private-tasks.ts"
 import { authenticatedQuery } from './guards'
@@ -100,21 +132,21 @@ export const list = authenticatedQuery((ctx) =>
 )
 ```
 
-Extensions run in declaration order. Each stage validates its input before running its handler, and returned properties become part of `ctx`.
-
-Keep these names distinct:
+Extensions run in declaration order. Each stage validates its input before running its handler and adds the properties it returns to `ctx`. When combining extensions, choose unique names for context properties and input fields.
 
 - Context properties cannot duplicate earlier properties or use reserved names.
 - Parsed input keys cannot repeat across extensions or the final declaration, even when their values match.
 
-An extension's `input` schema validates fields from the same second argument the final handler receives. There is no separate `locals` object. Set limits and output validation on the final declaration.
+Each extension’s `input` schema validates fields from the same input object the final handler receives as its second argument. There is no separate `locals` object. Set limits and output validation on the final declaration.
 
 ## Validate or transform the result
 
-An optional output schema checks the handler result before it leaves the
-transaction. An explicit schema transform can change the returned representation:
+Add an `output` schema to check the handler’s result before the transaction commits. You can also transform the value the caller receives without changing the stored row.
 
 ```ts filename="db/tasks.ts"
+import { z } from 'zod'
+import { schema } from './schema'
+
 export const createTitle = schema.mutation({
   input: z.object({ title: z.string().min(1) }),
   output: z.string().transform((title) => title.toUpperCase()),
@@ -122,13 +154,11 @@ export const createTitle = schema.mutation({
 })
 ```
 
-The stored title keeps its original case; the caller receives the transformed
-string. Output validation failure rolls back the mutation. There is no implicit
-coercion added around your validator.
+For example, creating a task titled `Buy milk` stores `Buy milk` and returns `BUY MILK`. Only the transformations you specify apply. If output validation fails, the mutation rolls back.
 
-## Share ordinary database helpers
+## Share database helpers
 
-If server routes and declarations need the same read, extract the database work:
+To share a read between a server route and a query, write a helper that accepts a `ReadDatabase`.
 
 ```ts filename="db/task-data.ts"
 import type { ReadDatabase } from '@hulla/db'
@@ -142,10 +172,7 @@ Use `readTasks(ctx.db)` in a declaration and `readTasks(db)` in application serv
 code. Use `WriteDatabase` for a helper that also writes. Exporting a helper does
 not expose it as an endpoint.
 
-Email, payments, filesystem access and framework APIs belong in ordinary server
-routes/actions/jobs. Handlers can bundle compatible computation and validation
-libraries, but cannot use arbitrary Node/Bun modules or external I/O. Generation
-diagnoses unsupported imports; the service enforces the execution boundary too.
+Run code that sends email, takes a payment or reads a file in a server route or background job. Database functions can use compatible validation and computation libraries. They can’t make external requests or load arbitrary Node.js or Bun modules. The generator reports unsupported imports and the service also checks them at runtime.
 
 Next, [observe results in the browser](/docs/db/live-queries), connect a
 [framework binding](/docs/db/framework-bindings), or use the

@@ -1,0 +1,193 @@
+---
+import RadioGroupLegend from '@/components/radio/radio-group-legend.astro'
+import FieldContent from '@/components/field/field-content.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import RadioGroup from '@/components/radio/radio-group.astro'
+import Radio from '@/components/radio/radio.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const plans = [
+  {
+    checked: false,
+    description: 'For personal projects and early prototypes.',
+    id: 'plan-starter',
+    label: 'Starter',
+    value: 'starter',
+  },
+  {
+    checked: true,
+    description: 'Shared tools for a growing product team.',
+    id: 'plan-studio',
+    label: 'Studio',
+    value: 'studio',
+  },
+  {
+    checked: false,
+    description: 'Advanced controls for larger organizations.',
+    id: 'plan-company',
+    label: 'Company',
+    value: 'company',
+  },
+] as const
+---
+
+<ComponentPreview
+  component="Radio + RadioGroup"
+  hint="Arrow keys · quick selection reveal"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-3">
+    <RadioGroup>
+      <RadioGroupLegend>Choose a workspace plan</RadioGroupLegend>
+      {plans.map(({ checked, description, id, label, value }) => (
+        <Field orientation="horizontal">
+          <Radio
+            id={id}
+            name="workspace-plan"
+            value={value}
+            aria-describedby={`${id}-description`}
+            checked={checked}
+          />
+          <FieldContent>
+            <FieldLabel for={id}>{label}</FieldLabel>
+            <FieldDescription id={`${id}-description`}>
+              {description}
+            </FieldDescription>
+          </FieldContent>
+        </Field>
+      ))}
+    </RadioGroup>
+    <div
+      class="mt-2 grid grid-cols-2 gap-3 border-t border-border pt-5 max-[480px]:grid-cols-1"
+      aria-label="Radio states">
+      <Field orientation="horizontal">
+        <Radio id="radio-unchecked" name="radio-state-unchecked" />
+        <FieldLabel for="radio-unchecked">Unchecked</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Radio id="radio-checked" name="radio-state-checked" checked />
+        <FieldLabel for="radio-checked">Checked</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Radio id="radio-disabled" name="radio-state-disabled" disabled />
+        <FieldLabel for="radio-disabled">Disabled</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Radio
+          id="radio-disabled-checked"
+          name="radio-disabled-checked"
+          checked
+          disabled
+        />
+        <FieldLabel for="radio-disabled-checked">Checked · disabled</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Radio
+          id="radio-invalid"
+          name="radio-state-invalid"
+          aria-invalid="true"
+        />
+        <FieldLabel for="radio-invalid">Invalid</FieldLabel>
+      </Field>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Selection</span>
+        <select aria-label="Radio selection state" data-radio-checked>
+          <option value="true" selected>
+            Checked
+          </option>
+          <option value="false">Unchecked</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Availability</span>
+        <select aria-label="Radio availability" data-radio-disabled>
+          <option value="false" selected>
+            Enabled
+          </option>
+          <option value="true">Disabled</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      <Field class="w-full max-w-sm" orientation="horizontal">
+        <Radio
+          id="playground-radio"
+          name="playground-plan"
+          value="studio"
+          aria-describedby="playground-radio-help"
+          checked
+          data-playground-radio
+        />
+        <FieldContent>
+          <FieldLabel for="playground-radio">Studio plan</FieldLabel>
+          <FieldDescription id="playground-radio-help">
+            Shared tools for a growing product team.
+          </FieldDescription>
+        </FieldContent>
+      </Field>
+    </div>
+
+    <code class="prop-readout" data-radio-readout aria-live="polite">
+      &lt;Radio name="plan" value="studio" defaultChecked aria-label="Studio
+      plan" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncRadioPlayground = (preview: HTMLElement) => {
+    const radio = preview.querySelector<HTMLInputElement>(
+      '[data-playground-radio]'
+    )
+    const checkedSelect = preview.querySelector<HTMLSelectElement>(
+      '[data-radio-checked]'
+    )
+    const disabledSelect = preview.querySelector<HTMLSelectElement>(
+      '[data-radio-disabled]'
+    )
+    if (!radio || !checkedSelect || !disabledSelect) return
+
+    radio.checked = checkedSelect.value === 'true'
+    radio.disabled = disabledSelect.value === 'true'
+
+    const readout = preview.querySelector<HTMLElement>('[data-radio-readout]')
+    if (readout) {
+      const props = [
+        'name="plan"',
+        'value="studio"',
+        radio.checked ? 'defaultChecked' : '',
+        radio.disabled ? 'disabled' : '',
+        'aria-label="Studio plan"',
+      ].filter(Boolean)
+      readout.textContent = `<Radio ${props.join(' ')} />`
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLElement
+    const preview = target.closest<HTMLElement>(
+      '[data-preview-component="radio-radiogroup-preview"]'
+    )
+    if (!preview) return
+
+    if (target.matches('[data-playground-radio]')) {
+      const checkedSelect = preview.querySelector<HTMLSelectElement>(
+        '[data-radio-checked]'
+      )
+      if (checkedSelect && target instanceof HTMLInputElement) {
+        checkedSelect.value = String(target.checked)
+      }
+    }
+
+    syncRadioPlayground(preview)
+  })
+</script>

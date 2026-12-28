@@ -1,0 +1,35 @@
+---
+import type { ReferenceKind, SymbolEntry } from '@/lib/reference'
+import type { ReferenceField } from '@/lib/reference-types'
+import ReferenceType from './ReferenceType.astro'
+import DocsInlineText from './DocsInlineText.astro'
+type Props = {
+  kind: ReferenceKind
+  entry: SymbolEntry
+  fields: ReferenceField[]
+}
+const { kind, entry, fields } = Astro.props
+---
+
+<dl class="ref-fields">
+  {fields.map((f) => (
+    <div>
+      <dt>
+        <code>
+          {f.rest ? '...' : ''}
+          {f.name}
+        </code>
+        {f.optional && <small>optional</small>}
+        {f.readonly && <small>readonly</small>}
+      </dt>
+      <dd>
+        <ReferenceType {kind} {entry} value={f.type} />
+        {f.doc && (
+          <p>
+            <DocsInlineText text={f.doc.replace(/^-\s*/, '')} />
+          </p>
+        )}
+      </dd>
+    </div>
+  ))}
+</dl>

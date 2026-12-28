@@ -3,29 +3,24 @@ import { cn as mergeClasses } from 'cn'
 
 const { cn, vn } = style({ composer: mergeClasses })
 
-const $tone = vn({
-  accent: 'text-primary-text',
-  muted: 'text-muted-foreground',
+const spacing = vn({
+  compact: 'px-4',
+  roomy: 'px-6',
 })
-const $space = vn({ compact: ['px-2', 'px-4'] })
+
+const variant = spacing('roomy')
+const override = 'px-4' // edit me
 
 export const compose = (extra = '') =>
-  cn('py-2', $tone('accent'), $space('compact'), extra)
+  cn('py-3 font-medium', variant, extra)
 
 export const preview = {
-  notice: compose(),
-  activity: compose('font-semibold'),
-  cell: compose('px-6'),
-}
-
-export const trace = {
-  variant: $space('compact'),
-  override: compose('px-6'),
+  variant, override,
+  classes: compose(override),
 }`
 
 export type StyleOutput = {
-  preview: Record<'notice' | 'activity' | 'cell', string>
-  trace: Record<string, string>
+  preview: Record<'variant' | 'override' | 'classes', string>
   elapsed?: number
   characters?: number
 }

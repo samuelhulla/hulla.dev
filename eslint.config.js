@@ -9,6 +9,7 @@ export default tseslint.config(
   {
     ignores: [
       '.astro/**',
+      'catalog/**',
       '.hulla/.cache/**',
       'dist/**',
       'node_modules/**',
@@ -28,6 +29,8 @@ export default tseslint.config(
   },
   {
     files: [
+      'src/components/badge/**/*.tsx',
+      'src/components/card/**/*.tsx',
       'src/components/button/**/*.tsx',
       'src/components/code/**/*.tsx',
       'src/components/command/**/*.tsx',

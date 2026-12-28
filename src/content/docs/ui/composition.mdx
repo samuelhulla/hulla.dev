@@ -1,15 +1,23 @@
 ---
 title: Composition and themes
-description: 'Put component parts together and customize them with shared themes.'
+description: 'Use layout to position components, variants to change their emphasis and theme tokens to give the whole app a consistent appearance.'
 ---
 
-Start with the screen you need, then choose the component parts that handle its interactions. The reading counter uses `CardHeader`, `CardContent`, and `Button`. You can reuse the same parts in a different layout, apply your theme, and edit the installed source when you need a new shared variant.
+import Illustration from '@/components/docs/Illustration.astro'
+
+Start with the scope of the change. To add space between two buttons, adjust their parent. To give every secondary button a border, edit the variant. To change the accent color across the app, update the theme.
 
 The web examples build on the [reading counter](/guides/ui/quick-start). For native style props and app-wide appearance, follow [React Native components](/docs/ui/native).
 
-## 1. Change the layout around the control
+<span
+  id="1-change-the-layout-around-the-control"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-To put the counter beside another card on wide screens, change the wrapper rather than the Card internals:
+## Arrange components with layout utilities
+
+To show the counter and a reading goal side by side, wrap the cards in a grid. Keep the existing counter content inside the first card.
 
 ```astro
 <div class="grid gap-6 md:grid-cols-2">
@@ -18,11 +26,17 @@ To put the counter beside another card on wide screens, change the wrapper rathe
 </div>
 ```
 
-This snippet shows placement only; keep the counter's existing card content. The cards retain the same padding, border, and typography in both columns.
+The cards stack on narrow screens and share a row from the `md` breakpoint up. Both keep their original padding, border and typography.
 
-## 2. Choose a variant before adding CSS
+<span
+  id="2-choose-a-variant-before-adding-css"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Use the Button API for visual emphasis:
+## Choose a variant before adding CSS
+
+Give the main action the default Button style. Use `outline` for a secondary action and `danger` for a destructive one. While a save is in progress, `disabled` prevents a second submission.
 
 ```astro
 <Button>Save</Button>
@@ -35,23 +49,38 @@ The component supplies hover, active, disabled, and keyboard-focus states for ea
 
 For your own component recipes, [`@hulla/style` variants](/docs/style/variants) keep allowed prop values and class maps together.
 
-## 3. Keep the theme in one place
+<span
+  id="3-keep-the-theme-in-one-place"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-The optional [typography stylesheet](/docs/ui/components#keep-body-copy-consistent) styles native Markdown and HTML inside a `prose` region. hulla.dev uses that same stylesheet; there are no separate paragraph or list components.
+## Keep the theme in one place
 
-The CLI installs a global stylesheet and a shared [`style.ts` helper](/guides/style/quick-start). Import the stylesheet through your app's shared layout or entrypoint. Change shared tokens there when you want the whole application to change.
+The CLI installs a global stylesheet and a shared [`style.ts` helper](/guides/style/quick-start). Import the stylesheet once in your app’s layout or entry point. Change the primary color token there to update every control that uses it.
 
-| Change                             | Where it belongs              |
-| ---------------------------------- | ----------------------------- |
-| Two-column page, width, gaps       | Page wrapper.                 |
-| Button emphasis or size            | Component props.              |
-| Brand color, font, radius          | Shared theme tokens.          |
-| A new behavior used across the app | A shared component or helper. |
+<Illustration
+  kind="theming"
+  title="Change one button or both"
+  summary="A wrapper places buttons side by side or in a column. The variant prop changes one button. A shared primary color reaches every primary button in scope."
+/>
 
-Keep component source, support files, and theme styles from one registry revision. Refresh them together through the [CLI UI workflow](/docs/cli/ui) so every component can resolve its helpers and tokens.
+You can also scope styles to part of a page. For long-form content, [install `typography`](/docs/ui/components/typography) and wrap the rendered Markdown in an element with `class="prose"`.
 
-## 4. Verify the states you changed
+Keep component source, support files and theme styles on the same registry revision. [Refresh them together](/docs/cli/ui) so each component can resolve its helpers and tokens.
 
-Open the reading counter in both color themes. Tab through the controls, activate them with Enter and Space, and check the disabled state if you add one. At a narrow viewport, the buttons should wrap without horizontal scrolling.
+<span
+  id="4-verify-the-states-you-changed"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Find the primitive with the interaction you need, then shape its presentation around your screen. [Component guide](/docs/ui/components)
+## Verify the states you changed
+
+If a change affects how a control behaves throughout the app, put that behavior in the shared component or a helper.
+
+Open the reading counter in both color themes. Tab through the controls and activate each button with Enter and Space. If you add a disabled button, check that Tab skips it and clicks have no effect. On narrow screens the buttons should wrap without horizontal scrolling.
+
+### Keep focus visible when controls disappear
+
+When a button removes its own row, the browser can lose track of where the keyboard user was. Move focus to the next row’s action, or to a useful fallback after the last row. The [reading queue guide](/guides/ui/reading-queue) shows how to choose a focus target from the remaining rows.

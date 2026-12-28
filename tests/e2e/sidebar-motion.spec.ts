@@ -29,8 +29,8 @@ test('sidebar navigation restores open branches without replaying disclosure mot
     page.evaluate(() =>
       Number(document.documentElement.dataset.sidebarTransitions ?? 0)
     )
-  const section = page
-    .locator('[data-docs-sidebar-group="section:server"]')
+  const application = page
+    .locator('[data-docs-sidebar-group="/docs/api/application"]')
     .filter({ visible: true })
   const adapters = page
     .locator('[data-docs-sidebar-group="/docs/api/servers"]')
@@ -38,14 +38,14 @@ test('sidebar navigation restores open branches without replaying disclosure mot
 
   await page.goto('/docs/api')
   expect(await transitionCount()).toBe(0)
-  await section.locator(':scope > summary').click()
+  await application.locator(':scope > summary').click()
   await adapters.locator(':scope > summary').click()
   await expect(adapters).toHaveJSProperty('open', true)
   expect(await transitionCount()).toBeGreaterThan(0)
 
   await adapters.getByRole('link', { name: 'Express', exact: true }).click()
   await expect(page).toHaveURL(/\/docs\/api\/servers\/express$/)
-  await expect(section).toHaveJSProperty('open', true)
+  await expect(application).toHaveJSProperty('open', true)
   await expect(adapters).toHaveJSProperty('open', true)
   expect(await transitionCount()).toBe(0)
 

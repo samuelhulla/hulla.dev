@@ -1,0 +1,77 @@
+---
+title: 'Number field'
+description: 'A number field lets people enter an exact number or adjust it one step at a time.'
+---
+
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use `NumberField` in React Native when people need an exact quantity. They can type the number or adjust it one step at a time. A [Slider](/docs/ui/components/slider) works well for exploring a range.
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Set the increment
+
+Use whole steps for repetitions and set `step={2.5}` for weights that change in 2.5 kg increments. Increasing a weight of 60 kg by one step gives 62.5 kg.
+
+<NativeExample name="NumberField" />
+
+### Validate minimum and maximum values
+
+Set `min` and `max` to the allowed range. Keep the saved number separate from the text being edited so someone can clear the field before typing a replacement. For a controlled field, pass the next number from `onValueChange` back into `value`.
+
+## Installation and source files
+
+<ComponentFiles
+  nativeExtras="field typography"
+  family="number-field"
+  extras=""
+/>
+
+### React Native example
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {34}
+import { useState } from 'react'
+import { View } from 'react-native'
+import { NumberField } from '@/components/ui/number-field'
+import { Field, FieldLabel, FieldDescription } from '@/components/ui/field'
+import { Text } from '@/components/ui/typography'
+export default function NumberFieldExample() {
+  const [reps, setReps] = useState(8)
+  return (
+    <View style={{ gap: 16 }}>
+      <Field>
+        <FieldLabel>Repetitions</FieldLabel>
+        <NumberField
+          label="Repetitions"
+          min={1}
+          max={30}
+          value={reps}
+          onValueChange={setReps}
+        />
+        <FieldDescription>
+          Choose 1–30 reps. Invalid drafts reset when editing ends.
+        </FieldDescription>
+      </Field>
+      <Text accessibilityLiveRegion="polite">Target: {reps} reps</Text>
+      <Field>
+        <FieldLabel>Weight (kg)</FieldLabel>
+        <NumberField
+          label="Weight"
+          min={0}
+          max={500}
+          step={2.5}
+          defaultValue={60}
+        />
+      </Field>
+      <NumberField label="Locked repetitions" disabled defaultValue={10} />
+      <Text testID="native-description" variant="caption" tone="muted">
+        Native text entry and 48-unit decrement/increment controls, with
+        explicit bounds and disabled state.
+      </Text>
+    </View>
+  )
+}
+```

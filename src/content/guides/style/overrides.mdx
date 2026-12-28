@@ -1,0 +1,80 @@
+---
+title: 'Let a caller change one spacing rule'
+description: 'Tailwind utilities can conflict when a caller adds a class that changes a component’s default spacing. This guide configures @hulla/style to resolve those conflicts.'
+tutorial:
+  outcome: 'A ticket style with predictable caller overrides and a regression check.'
+  prerequisites:
+    - title: 'The Bun project from the style quick start.'
+      href: /guides/style/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
+
+A day ticket usually has `px-6` padding and switches to `sm:px-8` on wider screens. For a narrow receipt roll, a caller wants to pass `px-2` and keep the wider layout intact.
+
+Configure `@hulla/style` to merge the defaults and the caller’s classes with `tailwind-merge`. It can recognize that `px-2` replaces `px-6` while `sm:px-8` applies at a different breakpoint.
+
+<PackageDemoFrame kind="style" compact class="my-7" />
+
+## 1. Reproduce a class conflict
+
+Start with the default `cn` function in `ticket.ts` and inspect the class list before adding a composer.
+
+```ts filename="ticket.ts"
+import { style } from '@hulla/style'
+import { strict as assert } from 'node:assert'
+
+const plain = style()
+console.log(plain.cn('px-6 sm:px-8', 'px-2'))
+```
+
+Run `bun ticket.ts`. Both `px-6` and `px-2` survive. They’re different strings, and the order of tokens in a class attribute doesn’t settle CSS precedence.
+
+## 2. Merge after adding the caller’s classes
+
+Install `tailwind-merge` alongside `@hulla/style`.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add tailwind-merge',
+    npm: 'npm install tailwind-merge',
+    pnpm: 'pnpm add tailwind-merge',
+    yarn: 'yarn add tailwind-merge',
+  }}
+/>
+
+```ts filename="ticket.ts" {9,10}
+import { twMerge } from 'tailwind-merge'
+
+const { cn, vn } = style({ composer: twMerge })
+const spacing = vn({
+  day: 'px-6 sm:px-8',
+  weekend: 'px-4 sm:px-6',
+})
+
+function ticket(pass: typeof spacing.infer, extra?: string) {
+  return cn('rounded', spacing(pass), 'hover:underline', extra)
+}
+```
+
+The caller’s class has to reach the same `cn` call as the defaults. Merging inside `spacing` and concatenating `extra` later would leave the conflict intact.
+
+## 3. Test the narrow and wide layouts separately
+
+Check the class list for a base override, a breakpoint override and a weekend ticket with no overrides.
+
+```ts filename="ticket.ts"
+const small = ticket('day', 'px-2')
+console.log(small)
+assert.equal(small, 'rounded sm:px-8 hover:underline px-2')
+assert.equal(ticket('day', 'sm:px-2'), 'rounded px-6 hover:underline sm:px-2')
+assert.equal(ticket('weekend'), 'rounded px-4 sm:px-6 hover:underline')
+```
+
+Run `bun ticket.ts` again. The second log should contain `px-2` and `sm:px-8` alongside the original rounding and hover styles. The assertions pass silently.
+
+## 4. Prevent overrides for required styles
+
+Try moving `extra` before `spacing(pass)` and run the checks. The defaults now win, so the first assertion fails. That order is useful when the component must reserve space. Move `extra` back to the end to let the caller control spacing again.

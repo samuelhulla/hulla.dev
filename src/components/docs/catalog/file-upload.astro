@@ -1,0 +1,144 @@
+---
+import FieldStatus from '@/components/field/field-status.astro'
+import FileDropzoneDescription from '@/components/file-upload/file-dropzone-description.astro'
+import FileDropzoneTitle from '@/components/file-upload/file-dropzone-title.astro'
+import FileDropzoneIcon from '@/components/file-upload/file-dropzone-icon.astro'
+import { Upload, Paperclip } from '@lucide/astro'
+import Button from '@/components/button/button.astro'
+import Field from '@/components/field/field.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldError from '@/components/field/field-error.astro'
+import FileUpload from '@/components/file-upload/file-upload.astro'
+import FileDropzone from '@/components/file-upload/file-dropzone.astro'
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  requirePropsView={true}
+  component="FileUpload"
+  hint="Picker · drop">
+  <div slot="variants" class="grid gap-8">
+    <form data-file-demo class="grid gap-4">
+      <Field>
+        <FieldLabel id="upload-label" for="upload-assets">
+          Project assets
+        </FieldLabel>
+        <FileDropzone>
+          <FileDropzoneIcon aria-hidden="true">
+            <Upload />
+          </FileDropzoneIcon>
+          <FileDropzoneTitle>Drop your files here</FileDropzoneTitle>
+          <FileDropzoneDescription>
+            or click to browse your device
+          </FileDropzoneDescription>
+          <FileUpload
+            id="upload-assets"
+            name="assets"
+            accept="image/*,.pdf"
+            multiple
+            aria-labelledby="upload-label"
+            aria-describedby="upload-description"
+          />
+        </FileDropzone>
+        <FieldDescription id="upload-description">
+          Images and PDFs. Files stay on your device in this demo.
+        </FieldDescription>
+      </Field>
+      <FieldStatus data-upload-files for="upload-assets" aria-live="polite">
+        <Paperclip aria-hidden="true" /> No files selected
+      </FieldStatus>
+      <Button
+        type="reset"
+        variant="outline"
+        size="sm"
+        class="justify-self-start">
+        Clear selection
+      </Button>
+    </form>
+    <Field>
+      <FieldLabel for="upload-compact">Attach a document</FieldLabel>
+      <FileUpload id="upload-compact" name="document" accept=".pdf" />
+      <FieldDescription>
+        Compact native control for everyday forms.
+      </FieldDescription>
+    </Field>
+    <Field>
+      <FieldLabel for="upload-disabled">Attachments locked</FieldLabel>
+      <FileUpload id="upload-disabled" disabled />
+    </Field>
+    <Field>
+      <FieldLabel for="upload-invalid">Replace attachment</FieldLabel>
+      <FileUpload
+        id="upload-invalid"
+        aria-invalid="true"
+        aria-describedby="upload-error"
+      />
+      <FieldError id="upload-error">
+        This document could not be read. Choose another file.
+      </FieldError>
+    </Field>
+  </div>
+
+  <div slot="props" class="prop-playground" data-upload-props>
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Accept</span>
+        <select data-upload-accept>
+          <option value="">Any file</option>
+          <option value="image/*">Images</option>
+          <option value=".pdf">PDF</option>
+        </select>
+      </label>
+      <label class="prop-control">
+        <span class="label">Multiple</span>
+        <input type="checkbox" data-upload-multiple />
+      </label>
+      <label class="prop-control">
+        <span class="label">Disabled</span>
+        <input type="checkbox" data-upload-disabled />
+      </label>
+    </div>
+    <div class="playground-stage">
+      <FileUpload aria-label="File upload playground" data-upload-control />
+    </div>
+  </div>
+</ComponentPreview>
+
+<script>
+  document
+    .querySelectorAll<HTMLFormElement>('[data-file-demo]')
+    .forEach((form) => {
+      const input = form.querySelector<HTMLInputElement>('input[type=file]')!
+      const output = form.querySelector<HTMLOutputElement>(
+        '[data-upload-files]'
+      )!
+      const update = () => {
+        output.textContent =
+          Array.from(input.files ?? [])
+            .map((file) => file.name)
+            .join(', ') || 'No files selected'
+      }
+      input.addEventListener('change', update)
+      form.addEventListener('reset', () => setTimeout(update, 0))
+    })
+
+  document
+    .querySelectorAll<HTMLElement>('[data-upload-props]')
+    .forEach((root) => {
+      const control = root.querySelector<HTMLInputElement>(
+        '[data-upload-control]'
+      )!
+      root.addEventListener('change', () => {
+        control.accept = root.querySelector<HTMLSelectElement>(
+          '[data-upload-accept]'
+        )!.value
+        control.multiple = root.querySelector<HTMLInputElement>(
+          '[data-upload-multiple]'
+        )!.checked
+        control.disabled = root.querySelector<HTMLInputElement>(
+          '[data-upload-disabled]'
+        )!.checked
+      })
+    })
+</script>

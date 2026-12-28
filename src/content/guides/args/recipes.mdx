@@ -1,20 +1,20 @@
 ---
 title: 'Build a notes CLI'
-description: 'Save notes to a JSON file and read them back.'
+description: 'Build a command-line notes app with @hulla/args. Give each subcommand its own arguments and save notes between runs.'
 tutorial:
   outcome: A notes command that saves JSON to disk and lists it on the next run.
   prerequisites:
-    - title: Bun and a project with @hulla/args and Zod 3 installed.
+    - title: Bun and a project with @hulla/args and Zod 4 installed.
       href: /guides/args/quick-start
 ---
 
-Build a notes CLI with two commands: `notes add` saves a title and priority to a JSON file, and `notes list` prints the saved notes. Run it again to check that your notes are still there.
+Use a [subcommand](/docs/args/commands) when an action needs its own set of arguments. In this app, `add` requires a title and accepts an optional priority, while `list` takes no arguments. Both use the same `notes.json` file so you can read saved notes after the program exits.
 
 ## 1. Declare the commands
 
-Create `src/cli.ts` with two commands. Keep case-sensitive parsing so titles and equals-form option values retain their casing:
+Create `src/cli.ts`, replacing the greeting example if you are reusing that project. Keep case-sensitive parsing to preserve the casing of titles and option values passed with `=`.
 
-```ts filename="src/cli.ts"
+```ts filename="src/cli.ts" {9,17}
 import { command, flag, option, parser, positional } from '@hulla/args'
 import { z } from 'zod'
 import { readNotes, saveNote } from './notes'
@@ -36,13 +36,13 @@ const cli = parser({
 })
 ```
 
-A supplied priority must match the enum. An omitted option skips its schema, so you'll provide the default in the command handler. The positional schema checks a supplied title; it can't make an absent title appear.
+The schemas check values the user supplies. The title must contain at least one non-space character and the priority must be `low`, `normal`, or `high`. When an argument is absent, its schema doesn’t run. The handler will reject a missing title and default an omitted priority to `normal`.
 
-## 2. Add a small store
+## 2. Store notes in a file
 
-Create `src/notes.ts`. Bun resolves `notes.json` from the working directory. Both commands will use this same file:
+Create `src/notes.ts`. Bun resolves `notes.json` relative to the working directory.
 
-```ts filename="src/notes.ts"
+```ts filename="src/notes.ts" {11}
 import { z } from 'zod'
 
 const note = z.object({
@@ -66,13 +66,13 @@ export async function saveNote(value: Note): Promise<void> {
 No file means an empty list. An invalid existing file throws instead of being silently replaced. Run the commands from one directory so they find the same store.
 
 > [!NOTE] This is a single-user demo
-> Each write reads and replaces the JSON file. Concurrent writers can lose updates. Use a database when several processes need to write; the parser doesn't manage storage or locking.
+> Each write reads and replaces the JSON file. Concurrent writers can lose updates. Use a database when several processes need to write because the parser doesn’t manage storage or locking.
 
-## 3. Route the parsed result
+## 3. Dispatch the selected command
 
-Append this to `src/cli.ts`. Check [`detected`](/docs/args/arguments) before using a command or required positional value:
+Append the handler to `src/cli.ts`. Check [`detected`](/docs/args/arguments) to distinguish an omitted option from `--priority` supplied without a value. Only the omitted option should get the default.
 
-```ts filename="src/cli.ts"
+```ts filename="src/cli.ts" {2}
 async function main() {
   const result = cli.parse(process.argv.slice(2))
   const add = result.commands.add
@@ -80,7 +80,11 @@ async function main() {
   if (add.detected) {
     if (!add.arguments.title.detected) throw new Error('A title is required')
     const title = add.arguments.title.value!
-    const priority = add.arguments.priority.value ?? 'normal'
+    const option = add.arguments.priority
+    if (option.detected && option.value === undefined) {
+      throw new Error('Supply low, normal or high after --priority')
+    }
+    const priority = option.value ?? 'normal'
     await saveNote({ title, priority })
     if (!add.arguments.quiet.value) console.log(`Saved: ${title}`)
   } else if (result.commands.list.detected) {
@@ -95,11 +99,11 @@ async function main() {
 }
 ```
 
-The quiet flag affects output, not whether a note is saved. A parser result doesn't run a handler for you; this branch is the routing logic.
+The handler waits for `saveNote()` before checking `quiet`, so `-q` suppresses only the confirmation.
 
 ## 4. Report failures once
 
-Append the entrypoint to the same file:
+Append the entrypoint to the same file. Catch errors here so a failure in either the parser or the store produces one message.
 
 ```ts filename="src/cli.ts"
 try {
@@ -110,11 +114,11 @@ try {
 }
 ```
 
-Parser errors, invalid JSON, and a missing title all reach this boundary. Use [`ParserError`](/docs/args/validation) if you want distinct formatting for parser failures. Setting `exitCode` lets pending work finish before the process exits.
+This command prints a message for invalid arguments, malformed JSON or a missing title. Check for [`ParserError`](/docs/args/validation) if argument errors need their own format. Setting `exitCode` lets pending work finish before the process exits.
 
-## 5. Try the full loop
+## 5. Add and list notes
 
-From the project root, run:
+Run both commands from the project root.
 
 ```sh
 bun src/cli.ts add 'Read docs'
@@ -128,8 +132,21 @@ bun src/cli.ts list
 # [high] Build demo
 ```
 
-Open `notes.json` and confirm both entries exist. Run `list` again in a new terminal from the same directory; both should still be there.
+Open `notes.json` and confirm both entries exist. Run `list` again in a new terminal from the same directory. Both notes should still be there.
 
 Then try `bun src/cli.ts add` and `bun src/cli.ts add 'Read docs' --priority urgent`. Each should report an error, exit with status `1`, and leave the saved notes unchanged.
 
-Try adding a `done` command next. Decide what identifies a note before writing the handler, then use [nested commands](/docs/args/commands) or the [reference](/docs/args/reference) when you need more parser options.
+## 6. Verify that invalid input leaves the file unchanged
+
+An explicitly empty `--priority=` should fail before the handler writes anything. In the same directory, use a POSIX shell to compare the file checksum before and after the command.
+
+```sh
+before=$(cksum notes.json)
+bun src/cli.ts add 'Send invoice' --priority=
+echo $?
+test "$before" = "$(cksum notes.json)" && echo 'Notes unchanged'
+```
+
+The second command should fail with status `1`. The checksum should still match. If it changed, check whether you applied `'normal'` to an explicitly empty value. The [label printer](/guides/args/labels) handles the same problem when a default comes from the environment.
+
+If two processes need to edit notes at once, [move the store to SQLite](/docs/db/sqlite) and keep the parser. For a smaller exercise, try adding a `done` command. Decide what identifies a note before writing the handler, then use [nested commands](/docs/args/commands) or the [reference](/docs/args/reference) when you need more parser options.

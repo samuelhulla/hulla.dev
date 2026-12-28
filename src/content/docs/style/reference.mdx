@@ -1,9 +1,11 @@
 ---
-title: API reference
-description: Look up supported class inputs, variant types, defaults, and customization signatures in @hulla/style.
+title: 'Serialization and composition'
+description: 'Serialization converts each input to a style value. Composition combines those values into the output of cn.'
 ---
 
-Look up the inputs accepted by `cn()`, the types inferred by `vn()`, and the options for `style()`. For a worked example, follow [Style a button](/guides/style/quick-start).
+Use `style()` with its defaults to turn strings, arrays and conditional objects into a single class string. To customize how each argument becomes a string, supply a `serializer`. To change how those strings combine, supply a `composer`.
+
+For example, `cn('tag', { active: true }, 'tag')` passes `'tag'`, `'active'` and `'tag'` to the composer in that order. The default composer drops the duplicate and returns `'tag active'`.
 
 ## Create the helpers
 
@@ -13,11 +15,11 @@ import { style } from '@hulla/style'
 const { cn, vn } = style()
 ```
 
-With the class-string configuration, both properties are optional. `serializer` defaults to `defaultSerializer`; `composer` defaults to `defaultComposer`. The returned `cn` and `vn` share the same configured pipeline. `style()` does not generate CSS or know framework-specific class props.
+`cn()` and `vn()` share the same configuration. Both `serializer` and `composer` are optional for class strings and default to `defaultSerializer` and `defaultComposer`. Your app supplies the CSS and passes the result to the appropriate class prop. See the [generated declarations](/docs/style/exports) for all overloads, including native helpers.
 
-## Pass supported class inputs
+## Supported class inputs
 
-`ClassName` is a non-recursive class input or a conditional object. The source type is `ClassNameNonRecursive | Record<string, ClassNameNonRecursive>`; `ClassNameNonRecursive` is an internal helper, not a public export:
+Use `ClassName` to type a prop that accepts the same inputs as `cn()`. Import the helper types directly from `@hulla/style`.
 
 ```ts
 import type {
@@ -30,9 +32,9 @@ import type {
 } from '@hulla/style'
 ```
 
-`ClassName` accepts strings, `string[]`, numbers, booleans, nullish values, `0n`, and conditional objects. Arrays must contain strings: nested arrays and boolean array members are outside the declared type.
+`ClassName` accepts strings, `string[]`, numbers, booleans, nullish values, `0n` and conditional objects. Arrays can contain only strings. Conditional object values can be any of these inputs except another conditional object.
 
-The default serializer produces these values at runtime:
+The type definition uses `ClassNameNonRecursive | Record<string, ClassNameNonRecursive>`. `ClassNameNonRecursive` is internal. The default serializer also handles some inputs outside the public type at runtime.
 
 | Input                                                | Serialized output                                    |
 | ---------------------------------------------------- | ---------------------------------------------------- |
@@ -46,12 +48,12 @@ The default serializer produces these values at runtime:
 | `1n`                                                 | `''` (bigint values are not serialized)              |
 | `true`                                               | `''`                                                 |
 
-> [!NOTE] Some runtime inputs aren't accepted by TypeScript
-> The serializer handles Set and Map, but the public `ClassName` type doesn't include them. Prefer string arrays and conditional objects in typed code. Non-zero bigints such as `1n` are also excluded; at runtime all bigints serialize to an empty string.
+> [!NOTE] Runtime inputs and TypeScript
+> `ClassName` excludes `Set`, `Map` and nonzero bigints. Prefer string arrays and conditional objects in typed code. All bigints serialize to an empty string.
 
-## Understand `cn` and the defaults
+## How cn combines classes
 
-`cn(...classes)` serializes each argument, then passes the resulting strings to the composer. With the default composer, empty inputs disappear and repeated class names appear only once, in their original order:
+The default composer discards empty strings and keeps the first occurrence of each class name in argument order.
 
 ```ts
 cn('rounded px-2', 'px-2 text-sm') // 'rounded px-2 text-sm'
@@ -59,11 +61,11 @@ cn(42, NaN) // '42'
 cn('px-2', 'px-4') // 'px-2 px-4'
 ```
 
-Exact-token deduplication is not CSS conflict resolution. `defaultComposer` keeps both different spacing classes. Configure a utility-aware composer such as `twMerge` if the later conflicting utility should win; `cn` itself does not interpret CSS.
+`px-2` and `px-4` are distinct class names, so both survive. To give the later utility precedence, [configure a Tailwind-aware composer](/docs/style/custom-merging) such as `twMerge`.
 
 ## Define a variant
 
-`vn(variants)` maps each key to a class string. Its return type, `Variant<V>`, is a callable function with an `.infer` property typed as the keys of your map:
+`vn(variants)` returns a callable `Variant<V>`. Call it with a key to get the corresponding classes. Use `typeof $size.infer` to derive a union of the allowed keys for a prop.
 
 ```ts
 const $size = vn({ compact: 'px-2 text-sm', roomy: ['px-4', 'text-base'] })
@@ -71,15 +73,13 @@ type Size = typeof $size.infer // 'compact' | 'roomy'
 const classes = $size('compact')
 ```
 
-`.infer` exists for TypeScript and is `undefined` at runtime. Call the variant function to get classes.
-
-There is no default selection in `vn()`. Set a default in your component's props when callers can omit the choice. Variant classes use the same serializer and composer as `cn()`.
+`.infer` is `undefined` at runtime. If the choice is optional, set a default in the component’s props.
 
 ## Customize serialization and composition
 
-The exported signatures are `Serializer = (input: ClassName) => string` and `Composer = (...strings: string[]) => string`; both are synchronous. This runnable example imports the default serializer and changes each input to uppercase before a simple joining composer receives it:
+For class strings, the exported signatures are `Serializer = (input: ClassName) => string` and `Composer = (...strings: string[]) => string`. Both hooks run synchronously. Here the serializer uppercases each result from `defaultSerializer`, and the composer joins the nonempty strings.
 
-```ts
+```ts {4,8}
 import { defaultSerializer, style } from '@hulla/style'
 
 const { cn } = style({
@@ -90,23 +90,15 @@ const { cn } = style({
 cn('base', { active: true }) // 'BASE ACTIVE'
 ```
 
-A custom serializer receives **every** `cn` argument, including strings, and runs on variant input too. Return one string per input position.
-
-A custom composer receives those strings in order and decides how to combine them: preserve duplicates, normalize whitespace, or resolve conflicting utilities. Both hooks are synchronous.
+The serializer receives every argument, including strings, and returns one string per input. The composer receives those strings in order and can preserve duplicates, normalize whitespace or resolve conflicting utilities. `vn()` applies both hooks to the selected variant.
 
 `VariantsDefinition` describes a variant map, `Variant<V>` types its callable function and `.infer`, and `StyleConfig` holds the two hooks. See [Custom merging](/docs/style/custom-merging) for a Tailwind example.
 
-The class-string API exports `style(config?: StyleConfig)`, `defaultSerializer(input: ClassName): string`, `defaultComposer(...strings: string[]): string`, and the public types `ClassName`, `Serializer`, `Composer`, `VariantsDefinition`, `StyleConfig`, and `Variant`. The `Variant<V>` shape is `((prop: keyof V) => string) & { infer: keyof V }`.
+### Compose values other than class strings
 
-## Compose values other than class strings
+Supply both `serializer` and `composer` to change the input, intermediate or output type of `cn()` and `vn()`. For example, the following configuration converts numbers to objects and sums their values. For native objects and arrays, use the [React Native adapter](/docs/style/native).
 
-Generic hook types are available from `@hulla/style` 0.5.0. Supply both
-`serializer` and `composer` when changing the pipeline's input, intermediate, or
-output type. The same core pipeline creates `cn` and `vn`; no additional
-configuration property is needed. See [React Native styles](/docs/style/native)
-for a separately installed native configuration.
-
-```ts
+```ts {4,10}
 import { style, type StylePipeline } from '@hulla/style'
 
 const pipeline: StylePipeline<number, { value: number }, number> = {
@@ -119,20 +111,8 @@ const $amount = vn({ small: 2, large: 5 })
 cn($amount('small'), 3) // 5
 ```
 
-In this minimal custom pipeline, the serializer turns each number into an object,
-then the composer sums their values. `StylePipeline<Input, Serialized, Output>`
-requires `Serializer<Input, Serialized>` and `Composer<Serialized, Output>`.
-TypeScript checks that the intermediate types agree and returns
-`StyleHelpers<Input, Output>`. Hook aliases keep their original string-based
-defaults when no type arguments are supplied.
+`StylePipeline<Input, Serialized, Output>` pairs `Serializer<Input, Serialized>` with `Composer<Serialized, Output>`. TypeScript checks that the intermediate types agree. `style()` returns `StyleHelpers<Input, Output>`. Omitting the type arguments on the hook aliases preserves their string defaults.
 
-`VariantsDefinition<Input>` checks the map values, and `Variant<V, Output>`
-retains the map keys in `.infer` while changing the return type. The default
-`Variant<V>` still returns strings. The native configuration uses an identity
-serializer to preserve objects and arrays before its composer receives them.
+`VariantsDefinition<Input>` checks map values. `Variant<V, Output>` keeps the map keys in `.infer` and changes the return type to `Output`. The default `Variant<V>` returns strings.
 
-With an identity serializer and a composer that preserves single values (or drops
-them as `undefined`), the factory retains the composer's per-call signatures via
-`PreservingStyleHelpers<C>`. Each variant key then keeps its selected value's type,
-plus `undefined`. The native preset uses this to share one helper pair across view,
-text, and image recipes without broadening every result to all native style types.
+If the serializer passes inputs through unchanged and the composer preserves single values or returns `undefined`, `PreservingStyleHelpers<C>` retains the composer’s per-call signatures. Each variant key keeps its selected value’s type plus `undefined`. This lets the native preset share helpers across views, text and images while retaining the specific style type for each call.

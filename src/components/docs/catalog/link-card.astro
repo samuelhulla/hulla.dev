@@ -1,0 +1,51 @@
+---
+import { ArrowUpRight } from '@lucide/astro'
+import LinkCard from '@/components/link-card/link-card.astro'
+import LinkCardContent from '@/components/link-card/link-card-content.astro'
+import LinkCardTitle from '@/components/link-card/link-card-title.astro'
+import LinkCardDescription from '@/components/link-card/link-card-description.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="LinkCard"
+  hint="Native anchor · composable children">
+  <nav
+    slot="variants"
+    class="grid gap-2 sm:grid-cols-2"
+    aria-label="Guide links">
+    <LinkCard href="/docs/ui/components/card">
+      <LinkCardContent>
+        <LinkCardTitle>Build your first route</LinkCardTitle>
+        <LinkCardDescription>
+          Contract, handler, and client in one working example.
+        </LinkCardDescription>
+      </LinkCardContent>
+      <ArrowUpRight
+        class="mt-0.5 ml-auto size-4 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
+    </LinkCard>
+    <LinkCard href="#examples" aria-current="page">
+      <LinkCardContent>
+        <LinkCardTitle>Understand the model</LinkCardTitle>
+        <LinkCardDescription>
+          See what belongs in shared, server, and client code.
+        </LinkCardDescription>
+      </LinkCardContent>
+    </LinkCard>
+    <LinkCard href="/layout-feedback" target="_blank" rel="noreferrer">
+      <LinkCardContent>
+        <LinkCardTitle>Open the catalog in a new tab</LinkCardTitle>
+      </LinkCardContent>
+      <ArrowUpRight
+        class="mt-0.5 ml-auto size-4 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
+    </LinkCard>
+    <LinkCard href="/docs/ui/components/card">
+      A link with plain text children
+    </LinkCard>
+  </nav>
+</ComponentPreview>

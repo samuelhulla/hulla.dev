@@ -1,50 +1,25 @@
 ---
-title: '@hulla/args reference'
-description: Look up argument constructors, parsed result fields, parser settings, and error metadata.
+title: 'Parsed values and errors'
+description: 'The parser returns a record for each declared argument. A record describes what the user typed and what the parser made of it.'
 ---
 
-Find argument constructors, parsed result fields, and parser defaults below. For a working command before the details, follow [Build a greeting command](/guides/args/quick-start).
+Read a parsed argument at `result.arguments[name]`. Check `detected` to distinguish an omitted input from a supplied one. Use `raw` in diagnostics and `value` in application code. See the [TypeScript reference](/docs/args/exports) for the return type of each declaration.
 
-## Choose an input constructor
+## Argument constructors
 
-| Constructor                | Config fields                                                                                                                    | Default and result                                                                                                                                                            |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flag(config)`             | `name: string`, optional `description: string`, `schema?: ZodTypeAny`, `long?: string \| string[]`, `short?: string \| string[]` | Defaults to `z.boolean()` and derives long/short forms from `name`. Absent: `value: false`, `detected: false`.                                                                |
-| `option(config)`           | Same named fields as `flag`                                                                                                      | Defaults to `z.string()`. Absent: `value: undefined`, `detected: false`.                                                                                                      |
-| `positional(config)`       | `name: string`, optional `description: string`, `schema?: ZodTypeAny`                                                            | Defaults to `z.string()`; consumes one unclaimed token not beginning with `-`.                                                                                                |
-| `sequence(config)`         | `name: string`, optional `description: string`, required `arguments: Positional[]`                                               | No caller schema; `.value` maps member names to their result records. The sequence is detected only when every member matches.                                                |
-| `infiniteSequence(config)` | `name: string`, optional `description: string`, optional `schema: ZodArray<ZodString>`                                           | Defaults to `z.array(z.string())`; collects remaining unclaimed non-option tokens. With none, `.value` is `[]` and `detected` is false.                                       |
-| `command(config)`          | `name: string`, optional `description: string`, `alias?: string \| string[]`, `arguments?: Argument[]`, `commands?: Command[]`   | Declares a branch under `result.commands[name]`. The typed result has `detected`, `arguments`, and nested `commands`; aliases still use the canonical name as the result key. |
+| Declaration          | How it matches                                | Default behavior                                               |
+| -------------------- | --------------------------------------------- | -------------------------------------------------------------- |
+| `flag()`             | A long or short switch                        | `false` until supplied                                         |
+| `option()`           | A named value                                 | String when supplied, `undefined` when omitted                 |
+| `positional()`       | One unclaimed word                            | A single string when supplied                                  |
+| `sequence()`         | A fixed group of positionals                  | A record keyed by member name when every member matches        |
+| `infiniteSequence()` | Remaining unclaimed words that aren’t options | An array of strings, or `[]` with `detected: false` when empty |
+
+Each constructor accepts a name and optional description. A [command](/docs/args/commands) groups arguments and nested commands. An alias still selects the canonical key in `result.commands`.
 
 All argument constructors accept a Zod `schema` except `sequence`, which uses its members' schemas. `infiniteSequence` accepts an array-of-strings schema. See [Validation](/docs/args/validation) for missing-input behavior.
 
-The package also exports these types:
-
-```ts
-import type {
-  ArgType,
-  PossibleArguments,
-  ArgumentConfig,
-  CommandConfig,
-  Flag,
-  Option,
-  Positional,
-  Sequence,
-  InfiniteSequence,
-  Command,
-  Parser,
-  ArgOutput,
-  ParserResult,
-  ParserSettingsInit,
-  ParserSettings,
-  Code,
-  ParserErrorConstructor,
-} from '@hulla/args'
-```
-
-`ParserResult` contains `argv`, `arguments`, and `commands`. A nested command result contains `detected`, `arguments`, and its own `commands`.
-
-### Named forms and matching
+### Match long and short names
 
 For flags and options, `name: 'output'` accepts `--output` and `-o`. Customize the spellings with:
 
@@ -79,7 +54,9 @@ The top-level `argv` contains that parsed slice. It is lowercased when `caseSens
 
 Omitted options and positionals have `value: undefined`, `raw: undefined`, `index: -1`, and `detected: false`. Their schemas don't run, so a Zod `.default()` won't supply a fallback.
 
-A present option without a following value is different: it remains detected and can use the option token itself as its candidate value. Empty equals-form values skip schema validation. Use `requireEquals` to reject a present option without `=`, and check both `detected` and `value` when input is required.
+### Distinguish empty and missing values
+
+An option can appear on its own. It remains detected and can use the option token itself as its candidate value. Empty equals-form values skip schema validation. Use `requireEquals` to reject a present option without `=`, and check both `detected` and `value` when input is required.
 
 Other constructors have their own empty-input behavior:
 
@@ -104,7 +81,7 @@ Other constructors have their own empty-input behavior:
 | `startIndex`       | `0`      | First argv entry to read.                                                                                                                                                                                    |
 | `stopIndex`        | `null`   | Exclusive end of the argv slice.                                                                                                                                                                             |
 
-See [Parser options](/docs/args/options) for argv ownership and examples; see [Commands](/docs/args/commands) for scope and merging.
+[Compare the results for `--label Sam` and `--label=Sam`](/docs/args/options#match-names-and-aliases).
 
 ## Handle parser errors
 
@@ -118,4 +95,4 @@ See [Parser options](/docs/args/options) for argv ownership and examples; see [C
 
 Treat `path` as diagnostic metadata. It isn't a guaranteed argument-name lookup, and every error doesn't have a user-supplied token index.
 
-Parser construction can throw for duplicate/ambiguous declarations (including invalid `sharedDash` short-name lengths); parsing can throw on invalid schema input or unmatched/unhandled tokens. Required input is an application decision: check `detected` and report your own missing-value message. `@hulla/args` does not render help or set process exit codes. See [Validation](/docs/args/validation) for a CLI-boundary catch example.
+Duplicate declarations fail when the parser is created. Invalid values and unhandled tokens fail during parsing. [Catch failures at the CLI entrypoint](/docs/args/validation) so a caller can choose the message and exit code.

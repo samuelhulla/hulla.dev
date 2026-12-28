@@ -1,6 +1,9 @@
+import { indexExamples } from './reference-examples'
+import { referencePages } from './reference'
+import { referenceMarkdown } from './reference-markdown'
 import { getCollection, type CollectionEntry } from 'astro:content'
-import { docGroups, docPackages, findDocPackage } from '@/data/docs'
-import { guides } from '@/data/guides'
+import { versions, docGroups, docPackages, findDocPackage } from '@/data/docs'
+import { paths, findGuide } from '@/data/guides'
 import { renderDocGroupMarkdown } from '@/lib/doc-group-markdown'
 import { renderMarkdownDocument } from '@/lib/docs-markdown'
 
@@ -53,14 +56,26 @@ export async function loadAiDocs(): Promise<AiDoc[]> {
     }
   }
 
+  const guides = await getCollection('guides')
+  const examples = indexExamples([...entries, ...guides])
+  for (const page of referencePages) {
+    ordered.push({
+      pathname: page.href,
+      markdownPathname: `${page.href}.md`,
+      title: page.title,
+      description: page.description,
+      section: (findDocPackage(page.href)?.title ?? page.kind) + ' reference',
+      includeInCorpus: true,
+      markdown: referenceMarkdown(page, versions[page.kind], examples),
+    })
+  }
   const remaining = [...contentDocs.values()]
     .filter((doc) => !used.has(doc.pathname))
     .sort((left, right) => left.pathname.localeCompare(right.pathname))
   ordered.push(...remaining)
 
   ordered.push(guidesLanding())
-  for (const entry of await getCollection('guides'))
-    ordered.push(contentDoc(entry))
+  for (const entry of guides) ordered.push(contentDoc(entry))
   return ordered
 }
 
@@ -130,6 +145,9 @@ function contentDoc(
   entry: CollectionEntry<'docs'> | CollectionEntry<'guides'>
 ): AiDoc {
   const pathname = pathnameForEntry(entry)
+  const kind =
+    findGuide(pathname)?.packageKind ?? findDocPackage(pathname)?.kind
+  const pkg = docPackages.find((p) => p.kind === kind)
   const section =
     entry.collection === 'guides'
       ? 'Guides'
@@ -144,7 +162,9 @@ function contentDoc(
     includeInCorpus: true,
     markdown: renderMarkdownDocument({
       ...entry.data,
-      body: entry.body ?? '',
+      body:
+        (pkg ? `**${pkg.title} · v${versions[pkg.kind]}**\n\n` : '') +
+        (entry.body ?? ''),
     }),
   }
 }
@@ -184,12 +204,20 @@ function docsLanding(entries: readonly CollectionEntry<'docs'>[]): AiDoc {
 }
 
 function guidesLanding(): AiDoc {
-  const body = guides
+  const body = paths
     .map(
-      (guide) =>
-        `- [${guide.title}](${SITE_ORIGIN}${guide.href}.md): ${guide.description}`
+      (path) =>
+        '## ' +
+        path.title +
+        '\n\n' +
+        path.items
+          .map(
+            (guide) =>
+              `- [${guide.title}](${SITE_ORIGIN}${guide.href}.md): ${guide.description}`
+          )
+          .join('\n')
     )
-    .join('\n')
+    .join('\n\n')
   return {
     pathname: '/guides',
     markdownPathname: '/guides.md',

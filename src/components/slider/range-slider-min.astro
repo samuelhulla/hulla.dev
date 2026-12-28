@@ -1,0 +1,17 @@
+---
+import { cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = Omit<HTMLAttributes<'input'>, 'type'>
+const { class: className, ...props } = Astro.props as Props
+---
+
+<input
+  {...props}
+  type="range"
+  data-slot="range-slider-min"
+  class={cn(
+    'pointer-events-none absolute inset-x-0 z-10 block h-6 w-full min-w-0 appearance-none bg-transparent align-middle focus:z-20 focus-visible:outline-none disabled:cursor-not-allowed disabled:[&::-moz-range-thumb]:bg-disabled-foreground disabled:[&::-webkit-slider-thumb]:bg-disabled-foreground motion-reduce:[&::-moz-range-thumb]:transition-none motion-reduce:[&::-webkit-slider-thumb]:transition-none [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:size-[1.125rem] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-surface-raised [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:transition-[box-shadow,transform] [&::-moz-range-thumb]:duration-150 [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:size-[1.125rem] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-surface-raised [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-[box-shadow,transform] [&::-webkit-slider-thumb]:duration-150 enabled:hover:[&::-moz-range-thumb]:scale-105 enabled:hover:[&::-webkit-slider-thumb]:scale-105 enabled:active:[&::-moz-range-thumb]:scale-110 enabled:active:[&::-webkit-slider-thumb]:scale-110 focus-visible:[&::-moz-range-thumb]:ring-2 focus-visible:[&::-moz-range-thumb]:ring-focus-ring focus-visible:[&::-moz-range-thumb]:ring-offset-2 focus-visible:[&::-moz-range-thumb]:ring-offset-surface focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-focus-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2 focus-visible:[&::-webkit-slider-thumb]:ring-offset-surface disabled:[&::-moz-range-thumb]:shadow-none disabled:[&::-webkit-slider-thumb]:shadow-none enabled:aria-invalid:[&::-moz-range-thumb]:bg-danger enabled:aria-invalid:[&::-webkit-slider-thumb]:bg-danger enabled:aria-invalid:focus-visible:[&::-moz-range-thumb]:ring-danger enabled:aria-invalid:focus-visible:[&::-webkit-slider-thumb]:ring-danger',
+    className
+  )}
+/>

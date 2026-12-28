@@ -1,13 +1,15 @@
 ---
 title: Custom merging
-description: 'Resolve conflicting Tailwind classes with a custom composer.'
+description: 'A composer decides how @hulla/style combines classes. You can supply a custom composer to resolve conflicting Tailwind utilities.'
 ---
 
-By default, `cn('px-2', 'px-4')` keeps both classes. To make the later Tailwind utility replace the earlier one, configure `tailwind-merge` as the composer.
+import WorkedExample from '@/components/docs/WorkedExample.astro'
+
+The default composer removes duplicate class names. It keeps both `px-2` and `px-4`, leaving CSS to determine the padding. If a caller should be able to override a component’s padding, use `tailwind-merge` as the composer and pass the caller’s classes last.
 
 ## Configure Tailwind-aware merging
 
-Install `tailwind-merge` in the same application package. Put the configuration in the shared style module so every component gets the same behavior.
+Install `tailwind-merge` alongside `@hulla/style` and pass `twMerge` to `style()` in your shared module.
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
@@ -27,10 +29,20 @@ import { twMerge } from 'tailwind-merge'
 export const { cn, vn } = style({ composer: twMerge })
 ```
 
-Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. The same composer is used for both `cn` calls and classes returned by `vn`, so the output of a variant participates when you compose it with other classes.
+Now `cn('rounded px-2', 'px-4')` returns `rounded px-4`. Both `cn()` and `vn()` use the configured composer, so you can also override padding supplied by a variant.
 
-## Choose the right boundary
+## How responsive classes merge
 
-Only the composer changes in this setup; `@hulla/style` still serializes objects and arrays before passing strings to it. `tailwind-merge` is an optional dependency that applies its own Tailwind conflict rules. It does not generate styles, and the default configuration of `@hulla/style` does not perform Tailwind-aware merging.
+`px-4` sets the base padding. `md:px-6` changes it at medium widths and above. Because the two utilities apply under different conditions, the composer keeps both. To change only the medium breakpoint rule, pass another `md:` horizontal padding utility last.
 
-You can also provide your own `composer` or `serializer` through `style({ composer, serializer })`. A custom composer receives serialized strings in argument order. A custom serializer receives every input, including strings, so use it only when you need to change how inputs are converted. See [Composition](/docs/style/composition) for class inputs and [Variants](/docs/style/variants) for how variant output enters the same composition path.
+<WorkedExample kind="merging" />
+
+### Diagnose a missing class
+
+The **serializer** converts each input to a string before the **composer** sees it. For example, `{ hidden: true }` becomes `'hidden'`, while `{ hidden: false }` becomes an empty string.
+
+Check the [serializer examples](/docs/style/reference) if a class disappears before the merge. Change the composer when you need different rules for combining the resulting strings.
+
+## Control which classes callers can override
+
+With `twMerge`, `cn('px-2', className)` lets a caller supply `px-4` to override the default padding. For a component with multiple variants, [keep the override separate from the variant definitions](/guides/style/overrides) so one screen can adjust spacing without changing every instance.

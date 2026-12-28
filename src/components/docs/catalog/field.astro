@@ -1,0 +1,231 @@
+---
+import Checkbox from '@/components/checkbox/checkbox.astro'
+import FieldContent from '@/components/field/field-content.astro'
+import Code from '@/components/code/code.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldError from '@/components/field/field-error.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import Input from '@/components/input/input.astro'
+import Textarea from '@/components/textarea/textarea.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Field"
+  hint="Tab through controls"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-6">
+    <div class="grid grid-cols-2 gap-5 max-[760px]:grid-cols-1">
+      <Field>
+        <FieldLabel for="field-project-name">Project name</FieldLabel>
+        <Input
+          id="field-project-name"
+          required
+          placeholder="Orbit"
+          aria-describedby="field-project-description"
+        />
+        <FieldDescription id="field-project-description">
+          Required fields inherit the label marker from their control.
+        </FieldDescription>
+      </Field>
+
+      <Field>
+        <FieldLabel for="field-owner-email">Owner email</FieldLabel>
+        <Input
+          id="field-owner-email"
+          type="email"
+          value="not-an-email"
+          aria-invalid="true"
+          aria-describedby="field-owner-error"
+        />
+        <FieldError id="field-owner-error">
+          Enter a valid work email.
+        </FieldError>
+      </Field>
+
+      <Field>
+        <FieldLabel for="field-region">Region</FieldLabel>
+        <Input
+          id="field-region"
+          value="Europe / Prague"
+          disabled
+          aria-describedby="field-region-description"
+        />
+        <FieldDescription id="field-region-description">
+          The whole field reflects its disabled control.
+        </FieldDescription>
+      </Field>
+
+      <Field>
+        <FieldLabel for="field-notes">Release notes</FieldLabel>
+        <Textarea
+          id="field-notes"
+          rows={3}
+          placeholder="What changed?"
+          aria-describedby="field-notes-description"
+        />
+        <FieldDescription id="field-notes-description">
+          Field anatomy works with any form primitive.
+        </FieldDescription>
+      </Field>
+    </div>
+
+    <Field orientation="horizontal">
+      <Checkbox
+        id="field-notifications"
+        aria-describedby="field-notifications-description"
+      />
+      <FieldContent>
+        <FieldLabel for="field-notifications">Release notifications</FieldLabel>
+        <FieldDescription id="field-notifications-description">
+          Horizontal fields place a control beside its label and supporting
+          text.
+        </FieldDescription>
+      </FieldContent>
+    </Field>
+
+    <div
+      class="grid gap-3 border-t border-border pt-6"
+      aria-label="Field anatomy">
+      <span class="font-mono text-xs font-medium tracking-wider text-primary uppercase">
+        Anatomy
+      </span>
+      <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg border border-border bg-surface-raised/75 p-5 text-sm">
+        <Code>FieldLabel</Code>
+        <span class="text-muted-foreground">Names the associated control.</span>
+        <Code>Control</Code>
+        <span class="text-muted-foreground">
+          Input, Textarea, Select, or another primitive.
+        </span>
+        <Code>FieldDescription</Code>
+        <span class="text-muted-foreground">
+          Adds stable supporting guidance.
+        </span>
+        <Code>FieldError</Code>
+        <span class="text-muted-foreground">
+          Replaces guidance when validation fails.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Message</span>
+        <select aria-label="Field message" data-field-prop-state>
+          <option value="description" selected>
+            Description
+          </option>
+          <option value="error">Error</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Requirement</span>
+        <select aria-label="Field requirement" data-field-prop-required>
+          <option value="false" selected>
+            Optional
+          </option>
+          <option value="true">Required</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage playground-stage--field">
+      <Field>
+        <FieldLabel for="field-playground-input">Workspace name</FieldLabel>
+        <Input
+          id="field-playground-input"
+          value="Orbit command"
+          aria-describedby="field-playground-description"
+          data-field-playground-input
+        />
+        <FieldDescription
+          id="field-playground-description"
+          data-field-playground-description>
+          Used in generated project URLs.
+        </FieldDescription>
+        <FieldError
+          id="field-playground-error"
+          data-field-playground-error
+          hidden>
+          A workspace with this name already exists.
+        </FieldError>
+      </Field>
+    </div>
+
+    <code class="prop-readout" data-field-readout aria-live="polite">
+      &lt;Field&gt;&lt;FieldLabel&gt;…&lt;/FieldLabel&gt;&lt;Input
+      /&gt;&lt;/Field&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncFieldPlayground = (preview: HTMLElement) => {
+    const state =
+      preview.querySelector<HTMLSelectElement>('[data-field-prop-state]')
+        ?.value ?? 'description'
+    const required =
+      preview.querySelector<HTMLSelectElement>('[data-field-prop-required]')
+        ?.value === 'true'
+    const input = preview.querySelector<HTMLInputElement>(
+      '[data-field-playground-input]'
+    )
+    const description = preview.querySelector<HTMLElement>(
+      '[data-field-playground-description]'
+    )
+    const error = preview.querySelector<HTMLElement>(
+      '[data-field-playground-error]'
+    )
+    if (!input || !description || !error) return
+
+    input.required = required
+    input.disabled = state === 'disabled'
+    input.toggleAttribute('aria-invalid', state === 'error')
+    input.setAttribute(
+      'aria-describedby',
+      state === 'error'
+        ? 'field-playground-error'
+        : 'field-playground-description'
+    )
+    description.hidden = state === 'error'
+    error.hidden = state !== 'error'
+
+    const readout = preview.querySelector<HTMLElement>('[data-field-readout]')
+    if (readout) {
+      const childProps = [
+        required ? 'required' : '',
+        state === 'disabled' ? 'disabled' : '',
+        state === 'error' ? 'aria-invalid="true"' : '',
+      ].filter(Boolean)
+      readout.textContent = `<Field><FieldLabel>…</FieldLabel><Input ${childProps.join(' ')} /></Field>`
+    }
+  }
+
+  document.addEventListener('previewmodechange', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="field-preview"]'
+    )
+    if (
+      preview &&
+      (event as CustomEvent<{ mode?: string }>).detail.mode === 'props'
+    ) {
+      syncFieldPlayground(preview)
+    }
+  })
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-field-prop-state], [data-field-prop-required]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="field-preview"]'
+    )
+    if (preview) syncFieldPlayground(preview)
+  })
+</script>

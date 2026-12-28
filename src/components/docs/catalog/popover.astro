@@ -1,0 +1,184 @@
+---
+import PopoverLink from '@/components/popover/popover-link.astro'
+import PopoverDescription from '@/components/popover/popover-description.astro'
+import PopoverTitle from '@/components/popover/popover-title.astro'
+import PopoverHeader from '@/components/popover/popover-header.astro'
+import AvatarFallback from '@/components/avatar/avatar-fallback.astro'
+import Avatar from '@/components/avatar/avatar.astro'
+import Button from '@/components/button/button.astro'
+import Kbd from '@/components/kbd/kbd.astro'
+import Popover from '@/components/popover/popover.astro'
+import Separator from '@/components/separator/separator.astro'
+import { ChevronDown } from '@lucide/astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const popoverPlacements = [
+  'top-start',
+  'top',
+  'top-end',
+  'right-start',
+  'right',
+  'right-end',
+  'bottom-start',
+  'bottom',
+  'bottom-end',
+  'left-start',
+  'left',
+  'left-end',
+] as const
+---
+
+<ComponentPreview
+  component="Popover"
+  hint="Light-dismiss or press Escape"
+  requirePropsView={true}>
+  <div
+    slot="variants"
+    class="relative grid min-h-72 place-items-center overflow-hidden rounded-lg bg-surface/65 after:pointer-events-none after:absolute after:size-80 after:rounded-full after:bg-primary/10 after:blur-3xl after:content-['']">
+    <div class="absolute top-5 left-5 grid max-w-80 gap-1">
+      <span class="font-mono text-xs font-medium tracking-wider uppercase">
+        Platform-managed overlay
+      </span>
+      <strong class="tracking-tight">No portal. No position loop.</strong>
+      <p class="m-0 text-xs leading-6 text-muted-foreground">
+        The browser owns the top layer, focus relationship, dismissal, and
+        collision fallback.
+      </p>
+    </div>
+
+    <div class="relative z-1">
+      <span
+        class="pointer-events-none absolute -inset-10 animate-[spin_18s_linear_infinite] rounded-full border border-dashed border-primary/35 motion-reduce:animate-none before:absolute before:top-[-0.25rem] before:left-1/2 before:size-2 before:rounded-full before:bg-primary before:shadow-[0_0_1rem_color-mix(in_oklab,var(--color-primary)_55%,transparent)] before:content-['']"
+        aria-hidden="true"></span>
+      <Button
+        variant="outline"
+        popovertarget="catalog-account-popover"
+        aria-label="Open account actions">
+        <Avatar aria-hidden="true">
+          <AvatarFallback>SH</AvatarFallback>
+        </Avatar>
+        Account
+        <ChevronDown aria-hidden="true" class="size-3.5 shrink-0" />
+      </Button>
+    </div>
+
+    <Popover
+      id="catalog-account-popover"
+      placement="bottom-end"
+      aria-label="Account actions"
+      class="w-68">
+      <PopoverHeader>
+        <Avatar aria-hidden="true">
+          <AvatarFallback>SH</AvatarFallback>
+        </Avatar>
+        <div class="grid min-w-0">
+          <PopoverTitle>Samuel Hulla</PopoverTitle>
+          <PopoverDescription> samuel@hulla.dev </PopoverDescription>
+        </div>
+      </PopoverHeader>
+      <Separator class="my-1" />
+      <PopoverLink href="#examples">
+        View profile <Kbd>⌘P</Kbd>
+      </PopoverLink>
+      <PopoverLink href="#examples">
+        Workspace settings
+        <Kbd>⌘,</Kbd>
+      </PopoverLink>
+      <Button
+        variant="outline"
+        size="sm"
+        class="w-full"
+        popovertarget="catalog-account-popover"
+        popovertargetaction="hide">
+        Sign out
+      </Button>
+    </Popover>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control prop-control--wide">
+        <span class="label">Placement</span>
+        <select aria-label="Popover placement" data-popover-prop-placement>
+          {popoverPlacements.map((placement) => (
+            <option value={placement} selected={placement === 'bottom'}>
+              {placement}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage playground-stage--overlay">
+      {popoverPlacements.map((placement) => {
+        const id = `catalog-props-popover-${placement}`
+        return (
+          <div
+            class="overlay-prop-case"
+            data-popover-prop-case
+            data-placement={placement}
+            hidden={placement !== 'bottom'}>
+            <Button variant="outline" popovertarget={id}>
+              Open {placement}
+            </Button>
+            <Popover id={id} placement={placement} class="w-68">
+              <PopoverHeader>
+                <Avatar aria-hidden="true">
+                  <AvatarFallback>SH</AvatarFallback>
+                </Avatar>
+                <div class="grid min-w-0">
+                  <PopoverTitle>Anchored surface</PopoverTitle>
+                  <PopoverDescription>{placement}</PopoverDescription>
+                </div>
+              </PopoverHeader>
+              <Button
+                variant="outline"
+                size="sm"
+                class="w-full"
+                popovertarget={id}
+                popovertargetaction="hide">
+                Close popover
+              </Button>
+            </Popover>
+          </div>
+        )
+      })}
+    </div>
+
+    <code class="prop-readout" data-popover-prop-readout aria-live="polite">
+      &lt;Popover placement="bottom" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest<HTMLSelectElement>(
+      '[data-popover-prop-placement]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="popover-preview"]'
+    )
+    if (!control || !preview) return
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-popover-prop-case]')
+      .forEach((item) => {
+        const popover = item.querySelector<HTMLElement>('[popover]')
+        if (
+          item.dataset.placement !== control.value &&
+          popover?.matches(':popover-open')
+        ) {
+          popover.hidePopover()
+        }
+        item.hidden = item.dataset.placement !== control.value
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-popover-prop-readout]'
+    )
+    if (readout)
+      readout.textContent = `<Popover placement="${control.value}" />`
+  })
+</script>

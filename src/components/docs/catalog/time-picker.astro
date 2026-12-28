@@ -1,0 +1,185 @@
+---
+import Switch from '@/components/switch/switch.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import TimePicker from '@/components/time-picker/time-picker.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Time Picker"
+  hint="← ↑ → ↓ · Enter · Escape"
+  requirePropsView={true}
+  variantsLabel="24-hour default + optional 12-hour">
+  <div slot="variants" class="grid gap-6">
+    <Field>
+      <FieldLabel for="catalog-workday-start-trigger">
+        Workday starts
+      </FieldLabel>
+      <TimePicker
+        id="catalog-workday-start"
+        defaultValue="09:00"
+        form="catalog-time-form"
+        name="workdayStart"
+        min="07:00"
+        max="18:00"
+        step={30}
+        class="w-full"
+      />
+      <FieldDescription>
+        24-hour display by default, with a stable HH:mm form value.
+      </FieldDescription>
+    </Field>
+
+    <Field>
+      <FieldLabel for="catalog-handoff-time-trigger">Handoff time</FieldLabel>
+      <TimePicker
+        id="catalog-handoff-time"
+        defaultValue="17:45"
+        form="catalog-time-form"
+        name="handoffTime"
+        min="12:00"
+        max="22:00"
+        step={15}
+        hourCycle="h23"
+        class="w-full"
+      />
+      <FieldDescription>
+        15-minute precision with an explicit 24-hour clock.
+      </FieldDescription>
+    </Field>
+
+    <Field>
+      <FieldLabel for="catalog-appointment-time-trigger">
+        Appointment
+      </FieldLabel>
+      <TimePicker
+        id="catalog-appointment-time"
+        defaultValue="13:30"
+        form="catalog-time-form"
+        hourCycle="h12"
+        class="w-full"
+      />
+      <FieldDescription>
+        AM/PM remains available when a 12-hour cycle is requested.
+      </FieldDescription>
+    </Field>
+
+    <form id="catalog-time-form" data-time-picker-contract-form></form>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Value</span>
+        <select aria-label="Time picker value" data-time-picker-value>
+          <option value="09:30" selected>
+            09:30
+          </option>
+          <option value="13:00">13:00</option>
+          <option value="17:30">17:30</option>
+          <option value="">Empty</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-disabled">
+        <Switch variant="subtle" data-time-picker-disabled />
+        <span class="label">Disabled</span>
+      </label>
+    </div>
+
+    <div class="playground-stage block">
+      <TimePicker
+        defaultValue="09:30"
+        min="08:00"
+        max="18:00"
+        step={30}
+        data-playground-time-picker
+        class="mx-auto"
+      />
+    </div>
+
+    <code class="prop-readout" data-time-picker-readout aria-live="polite">
+      &lt;TimePicker value="09:30" step={30} /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  type TimePickerElement = HTMLElement & {
+    value: string | null
+  }
+
+  const syncTimePickerPlayground = (
+    preview: HTMLElement,
+    updateValue = false
+  ) => {
+    const picker = preview.querySelector<TimePickerElement>(
+      '[data-playground-time-picker]'
+    )
+    const value = preview.querySelector<HTMLSelectElement>(
+      '[data-time-picker-value]'
+    )
+    const disabled = preview.querySelector<HTMLInputElement>(
+      '[data-time-picker-disabled]'
+    )
+    const trigger = picker?.querySelector<HTMLButtonElement>(
+      "[data-slot='time-picker-trigger']"
+    )
+    if (!picker || !value || !disabled || !trigger) return
+
+    if (updateValue) picker.value = value.value || null
+    trigger.disabled = disabled.checked
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-time-picker-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<TimePicker value=${picker.value ? `"${picker.value}"` : '{null}'} step={30}${disabled.checked ? ' disabled' : ''} />`
+    }
+  }
+
+  document.addEventListener('previewmodechange', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="time-picker-preview"]'
+    )
+    if (
+      preview &&
+      (event as CustomEvent<{ mode?: string }>).detail.mode === 'props'
+    ) {
+      syncTimePickerPlayground(preview)
+    }
+  })
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-time-picker-value], [data-time-picker-disabled]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="time-picker-preview"]'
+    )
+    if (preview)
+      syncTimePickerPlayground(
+        preview,
+        control?.matches('[data-time-picker-value]')
+      )
+  })
+
+  document.addEventListener('hulla-time-picker-value-change', (event) => {
+    const picker = event.target as TimePickerElement
+    const preview = picker.closest<HTMLElement>(
+      '[data-preview-component="time-picker-preview"]'
+    )
+    if (preview && picker.matches('[data-playground-time-picker]')) {
+      const select = preview.querySelector<HTMLSelectElement>(
+        '[data-time-picker-value]'
+      )
+      if (select) select.value = picker.value ?? ''
+      syncTimePickerPlayground(preview)
+    }
+  })
+</script>

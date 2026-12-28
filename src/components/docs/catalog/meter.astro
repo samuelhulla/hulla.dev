@@ -1,0 +1,159 @@
+---
+import FieldLabel from '@/components/field/field-label.astro'
+import FieldOutput from '@/components/field/field-output.astro'
+import FieldHeader from '@/components/field/field-header.astro'
+import Meter from '@/components/meter/meter.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const signals = [
+  {
+    detail: '18.4 GB of 24 GB',
+    high: 21,
+    label: 'Storage',
+    low: 12,
+    max: 24,
+    optimum: 8,
+    value: 18.4,
+  },
+  {
+    detail: '84 / 100',
+    high: 100,
+    label: 'Release confidence',
+    low: 60,
+    max: 100,
+    optimum: 100,
+    value: 84,
+  },
+  {
+    detail: '9 of 10',
+    high: 7,
+    label: 'Open incidents',
+    low: 3,
+    max: 10,
+    optimum: 0,
+    value: 9,
+  },
+] as const
+---
+
+<ComponentPreview
+  component="Meter"
+  hint="Native measurement · semantic thresholds"
+  propsLabel="Native range"
+  requirePropsView={true}>
+  <div slot="variants" class="grid w-full gap-6">
+    {signals.map(({ detail, high, label, low, max, optimum, value }, index) => (
+      <div class="grid gap-2">
+        <FieldHeader>
+          <>
+            <FieldLabel for={`meter-signal-${index}`}>{label}</FieldLabel>
+            <FieldOutput>{detail}</FieldOutput>
+          </>
+        </FieldHeader>
+        <Meter
+          id={`meter-signal-${index}`}
+          aria-label={label}
+          value={value}
+          min={0}
+          max={max}
+          low={low}
+          high={high}
+          optimum={optimum}>
+          {detail}
+        </Meter>
+      </div>
+    ))}
+    <p class="text-xs text-muted-foreground">
+      Default appearance. Native low, high, and optimum thresholds determine the
+      success, warning, or danger fill.
+    </p>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Value</span>
+        <input type="range" min="0" max="100" value="72" data-meter-value />
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Optimum</span>
+        <select aria-label="Meter optimum" data-meter-optimum>
+          <option value="100" selected>
+            Higher is better
+          </option>
+          <option value="0">Lower is better</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      <div class="grid w-72 max-w-full gap-2">
+        <FieldHeader>
+          <FieldLabel for="meter-playground">Signal quality</FieldLabel>
+          <FieldOutput data-meter-output>72 / 100</FieldOutput>
+        </FieldHeader>
+        <Meter
+          id="meter-playground"
+          value={72}
+          min={0}
+          max={100}
+          low={25}
+          high={60}
+          optimum={100}
+          aria-label="Signal quality"
+          data-playground-meter>
+          72%
+        </Meter>
+      </div>
+    </div>
+
+    <code class="prop-readout" data-meter-readout aria-live="polite">
+      &lt;Meter value=&#123;72&#125; min=&#123;0&#125; max=&#123;100&#125;
+      optimum=&#123;100&#125; /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncMeterPlayground = (preview: HTMLElement) => {
+    const meter = preview.querySelector<HTMLMeterElement>(
+      '[data-playground-meter]'
+    )
+    const valueControl =
+      preview.querySelector<HTMLInputElement>('[data-meter-value]')
+    const optimumControl = preview.querySelector<HTMLSelectElement>(
+      '[data-meter-optimum]'
+    )
+    if (!meter || !valueControl || !optimumControl) return
+
+    meter.value = Number(valueControl.value)
+    meter.optimum = Number(optimumControl.value)
+    meter.textContent = `${valueControl.value}%`
+
+    const output = preview.querySelector<HTMLOutputElement>(
+      '[data-meter-output]'
+    )
+    if (output) output.value = `${valueControl.value} / 100`
+
+    const readout = preview.querySelector<HTMLElement>('[data-meter-readout]')
+    if (readout) {
+      readout.textContent = `<Meter id="storage-meter" value={${valueControl.value}} min={0} max={100} optimum={${optimumControl.value}} />`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="meter-preview"]'
+    )
+    if (preview) syncMeterPlayground(preview)
+  })
+
+  document.addEventListener('change', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="meter-preview"]'
+    )
+    if (preview) syncMeterPlayground(preview)
+  })
+</script>

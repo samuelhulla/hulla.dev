@@ -1,0 +1,294 @@
+---
+import {
+  type ReferencePage,
+  commandSections,
+  typeContext,
+} from '@/lib/reference'
+import Section from '@/components/table-of-contents/table-of-contents-section.astro'
+import DocsCopyLink from './DocsCopyLink.astro'
+import DocsInlineText from './DocsInlineText.astro'
+import DocsCodeBlock from './DocsCodeBlock.astro'
+import ReferenceSearch from './ReferenceSearch.astro'
+import ReferenceType from './ReferenceType.astro'
+import ReferenceFields from './ReferenceFields.astro'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import Trigger from '@/components/collapsible/collapsible-trigger.astro'
+import Content from '@/components/collapsible/collapsible-content.astro'
+import Button from '@/components/button/button.astro'
+import { ArrowUpRight, Copy } from '@lucide/astro'
+import '@/styles/reference.css'
+import type { Examples } from '@/lib/reference-examples'
+type Props = { page: ReferencePage; examples: Examples }
+const { page } = Astro.props
+const { kind, symbols } = page
+const jumpGroups = [
+  { label: 'Commands', items: symbols.filter((s) => s.usage) },
+  {
+    label: 'Functions',
+    items: symbols.filter(
+      (s) => s.kind === 'function' || (s.kind === 'value' && s.calls)
+    ),
+  },
+  {
+    label: 'Values',
+    items: symbols.filter((s) => s.kind === 'value' && !s.calls),
+  },
+  { label: 'Classes', items: symbols.filter((s) => s.kind === 'class') },
+  { label: 'Types', items: symbols.filter((s) => s.kind === 'type') },
+].filter((g) => g.items.length)
+const title = (name: string, path: string) =>
+  symbols.filter((s) => s.name === name).length > 1
+    ? name + ' · ' + path.split('/').at(-1)
+    : name
+---
+
+<div data-component-boundary class="ref-topic">
+  <ReferenceSearch {kind} />
+  <nav class="ref-jump" aria-label="On this page" data-pagefind-ignore>
+    {jumpGroups.map((g) => (
+      <div>
+        <span>{g.label}</span>
+        <div>
+          {g.items.map((s) => (
+            <a href={'#' + s.id}>{title(s.name, s.path)}</a>
+          ))}
+        </div>
+      </div>
+    ))}
+  </nav>
+
+  {symbols.map((entry) => {
+    const { id, name, fields, calls, summary, usage, imports, tags } = entry
+    const { related, references } = typeContext(entry, kind)
+    const examples = Astro.props.examples(entry)
+    const structured = Boolean(fields?.length || calls?.length || usage)
+    const modifiers = tags.filter(
+      (t) =>
+        !(
+          t.label === 'param' &&
+          calls?.some((c) =>
+            c.parameters.some((p) => p.name === t.text.split(' ')[0] && p.doc)
+          )
+        )
+    )
+    return (
+      <Section id={id} label={title(name, entry.path)} class="ref-symbol">
+        <div class="ref-caption">
+          <span>
+            {entry.kind === 'value' && calls ? 'function' : entry.kind}
+          </span>
+          {entry.source && (
+            <a href={entry.source} target="_blank" rel="noreferrer">
+              Declaration · L{entry.line}{' '}
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+        <h2 class="group/docs-heading">
+          <a href={'#' + id}>
+            {name}
+            {calls && entry.kind !== 'type' && entry.kind !== 'class'
+              ? '()'
+              : ''}
+          </a>
+          <DocsCopyLink target={id} />
+        </h2>
+        {summary && (
+          <div class="ref-summary">
+            {summary.split(/\n\n+/).map((paragraph) => (
+              <p>
+                <DocsInlineText text={paragraph} />
+              </p>
+            ))}
+          </div>
+        )}
+        {related.map(({ label, target, name }) => (
+          <div class="ref-context">
+            {label}{' '}
+            <a href={target.href}>
+              <code>{name}</code>
+            </a>
+          </div>
+        ))}
+        <div class="ref-import">
+          <code>{usage || entry.statement}</code>
+          <Button
+            size="sm"
+            variant="ghost"
+            data-copy={usage || entry.statement}
+            aria-label={
+              'Copy ' + (usage ? 'usage' : 'import') + ' for ' + name
+            }>
+            <Copy size={14} aria-hidden="true" />
+            <span data-copy-label>Copy</span>
+          </Button>
+        </div>
+        {imports.length > 1 && (
+          <div class="ref-aliases">
+            Also exported from{' '}
+            {imports.slice(1).map((i) => (
+              <code>{i.path}</code>
+            ))}
+          </div>
+        )}
+        {entry.path.endsWith(' (browser)') && <p>Browser export condition</p>}
+        {usage &&
+          commandSections(entry).map((block) => (
+            <div>
+              <h3>{block.heading}</h3>
+              {block.value && <code>{block.value}</code>}
+              <dl class="ref-fields ref-commands">
+                {block.items.map((item) => (
+                  <div>
+                    <dt>
+                      <code>{item.name}</code>
+                    </dt>
+                    <dd>{item.description}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+        {calls?.map((call, index) => {
+          const displayName = entry.kind === 'class' ? 'new ' + name : name
+          const caption =
+            displayName +
+            '(' +
+            call.parameters
+              .map(
+                (p) => (p.rest ? '...' : '') + p.name + (p.optional ? '?' : '')
+              )
+              .join(', ') +
+            ')'
+          return (
+            <div class="ref-call">
+              {calls.length > 1 && (
+                <div class="ref-overload">
+                  <span>
+                    Overload {index + 1} of {calls.length}
+                  </span>
+                  <code>{caption}</code>
+                </div>
+              )}
+              {call.doc && call.doc !== summary && (
+                <p>
+                  <DocsInlineText text={call.doc} />
+                </p>
+              )}
+              {call.parameters.length > 0 && (
+                <>
+                  <h3>Parameters</h3>
+                  <ReferenceFields {entry} {kind} fields={call.parameters} />
+                  {call.parameters.map((p) =>
+                    p.properties?.length ? (
+                      <div class="ref-options">
+                        <h4>
+                          {p.name === 'options'
+                            ? 'Options'
+                            : 'Fields in ' + p.name}
+                        </h4>
+                        <ReferenceFields {kind} {entry} fields={p.properties} />
+                      </div>
+                    ) : null
+                  )}
+                </>
+              )}
+              {call.returns && (
+                <>
+                  <h3>Returns</h3>
+                  <ReferenceType value={call.returns} {entry} {kind} />
+                </>
+              )}
+              {call.generics.length > 0 && (
+                <Collapsible class="mt-3">
+                  <Trigger>Type parameters</Trigger>
+                  <Content>
+                    {call.generics.map((g) => (
+                      <div class="ref-generic">
+                        <ReferenceType {entry} {kind} value={g} />
+                      </div>
+                    ))}
+                  </Content>
+                </Collapsible>
+              )}
+            </div>
+          )
+        })}
+        {fields?.length && (
+          <>
+            <h3>
+              {fields.some(
+                (f) =>
+                  f.type.includes('=>') ||
+                  f.type.startsWith(f.name + '(') ||
+                  f.type.startsWith(f.name + '<')
+              )
+                ? 'Members'
+                : 'Properties'}
+            </h3>
+            <ReferenceFields {entry} {kind} {fields} />
+          </>
+        )}
+        {!structured && (
+          <div class="ref-declaration">
+            <ReferenceType {entry} {kind} value={entry.declaration} />
+          </div>
+        )}
+        {modifiers.map((tag) =>
+          tag.label === 'example' ? (
+            <DocsCodeBlock
+              filename="Example"
+              code={tag.text.replace(/^```\w*\n|\n```$/g, '')}
+            />
+          ) : (
+            <div class="ref-note">
+              <h3>
+                {tag.label === 'template'
+                  ? 'Type parameter'
+                  : tag.label === 'returns'
+                    ? 'Return value'
+                    : tag.label === 'param'
+                      ? 'Parameter'
+                      : tag.label[0]!.toUpperCase() + tag.label.slice(1)}
+              </h3>
+              <p>
+                <DocsInlineText text={tag.text} />
+              </p>
+            </div>
+          )
+        )}
+        {structured && (
+          <Collapsible class="mt-5">
+            <Trigger>
+              {usage ? 'Full command help' : 'Full TypeScript declaration'}
+            </Trigger>
+            <Content>
+              <div class="ref-declaration">
+                <ReferenceType {entry} {kind} value={entry.declaration} />
+              </div>
+            </Content>
+          </Collapsible>
+        )}
+        {examples.length > 0 && (
+          <div class="ref-uses">
+            <strong>Examples</strong>
+            {examples.map((example) => (
+              <a href={example.href}>{example.title}</a>
+            ))}
+          </div>
+        )}
+        {references.length > 0 && (
+          <div class="ref-uses">
+            <strong>Referenced by</strong>
+            {references.map((s) => (
+              <a href={s.href}>{s.name}</a>
+            ))}
+          </div>
+        )}
+      </Section>
+    )
+  })}
+</div>
+<script>
+  import '@/lib/copy-code'
+</script>

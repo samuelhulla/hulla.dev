@@ -1,0 +1,160 @@
+---
+title: 'Combobox'
+description: 'A combobox combines a text field with a list of choices. Typing narrows the available options.'
+---
+
+import CatalogExample from '@/components/docs/catalog/combobox.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use a combobox to let people search a long list and select an existing option. If the form also accepts new entries, see [Tag input](/docs/ui/components/tag-input).
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Store the selected item by ID
+
+Give each `ComboboxOption` a stable team ID as its `value`. Typing “des” into `ComboboxInput` filters the list to matches such as Design. Selecting Design commits its ID, so the form can save the team independently of the search text.
+
+<CatalogExample />
+
+### Select multiple items
+
+Pass `multiple` and start with an array of IDs. Keep the IDs stable when filtering the list. Put `ComboboxEmpty` inside the results so someone can tell that the search finished. If new entries are allowed, see [Tag input](/docs/ui/components/tag-input).
+
+## Installation and source files
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="combobox"
+  extras="field input"
+/>
+
+### Astro example
+
+```astro {14,20}
+---
+import ComboboxContent from '@/components/combobox/combobox-content.astro'
+import ComboboxEmpty from '@/components/combobox/combobox-empty.astro'
+import ComboboxInput from '@/components/combobox/combobox-input.astro'
+import ComboboxOption from '@/components/combobox/combobox-option.astro'
+import Combobox from '@/components/combobox/combobox.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import InputAdornment from '@/components/input/input-adornment.astro'
+import InputGroup from '@/components/input/input-group.astro'
+---
+
+<Field>
+  <FieldLabel for="team-search">Team</FieldLabel>
+  <Combobox name="team">
+    <InputGroup>
+      <InputAdornment aria-hidden="true">Search</InputAdornment>
+      <ComboboxInput id="team-search" placeholder="Search teams" />
+    </InputGroup>
+    <ComboboxContent>
+      <ComboboxOption value="design">Design</ComboboxOption>
+      <ComboboxOption value="engineering">Engineering</ComboboxOption>
+      <ComboboxOption value="operations">Operations</ComboboxOption>
+      <ComboboxEmpty>No teams found.</ComboboxEmpty>
+    </ComboboxContent>
+  </Combobox>
+</Field>
+```
+
+### React Native example
+
+<NativeExample name="Combobox" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {43}
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxItem,
+  ComboboxItemText,
+  ComboboxGroupLabel,
+} from '@/components/ui/combobox'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+const exercises = [
+  'Back squat',
+  'Bench press',
+  'Deadlift',
+  'Romanian deadlift',
+  'Overhead press',
+]
+export default function ComboboxExample() {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [value, setValue] = useState('Back squat')
+  const matches = exercises.filter((x) =>
+    x.toLowerCase().includes(query.toLowerCase())
+  )
+  function choose(value: string) {
+    setValue(value)
+    setOpen(false)
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      <Button
+        aria-expanded={open}
+        accessibilityState={{ expanded: open }}
+        variant="outline"
+        onPress={() => {
+          setQuery('')
+          setOpen(true)
+        }}>
+        <ButtonText variant="outline">Choose exercise</ButtonText>
+      </Button>
+      <Text accessibilityLiveRegion="polite">Exercise: {value}</Text>
+      <ComboboxContent
+        visible={open}
+        onClose={() => setOpen(false)}
+        contentLabel="Find an exercise">
+        <ComboboxGroupLabel>Find an exercise</ComboboxGroupLabel>
+        <Combobox
+          autoFocus
+          accessibilityLabel="Search exercises"
+          placeholder="Search exercises"
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={() => {
+            if (matches.length === 1) choose(matches[0]!)
+          }}
+        />
+        <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+          {matches.length} results
+        </Text>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Matching exercises">
+          {matches.map((exercise) => (
+            <ComboboxItem
+              key={exercise}
+              selected={value === exercise}
+              accessibilityLabel={exercise}
+              onPress={() => choose(exercise)}>
+              <ComboboxItemText selected={value === exercise}>
+                {exercise}
+              </ComboboxItemText>
+            </ComboboxItem>
+          ))}
+        </View>
+        {matches.length === 0 ? (
+          <Text>No exercises found. Try a different search.</Text>
+        ) : null}
+        <Button variant="ghost" onPress={() => setOpen(false)}>
+          <ButtonText variant="ghost">Cancel search</ButtonText>
+        </Button>
+      </ComboboxContent>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Search and choose inside a native modal. Query, filtering, selected
+        value, and dismissal remain explicit; submit selects a single result.
+      </Text>
+    </View>
+  )
+}
+```

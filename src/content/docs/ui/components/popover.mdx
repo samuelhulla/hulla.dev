@@ -1,0 +1,101 @@
+---
+title: 'Popover'
+description: 'A popover opens a small panel next to the control that triggered it.'
+---
+
+import CatalogExample from '@/components/docs/catalog/popover.astro'
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+A popover opens a small panel beside a button so people can check details or edit a value without leaving the page. If they must make a decision before continuing, use a [Dialog](/docs/ui/components/dialog).
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Open a panel from a trigger
+
+Give the button a label like “Delivery details” and set `placement="bottom"` on `Popover` to show the estimate below it. When someone presses Escape, return focus to the button. If they click another field to dismiss the panel, let that field keep focus.
+
+<CatalogExample />
+
+### Anchor the panel to the right trigger
+
+Match the button’s `popovertarget` to the panel ID. For a list of delivery options, give each panel a unique ID so each button opens the estimate for its own row.
+
+## Installation and source files
+
+<ComponentFiles
+  nativeExtras="button typography"
+  family="popover"
+  extras="button"
+/>
+
+### Astro example
+
+```astro {8,9}
+---
+import Button from '@/components/button/button.astro'
+import Popover from '@/components/popover/popover.astro'
+import PopoverDescription from '@/components/popover/popover-description.astro'
+import PopoverTitle from '@/components/popover/popover-title.astro'
+---
+
+<Button popovertarget="details">Delivery details</Button>
+<Popover id="details" placement="bottom">
+  <PopoverTitle>Standard delivery</PopoverTitle>
+  <PopoverDescription>Arrives in 3–5 days.</PopoverDescription>
+</Popover>
+```
+
+### React Native example
+
+<NativeExample name="Popover" />
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx
+import { useState } from 'react'
+import { View } from 'react-native'
+import {
+  Popover,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverDescription,
+} from '@/components/ui/popover'
+import { Button, ButtonText } from '@/components/ui/button'
+import { Text } from '@/components/ui/typography'
+export default function PopoverExample() {
+  const [open, setOpen] = useState(false)
+  return (
+    <View style={{ gap: 16 }}>
+      <Button
+        aria-expanded={open}
+        accessibilityState={{ expanded: open }}
+        variant="outline"
+        onPress={() => setOpen(true)}>
+        <ButtonText variant="outline">About recovery score</ButtonText>
+      </Button>
+      <Popover
+        visible={open}
+        onClose={() => setOpen(false)}
+        contentLabel="Recovery score explanation">
+        <PopoverHeader>
+          <View style={{ gap: 4, flex: 1, minWidth: 0 }}>
+            <PopoverTitle>Recovery score</PopoverTitle>
+            <PopoverDescription>
+              A rough guide based on rest and recent training. Use how you feel
+              to decide whether to adjust your session.
+            </PopoverDescription>
+          </View>
+        </PopoverHeader>
+        <Button onPress={() => setOpen(false)}>
+          <ButtonText>Got it</ButtonText>
+        </Button>
+      </Popover>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Contextual detail uses a centered native modal on touch. It does not
+        claim pointer anchored positioning.
+      </Text>
+    </View>
+  )
+}
+```

@@ -1,37 +1,23 @@
 ---
 title: Nuxt
-description: Load rows through Nitro and keep Vue components live after hydration.
+description: 'Read tasks with @hulla/db in a Nitro route and keep the list up to date in a Vue component.'
 ---
 
-Load tasks from a Nitro route with Nuxt’s `useFetch`, then subscribe with `@hulla/db-vue` to keep the list current in the browser.
+Use `useFetch` to load tasks from a Nitro route during server rendering. Nuxt includes the rows in the page payload, so the browser can hydrate the list without requesting the route again. The PostgreSQL connection stays in Nitro.
 
-## Set the public browser endpoint
+For a shared list, pass the rows to `useQuery` in a Vue component. The component shows the initial list while it connects to the query service, then displays edits from other users as they arrive.
 
-Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses Nuxt 4’s `app/` layout and Vue 3.5.
+## Load data in Nitro and subscribe in Vue
 
-Set `database.client` in `db.config.ts` before generating the application:
+### Set the public browser endpoint
 
-```ts
-// Inside defineConfig({ ... })
-database: {
-  server: { url: process.env.DATABASE_URL! },
-  client: { url: process.env.PUBLIC_DATABASE_SERVICE_URL!, credentials: 'include' },
-},
-```
+Complete the [shared task setup](/docs/db/meta-frameworks#set-up-a-shared-query-service) with `@hulla/db-vue`. This example uses Nuxt 4’s `app/` layout and Vue 3.5.
 
-Generation copies only these public client settings into browser bindings. Importing
-callables requires no setup call and opens no network connection. Use a root-relative
-URL such as `/db` when your application proxies the service on the same origin.
-The URL is selected at generation time; regenerate when changing environments.
+Set `database.client.url` in `db.config.ts` to the public [query service](/docs/db/runtime) URL (`http://localhost:3001` locally). Regenerate the browser client whenever that URL changes.
 
-For authenticated views, call generated `setAuth` from the provider's browser-only
-session listener. Never put a request's identity in a shared server module. Component
-cleanup releases its subscriptions; it does not dispose the shared application runtime.
+### Load the first rows through Nitro
 
-## Load the first rows through Nitro
-
-The route returns the same selected rows as the browser declaration. A public
-route is appropriate for this public example:
+Create a public `GET /api/tasks` route for the shared list. The `readTasks` helper selects the same fields as the browser’s `list` query.
 
 ```ts
 // server/api/tasks.get.ts
@@ -41,10 +27,9 @@ import { readTasks } from '../../db/task-data'
 export default defineEventHandler(() => readTasks(db))
 ```
 
-Use Nuxt's SSR-aware fetch to transfer its result to the page without doing a
-second page-loader request during hydration:
+Call `useFetch` in the page and pass the result to `Tasks`. If the route fails, the page shows an error before the component mounts.
 
-```vue
+```vue {3}
 <!-- app/pages/index.vue -->
 <script setup lang="ts">
 const { data, error } = await useFetch('/api/tasks')
@@ -56,11 +41,11 @@ const { data, error } = await useFetch('/api/tasks')
 </template>
 ```
 
-Nuxt discovers the component below from `app/components/`. Its live query still
-fetches after mount: the page payload is a display fallback, not a confirmed live
-result.
+### Subscribe in the Vue component
 
-```vue
+Nuxt discovers `Tasks.vue` in `app/components/`. Pass the page rows as `initialData` and render the query ref. When the component mounts, `useQuery` fetches the latest rows and subscribes to changes.
+
+```vue {8,9}
 <!-- app/components/Tasks.vue -->
 <script setup lang="ts">
 import type { Output } from '@hulla/db'
@@ -85,25 +70,20 @@ const addTask = () => {
 </template>
 ```
 
-Vue unwraps the query ref in templates; script code uses `tasks.value`. Mutation
-state is `add.state.value` in script. For queries with input, pass a getter such
-as `() => ({ completed: filter.value })` so the binding tracks reactive changes.
+Vue unwraps the top-level `tasks` ref in the template. In script, read `tasks.value` for the query and `add.state.value` for the mutation. For a reactive filter, pass a getter such as `() => ({ completed: filter.value })` as the query input.
+
+### Check that Vue renders the live result
+
+Open the page in two windows and select **Add task** in one. **New task** should appear in both. If the second window only updates after navigation, check the `v-for` expression. It needs to read `tasks.data` because `props.initialTasks` still holds the rows from Nitro.
 
 ## Add private views and server writes
 
-Authorize private Nitro routes with your provider before direct reads. Obtain
-request headers through `toWebRequest(event).headers` from `h3`; Nuxt forwards
-request cookies for relative server-side `useFetch`. Return a verified account
-key with the rows and pass it as `initialAuthKey` to the binding. Declarations
-still require their own guards and filters. Avoid cached Nitro handlers or shared
-route rules for private results. See the [shared auth setup](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+For a private list, keep the `useFetch` URL relative so Nuxt forwards the request cookies during server rendering. In the Nitro route, use `toWebRequest(event).headers` from `h3` to verify the session before reading the account’s rows. Keep the identity local to the request and disable shared route caching.
 
-Use ordinary Nitro routes for server orchestration and `db.transaction` for
-atomic groups of direct writes. A browser mutation or direct server write updates
-the live query independently of Nuxt's `refreshNuxtData`. The latter refreshes
-Nuxt loader data when you need it, rather than managing the database subscription.
+Return the verified account key with the rows and pass it to `useQuery` as `initialAuthKey`. Call the generated `setAuth` in the browser when the session changes. [Check access and filter rows](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication) in each query and mutation too.
 
-Choose a Node-compatible Nitro preset, retain the external database package and
-its native executables, and keep the persistent service available for streaming.
-See [deployment requirements](/docs/db/runtime#choose-an-application-host); an edge preset cannot execute
-the direct server database.
+Nitro routes can write directly with `db`. Use `db.transaction` when several writes must succeed together. Both direct writes and browser mutations update the live list. Call `refreshNuxtData` only if you also need to refresh data loaded through Nuxt.
+
+## Choose a Nitro preset
+
+Use a [Node-compatible preset](/docs/db/runtime#choose-where-to-host-the-service) and keep the external database package and its native executables in the deployment. Edge presets cannot run the direct database read. Run the persistent query service separately for browser subscriptions.

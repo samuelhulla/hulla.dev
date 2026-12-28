@@ -1,0 +1,79 @@
+---
+import { vn, cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+const $size = vn({
+  sm: 'h-7 gap-1.5 rounded-[6px] px-2.5 text-xs [&>svg]:size-3.5',
+  md: 'h-8 gap-1.5 rounded-[7px] px-3 text-sm [&>svg]:size-4',
+  lg: 'h-9 gap-2 rounded-[8px] px-3 text-base [&>svg]:size-4.5',
+})
+const $variant = vn({
+  outline:
+    'border-foreground/20 bg-transparent text-foreground shadow-none enabled:hover:border-foreground/40 enabled:hover:bg-foreground/[0.08] enabled:aria-pressed:border-primary/60 enabled:aria-pressed:bg-selected-surface enabled:aria-pressed:hover:bg-selected-hover-surface enabled:aria-pressed:text-primary-text',
+  ghost:
+    'border-transparent bg-transparent text-muted-foreground shadow-none enabled:hover:bg-foreground/[0.08] enabled:hover:text-foreground enabled:aria-pressed:bg-selected-surface enabled:aria-pressed:hover:bg-selected-hover-surface enabled:aria-pressed:text-primary-text',
+  inverted:
+    'border-foreground/20 bg-transparent text-foreground shadow-none enabled:hover:border-foreground/40 enabled:hover:bg-foreground/[0.08] enabled:aria-pressed:border-foreground enabled:aria-pressed:bg-foreground enabled:aria-pressed:text-background enabled:aria-pressed:hover:border-foreground/80 enabled:aria-pressed:hover:bg-foreground/80',
+})
+
+type Props = Omit<HTMLAttributes<'button'>, 'aria-pressed'> & {
+  defaultPressed?: boolean
+  pressed?: boolean
+  size?: typeof $size.infer
+  variant?: typeof $variant.infer
+}
+
+const {
+  class: className,
+  defaultPressed = false,
+  pressed,
+  size = 'md',
+  type = 'button',
+  variant = 'outline',
+  ...props
+} = Astro.props as Props
+
+const initialPressed = pressed ?? defaultPressed
+---
+
+<button
+  {...props}
+  aria-pressed={initialPressed}
+  type={type}
+  data-size={size}
+  data-slot="toggle"
+  data-state={initialPressed ? 'on' : 'off'}
+  data-variant={variant}
+  class={cn(
+    'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border font-medium leading-none outline-none transition-[background-color,border-color,color,box-shadow,translate] duration-120 ease-out focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring enabled:not-aria-disabled:active:translate-y-px disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:bg-disabled-surface disabled:border-disabled-border disabled:shadow-none disabled:aria-pressed:bg-foreground/10 disabled:aria-pressed:border-disabled-foreground/40 motion-reduce:transition-none motion-reduce:enabled:not-aria-disabled:active:translate-y-0 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+    $variant(variant),
+    $size(size),
+    className
+  )}>
+  <slot />
+</button>
+
+<script>
+  import { connectToggle, type ToggleController } from '@/lib/toggle'
+
+  const controllers = new WeakMap<HTMLButtonElement, ToggleController>()
+
+  const connectToggles = () => {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-slot='toggle']")
+      .forEach((toggle) => {
+        if (!controllers.has(toggle))
+          controllers.set(toggle, connectToggle(toggle))
+      })
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', connectToggles, {
+      once: true,
+    })
+  } else {
+    connectToggles()
+  }
+
+  document.addEventListener('astro:page-load', connectToggles)
+</script>

@@ -1,0 +1,37 @@
+---
+title: 'Kbd'
+description: 'Kbd displays the keys for a keyboard shortcut alongside the action they trigger.'
+---
+
+import CatalogExample from '@/components/docs/catalog/kbd.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use `Kbd` to display a keyboard shortcut beside the command it runs. People can learn the shortcut as they use the menu and still click the command.
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Show which keys to press together
+
+Render one `Kbd` per key. Join the keycaps with a plus sign for a combination like ⌘ + K. For a sequence, write “G then I” so readers know to press the keys in order.
+
+<CatalogExample />
+
+### Match the displayed shortcut to the action
+
+Register the keyboard shortcut in your app. `Kbd` only displays the keys. Match the label to the modifier your app handles on each platform, such as Command on macOS or Control on Windows.
+
+## Installation and source files
+
+<ComponentFiles family="kbd" extras="" />
+
+### Astro example
+
+```astro {6}
+---
+import Kbd from '@/components/kbd/kbd.astro'
+---
+
+<p>
+  Press <Kbd>⌘</Kbd> + <Kbd>K</Kbd> to open the command menu.
+</p>
+```

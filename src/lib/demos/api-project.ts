@@ -21,31 +21,46 @@ export type ApiSources = Record<
 export function apiProject(field: ContractField, consumerField: ContractField) {
   return {
     '/contract.ts': `import { defineContract, route, response } from '@hulla/api'
+import { z } from 'zod'
+
+const profile = route.get('/profile', {
+  responses: {
+    200: response.json(z.object({
+      ${field}: z.string(),
+    })),
+    404: response.text(z.string()),
+  },
+})
 
 export const contract = defineContract({
-  routes: {
-    profile: route.get('/profile', {
-      responses: {
-        200: response.json<{ ${field}: string }>(),
-      },
-    }),
-  },
+  routes: { profile },
 })`,
     '/server.ts': `import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
 export const server = defineServer(contract).implement({
-  profile: ({ response }) =>
-    response(200, { ${consumerField}: 'Ada Lovelace' }),
+  profile: ({ response }) => {
+    // Uncomment one line to see the type error.
+    // return response(200, 'Ada Lovelace')
+    // return response(404, { message: 'Not found' })
+    return response(200, {
+      ${consumerField}: 'Ada Lovelace',
+    })
+  },
 })`,
-    '/profile.ts': `import type { Client } from '@hulla/api/client'
+    '/profile.ts': `import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
 
-export async function profileTitle(api: Client<typeof contract>) {
-  const result = await api.profile()
-  if (result.status === 200) {
-    return result.body.${consumerField}.toUpperCase()
-  }
+const api = createClient(contract, {
+  transport: fetchTransport(),
+})
+
+const result = await api.profile()
+if (result.status === 200) {
+  console.log(result.body.${consumerField}.toUpperCase())
+} else {
+  console.log(result.body) // 404 text
 }`,
   }
 }

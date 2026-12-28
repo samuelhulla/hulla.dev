@@ -1,0 +1,183 @@
+---
+import FieldContent from '@/components/field/field-content.astro'
+import Checkbox from '@/components/checkbox/checkbox.astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const checklist = [
+  {
+    checked: true,
+    description: 'Confirm the copy, destination, and audience.',
+    id: 'review-release',
+    label: 'Review release notes',
+  },
+  {
+    checked: false,
+    description: 'Notify owners before the production rollout.',
+    id: 'notify-owners',
+    label: 'Notify workspace owners',
+  },
+] as const
+---
+
+<ComponentPreview
+  component="Checkbox"
+  hint="Check and uncheck · quick indicator reveal"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-5">
+    <div class="grid gap-4" aria-label="Release checklist">
+      {checklist.map(({ checked, description, id, label }) => (
+        <Field orientation="horizontal">
+          <Checkbox
+            id={id}
+            name={id}
+            aria-describedby={`${id}-description`}
+            checked={checked}
+          />
+          <FieldContent>
+            <FieldLabel for={id}>{label}</FieldLabel>
+            <FieldDescription id={`${id}-description`}>
+              {description}
+            </FieldDescription>
+          </FieldContent>
+        </Field>
+      ))}
+    </div>
+
+    <div
+      class="grid grid-cols-2 gap-3 border-t border-border pt-5 max-[480px]:grid-cols-1"
+      aria-label="Checkbox states">
+      <Field orientation="horizontal">
+        <Checkbox id="checkbox-unchecked" />
+        <FieldLabel for="checkbox-unchecked">Unchecked</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id="checkbox-checked" checked />
+        <FieldLabel for="checkbox-checked">Checked</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id="checkbox-indeterminate" data-checkbox-indeterminate />
+        <FieldLabel for="checkbox-indeterminate">Indeterminate</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id="checkbox-disabled" disabled />
+        <FieldLabel for="checkbox-disabled">Disabled</FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id="checkbox-disabled-checked" checked disabled />
+        <FieldLabel for="checkbox-disabled-checked">
+          Checked · disabled
+        </FieldLabel>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox id="checkbox-invalid" aria-invalid="true" />
+        <FieldLabel for="checkbox-invalid">Invalid</FieldLabel>
+      </Field>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Selection</span>
+        <select aria-label="Checkbox selection state" data-checkbox-checked>
+          <option value="true" selected>
+            Checked
+          </option>
+          <option value="false">Unchecked</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Availability</span>
+        <select aria-label="Checkbox availability" data-checkbox-disabled>
+          <option value="false" selected>
+            Enabled
+          </option>
+          <option value="true">Disabled</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      <Field class="w-full max-w-sm" orientation="horizontal">
+        <Checkbox
+          id="playground-checkbox"
+          aria-describedby="playground-checkbox-help"
+          checked
+          data-playground-checkbox
+        />
+        <FieldContent>
+          <FieldLabel for="playground-checkbox">
+            Include archived projects
+          </FieldLabel>
+          <FieldDescription id="playground-checkbox-help">
+            Search results will include inactive work.
+          </FieldDescription>
+        </FieldContent>
+      </Field>
+    </div>
+
+    <code class="prop-readout" data-checkbox-readout aria-live="polite">
+      &lt;Checkbox defaultChecked aria-label="Include archived projects" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document
+    .querySelectorAll<HTMLInputElement>('[data-checkbox-indeterminate]')
+    .forEach((checkbox) => {
+      checkbox.indeterminate = true
+    })
+
+  const syncCheckboxPlayground = (preview: HTMLElement) => {
+    const checkbox = preview.querySelector<HTMLInputElement>(
+      '[data-playground-checkbox]'
+    )
+    const checkedSelect = preview.querySelector<HTMLSelectElement>(
+      '[data-checkbox-checked]'
+    )
+    const disabledSelect = preview.querySelector<HTMLSelectElement>(
+      '[data-checkbox-disabled]'
+    )
+    if (!checkbox || !checkedSelect || !disabledSelect) return
+
+    checkbox.checked = checkedSelect.value === 'true'
+    checkbox.disabled = disabledSelect.value === 'true'
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-checkbox-readout]'
+    )
+    if (readout) {
+      const props = [
+        checkbox.checked ? 'defaultChecked' : '',
+        checkbox.disabled ? 'disabled' : '',
+        'aria-label="Include archived projects"',
+      ].filter(Boolean)
+      readout.textContent = `<Checkbox ${props.join(' ')} />`
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    const target = event.target as HTMLElement
+    const preview = target.closest<HTMLElement>(
+      '[data-preview-component="checkbox-preview"]'
+    )
+    if (!preview) return
+
+    if (target.matches('[data-playground-checkbox]')) {
+      const checkedSelect = preview.querySelector<HTMLSelectElement>(
+        '[data-checkbox-checked]'
+      )
+      if (checkedSelect && target instanceof HTMLInputElement) {
+        checkedSelect.value = String(target.checked)
+      }
+    }
+
+    syncCheckboxPlayground(preview)
+  })
+</script>

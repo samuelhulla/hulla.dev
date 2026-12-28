@@ -2,42 +2,137 @@
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import SiteHeader from '@/components/site/SiteHeader.astro'
 import SiteFooter from '@/components/site/SiteFooter.astro'
-import DocsGuideLinks from '@/components/docs/DocsGuideLinks.astro'
+import LinkCard from '@/components/link-card/link-card.astro'
+import PackageIcon from '@/components/site/PackageIcon.astro'
 import { docPackages } from '@/data/docs'
-import { guides } from '@/data/guides'
+import { paths } from '@/data/guides'
+import { ArrowRight } from '@lucide/astro'
 ---
 
 <BaseLayout
   title="Guides"
-  description="Build a small app while learning the @hulla/* packages."
+  description="Build a project with the @hulla/* TypeScript packages."
   markdownUrl="/guides.md">
   <SiteHeader />
-  <main id="main" class="home-frame py-16" data-pagefind-body>
-    <p class="eyebrow">Learn by building</p>
-    <h1 class="docs-title" data-pagefind-meta="title">
-      Guides
-    </h1>
-    <p class="docs-description mb-8">
-      Pick a project and build it from the first file to the finished result.
-    </p>
-    <p class="mb-12 text-muted-foreground">
-      Looking up an API?{' '}
-      <a class="text-link" href="/docs">
-        Browse the documentation
+  <main id="main" class="home-frame" data-pagefind-body>
+    <header class="index-heading">
+      <div>
+        <h1 data-pagefind-meta="title">Guides</h1>
+        <p>
+          Each guide walks through a working project and shows how to check the
+          result. Choose a project below or start with the first guide for a
+          package.
+        </p>
+      </div>
+      <a class="action" href="/docs">
+        Package docs <ArrowRight size={16} aria-hidden="true" />
       </a>
-      .
-    </p>
-    {docPackages.map((pkg) => {
-      const items = guides.filter((guide) => guide.packageKind === pkg.kind)
-      return (
-        items.length > 0 && (
-          <section id={pkg.kind} class="mb-12 scroll-mt-24">
-            <h2 class="mb-4 text-xl font-semibold">{pkg.title}</h2>
-            <DocsGuideLinks label={`${pkg.title} guides`} items={items} />
-          </section>
-        )
-      )
-    })}
+    </header>
+    {paths.map((path) => (
+      <section class="guide-path">
+        <h2>{path.title}</h2>
+        <ol>
+          {path.items.map((g) => {
+            const pkg = docPackages.find((p) => p.kind === g.packageKind)!
+            return (
+              <li
+                id={
+                  path.items.find(
+                    (item) => item.packageKind === g.packageKind
+                  ) === g
+                    ? g.packageKind
+                    : undefined
+                }>
+                <LinkCard href={g.href} class="guide-row">
+                  <span class="guide-index">
+                    {g.id.endsWith('/quick-start') ? 'Start' : 'Project'}
+                  </span>
+                  <PackageIcon kind={g.packageKind} size={36} />
+                  <span class="guide-text">
+                    <strong>{g.title}</strong>
+                    <span>{g.description}</span>
+                  </span>
+                  <span class="guide-package">{pkg.title}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </LinkCard>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    ))}
   </main>
   <SiteFooter />
 </BaseLayout>
+<style>
+  .guide-path {
+    border-top: 1px solid var(--color-border);
+    padding: 2rem 0;
+    display: grid;
+    grid-template-columns: 24% 1fr;
+    gap: 1rem;
+  }
+  h2 {
+    font-size: clamp(1.35rem, 2vw, 1.65rem);
+    letter-spacing: -0.045em;
+    line-height: 1.22;
+    font-weight: 600;
+    margin-top: 1rem;
+  }
+  li {
+    scroll-margin: 6rem;
+  }
+  li + li {
+    border-top: 1px solid var(--color-border);
+  }
+  .guide-path :global(.guide-row) {
+    display: grid;
+    grid-template-columns: 3.6rem auto 1fr auto auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.25rem 1rem;
+  }
+  .guide-index,
+  .guide-package {
+    color: var(--color-muted-foreground);
+    font: 0.76rem/1.5 var(--font-mono);
+  }
+  .guide-text {
+    display: grid;
+    gap: 0.28rem;
+    font-size: 0.93rem;
+    line-height: 1.6;
+    color: var(--color-muted-foreground);
+  }
+  .guide-text strong {
+    font-size: 1.15rem;
+    line-height: 1.35;
+    letter-spacing: -0.032em;
+    color: var(--color-foreground);
+    font-weight: 600;
+  }
+  @media (max-width: 62rem) {
+    .guide-path {
+      grid-template-columns: 1fr;
+      padding: 1.35rem 0;
+    }
+    h2 {
+      margin-top: 0;
+    }
+  }
+  @media (max-width: 42rem) {
+    .guide-path :global(.guide-row) {
+      grid-template-columns: auto 1fr auto;
+      align-items: start;
+      gap: 1rem;
+      padding: 1.25rem 0;
+    }
+    .guide-index,
+    .guide-package {
+      display: none;
+    }
+    .guide-text strong {
+      font-size: 1.05rem;
+    }
+  }
+</style>

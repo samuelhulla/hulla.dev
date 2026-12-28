@@ -1,18 +1,21 @@
 ---
 title: Better Auth storage
-description: Store Better Auth users and sessions in the same PostgreSQL database as your application.
+description: 'The Better Auth adapter stores accounts and sessions in your @hulla/db database.'
 ---
 
-`@hulla/db-better-auth` stores Better Auth's users and sessions in your application's PostgreSQL database. Continue using Better Auth to handle login and cookies; the adapter connects it to storage.
+Use `@hulla/db-better-auth` to store Better Auth accounts and sessions alongside your application tables. Better Auth handles sign-in and uses the adapter to save and look up sessions in your `@hulla/db` database.
 
-## Define the tables before generating your database
+The first two steps set up storage using the [schema-file setup](/docs/db/code-generation#find-generated-files-by-entry-point). If your browser calls protected queries or mutations, follow step 3 to [verify the session](/docs/db/authentication) on each request.
 
-Install `@hulla/db-better-auth` with its peers, `@hulla/db` and `better-auth`; see [installation](/docs/db/installation). This adapter is tested with Better Auth 1.7.12. For another auth provider, use a [credential verifier](/docs/db/authentication#verify-credentials-on-the-service) instead.
+For another auth provider, use a [credential verifier](/docs/db/authentication#verify-credentials-on-the-service).
 
-Start with the normal [schema and config setup](/guides/db/quick-start).
-Spread the auth tables into your application schema:
+## Define authentication tables
 
-```ts
+Follow the [installation instructions](/docs/db/installation) to install `@hulla/db-better-auth` and its peers, `@hulla/db` and `better-auth`. The adapter has been tested with Better Auth 1.7.12.
+
+Start with the [schema and config setup](/guides/db/quick-start). Spread `betterAuthTables()` into the schema alongside your application tables.
+
+```ts {6}
 // db/schema.ts
 import { defineSchema, defineTable, v } from '@hulla/db/schema'
 import { betterAuthTables } from '@hulla/db-better-auth/schema'
@@ -26,18 +29,18 @@ export default defineSchema({
 })
 ```
 
-Generate and explicitly initialize storage using the normal database commands.
-The schema helper does not import your generated database, open a connection or
-create tables itself. This lets a new project generate its database before its
-auth instance exists.
+The helper describes the tables without opening a connection, creating tables or importing the generated database. You can therefore generate the database before creating the Better Auth instance. Run `hulla-db generate db/schema.ts` to create the server module, then initialize storage using your database setup commands.
 
-For plugins, extra fields, or renamed models, put Better Auth options in an independent `auth-options.ts`. Pass the same options to `betterAuthTables(authOptions)` and `betterAuth({ ...authOptions, database: ... })`. Keep that module independent of the generated database and auth instance.
+> [!NOTE] Custom models and plugins
+> For extra fields, renamed models or plugins, define `authOptions` in an `auth-options.ts` module that imports neither the generated database nor the auth instance. Pass the same options to `betterAuthTables(authOptions)` and `betterAuth({ ...authOptions, database: ... })`.
+>
+> The helper discovers additional tables at runtime. If plugin constructors import server code, query workers can't bundle them. [Generate a static schema](#generate-a-static-authentication-schema) to keep those imports out of the workers or to preserve exact types for customized models.
 
-The helper discovers additional tables at runtime. Use the static generator below when plugin constructors import server code: query workers can't bundle those imports. Static tables also preserve precise field types for customized models.
+## Connect Better Auth to the database
 
-## Connect Better Auth to the generated server database
+Pass the generated server database to `hullaAdapter` and use the result as Better Auth's `database` option. Keep this configuration on the server.
 
-```ts
+```ts {9}
 // auth.ts — server only
 import { betterAuth } from 'better-auth'
 import { hullaAdapter } from '@hulla/db-better-auth'
@@ -51,24 +54,15 @@ export const auth = betterAuth({
 })
 ```
 
-Mount `auth.handler(request)` on your application's `/api/auth/*` route using
-Better Auth's normal framework recipe. It accepts a Web `Request` and returns a
-`Response`; the storage adapter needs no framework-specific counterpart. Existing
-Next, Nuxt, SvelteKit, Astro and other application auth routes retain their own
-request lifecycle. Direct `db` calls use the application's authorization checks.
+Mount `auth.handler(request)` at `/api/auth/*` using your framework's Better Auth instructions. The handler takes a Web `Request` and returns a `Response`. Next, Nuxt, SvelteKit, Astro and other frameworks keep their usual request lifecycle without a separate storage adapter.
 
-The adapter supports transactions. A Better Auth transaction callback runs once
-and rolls back all its database operations if it fails. Internal, database-only
-single-row operations may retry a confirmed OCC rollback; they never replay a
-provider callback or an external effect.
+After sign-in, Better Auth can retrieve the session from your database. The auth tables stay on the server. Adding them to the schema creates no browser endpoints. Your application still controls access for direct `db` calls.
 
-## Verify browser database calls with the same session
+## Verify browser requests with the session
 
-If your app also uses reactive query/mutation declarations, add the provider's
-session lookup to the database config. The lazy import avoids a cycle:
-`auth.ts` imports the generated database, which imports this config.
+For reactive queries and mutations, configure the database service to look up the session from incoming request headers. Import `auth` inside the callback to avoid a circular import. The auth module imports the generated database, which in turn imports this config.
 
-```ts
+```ts {4}
 // Inside defineConfig({ database: ..., auth: ... }) in db.config.ts
 auth: async (headers) => {
   const { auth } = await import('./auth')
@@ -82,18 +76,15 @@ auth: async (headers) => {
 }
 ```
 
-Query/mutation handlers receive this verified `ctx.identity`. Check it in the
-handler or a shared extension before reading protected rows. Auth tables are
-ordinary server-side tables; adding them to the schema does not create browser
-endpoints or expose their contents.
+With a valid session, query and mutation handlers receive the user's ID as `ctx.identity.id`. Check `ctx.identity` in each protected handler or a shared extension before reading rows.
 
-On the browser, use Better Auth's existing session state to update the generated
-runtime's cache identity. The example below assumes your ingress forwards
-`/functions/*` to the persistent database service and `/api/auth/*` to your app.
-That makes both APIs same-origin, so the existing session cookie reaches them.
-This vanilla client works without a UI framework:
+### Keep the browser cache in sync
 
-```ts
+Route `/functions/*` to the persistent database service and `/api/auth/*` to your app on the same origin. Set `database.client.url` to `"/"` so the browser sends the session cookie to both APIs.
+
+In your browser entrypoint, import the following startup module once. It uses Better Auth's vanilla client to set the initial cache identity and assumes `src/` and `db/` are siblings.
+
+```ts {12,13}
 // src/auth-database.ts — browser startup
 import { createAuthClient } from 'better-auth/client'
 import { dispose, setAuth } from '../db/_generated/client/runtime'
@@ -113,9 +104,9 @@ setAuth(
 )
 ```
 
-Subscribe once for the lifetime of the application:
+In the same module, subscribe once to session changes so signing in or out updates the cache. Run the last two lines only when the application shuts down.
 
-```ts
+```ts {4}
 const stopAuth = authClient.useSession.subscribe(
   ({ data, isPending, error }) => {
     if (isPending) return
@@ -128,26 +119,30 @@ stopAuth()
 await dispose()
 ```
 
-Import this startup module once from the framework's browser entrypoint. The relative generated import assumes `src/` and `db/` are siblings.
+If users can switch tenants or accounts, include the active tenant or account in both the service's `key` and the browser's `key`. Changing the key retires the previous live view, and framework bindings reattach automatically. The browser's `expiresAt` is optional.
 
-Cookies travel separately with same-origin requests. Cross-origin deployments need matching cookie, CORS, and `credentials: 'include'` settings. Bearer providers can use the request-header callback instead.
+> [!IMPORTANT] Verify each request on the service
+> Cache keys keep results separate. The service uses the session cookie or bearer token to authenticate the caller, and your handlers decide which rows the caller can access.
 
-Include the active tenant or account in both keys when users can switch between them. Changing the key retires the previous live view; framework bindings reattach automatically. `expiresAt` is optional.
+### Troubleshoot missing rows after sign-in
 
-> [!IMPORTANT] A cache key is not a credential
-> The service still verifies the request. Keys separate cached results; they don't authenticate callers or authorize rows.
+Check the headers that reach the database service before changing a task filter. Sign-in can succeed at `/api/auth/*` even if the session cookie never reaches `/functions/*`. For cross-origin requests, check the cookie and CORS settings and set `credentials: 'include'`. For bearer tokens, use the request-header callback.
 
-## Generate a static auth schema when you need exact types
+<span
+  id="generate-a-static-auth-schema-when-you-need-exact-types"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-The adapter implements Better Auth's schema-generation hook. Its CLI generates a
-module at `db/auth-schema.ts` by default, exporting `authTables`; import and spread
-that object in `defineSchema`. The generated file depends only on
-`@hulla/db/schema`, so it remains independent of the auth instance and generated
-database. The adapter never overwrites an existing file automatically.
+## Generate a static authentication schema
 
-For tooling that already has the provider options, the same generator is public:
+Use Better Auth's CLI to run the adapter's schema-generation hook. By default, it writes `db/auth-schema.ts`, which exports `authTables` and imports only `@hulla/db/schema`. The adapter never overwrites an existing file automatically.
 
-```ts
+Import `authTables` into `db/schema.ts`, replace `...betterAuthTables()` with `...authTables` in `defineSchema`, then regenerate the database.
+
+If your tooling already has the Better Auth options, call the generator directly.
+
+```ts {5}
 import { getAuthTables } from 'better-auth/db'
 import { generateAuthSchema } from '@hulla/db-better-auth/schema'
 import { authOptions } from './auth-options'
@@ -156,10 +151,16 @@ const source = generateAuthSchema(getAuthTables(authOptions))
 // Write source to db/auth-schema.ts, review it, then regenerate the database.
 ```
 
-Renamed models/fields, plugin tables, nullable values, Dates, JSON, arrays, enums,
-indexes and unique constraints are preserved. Better Auth owns generated opaque
-string IDs and function defaults. Numeric IDs, non-primary-key references,
-unsupported deletion policies and skipped schema management fail explicitly.
-Native Better Auth joins are unsupported; leave `advanced.database.joins` off to
-use its portable fallback. Its offset reads use an ordered prefix and remain
-subject to database row/byte budgets; application lists should use cursor paging.
+### Review the generated tables
+
+The generator keeps renamed models and fields, plugin tables, nullability, dates, JSON, arrays, enums, indexes and unique constraints. Better Auth supplies opaque string IDs and runs function defaults.
+
+If generation fails, check for numeric IDs, references to non-primary keys, unsupported deletion policies or disabled schema management.
+
+### Read and update records
+
+Leave `advanced.database.joins` off so Better Auth uses its portable fallback. Filtering and sorting happen before the offset, and only the requested page counts toward row and byte limits. Bulk writes return the number of rows updated or deleted.
+
+### Transactions and retries
+
+The adapter runs each Better Auth transaction callback once. If it fails, all database operations in the transaction roll back. After a confirmed rollback due to an optimistic concurrency conflict, the adapter may retry internal single-row database operations. It never replays provider callbacks or external effects.

@@ -1,6 +1,25 @@
+---
+import { ArrowUpRight } from '@lucide/astro'
+---
+
 <footer class="site-footer">
-  <span>Samuel Hulla · Prague, Czech Republic</span>
-  <a class="text-link" href="mailto:hulla@hulla.dev">
-    Get in touch ↗
+  <a
+    href="/"
+    class="inline-flex items-center gap-2 font-semibold text-foreground">
+    <img src="/favicon.svg" alt="" width="21" height="21" />
+    Samuel Hulla
   </a>
+  <nav aria-label="Contact and profiles">
+    {[
+      ['Email', 'mailto:hulla@hulla.dev'],
+      ['GitHub', 'https://github.com/samuelhulla'],
+      ['LinkedIn', 'https://www.linkedin.com/in/samuel-hulla-6215a1345/'],
+      ['CV', '/cv'],
+    ].map(([label, href]) => (
+      <a href={href}>
+        {label}
+        <ArrowUpRight size={13} aria-hidden="true" />
+      </a>
+    ))}
+  </nav>
 </footer>

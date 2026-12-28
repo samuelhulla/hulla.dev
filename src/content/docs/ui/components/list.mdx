@@ -1,0 +1,85 @@
+---
+title: 'List'
+description: 'List arranges related rows in a React Native screen with space for icons, labels and actions.'
+---
+
+import NativeExample from '@/components/docs/NativeExample.astro'
+import ComponentFiles from '@/components/docs/ComponentFiles.astro'
+
+Use `List` for a short collection of related rows on a React Native screen. Each row can show a title, supporting text and a status or action, so people can compare items before choosing one.
+
+<span id="examples" class="block scroll-mt-24" aria-hidden="true" />
+
+## Make a row tappable
+
+Set `onPress` on `ListItem` so tapping anywhere in the row opens the item. Group the title and description in `ListItemContent` and place a badge alongside it. Long descriptions can then wrap beneath the title while badges stay aligned.
+
+<NativeExample name="List" />
+
+### Render long lists
+
+Use a stable record ID as the key for each row. For a long feed, render each `ListItem` in React Native’s `FlatList` so it can virtualize the rows. Show an [Empty state](/docs/ui/components/empty-state) after a successful load with no results.
+
+## Installation and source files
+
+<ComponentFiles nativeExtras="badge typography" family="list" extras="" />
+
+### React Native example
+
+Use the [native theme provider](/docs/ui/native#configure-the-app-theme) at the root of your screen.
+
+```tsx {17}
+import { View } from 'react-native'
+import { Text } from '@/components/ui/typography'
+import { useState } from 'react'
+import {
+  List,
+  ListItem,
+  ListItemContent,
+  ListItemTitle,
+  ListItemDescription,
+} from '@/components/ui/list'
+import { Badge } from '@/components/ui/badge'
+
+export default function ListExample() {
+  const [selected, setSelected] = useState<string | null>(null)
+  return (
+    <View style={{ gap: 20 }}>
+      <List>
+        <ListItem
+          accessibilityLabel="Open bench press"
+          onPress={() => setSelected('Bench press')}>
+          <ListItemContent>
+            <ListItemTitle>Bench press</ListItemTitle>
+            <ListItemDescription>3 sets · 8 repetitions</ListItemDescription>
+          </ListItemContent>
+          <Badge>Next</Badge>
+        </ListItem>
+        <ListItem
+          accessibilityLabel="Open seated row"
+          onPress={() => setSelected('Seated row')}>
+          <ListItemContent>
+            <ListItemTitle>Seated row</ListItemTitle>
+            <ListItemDescription>3 sets · 10 repetitions</ListItemDescription>
+          </ListItemContent>
+        </ListItem>
+        <ListItem disabled accessibilityLabel="Open archived exercise">
+          <ListItemContent>
+            <ListItemTitle disabled>Archived exercise</ListItemTitle>
+            <ListItemDescription disabled>
+              Unavailable in this template
+            </ListItemDescription>
+          </ListItemContent>
+        </ListItem>
+      </List>
+      <Text accessibilityLiveRegion="polite">
+        {selected ? `Opened ${selected}.` : 'Choose an exercise.'}
+      </Text>
+      <Text testID="native-description" variant="caption" tone="muted">
+        Rows expose native press events and disabled state. Use FlatList for
+        large datasets; these parts also compose inside its renderItem.
+      </Text>
+    </View>
+  )
+}
+```

@@ -1,15 +1,17 @@
 ---
 title: Code generation
-description: Generate the typed HTTP client and service artifacts from your PostgreSQL operation catalogue.
+description: 'Generate a typed client for your @hulla/db queries and mutations, keep it current during development and prepare the service for deployment.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-Register your queries and mutations in `db/server.ts`, then generate the client.
-The generator reads the registered operation catalogue and produces the TypeScript
-imports the browser uses to call it. [Register a query and mutation](/guides/db/quick-start#declare-the-functions).
+The `@hulla/db` CLI reads your [queries and mutations](/docs/db/functions) and generates a TypeScript client. In the browser, you can call a function like `api.list()` with the same input and result types you defined on the server. The handler runs on the server.
 
-Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requirements) in the build environment.
+You also need the generated modules to [replicate data on a device](/docs/db/replication). Server routes that call methods like `db.select` can import the database directly and skip generation.
+
+## Generate from the server file
+
+Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requirements) wherever you run generation, including your build environment. If you followed the [task list quick start](/guides/db/quick-start), `db/server.ts` exports a PostgreSQL adapter with your functions registered. Pass that file to the CLI from the project root.
 
 <DocsPackageManagerCommand
   commands={{
@@ -20,78 +22,65 @@ Install [Bun and `@hulla/db-cli`](/docs/db/installation#local-development-requir
   }}
 />
 
-Use `db.config.ts` as the command argument when the service needs settings such
-as allowed origins or an auth verifier. Point its `schema` setting at
-`./db/server.ts`. Either command writes `db/_generated/server/` and prints
-`Generated database entrypoints.` Storage opens separately when the app starts.
-[Service settings](/docs/db/runtime#set-the-listener-and-browser-origin).
+The CLI writes the client, shared metadata and service files under `db/_generated/` and prints `Generated database entrypoints.` Run it again whenever you add or rename a function or change its inputs or return type.
 
-## Import the generated surface for your code
+If you use [service settings](/docs/db/runtime#configure-the-listener-and-browser-origin) such as allowed origins or an auth verifier, set `schema` to `./db/server.ts` in `db.config.ts`. Pass `db.config.ts` to the command in place of `db/server.ts` to generate the same files.
 
-| What you're doing                     | Import or file                                               |
-| ------------------------------------- | ------------------------------------------------------------ |
-| Declare queries and mutations         | `schema.query` and `schema.mutation` from your schema        |
-| Call remote operations                | `createClient` from `db/_generated/server/_client`           |
-| Run direct operations on the server   | Your adapter instance in `db/server.ts`                      |
-| Configure a device replica            | `source` and operation references in `db/_generated/server/` |
-| Read or write a local SQLite database | The instance's `db.functions`                                |
+> [!NOTE] Generation evaluates your modules
+> The CLI loads your declarations to read their types. Keep database calls and request-specific work inside handlers so they only run when called. The app opens storage at startup.
 
-Create the generated client once in your app and use `client.functions` from
-screens. Exported namespaces become namespaces on that object. A catalogue with
-`export * as tasks from './tasks'` lets screens call `api.tasks.list()`.
-[Connect the browser client](/docs/db/runtime#connect-browser-functions).
+<span
+  id="which-files-should-i-expect"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Generation evaluates declaration modules to read their contracts. Keep database
-calls and request-specific work inside handlers. Generated clients contain
-callable references and type contracts. The service loads the compiled handlers.
+## Find generated files by entry point
 
-## Choose how project tools ignore generated files
+The output depends on what the entry file exports. A registered adapter already provides the server database. With a default schema export, the CLI generates the server module and helpers for defining functions.
 
-Configure ignore behavior explicitly for the tools used by the project. From the directory containing `db.config.ts`, this setup command adds the generated output path to a selected gitignore-syntax ignore file:
+```text
+db/server.ts                  → db/_generated/
+  registered adapter              client/index.ts
+                                  shared/index.ts
+                                  server/
 
-```sh
-hulla-db setup --ignore-file '<ignore-file-path>'
+db/schema.ts                  → db/_generated/
+  default schema export           server.ts
+                                  types.ts
+                                  tables.ts
+                                  functions.ts
 ```
 
-The ignore file resolves from the command's working directory. Setup reads the config to locate `_generated/`, preserves existing ignore content, and does not generate code or import the schema. It rejects JSON/JS/TS configuration files: update their tool-specific ignore settings manually. Generation never guesses a formatter or edits ignore files automatically.
+The [framework recipes](/docs/db/meta-frameworks#set-up-a-shared-query-service) use `db/schema.ts`. After the first run, import `query` and `mutation` from `./_generated/functions` in `db/tasks.ts`. Run generation again after defining your functions to get browser imports from `_generated/client/tasks`.
 
-Use a file your formatter actually reads. Prettier and Oxfmt support `.prettierignore`; explicit ignore-path flags can change which defaults apply. For a Vite+ project, configure the generated path in the applicable `fmt.ignorePatterns`. Linting exclusions are separate. See the [generated-output guide](https://github.com/hulladev/db/blob/main/docs/generated-output.md) for examples and tool documentation.
+## Choose a client or server import
 
-For Biome, extend `files.includes` in `biome.json` or `biome.jsonc`. Preserve existing positive patterns; this example starts with all files:
+For the adapter in `db/server.ts`, import `createClient` from `db/_generated/client` in your browser app. With [a proxy at `/db`](/docs/db/runtime#connect-a-browser-client), you can share one client across screens by exporting its functions from `src/db.ts`.
 
-```json
-{
-  "files": {
-    "includes": ["**", "!**/_generated"]
-  }
-}
+```ts filename="src/db.ts" {1,4}
+import { createClient } from '../db/_generated/client'
+
+const client = createClient({ url: '/db', credentials: 'include' })
+export const api = client.functions
 ```
 
-The generated directory is excluded from formatting and linting while remaining available for analysis. See [Biome's file selection reference](https://biomejs.dev/reference/configuration/#filesincludes).
+Now `api.list()` calls the server. If you grouped the exports with `export * as tasks from './tasks'`, call `api.tasks.list()` instead.
 
-For Rome, add the directory to `files.ignore` in `rome.json`:
+The client contains function references and types. The service loads the compiled handlers you registered with `schema.query` and `schema.mutation`.
 
-```json
-{
-  "files": {
-    "ignore": ["**/_generated/**"]
-  }
-}
-```
+- **Server code** can import the adapter directly from `db/server.ts`. For local SQLite, call registered functions through `db.functions`.
+- **[Device replicas](/docs/db/replication)** import `source` from `db/_generated/shared` and operation references from `db/_generated/client`.
 
-Merge these entries into the existing config; choose a narrower project-relative path if needed. See [Rome's configuration schema](https://github.com/rome/tools/blob/main/npm/rome/configuration_schema.json). The explicit setup command does not edit these JSON files.
+For a second entry point such as `db/archive.ts`, the CLI adds the filename under each destination. Import its client from `db/_generated/client/archive`. The two databases can share the same project directory.
 
-Generated TypeScript files separate their ownership header from imports so import sorting keeps the marker at the top. The generator still rejects authored files at its output paths; excluding `_generated/` from project formatting avoids unnecessary rewrites.
+## Regenerate files during development
 
-## Use the watcher during development
-
-Run `hulla-db dev db/server.ts` alongside your app. The watcher regenerates the
-client on source changes and restarts the service. When a service config owns
-origins or authentication, run `hulla-db dev db.config.ts` instead.
+Run `hulla-db dev db/server.ts` to regenerate the client and restart the service automatically when files change. Use `hulla-db dev db.config.ts` if the service needs the origins or authentication settings from your config.
 
 ### Run the watcher alongside your app
 
-For the config-based PostgreSQL workflow, add these entries to `scripts` in the `package.json` that owns `db.config.ts`. The [`hulla` installer](/docs/cli/reference#install-packages-and-set-up-scripts) can add them with `hulla install @hulla/db --scripts`. If you use a different config or an adapter entrypoint, pass its path to each command.
+For PostgreSQL projects with `db.config.ts`, add these scripts to the package’s `package.json` or run [`hulla install @hulla/db --scripts`](/docs/cli/reference#install-packages-and-set-up-scripts). Both commands use `db.config.ts` by default. To use another config or an adapter file, append its path to each command.
 
 ```json
 {
@@ -102,7 +91,7 @@ For the config-based PostgreSQL workflow, add these entries to `scripts` in the 
 }
 ```
 
-Use `db:generate` for builds and type checks that need generated bindings. To work with a live local database, start the watcher in its own terminal.
+Run `db:generate` before builds or type checks that import generated files. For a live local database, start the watcher in its own terminal.
 
 <DocsPackageManagerCommand
   commands={{
@@ -113,17 +102,33 @@ Use `db:generate` for builds and type checks that need generated bindings. To wo
   }}
 />
 
-Wait for the watcher to report readiness, then start your app in another terminal with its usual development command. Stop the watcher with Ctrl+C. Keep `db:dev` opt-in so the app's `dev` command and installation can run independently, and ignore managed local state under `.hulla/`.
+Once the watcher reports that it’s ready, start your app in a second terminal. Press Ctrl+C in the first terminal to stop the watcher.
 
-## Build once, serve prepared artifacts
+Keep `db:dev` separate from installation and your app’s `dev` script so you can run either without starting PostgreSQL. Exclude local database state under `.hulla/postgres/` from version control.
 
-Run generation during your build and deploy `db/_generated/server/` with your
-server code, runtime dependencies and native assets. Start the service with
-`hulla-db-serve db/server.ts` or pass your service config. Provide the production
-PostgreSQL URL in the server environment. The service loads the prepared files
-and verifies existing storage before accepting calls.
+## Exclude generated files from formatting
 
-Run `hulla-db setup --ignore-file '<ignore-file-path>'` to add generated output to a gitignore-syntax file used by your tools.
+Generation rewrites files under `_generated/`, so keep your own code outside that directory. To exclude the output from Prettier, run this command beside `db.config.ts`.
 
-Keep authored modules outside the generated directory. The generator recognizes
-its own output by the ownership header and protects authored files.
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun --bun hulla-db setup --ignore-file .prettierignore',
+    npm: 'npx hulla-db setup --ignore-file .prettierignore',
+    pnpm: 'pnpm exec hulla-db setup --ignore-file .prettierignore',
+    yarn: 'yarn exec hulla-db setup --ignore-file .prettierignore',
+  }}
+/>
+
+The command adds the output path to the ignore file and preserves existing entries. For tools with structured configuration, edit their settings directly. For example, Biome can skip formatting and linting while keeping type information available.
+
+```json
+{
+  "files": {
+    "includes": ["**", "!**/_generated"]
+  }
+}
+```
+
+## Build and serve a release
+
+For the PostgreSQL adapter, deploy the `db/_generated/server/` and `db/_generated/shared/` directories from your build alongside the server code, runtime dependencies and native assets. Set the production PostgreSQL URL in the server environment, then start the service with `hulla-db-serve db/server.ts` or `hulla-db-serve db.config.ts`. The service loads the generated files and verifies existing storage before accepting calls.

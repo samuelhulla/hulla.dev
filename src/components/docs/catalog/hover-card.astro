@@ -1,0 +1,166 @@
+---
+import HoverCardDescription from '@/components/hover-card/hover-card-description.astro'
+import HoverCardTitle from '@/components/hover-card/hover-card-title.astro'
+import CardDescription from '@/components/card/card-description.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import CardHeader from '@/components/card/card-header.astro'
+import Card from '@/components/card/card.astro'
+import AvatarFallback from '@/components/avatar/avatar-fallback.astro'
+import Avatar from '@/components/avatar/avatar.astro'
+import Badge from '@/components/badge/badge.astro'
+import Button from '@/components/button/button.astro'
+import HoverCard from '@/components/hover-card/hover-card.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const placements = ['bottom-start', 'right', 'top-start', 'left'] as const
+---
+
+<ComponentPreview
+  component="HoverCard"
+  hint="Hover or focus · subtle surface transition"
+  requirePropsView={true}
+  propsLabel="Placement">
+  <div
+    slot="variants"
+    class="grid min-h-80 place-items-center overflow-hidden rounded-lg bg-surface/65 p-8">
+    <div class="grid w-full max-w-md gap-5">
+      <Card>
+        <CardHeader>
+          <span class="font-mono text-xs tracking-wider text-primary uppercase">
+            Rich preview
+          </span>
+          <CardTitle>Move into the card</CardTitle>
+          <CardDescription>
+            Supplementary content remains open while the pointer or focus is
+            inside it.
+          </CardDescription>
+        </CardHeader>
+
+        <div class="flex items-center justify-center gap-3">
+          <Avatar aria-hidden="true">
+            <AvatarFallback>SK</AvatarFallback>
+          </Avatar>
+          <a
+            id="catalog-hover-card-trigger"
+            class="font-medium text-foreground underline decoration-primary/45 underline-offset-4"
+            href="#examples"
+            aria-details="catalog-hover-card">
+            Sora Kim
+          </a>
+          <HoverCard
+            id="catalog-hover-card"
+            triggerId="catalog-hover-card-trigger"
+            aria-label="About Sora Kim">
+            <div class="grid gap-4">
+              <div class="flex items-start gap-3">
+                <Avatar size="lg" aria-hidden="true">
+                  <AvatarFallback>SK</AvatarFallback>
+                </Avatar>
+                <div class="grid gap-1">
+                  <HoverCardTitle>Sora Kim</HoverCardTitle>
+                  <HoverCardDescription>@sora · Prague</HoverCardDescription>
+                </div>
+              </div>
+              <HoverCardDescription>
+                Design systems engineer making complex product surfaces feel
+                inevitable.
+              </HoverCardDescription>
+              <div class="flex items-center gap-2 border-t border-border pt-3">
+                <Badge variant="neutral">Design systems</Badge>
+                <span class="ml-auto text-xs text-muted-foreground">
+                  42 components
+                </span>
+              </div>
+              <Button size="sm" variant="outline">
+                View profile
+              </Button>
+            </div>
+          </HoverCard>
+        </div>
+      </Card>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control prop-control--wide">
+        <span class="label">Placement</span>
+        <select aria-label="HoverCard placement" data-hover-card-placement>
+          {placements.map((placement) => (
+            <option value={placement} selected={placement === 'bottom-start'}>
+              {placement}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage playground-stage--overlay">
+      {placements.map((placement) => {
+        const triggerId = `catalog-hover-card-${placement}-trigger`
+        const hoverCardId = `catalog-hover-card-${placement}`
+        return (
+          <div
+            data-hover-card-case
+            data-placement={placement}
+            hidden={placement !== 'bottom-start'}>
+            <a
+              id={triggerId}
+              class="font-medium text-foreground underline decoration-primary/45 underline-offset-4"
+              href="#examples"
+              aria-details={hoverCardId}>
+              Preview contributor
+            </a>
+            <HoverCard
+              id={hoverCardId}
+              triggerId={triggerId}
+              placement={placement}>
+              <div class="grid gap-2">
+                <HoverCardTitle>Sora Kim</HoverCardTitle>
+                <HoverCardDescription>
+                  Design systems engineer · Prague
+                </HoverCardDescription>
+              </div>
+            </HoverCard>
+          </div>
+        )
+      })}
+    </div>
+
+    <code class="prop-readout" data-hover-card-readout aria-live="polite">
+      &lt;HoverCard placement="bottom-start" /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest<HTMLSelectElement>(
+      '[data-hover-card-placement]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="hovercard-preview"]'
+    )
+    if (!control || !preview) return
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-hover-card-case]')
+      .forEach((item) => {
+        const surface = item.querySelector<HTMLElement>('[popover]')
+        if (
+          item.dataset.placement !== control.value &&
+          surface?.matches(':popover-open')
+        ) {
+          surface.hidePopover()
+        }
+        item.hidden = item.dataset.placement !== control.value
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-hover-card-readout]'
+    )
+    if (readout)
+      readout.textContent = `<HoverCard placement="${control.value}" />`
+  })
+</script>

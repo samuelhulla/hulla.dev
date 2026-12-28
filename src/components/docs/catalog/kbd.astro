@@ -1,0 +1,133 @@
+---
+import CardDescription from '@/components/card/card-description.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import Card from '@/components/card/card.astro'
+import Kbd from '@/components/kbd/kbd.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const shortcuts = [
+  { action: 'Open command menu', keys: ['⌘', 'K'] },
+  { action: 'Quick switch project', keys: ['⌘', 'P'] },
+  { action: 'Close current view', keys: ['Esc'] },
+] as const
+---
+
+<ComponentPreview
+  component="Kbd"
+  hint="Non-interactive"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-4">
+    <Card>
+      <div class="flex items-center gap-3">
+        <span
+          class="grid size-8 place-items-center rounded-sm bg-primary/10 font-mono text-sm text-primary"
+          aria-hidden="true">
+          ⌘
+        </span>
+        <span class="grid gap-0.5">
+          <CardTitle>Command menu</CardTitle>
+          <CardDescription>
+            Navigate without leaving the keyboard
+          </CardDescription>
+        </span>
+      </div>
+
+      <p class="m-0 text-sm leading-7 text-muted-foreground">
+        Press
+        <span
+          class="mx-1 inline-flex items-center gap-1 align-middle"
+          aria-label="Command plus K">
+          <Kbd>⌘</Kbd>
+          <span
+            class="font-mono text-xs text-muted-foreground"
+            aria-hidden="true">
+            +
+          </span>
+          <Kbd>K</Kbd>
+        </span>
+        from anywhere.
+      </p>
+    </Card>
+
+    <div
+      class="overflow-hidden rounded-md border border-border bg-surface/85"
+      aria-label="Example keyboard shortcuts">
+      {shortcuts.map(({ action, keys }) => (
+        <div class="flex items-center justify-between gap-4 border-t border-border px-3.5 py-3 first:border-t-0">
+          <span class="text-xs text-muted-foreground">{action}</span>
+          <span class="inline-flex items-center gap-1 align-middle">
+            {keys.map((key) => (
+              <Kbd>{key}</Kbd>
+            ))}
+          </span>
+        </div>
+      ))}
+    </div>
+
+    <div
+      class="flex items-center justify-between gap-4 pt-1"
+      aria-label="Common key labels">
+      <span class="font-mono text-xs font-medium tracking-wider text-muted-foreground uppercase">
+        Key labels
+      </span>
+      <span class="flex flex-wrap justify-end gap-2">
+        <Kbd>Esc</Kbd>
+        <Kbd>Shift</Kbd>
+        <Kbd aria-label="Arrow up">↑</Kbd>
+        <Kbd>Enter</Kbd>
+      </span>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">Key label</span>
+        <input type="text" value="⌘ K" maxlength="12" data-kbd-prop-content />
+      </label>
+    </div>
+
+    <div class="playground-stage">
+      <Kbd data-playground-kbd data-tone="default">
+        ⌘ K
+      </Kbd>
+    </div>
+
+    <code class="prop-readout" data-kbd-prop-readout aria-live="polite">
+      &lt;Kbd&gt;⌘ K&lt;/Kbd&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncKbdPlayground = (preview: HTMLElement) => {
+    const content =
+      preview
+        .querySelector<HTMLInputElement>('[data-kbd-prop-content]')
+        ?.value.trim() || 'Key'
+    const tone = 'default'
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-playground-kbd]')
+      .forEach((kbd) => {
+        kbd.hidden = kbd.dataset.tone !== tone
+        kbd.textContent = content
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-kbd-prop-readout]'
+    )
+    if (readout) readout.textContent = `<Kbd>${content}</Kbd>`
+  }
+
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-kbd-prop-content]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="kbd-preview"]'
+    )
+    if (preview) syncKbdPlayground(preview)
+  })
+</script>

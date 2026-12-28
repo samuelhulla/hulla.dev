@@ -1,0 +1,348 @@
+---
+import Switch from '@/components/switch/switch.astro'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+import SidebarTabs from '@/components/sidebar/sidebar-tabs.astro'
+import SidebarTabsList from '@/components/sidebar/sidebar-tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
+import Sidebar from '@/components/sidebar/sidebar.astro'
+import SidebarContent from '@/components/sidebar/sidebar-content.astro'
+import SidebarFooter from '@/components/sidebar/sidebar-footer.astro'
+import SidebarGroup from '@/components/sidebar/sidebar-group.astro'
+import SidebarGroupLabel from '@/components/sidebar/sidebar-group-label.astro'
+import SidebarGroupTrigger from '@/components/sidebar/sidebar-group-trigger.astro'
+import SidebarHeader from '@/components/sidebar/sidebar-header.astro'
+import SidebarMenu from '@/components/sidebar/sidebar-menu.astro'
+import SidebarMenuBadge from '@/components/sidebar/sidebar-menu-badge.astro'
+import SidebarMenuButton from '@/components/sidebar/sidebar-menu-button.astro'
+import SidebarMenuItem from '@/components/sidebar/sidebar-menu-item.astro'
+import SidebarMenuLink from '@/components/sidebar/sidebar-menu-link.astro'
+import SidebarMenuTrigger from '@/components/sidebar/sidebar-menu-trigger.astro'
+import {
+  Bell,
+  Blocks,
+  Boxes,
+  CircleDot,
+  Command,
+  FileText,
+  Gauge,
+  Inbox,
+  LogOut,
+  Settings2,
+  UserRound,
+} from '@lucide/astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Sidebar"
+  hint="Click to select · Tab · Arrow keys for tabs · Enter or Space"
+  requirePropsView={true}
+  variantsLabel="Composition">
+  <div slot="variants" class="sidebar-stage">
+    <Sidebar class="h-[38rem] w-[17rem]" data-sidebar-demo>
+      <SidebarHeader>
+        <span class="grid size-9 shrink-0 place-items-center rounded-md bg-foreground text-primary-foreground shadow-sm">
+          <Command size={17} aria-hidden="true" />
+        </span>
+        <span class="grid min-w-0">
+          <strong class="truncate text-sm leading-5">Northstar</strong>
+          <span class="truncate font-mono text-[0.625rem] text-muted-foreground">
+            PRODUCT STUDIO
+          </span>
+        </span>
+      </SidebarHeader>
+
+      <SidebarTabs defaultValue="workspace">
+        <SidebarTabsList aria-label="Workspace area">
+          <TabsTrigger value="workspace">Workspace</TabsTrigger>
+          <TabsTrigger value="resources">Resources</TabsTrigger>
+          <TabsTrigger value="unavailable" disabled>
+            Archive
+          </TabsTrigger>
+        </SidebarTabsList>
+        <SidebarContent aria-label="Northstar workspace">
+          <TabsContent value="workspace">
+            <SidebarGroup>
+              <SidebarGroupLabel>Overview</SidebarGroupLabel>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuLink href="#examples" aria-current="page">
+                    <Gauge aria-hidden="true" />
+                    Dashboard
+                  </SidebarMenuLink>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuLink href="#examples">
+                    <Inbox aria-hidden="true" />
+                    Inbox
+                  </SidebarMenuLink>
+                  <SidebarMenuBadge>8</SidebarMenuBadge>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuLink href="#examples">
+                    <Bell aria-hidden="true" />
+                    Activity
+                  </SidebarMenuLink>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <Collapsible open>
+                <SidebarGroupTrigger>
+                  <Boxes size={13} aria-hidden="true" />
+                  Workspace
+                </SidebarGroupTrigger>
+                <CollapsibleContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <Collapsible open>
+                        <SidebarMenuTrigger>
+                          <Blocks aria-hidden="true" />
+                          Projects
+                        </SidebarMenuTrigger>
+                        <CollapsibleContent>
+                          <SidebarMenu>
+                            <SidebarMenuItem>
+                              <SidebarMenuLink href="#examples">
+                                Launchpad
+                              </SidebarMenuLink>
+                            </SidebarMenuItem>
+                            <SidebarMenuItem>
+                              <Collapsible open>
+                                <SidebarMenuTrigger>
+                                  <CircleDot aria-hidden="true" />
+                                  Platform
+                                </SidebarMenuTrigger>
+                                <CollapsibleContent>
+                                  <SidebarMenu>
+                                    <SidebarMenuItem>
+                                      <SidebarMenuLink href="#examples">
+                                        API gateway
+                                      </SidebarMenuLink>
+                                    </SidebarMenuItem>
+                                    <SidebarMenuItem>
+                                      <SidebarMenuLink href="#examples">
+                                        Observability
+                                      </SidebarMenuLink>
+                                    </SidebarMenuItem>
+                                  </SidebarMenu>
+                                </CollapsibleContent>
+                              </Collapsible>
+                            </SidebarMenuItem>
+                          </SidebarMenu>
+                        </CollapsibleContent>
+                      </Collapsible>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+
+                  <SidebarGroup>
+                    <Collapsible open>
+                      <SidebarGroupTrigger>
+                        <FileText size={13} aria-hidden="true" />
+                        Notes
+                      </SidebarGroupTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenu>
+                          <SidebarMenuItem>
+                            <SidebarMenuLink href="#examples">
+                              Release brief
+                            </SidebarMenuLink>
+                          </SidebarMenuItem>
+                        </SidebarMenu>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </SidebarGroup>
+                </CollapsibleContent>
+              </Collapsible>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <SidebarGroupLabel>System</SidebarGroupLabel>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuLink href="#examples">
+                    <Settings2 aria-hidden="true" />
+                    Settings
+                  </SidebarMenuLink>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroup>
+          </TabsContent>
+          <TabsContent value="resources">
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuLink href="#examples">
+                  Documentation
+                </SidebarMenuLink>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuLink href="#examples">Support</SidebarMenuLink>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </TabsContent>
+        </SidebarContent>
+      </SidebarTabs>
+
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton>
+              <span
+                class="grid size-6 place-items-center rounded-sm bg-foreground/[0.08]"
+                aria-hidden="true">
+                <UserRound size={13} />
+              </span>
+              <span class="grid min-w-0 flex-1">
+                <strong class="truncate text-xs leading-4 text-foreground">
+                  Sam H.
+                </strong>
+                <span class="truncate text-[0.6875rem]">sam@northstar.dev</span>
+              </span>
+              <LogOut aria-hidden="true" />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls prop-controls--toggles">
+      <label class="prop-control">
+        <span class="label">Hierarchy lines</span>
+        <select data-sidebar-prop-lines aria-label="Hierarchy lines">
+          <option value="nested">Nested only</option>
+          <option value="none">None</option>
+          <option value="all">All levels</option>
+        </select>
+      </label>
+      <label class="prop-disabled">
+        <Switch variant="subtle" checked data-sidebar-prop-workspace />
+        <span class="label">Workspace open</span>
+      </label>
+      <label class="prop-disabled">
+        <Switch variant="subtle" checked data-sidebar-prop-projects />
+        <span class="label">Projects open</span>
+      </label>
+    </div>
+
+    <div class="playground-stage sidebar-playground-stage">
+      <Sidebar class="h-80 w-60" data-sidebar-demo>
+        <SidebarContent aria-label="Example sidebar">
+          <SidebarGroup>
+            <Collapsible open data-playground-sidebar-workspace>
+              <SidebarGroupTrigger>
+                <Boxes size={13} aria-hidden="true" />
+                <span>Workspace integrations and settings</span>
+              </SidebarGroupTrigger>
+              <CollapsibleContent>
+                <SidebarMenu lines="nested" data-playground-sidebar-menu>
+                  <SidebarMenuItem>
+                    <SidebarMenuLink href="#examples" aria-current="page">
+                      Dashboard
+                    </SidebarMenuLink>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <Collapsible open data-playground-sidebar-projects>
+                      <SidebarMenuTrigger>Projects</SidebarMenuTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenu>
+                          <SidebarMenuItem>
+                            <SidebarMenuLink href="#examples">
+                              Launchpad
+                            </SidebarMenuLink>
+                          </SidebarMenuItem>
+                        </SidebarMenu>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </CollapsibleContent>
+            </Collapsible>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+    </div>
+
+    <code class="prop-readout" data-sidebar-prop-readout aria-live="polite">
+      &lt;SidebarMenu lines="nested"&gt;…&lt;/SidebarMenu&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return
+    const link = event.target.closest<HTMLAnchorElement>(
+      '[data-sidebar-demo] [data-slot=sidebar-menu-link]'
+    )
+    const sidebar = link?.closest('[data-sidebar-demo]')
+    if (!link || !sidebar || event.defaultPrevented) return
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return
+
+    event.preventDefault()
+    if (link.getAttribute('aria-disabled') === 'true') return
+    sidebar
+      .querySelectorAll('[data-slot=sidebar-menu-link][aria-current]')
+      .forEach((current) => {
+        current.removeAttribute('aria-current')
+      })
+    link.setAttribute('aria-current', 'page')
+  })
+</script>
+
+<script>
+  const syncSidebarPlayground = (preview: HTMLElement) => {
+    const lines =
+      preview.querySelector<HTMLSelectElement>('[data-sidebar-prop-lines]')
+        ?.value ?? 'nested'
+    preview
+      .querySelector('[data-playground-sidebar-menu]')
+      ?.setAttribute('data-lines', lines)
+    const workspaceOpen =
+      preview.querySelector<HTMLInputElement>('[data-sidebar-prop-workspace]')
+        ?.checked ?? true
+    const projectsOpen =
+      preview.querySelector<HTMLInputElement>('[data-sidebar-prop-projects]')
+        ?.checked ?? true
+    const workspace = preview.querySelector<HTMLDetailsElement>(
+      '[data-playground-sidebar-workspace]'
+    )
+    const projects = preview.querySelector<HTMLDetailsElement>(
+      '[data-playground-sidebar-projects]'
+    )
+
+    if (workspace) workspace.open = workspaceOpen
+    if (projects) projects.open = projectsOpen
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-sidebar-prop-readout]'
+    )
+    if (readout) {
+      readout.textContent = `Lines: ${lines} · Workspace: ${workspaceOpen ? 'open' : 'closed'} · Projects: ${
+        projectsOpen ? 'open' : 'closed'
+      }`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-sidebar-prop-workspace], [data-sidebar-prop-projects], [data-sidebar-prop-lines]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="sidebar-preview"]'
+    )
+    if (preview) syncSidebarPlayground(preview)
+  })
+</script>

@@ -1,0 +1,41 @@
+---
+import { vn, cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+const $placement = vn({
+  'top-start': '[position-area:block-start_span-inline-end]',
+  top: '[position-area:block-start]',
+  'top-end': '[position-area:block-start_span-inline-start]',
+  'right-start': '[position-area:inline-end_span-block-end]',
+  right: '[position-area:inline-end]',
+  'right-end': '[position-area:inline-end_span-block-start]',
+  'bottom-start': '[position-area:block-end_span-inline-end]',
+  bottom: '[position-area:block-end]',
+  'bottom-end': '[position-area:block-end_span-inline-start]',
+  'left-start': '[position-area:inline-start_span-block-end]',
+  left: '[position-area:inline-start]',
+  'left-end': '[position-area:inline-start_span-block-start]',
+})
+const $surface =
+  'fixed inset-auto m-2 max-h-[min(24rem,calc(100dvh-1rem))] w-max max-w-[min(22rem,calc(100vw-1rem))] overflow-auto rounded-md border border-border bg-surface-raised/96 p-1.5 text-sm text-foreground opacity-0 shadow-(--shadow-floating) backdrop-blur-xl transition-[display,opacity,overlay,transform] duration-150 ease-out [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline] [transform:translateY(-0.25rem)_scale(0.98)] [transition-behavior:allow-discrete] motion-reduce:transition-none motion-reduce:[transform:none] dark:border-foreground/15 dark:bg-surface-raised/92 [&:popover-open]:opacity-100 [&:popover-open]:[transform:none] starting:[&:popover-open]:opacity-0 starting:[&:popover-open]:[transform:translateY(-0.25rem)_scale(0.98)]'
+
+type Props = HTMLAttributes<'div'> & {
+  placement?: typeof $placement.infer
+}
+
+const {
+  class: className,
+  placement = 'bottom',
+  popover = 'auto',
+  ...props
+} = Astro.props as Props
+---
+
+<div
+  {...props}
+  popover={popover}
+  data-placement={placement}
+  data-slot="popover"
+  class={cn($surface, $placement(placement), className)}>
+  <slot />
+</div>

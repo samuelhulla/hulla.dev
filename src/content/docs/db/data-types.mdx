@@ -1,17 +1,19 @@
 ---
-title: Data types and codecs
-description: Choose application representations for PostgreSQL values without losing precision or hiding conversions.
+title: 'Values and codecs'
+description: 'A field type determines which values you can save and what you get back when you read a row. A codec converts between the stored value and the value your app uses.'
 ---
 
 import Collapsible from '@/components/collapsible/collapsible.astro'
 import CollapsibleTrigger from '@/components/collapsible/collapsible-trigger.astro'
 import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
 
-Choose how PostgreSQL values appear in your application. A timestamp can be a `Date`, for example, while a large integer can stay exact as a `bigint`.
+Each field in `defineTable` has a validator that checks what you write and determines what you get back on reads. Choose the validator based on how you use the value.
 
-Each validator has a default representation. Use a mode or codec below when you need a different one.
+For example, use `v.string()` for a tracking number, even if it contains only digits. A value like `'00123'` comes back with its leading zeros intact, and long identifiers stay exact. Use a [codec](#convert-field-values-with-a-codec) when your app needs a different representation from the one you store.
 
 ## Choose a field representation
+
+These examples use PostgreSQL. The table shows the values your app reads and writes with each validator.
 
 | Field                         | Application value                            |
 | ----------------------------- | -------------------------------------------- |
@@ -27,33 +29,33 @@ Each validator has a default representation. Use a mode or codec below when you 
 
 ## Keep large integers exact
 
-Use bigint mode when an integer may exceed JavaScript's safe integer range. The default number mode rejects unsafe reads and writes instead of rounding them.
+Use `v.int64({ mode: 'bigint' })` when an integer may exceed JavaScript's safe integer range. With the default `v.int64()`, reading or writing an unsafe integer throws an error. This check also applies to the result of an arithmetic update, even when you request only the affected row count.
 
-Stored values must still fit PostgreSQL's int64 range. Aggregate results have their own return rules:
+Both modes require stored values to fit PostgreSQL's int64 range. Sums and averages can have different return types from the field itself.
 
 <Collapsible class="docs-example" data-component-boundary>
   <CollapsibleTrigger>Aggregate return types</CollapsibleTrigger>
   <CollapsibleContent>
     <div class="prose">
 
-| Operation              | Result                                              |
-| ---------------------- | --------------------------------------------------- |
-| Sum in bigint mode     | `bigint`; the sum may exceed the stored int64 range |
-| Average in bigint mode | Decimal string                                      |
-| Average in number mode | `number`                                            |
+| Operation              | Result                                       |
+| ---------------------- | -------------------------------------------- |
+| Sum in bigint mode     | `bigint` (can exceed the stored int64 range) |
+| Average in bigint mode | Decimal string                               |
+| Average in number mode | `number`                                     |
 
-Custom field codecs do not transform aggregate results. For example, summing a number-backed custom class returns a number, not an instance of that class.
+Aggregate results bypass custom field codecs. For example, if a codec turns numbers into class instances on read, summing the field still returns a number.
 
     </div>
 
   </CollapsibleContent>
 </Collapsible>
 
-## Make date and timezone choices explicit
+## Choose between timestamps and clock times
 
-Use a date for a calendar day, such as a birthday. Use a timestamp for an instant, such as when an event starts:
+Use `v.date()` for a calendar day, such as a birthday. Use `v.timestamp()` for an instant, such as the moment an event starts.
 
-```ts filename="db/schema.ts"
+```ts filename="db/schema.ts" {4,5}
 import { defineTable, v } from '@hulla/db/schema'
 
 const events = defineTable({
@@ -62,37 +64,37 @@ const events = defineTable({
 })
 ```
 
-Default timestamps use timezone-aware storage. Their `Date` values preserve milliseconds.
+When you read an event, `day` is a string such as `'2026-10-21'`. The `startsAt` field uses timezone-aware storage by default and returns a JavaScript `Date` with millisecond precision.
 
-> [!TIP] A calendar day is not an instant
-> `v.date({ mode: 'date' })` uses the UTC calendar day. Formatting that Date in another timezone can display a different day. Keep the default calendar-date string when you don't need an instant.
+> [!TIP] Keep calendar dates consistent across timezones
+> Keep the default string if everyone should see the same calendar day. The `Date` returned by `v.date({ mode: 'date' })` uses the UTC calendar day. Formatting it in another timezone can display a different day.
 
 ### Preserve finer timestamp precision
 
-Switch a timestamp to string mode when milliseconds aren't enough:
+To preserve microseconds, switch to string mode and set the precision to six fractional digits.
 
 ```diff
 - startsAt: v.timestamp(),
 + startsAt: v.timestamp({ mode: 'string', precision: 6 }),
 ```
 
-`startsAt` now reads as a string that preserves six fractional digits. Precision defaults to 3 and accepts 0–6. Date mode supports at most 3; incompatible combinations throw instead of losing information.
+String mode supports precision from 0 to 6. The default is 3. In `Date` mode, a precision above 3 throws an error because JavaScript dates only preserve milliseconds.
 
 ### Store a clock time without a timezone
 
-Use timezone-free storage when a value should keep its date and clock components rather than identify a worldwide instant:
+Use `withTimezone: false` when you need to preserve the date and time exactly as someone entered them, even if you don't yet know the timezone.
 
 ```ts
 const localTime = v.timestamp({ withTimezone: false })
 ```
 
-This mode returns a clock-component string. It does not infer the machine's local timezone.
+You get a string containing the date and time. The database client doesn't apply the machine's local timezone.
 
 ## Store structured JSON
 
-Describe the shape when you want nested values checked on reads and writes:
+Use `v.object()` or `v.array()` to store structured data in a single JSON column and validate its contents on reads and writes.
 
-```ts
+```ts {3}
 const profiles = defineTable({
   settings: v.object({
     theme: v.string().nullable().optional(),
@@ -101,11 +103,9 @@ const profiles = defineTable({
 })
 ```
 
-`settings` is a JSON column. Its `theme` member may be missing or null; `tags` must be an array of strings. Undeclared properties throw.
+Here, `{ tags: ['editor'] }` is valid because `theme` can be missing or `null`. Omitting `tags`, passing a non-string tag, or including an undeclared property throws an error.
 
-Use `.nullable()` on the column to allow a null column value. `.optional()` applies to nested object members, not the column itself.
-
-Other JSON forms serve different needs:
+Use `.nullable()` on the column to allow the entire value to be `null`. Only nested object members support `.optional()`.
 
 | You need                                        | Use                               |
 | ----------------------------------------------- | --------------------------------- |
@@ -116,11 +116,12 @@ Other JSON forms serve different needs:
 
 JSON shapes can include nested objects, arrays, and explicit codecs. Column defaults remain available through `v.json(...)`.
 
-JSON updates replace the whole column. Include every member you want to keep; the update does not merge a deep patch into the existing object.
+> [!WARNING] JSON updates replace the entire column
+> Include every member you want to keep. For example, updating `settings` with only `{ tags: ['admin'] }` removes any existing `theme`.
 
 ## Query JSON paths and arrays
 
-Register `profiles` in your schema and regenerate. In server code, import the generated database and table references:
+Use a dotted path in `where()` to filter rows by a nested JSON member. After registering `profiles` in your schema and regenerating the database bindings, you can select profiles that use the dark theme.
 
 ```ts filename="server/profiles.ts"
 import { db } from '../db/_generated/server'
@@ -133,7 +134,7 @@ The path starts at the selected table. Use a generated field reference when a li
 
 ### Distinguish missing and null members
 
-A missing member and an explicitly null member are different states. Choose a filter based on which states you want:
+Use `exists` to check whether the object contains a key, even if its value is `null`. Use `is null` to match both missing keys and explicit `null` values.
 
 | Value at `settings.theme` | Exists | Is null |
 | ------------------------- | ------ | ------- |
@@ -141,7 +142,7 @@ A missing member and an explicitly null member are different states. Choose a fi
 | `null`                    | Yes    | Yes     |
 | `'dark'`                  | Yes    | No      |
 
-For example, find profiles where no theme was provided:
+To find only profiles that omit the `theme` key, use `not exists`.
 
 ```ts
 const absent = await db.select(profiles).where('settings.theme', 'not exists')
@@ -153,7 +154,7 @@ The three-argument form `where(path, 'exists', false)` is equivalent to `where(p
 
 ### Match array members
 
-Find profiles with at least one of the supplied tags:
+Use `containsAny` to find profiles that have the `editor` tag, the `admin` tag, or both.
 
 ```ts
 const tagged = await db
@@ -163,7 +164,7 @@ const tagged = await db
 
 Other array operators are `contains`, `containsAll`, and `containedBy`. Negate an operator with a form such as `'not contains'`, or use callback `not(...)`.
 
-Use callback helpers when a filter combines a calculation with a comparison. This finds profiles with at least two tags:
+To find profiles with at least two tags, combine `arrayLength` and `gte` in a callback.
 
 ```ts
 const withSeveralTags = await db
@@ -171,11 +172,17 @@ const withSeveralTags = await db
   .where(({ gte, arrayLength }) => gte(arrayLength(profiles.settings.tags), 2))
 ```
 
-## Use a codec for a different application value
+<span
+  id="use-a-codec-for-a-different-application-value"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-A codec converts application values on writes and restores them on reads. For example, this field stores a string while application code uses a bigint:
+## Convert field values with a codec
 
-```ts
+A codec lets your app work with one type while the database stores another. For example, if an existing column stores decimal digits as text, you can read and write a `bigint` in your app. The codec calls `encode` on writes and `decode` on reads.
+
+```ts {1,3}
 const counter = v.string().codec({
   encode: (value: bigint) => value.toString(),
   decode: (value) => BigInt(value),
@@ -185,14 +192,14 @@ counter.encode(42n) // '42'
 counter.decode('42') // 42n
 ```
 
-Use `counter` as a field in `defineTable`. The string validator still checks the encoded value. Both callbacks must be synchronous; null and omitted values follow the field's rules without passing through the codec.
+Use `counter` as a field in `defineTable`. The string validator still checks the encoded value. Both callbacks must be synchronous. Null and omitted values follow the field's rules and bypass the codec.
 
-### Storage still determines queries
+### How storage affects queries
 
-Whole-value predicates encode the application value before comparing it. SQL text patterns and arithmetic use the stored column type. A bigint stored as a string is still a SQL string; use [bigint-mode int64](#keep-large-integers-exact) when you need integer storage.
+Filters that compare the whole field encode your value before the comparison. For `counter`, a comparison with `42n` looks for the text `'42'`. SQL pattern matching and arithmetic still use the stored type. Choose [bigint-mode int64](#keep-large-integers-exact) if you need integer arithmetic in SQL.
 
-Inside JSON, conversions must be explicit too. A nested timestamp validator alone does not make a Date JSON-safe; use a JSON-compatible string or number validator with a codec.
+To store a `Date` inside JSON, attach a codec to a JSON-compatible string or number validator. A nested timestamp validator alone won't convert a `Date` to a JSON-safe value.
 
-### Returning values to a browser
+### Return converted values to a browser
 
-A custom class from a direct server read is not automatically a valid browser result. Return a supported serializable value or declare an output schema; see [function results](/docs/db/functions). SSR handoffs also need to follow your framework's serialization rules.
+A server query can return a custom class instance that the browser can't receive directly. Return a supported serializable value or declare an output schema as described in [function results](/docs/db/functions). For server-side rendering, follow your framework's serialization rules too.

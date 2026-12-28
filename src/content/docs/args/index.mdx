@@ -1,59 +1,43 @@
 ---
 title: '@hulla/args'
-description: 'Parse flags, positionals, and nested commands into typed values, with Zod validation and access to the raw input.'
+description: '@hulla/args is a TypeScript library for reading command-line arguments. It turns the strings you receive from the terminal into values your program can use.'
 ---
 
 import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
 
-import DocsGuideLinks from '@/components/docs/DocsGuideLinks.astro'
+Define the inputs your command accepts with `parser()`, then call `parse()` with the words from the command line. Each argument has a record that tells you whether the user supplied it, what they typed and which value your program can use.
 
-`@hulla/args` turns command-line input into typed values. Declare the options and commands your CLI accepts, then parse the arguments with Zod validation.
+## Parse an option
 
-Your code decides what to do with the result, including printing help and reporting errors.
+Use `option()` for a named value like `--count 2`. Command-line values arrive as text, so attach a Zod schema if you want to check and convert the input. Here the schema accepts positive whole numbers.
 
-Using a coding agent? [Install the args skill](/guides/args/quick-start#optional-agent-skill) for package-specific guidance.
+```ts {7}
+import { option, parser } from '@hulla/args'
+import { z } from 'zod'
+
+const labels = parser({
+  name: 'labels',
+  arguments: [
+    option({ name: 'count', schema: z.coerce.number().int().positive() }),
+  ],
+})
+
+const count = labels.parse(['--count', '2']).arguments.count
+console.log(count.raw, count.value) // '--count 2', 2
+```
+
+[An option](/docs/args/arguments) consumes the word after its name. The schema turns that word into a number. With no `--count`, `count.detected` is false and [the schema never runs](/docs/args/validation#try-port). That’s where you can [look up the printer’s saved preference](/guides/args/labels).
+
+## Try flags and options in the terminal
+
+The `preview` command accepts a project name, an optional port and an `--open` flag. Run `storefront` on its own, then try `storefront --port=`. The second command supplies the option but leaves its value empty. Checking `port.detected` keeps that mistake from silently selecting the default.
 
 <PackageDemoFrame kind="args" class="my-8" />
 
-## Choose a guide
+## Group actions with commands
 
-<DocsGuideLinks
-  label="Argument parser guides"
-  items={[
-    {
-      title: 'Quick start',
-      href: '/guides/args/quick-start',
-      description: 'Build and run a small greeting command.',
-    },
-    {
-      title: 'Arguments',
-      href: '/docs/args/arguments',
-      description: 'Flags, options, positionals, and sequences.',
-    },
-    {
-      title: 'Commands',
-      href: '/docs/args/commands',
-      description: 'Aliases and nested commands.',
-    },
-    {
-      title: 'Validation',
-      href: '/docs/args/validation',
-      description: 'Validate provided values with Zod schemas.',
-    },
-    {
-      title: 'Parser options',
-      href: '/docs/args/options',
-      description: 'Configure argv slicing and parsing behavior.',
-    },
-    {
-      title: 'Build a notes CLI',
-      href: '/guides/args/recipes',
-      description: 'Save and list notes with validation and error handling.',
-    },
-    {
-      title: 'Reference',
-      href: '/docs/args/reference',
-      description: 'Constructors, result fields, and error metadata.',
-    },
-  ]}
-/>
+For `labels print` and `labels preview`, [declare two commands](/docs/args/commands) and check which one matched.
+
+Start with [a greeting command](/guides/args/quick-start) for a single action. The [notes CLI](/guides/args/recipes) shows how to share a file across two commands and keep invalid input out of it.
+
+If the parser reports your script path as an unexpected argument, [check where the input slice starts](/docs/args/options#slice-a-larger-argv-array).

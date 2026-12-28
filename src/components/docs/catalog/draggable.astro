@@ -1,0 +1,149 @@
+---
+import Button from '@/components/button/button.astro'
+import CardDescription from '@/components/card/card-description.astro'
+import CardHeader from '@/components/card/card-header.astro'
+import CardTitle from '@/components/card/card-title.astro'
+import Card from '@/components/card/card.astro'
+import DragHandle from '@/components/draggable/drag-handle.astro'
+import Draggable from '@/components/draggable/draggable.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const axes = ['both', 'x', 'y'] as const
+---
+
+<ComponentPreview
+  component="Draggable"
+  hint="Pointer · arrows · Shift"
+  requirePropsView={true}
+  variantsLabel="Contained">
+  <div
+    slot="variants"
+    class="spatial-stage draggable-stage"
+    data-draggable-stage>
+    <span class="spatial-origin" aria-hidden="true"></span>
+
+    <Draggable boundaryPadding={12} class="draggable-panel">
+      <Card variant="elevated" class="w-72 max-w-full">
+        <CardHeader>
+          <DragHandle aria-label="Move signal inspector">
+            <span class="flex items-center gap-2">
+              <span class="spatial-grip" aria-hidden="true">
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+                <i></i>
+              </span>
+              <span class="font-mono text-[0.6875rem] tracking-wider uppercase">
+                Signal / Live
+              </span>
+            </span>
+            <span class="spatial-coordinate" data-drag-position>
+              x 0 · y 0
+            </span>
+          </DragHandle>
+          <CardTitle>Move the inspector</CardTitle>
+          <CardDescription>
+            Parent bounds are the default. This card keeps a 12 px inset from
+            every edge.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    </Draggable>
+
+    <Button
+      size="sm"
+      variant="outline"
+      class="absolute right-3 bottom-3 z-10"
+      data-drag-reset>
+      Reset
+    </Button>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control prop-control--wide">
+        <span class="label">Axis</span>
+        <select aria-label="Draggable axis" data-draggable-prop-axis>
+          {axes.map((axis) => (
+            <option value={axis}>{axis}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage spatial-playground">
+      {axes.map((axis) => (
+        <Draggable
+          axis={axis}
+          boundaryPadding={8}
+          data-playground-draggable
+          data-playground-axis={axis}
+          hidden={axis !== 'both'}>
+          <Card variant="elevated" class="w-40">
+            <DragHandle aria-label={`Move card on ${axis} axis`}>
+              Move me
+            </DragHandle>
+            <CardDescription>{axis} axis</CardDescription>
+          </Card>
+        </Draggable>
+      ))}
+    </div>
+
+    <code class="prop-readout" data-draggable-prop-readout aria-live="polite">
+      &lt;Draggable axis="both" boundary="parent" boundaryPadding={8}&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  document.addEventListener('hulla:move', (event) => {
+    const stage = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-draggable-stage]'
+    )
+    const detail = (event as CustomEvent<{ x: number; y: number }>).detail
+    const readout = stage?.querySelector<HTMLElement>('[data-drag-position]')
+    if (readout)
+      readout.textContent = `x ${Math.round(detail.x)} · y ${Math.round(detail.y)}`
+  })
+
+  document.addEventListener('click', (event) => {
+    const reset = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-drag-reset]'
+    )
+    const stage = reset?.closest<HTMLElement>('[data-draggable-stage]')
+    const draggable = stage?.querySelector<HTMLElement>(
+      '[data-slot="draggable"]'
+    )
+    if (!draggable) return
+
+    draggable.style.removeProperty('--hulla-drag-x')
+    draggable.style.removeProperty('--hulla-drag-y')
+    const position = stage?.querySelector<HTMLElement>('[data-drag-position]')
+    if (position) position.textContent = 'x 0 · y 0'
+  })
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest<HTMLSelectElement>(
+      '[data-draggable-prop-axis]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="draggable-preview"]'
+    )
+    if (!control || !preview) return
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-playground-draggable]')
+      .forEach((example) => {
+        example.hidden = example.dataset.playgroundAxis !== control.value
+      })
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-draggable-prop-readout]'
+    )
+    if (readout) {
+      readout.textContent = `<Draggable axis="${control.value}" boundary="parent" boundaryPadding={8}>`
+    }
+  })
+</script>

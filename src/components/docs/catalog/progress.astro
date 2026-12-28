@@ -1,0 +1,116 @@
+---
+import FieldLabel from '@/components/field/field-label.astro'
+import Progress from '@/components/progress/progress.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+---
+
+<ComponentPreview
+  component="Progress"
+  hint="progress · determinate or indeterminate"
+  propsLabel="Native state"
+  requirePropsView={true}>
+  <div slot="variants" class="grid w-full gap-6">
+    <div class="grid gap-2">
+      <FieldLabel for="progress-default">Determinate · 68%</FieldLabel>
+      <Progress id="progress-default" value={68} max={100}>
+        68%
+      </Progress>
+    </div>
+    <div class="grid gap-2">
+      <FieldLabel for="progress-complete">Complete · 100%</FieldLabel>
+      <Progress id="progress-complete" value={100} max={100}>
+        100%
+      </Progress>
+    </div>
+    <div class="grid gap-2">
+      <FieldLabel for="progress-indeterminate">Indeterminate</FieldLabel>
+      <Progress id="progress-indeterminate">In progress</Progress>
+    </div>
+    <p class="text-xs text-muted-foreground">
+      Default appearance. State comes from native value and max attributes;
+      there are no color variants.
+    </p>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls">
+      <label class="prop-control">
+        <span class="label">State</span>
+        <select aria-label="Progress state" data-progress-state>
+          <option value="determinate">Determinate</option>
+          <option value="indeterminate">Indeterminate</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Value</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value="68"
+          aria-label="Progress value"
+          data-progress-value
+        />
+      </label>
+    </div>
+    <div class="playground-stage">
+      <div class="w-64 max-w-full">
+        <Progress
+          value={68}
+          max={100}
+          aria-label="Example progress"
+          data-playground-progress>
+          68%
+        </Progress>
+      </div>
+    </div>
+
+    <code class="prop-readout" data-progress-readout aria-live="polite">
+      &lt;Progress value=&#123;68&#125; max=&#123;100&#125; /&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncProgressPlayground = (preview: HTMLElement) => {
+    const state =
+      preview.querySelector<HTMLSelectElement>('[data-progress-state]')
+        ?.value ?? 'determinate'
+    const valueControl = preview.querySelector<HTMLInputElement>(
+      '[data-progress-value]'
+    )
+    const value = Number(valueControl?.value ?? 68)
+    if (valueControl) valueControl.disabled = state === 'indeterminate'
+
+    preview
+      .querySelectorAll<HTMLProgressElement>('[data-playground-progress]')
+      .forEach((progress) => {
+        if (state === 'indeterminate') progress.removeAttribute('value')
+        else progress.value = value
+        progress.textContent =
+          state === 'indeterminate' ? 'In progress' : `${value}%`
+      })
+
+    const readout = preview.querySelector<HTMLElement>(
+      '[data-progress-readout]'
+    )
+    if (readout) {
+      readout.textContent =
+        state === 'indeterminate'
+          ? `<Progress />`
+          : `<Progress id="upload-progress" value={${value}} max={100} />`
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      '[data-progress-state], [data-progress-value]'
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="progress-preview"]'
+    )
+    if (preview) syncProgressPlayground(preview)
+  })
+</script>

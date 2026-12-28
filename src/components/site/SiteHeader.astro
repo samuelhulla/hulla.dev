@@ -1,48 +1,56 @@
 ---
 import ThemeToggle from './ThemeToggle.astro'
 import GitHubIcon from './GitHubIcon.astro'
-const docs = /^\/(docs|guides)(?:\/|$)/.test(Astro.url.pathname)
+import { ArrowUpRight } from '@lucide/astro'
+import SearchCommand from '@/components/docs/SearchCommand'
+import { docPackages, flatDocs } from '@/data/docs'
+import { guides } from '@/data/guides'
+const pathname = Astro.url.pathname
+const fallback = [
+  ...docPackages,
+  ...guides,
+  ...flatDocs.filter(
+    (doc) => !docPackages.some((pkg) => pkg.href === doc.href)
+  ),
+].map(({ title, href, description }) => ({ title, href, description }))
 ---
 
 <header class="site-header">
   <div class="site-header-inner">
     <a class="site-brand" href="/" aria-label="hulla.dev home">
-      <img
-        class="site-brand-mark"
-        src="/favicon.svg"
-        width="28"
-        height="28"
-        alt=""
-      />
-      <span>
-        hulla<span class="site-brand-dot">.</span>dev
-      </span>
+      <img src="/favicon.svg" width="30" height="30" alt="" />
+      hulla.dev
     </a>
     <nav class="site-links" aria-label="Main navigation">
-      {!docs && (
-        <a class="site-nav-link" href="/docs">
-          Docs
-        </a>
-      )}
-      {!docs && (
-        <a class="site-nav-link" href="/guides">
-          Guides
-        </a>
-      )}
-      {!docs && (
-        <a class="site-nav-link hidden sm:inline" href="/cv">
-          CV
-        </a>
-      )}
-      <slot />
+      <a class="site-nav-link hidden md:inline-flex" href="/#packages">
+        Packages
+      </a>
+      {['Docs', 'Guides'].map((label) => {
+        const href = '/' + label.toLowerCase()
+        return (
+          <a
+            class="site-nav-link"
+            aria-current={pathname.startsWith(href) ? 'location' : undefined}
+            href={href}>
+            {label}
+          </a>
+        )
+      })}
+      <a class="site-nav-link hidden md:inline-flex" href="/cv">
+        CV <ArrowUpRight size={13} aria-hidden="true" />
+      </a>
+    </nav>
+    <div class="site-tools">
+      <SearchCommand {fallback} client:load />
       <a
-        class="site-icon-link"
+        class="site-icon-link hidden sm:inline-flex"
         href="https://github.com/hulladev"
         aria-label="GitHub"
         title="GitHub">
         <GitHubIcon size={18} />
       </a>
       <ThemeToggle />
-    </nav>
+      <slot />
+    </div>
   </div>
 </header>

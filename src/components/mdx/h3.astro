@@ -1,19 +1,34 @@
 ---
 import type { HTMLAttributes } from 'astro/types'
+import Section from '@/components/table-of-contents/table-of-contents-section.astro'
 import DocsCopyLink from '@/components/docs/DocsCopyLink.astro'
 type Props = HTMLAttributes<'h3'>
-const { id, ...props } = Astro.props
+const { id: slug, ...props } = Astro.props
+const rendered = await Astro.slots.render('default')
+const id = slug
+const content = rendered
+const label = content
+  .replace(/<[^>]*>/g, '')
+  .replace(/&amp;/g, '&')
+  .replace(/&lt;/g, '<')
+  .replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"')
+  .replace(/&#39;/g, "'")
 ---
 
-<h3 id={id} {...props} class:list={['md-h3 group/docs-heading', props.class]}>
-  {id ? (
-    <a
-      href={`#${id}`}
-      class="text-inherit no-underline hover:underline hover:decoration-primary-text hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
-      <slot />
-    </a>
-  ) : (
-    <slot />
-  )}
-  {id && <DocsCopyLink target={id} />}
-</h3>
+{id ? (
+  <Section id={id} label={label} data-doc-depth="3">
+    <h3 {...props} class:list={['md-h3 group/docs-heading', props.class]}>
+      <a
+        href={`#${id}`}
+        class="text-inherit no-underline hover:underline hover:decoration-primary-text hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-ring">
+        <Fragment set:html={content} />
+      </a>
+      <DocsCopyLink target={id} />
+    </h3>
+  </Section>
+) : (
+  <h3 {...props} class:list={['md-h3', props.class]}>
+    <Fragment set:html={rendered} />
+  </h3>
+)}

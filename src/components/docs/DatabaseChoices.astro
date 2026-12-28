@@ -1,0 +1,55 @@
+---
+import Tabs from '@/components/tabs/tabs.astro'
+import TabsList from '@/components/tabs/tabs-list.astro'
+import TabsTrigger from '@/components/tabs/tabs-trigger.astro'
+const databases = [
+  ['postgresql-on-a-server', 'PostgreSQL'],
+  ['sqlite-on-a-device-or-server', 'SQLite'],
+  ['cloudflare-d1-in-a-worker', 'D1'],
+] as const
+---
+
+<Tabs defaultValue={databases[0][0]} data-database-choice>
+  <TabsList aria-label="Choose a database">
+    {databases.map(([value, name]) => (
+      <TabsTrigger value={value}>{name}</TabsTrigger>
+    ))}
+  </TabsList>
+  <slot />
+</Tabs>
+<script>
+  import {
+    TABS_VALUE_CHANGE_EVENT,
+    type TabsValueChangeDetail,
+  } from '@/lib/tabs'
+  document.addEventListener(TABS_VALUE_CHANGE_EVENT, (event) => {
+    if (
+      !(event.target instanceof HTMLElement) ||
+      !event.target.matches('[data-database-choice]')
+    )
+      return
+    const { value } = (event as CustomEvent<TabsValueChangeDetail>).detail
+    if (location.hash !== '#' + value)
+      history.replaceState(history.state, '', '#' + value)
+  })
+  // Keep old links to individual installation instructions working.
+  function showDatabase() {
+    const value = location.hash.slice(1)
+    if (!value) return
+    const panel = document.getElementById(value)
+    const tabs = panel?.closest<HTMLElement & { value: string }>(
+      '[data-database-choice]'
+    )
+    if (!tabs || !panel) return
+    tabs.value = value
+    tabs.scrollIntoView({ block: 'start' })
+  }
+  customElements.whenDefined('hulla-tabs').then(showDatabase)
+  window.addEventListener('hashchange', showDatabase)
+  document.addEventListener('astro:page-load', showDatabase)
+</script>
+<style>
+  [data-database-choice] {
+    scroll-margin-top: 7rem;
+  }
+</style>

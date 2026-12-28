@@ -1,39 +1,25 @@
 ---
 title: Next.js
-description: Use Server Components for initial rows and React hooks for live results.
+description: 'Load tasks with @hulla/db in a Next.js Server Component and subscribe to changes in a Client Component.'
 ---
 
-Load tasks in an App Router Server Component, then keep the list up to date with `@hulla/db-react` in a client component.
+In the App Router, an async Server Component can read tasks directly from the database and render the list. That’s enough if the list only needs to be current when the page loads.
 
-## Set the public browser endpoint
+To show edits from other users as they happen, pass the rows to a Client Component. It renders the same list in the initial HTML and subscribes to changes after hydration.
 
-Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses Next 16 and React 19, with `app/` at the project root.
+## Load server data and subscribe in a Client Component
 
-Set `database.client` in `db.config.ts` before generating the application:
+### Set the public browser endpoint
 
-```ts
-// Inside defineConfig({ ... })
-database: {
-  server: { url: process.env.DATABASE_URL! },
-  client: { url: process.env.PUBLIC_DATABASE_SERVICE_URL!, credentials: 'include' },
-},
-```
+Complete the [shared task setup](/docs/db/meta-frameworks#set-up-a-shared-query-service) with `@hulla/db-react`. This example uses Next.js 16 and React 19 with `app/` at the project root.
 
-Generation copies only these public client settings into browser bindings. Importing
-callables requires no setup call and opens no network connection. Use a root-relative
-URL such as `/db` when your application proxies the service on the same origin.
-The URL is selected at generation time; regenerate when changing environments.
+Set `database.client.url` in `db.config.ts` to the public [query service](/docs/db/runtime) URL (`http://localhost:3001` locally). Regenerate the browser client whenever that URL changes.
 
-For authenticated views, call generated `setAuth` from the provider's browser-only
-session listener. Never put a request's identity in a shared server module. Component
-cleanup releases its subscriptions; it does not dispose the shared application runtime.
+### Pass the server snapshot to a client component
 
-## Pass the server snapshot to a client component
+Use the Node.js runtime for the direct database read. With `dynamic = 'force-dynamic'`, Next.js runs `readTasks(db)` on each request. The helper selects the same fields as the browser’s `list` query.
 
-The server reads the same selected shape as the browser query. This example
-requests fresh rendering instead of prerendering the database result:
-
-```tsx
+```tsx {10,11}
 // app/page.tsx
 import { db } from '../db/_generated/server'
 import { readTasks } from '../db/task-data'
@@ -48,10 +34,13 @@ export default async function Page() {
 }
 ```
 
-The Client Component renders the supplied rows during SSR and the first browser
-render. After hydration, the hook subscribes and receives authoritative updates:
+Use `loading.tsx` or a Suspense boundary to show a fallback while the server reads the rows.
 
-```tsx
+### Subscribe in the client component
+
+Mark the component with `'use client'` and pass the server rows as `initialData` to `useQuery`. Render `tasks.data` so the list follows the subscription once React hydrates. `Output<typeof list>` gives the prop the type of a successful query result.
+
+```tsx {8,9}
 // app/tasks.tsx
 'use client'
 import type { Output } from '@hulla/db'
@@ -81,25 +70,27 @@ export function Tasks({ initialTasks }: { initialTasks: Output<typeof list> }) {
 }
 ```
 
-The type helper describes the resolved rows, not the hook's loading state. The
-mutation's `.state` is available for pending/error UI; each call is independently
-awaitable. A `loading.tsx` or Suspense boundary can cover the server read, while
-the query snapshot covers subsequent browser loading and errors.
+Read `tasks.status` for loading and query errors. The **Add task** button runs a separate mutation, so a failed save appears in `add.state` even if the list loaded successfully. You can also await an individual call to `add`.
+
+### Verify live updates across tabs
+
+Open the page in two tabs and select **Add task** in one. **New task** should appear in both lists. A count rendered from `initialTasks.length` in the Server Component keeps its original value until the server renders it again. To keep the count in sync, render `tasks.data?.length` next to the list in the Client Component.
 
 ## Keep database work on the server
 
-Next Server Actions and Route Handlers can import the generated server `db`.
-They own request authentication and can call `db.transaction` for grouped writes.
-Their writes refresh browser subscriptions without calling `revalidatePath` for
-the database cache. Use Next's revalidation APIs separately if other Server
-Components also need to render again; live queries do not rerender an RSC tree.
+Server Actions and Route Handlers can import the generated `db` directly. Verify the session inside each action or handler. Use `db.transaction` for writes that must succeed together.
 
-For private data, verify `await headers()` with your auth provider before the
-server read, scope the query/mutation declarations independently, and pass the
-verified `initialAuthKey` to `useQuery`. Do not opt private results into shared
-Next/CDN caches. See [authentication boundaries](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+Committed writes update live queries without `revalidatePath`. Use Next.js revalidation separately when other Server Components need to render fresh data.
 
-Keep the database packages external to the server bundle and trace the PostgreSQL native assets:
+### Protect private rows
+
+Before reading private rows, verify `await headers()` from `next/headers` with your auth provider. Keep the identity local to the request, filter by account and exclude private results from shared Next.js and CDN caches.
+
+Pass the verified account key to `useQuery` as `initialAuthKey`. Call the generated `setAuth` in the browser when the session changes. Each query and mutation still needs [its own access check](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+
+## Include native files in the deployment
+
+Keep the database packages [external to the server bundle](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverExternalPackages) and tell Next.js to include the PostgreSQL native files when it traces dependencies.
 
 ```js
 // next.config.mjs — merge into your existing config
@@ -111,7 +102,4 @@ export default {
 }
 ```
 
-This runs on compatible Node hosts; Next does not imply Vercel. Choose native
-assets for the deployment platform and run the persistent subscription service
-separately. See [packaging](/docs/db/runtime#choose-an-application-host) and Next's
-[server external package setting](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverExternalPackages).
+Deploy to a [supported Node host](/docs/db/runtime#choose-where-to-host-the-service) with the native files for that platform. Run the subscription service separately.

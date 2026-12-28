@@ -1,85 +1,117 @@
 ---
 title: Installation
-description: Choose the adapter for each application and the storage its runtime can open.
+description: 'Each database has its own adapter. Install the core library and the adapter for the environment where your queries run.'
 ---
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The adapter APIs in these guides use version **0.3.4**. Install `@hulla/db` where you author a schema. Install the storage adapter in the application that opens the database. Start with PostgreSQL for your main database. Web and mobile apps can use the generated HTTP client on its own. Add the SQLite adapter to an app that owns local data or stores offline replicas.
+import DatabaseChoices from '@/components/docs/DatabaseChoices.astro'
+import TabsContent from '@/components/tabs/tabs-content.astro'
 
-## PostgreSQL on a server
+`@hulla/db` provides the schema and query APIs. An adapter connects them to your database. Install both in the app that opens the connection. A browser that only calls server functions can use a client without installing the server adapter.
 
-<DocsPackageManagerCommand
-  commands={{
-    bun: 'bun add @hulla/db@0.3.4 @hulla/db-postgres@0.3.4',
-    npm: 'npm install @hulla/db@0.3.4 @hulla/db-postgres@0.3.4',
-    pnpm: 'pnpm add @hulla/db@0.3.4 @hulla/db-postgres@0.3.4',
-    yarn: 'yarn add @hulla/db@0.3.4 @hulla/db-postgres@0.3.4',
-  }}
-/>
+## Install the database adapter
 
-Install for the deployment target with optional dependencies enabled so the package manager selects the matching native executables. The supported hosts are macOS arm64 and Linux x64 with glibc.
+Choose your database or [compare the storage options](/docs/db/mental-model) if you’re starting a new project. Keep the database packages on the same release, currently **0.6.0**.
 
-For a server route or job, `postgres({ schema, url })` opens existing storage. Use `postgres.initialize({ schema, url })` when provisioning a fresh database. If devices need shared rows, expose [authorized queries and mutations](/docs/db/replication) through the PostgreSQL service. Only the HTTP endpoint and public source declarations belong on the client.
+<DatabaseChoices>
 
-## SQLite on a device or server
+<TabsContent value="postgresql-on-a-server" id="postgresql-on-a-server" aria-label="PostgreSQL on a server">
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/db@0.3.4 @hulla/db-sqlite@0.3.4',
-    npm: 'npm install @hulla/db@0.3.4 @hulla/db-sqlite@0.3.4',
-    pnpm: 'pnpm add @hulla/db@0.3.4 @hulla/db-sqlite@0.3.4',
-    yarn: 'yarn add @hulla/db@0.3.4 @hulla/db-sqlite@0.3.4',
+    bun: 'bun add @hulla/db@0.6.0 @hulla/db-postgres@0.6.0',
+    npm: 'npm install @hulla/db@0.6.0 @hulla/db-postgres@0.6.0',
+    pnpm: 'pnpm add @hulla/db@0.6.0 @hulla/db-postgres@0.6.0',
+    yarn: 'yarn add @hulla/db@0.6.0 @hulla/db-postgres@0.6.0',
   }}
 />
 
-Node and Bun can open a local file. Browser apps provide their own SQLite WASM runtime and persistent storage. Expo apps use `@hulla/db-sqlite/expo` with `expo-sqlite` and `expo-crypto`. None of these needs a PostgreSQL server to save local rows. [Save and reopen your first draft](/docs/db/sqlite).
+Keep optional dependencies enabled when installing on your deployment target. The package manager uses them to select native executables for macOS arm64 or Linux x64 with glibc.
+
+For a server route or job, use `postgres({ schema, url })` to open existing storage. To provision a fresh database, use `postgres.initialize({ schema, url })`.
+
+If devices need shared rows, expose [authorized queries and mutations](/docs/db/replication) through the PostgreSQL service. Give clients only the HTTP endpoint and public source declarations.
+
+[Connect an existing PostgreSQL database](/docs/db/postgres) or [start a local service for a React app](/guides/db/quick-start).
+
+</TabsContent>
+
+<TabsContent value="sqlite-on-a-device-or-server" id="sqlite-on-a-device-or-server" aria-label="SQLite on a device or server">
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0',
+    npm: 'npm install @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0',
+    pnpm: 'pnpm add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0',
+    yarn: 'yarn add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0',
+  }}
+/>
+
+SQLite saves rows locally without a PostgreSQL server. Choose how to open the database for your runtime.
+
+- **Node.js or Bun** can open a local file.
+- **Browser apps** supply their own SQLite WASM runtime and persistent storage.
+- **Expo apps** use `@hulla/db-sqlite/expo` with `expo-sqlite` and `expo-crypto`.
+
+[Save and reopen your first draft](/docs/db/sqlite).
+
+</TabsContent>
+
+<TabsContent value="cloudflare-d1-in-a-worker" id="cloudflare-d1-in-a-worker" aria-label="Cloudflare D1 in a Worker">
+
+Install these packages in the Worker project. The SQLite package generates SQL for D1. Cloudflare hosts the database.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    npm: 'npm install @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    pnpm: 'pnpm add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    yarn: 'yarn add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+  }}
+/>
+
+[Connect a Worker to D1](/docs/db/d1) to create the tables locally and run a first query. Wrangler handles D1 migrations. You can skip the PostgreSQL development tools below.
+
+</TabsContent>
+
+</DatabaseChoices>
+
+If you’re upgrading, check [primary key generation](/docs/db/schemas#generate-or-supply-primary-keys) for projects on 0.3 and [quota accounting](/docs/db/deployment#upgrade-quota-accounting) for services that enforce storage limits.
 
 ## Local development requirements
 
-Install Bun and `@hulla/db-cli` to generate bindings or run the development watcher. The CLI supplies its pinned TypeScript compiler.
+Skip this step for a direct database connection. To run the [query service](/docs/db/runtime) or [generate a client](/docs/db/code-generation), install Bun and add `@hulla/db-cli` as a development dependency. The CLI includes its own TypeScript compiler.
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add -D @hulla/db-cli@0.3.4',
-    npm: 'npm install --save-dev @hulla/db-cli@0.3.4',
-    pnpm: 'pnpm add -D @hulla/db-cli@0.3.4',
-    yarn: 'yarn add -D @hulla/db-cli@0.3.4',
+    bun: 'bun add -D @hulla/db-cli@0.6.0',
+    npm: 'npm install --save-dev @hulla/db-cli@0.6.0',
+    pnpm: 'pnpm add -D @hulla/db-cli@0.6.0',
+    yarn: 'yarn add -D @hulla/db-cli@0.6.0',
   }}
 />
 
-With both `url` and `DATABASE_URL` unset, `dev` downloads and verifies the managed PostgreSQL build on first use. SDK releases that pin the same build share its cached archive. Project data lives in `.hulla/`. The [deployment guide](/docs/db/deployment) covers production host requirements.
+For an adapter entrypoint at `db/server.ts`, run `hulla-db dev ./db/server.ts`. The launcher chooses a database based on your connection settings.
 
-For an adapter entrypoint, run `hulla-db dev ./db/server.ts`. To use an existing development database, supply `url` or set `DATABASE_URL`. An explicit URL takes precedence. Provision or migrate external storage explicitly. Outside the dev launcher, the PostgreSQL adapter requires a connection URL.
+- **Managed PostgreSQL** runs when both `url` and `DATABASE_URL` are unset. On first use, the launcher downloads and verifies PostgreSQL. SDK releases that pin the same build share its cached archive. Project data lives in `.hulla/postgres/`.
+- **An existing database** takes precedence when you supply `url` or set `DATABASE_URL`. If you supply both, the launcher uses `url`. Provision or migrate that database yourself.
 
-## Framework bindings
+Outside the dev launcher, the PostgreSQL adapter requires a connection URL. See the [deployment guide](/docs/db/deployment) for production host requirements.
 
-The [live task list quickstart](/guides/db/quick-start) uses the config-based PostgreSQL service and React. In an existing React app, install:
+<span id="framework-bindings" class="block scroll-mt-24" aria-hidden="true" />
+
+## Install a framework binding
+
+Use a framework binding to subscribe to queries from a component. For the [live task list quickstart](/guides/db/quick-start), add the React binding and Zod to your React app. The quickstart uses the config-based PostgreSQL service.
 
 <DocsPackageManagerCommand
   commands={{
-    bun: 'bun add @hulla/db@0.3.4 @hulla/db-react@0.3.4 zod',
-    npm: 'npm install @hulla/db@0.3.4 @hulla/db-react@0.3.4 zod',
-    pnpm: 'pnpm add @hulla/db@0.3.4 @hulla/db-react@0.3.4 zod',
-    yarn: 'yarn add @hulla/db@0.3.4 @hulla/db-react@0.3.4 zod',
+    bun: 'bun add @hulla/db@0.6.0 @hulla/db-react@0.6.0 zod',
+    npm: 'npm install @hulla/db@0.6.0 @hulla/db-react@0.6.0 zod',
+    pnpm: 'pnpm add @hulla/db@0.6.0 @hulla/db-react@0.6.0 zod',
+    yarn: 'yarn add @hulla/db@0.6.0 @hulla/db-react@0.6.0 zod',
   }}
 />
 
 For Vue, Svelte, or Solid, use `@hulla/db-vue`, `@hulla/db-svelte`, or `@hulla/db-solid`. Match the core release line. A plain TypeScript app can use query subscriptions directly. The [Better Auth adapter](/docs/db/better-auth) and the native [Rust crate](/docs/db/rust) have their own setup.
-
-### Optional agent skill
-
-> [!TIP] Working with a coding agent?
->
-> Install [db](https://github.com/hulladev/skills/tree/main/skills/db) from the [hulladev/skills repository](https://github.com/hulladev/skills) for guidance on schemas, handler boundaries, and live clients. Run this in your application directory:
->
-> <DocsPackageManagerCommand
->   commands={{
->     bun: 'bunx --bun skills add hulladev/skills --skill db',
->     npm: 'npx skills add hulladev/skills --skill db',
->     pnpm: 'pnpm dlx skills add hulladev/skills --skill db',
->     yarn: 'yarn dlx skills add hulladev/skills --skill db',
->   }}
-> />
->
-> Choose your agent in the installer and [check compatibility with your package version](/docs/cli/agent-skills#keep-guidance-aligned-with-your-dependencies).

@@ -1,37 +1,23 @@
 ---
 title: SvelteKit
-description: Combine server loaders with reactive Svelte queries and mutations.
+description: 'Read tasks with @hulla/db in a SvelteKit server load function and subscribe to changes in a Svelte 5 component.'
 ---
 
-Load the first tasks in a server `load` function, then subscribe with `@hulla/db-svelte` to update the page when rows change.
+A server `load` function can read tasks directly from the database and return them as page data. Render those rows directly if the list only needs to refresh when SvelteKit reruns `load` on navigation or invalidation.
 
-## Set the public browser endpoint
+To show edits while the page stays open, pass the rows to `createQuery`. The component renders the initial list on the server and subscribes to changes when it mounts in the browser.
 
-Complete the [shared task setup](/docs/db/meta-frameworks#set-up-the-shared-database-example) first. The example uses SvelteKit’s client init hook and Svelte 5 runes, with `db/` at the project root.
+## Load server data and subscribe in Svelte
 
-Set `database.client` in `db.config.ts` before generating the application:
+### Set the public browser endpoint
 
-```ts
-// Inside defineConfig({ ... })
-database: {
-  server: { url: process.env.DATABASE_URL! },
-  client: { url: process.env.PUBLIC_DATABASE_SERVICE_URL!, credentials: 'include' },
-},
-```
+Complete the [shared task setup](/docs/db/meta-frameworks#set-up-a-shared-query-service) with `@hulla/db-svelte`. This example uses Svelte 5 runes with `db/` at the project root.
 
-Generation copies only these public client settings into browser bindings. Importing
-callables requires no setup call and opens no network connection. Use a root-relative
-URL such as `/db` when your application proxies the service on the same origin.
-The URL is selected at generation time; regenerate when changing environments.
+Set `database.client.url` in `db.config.ts` to the public [query service](/docs/db/runtime) URL (`http://localhost:3001` locally). Regenerate the browser client whenever that URL changes.
 
-For authenticated views, call generated `setAuth` from the provider's browser-only
-session listener. Never put a request's identity in a shared server module. Component
-cleanup releases its subscriptions; it does not dispose the shared application runtime.
+### Load rows on the server
 
-## Load rows on the server
-
-A `+page.server.ts` module stays on the server. A universal `+page.ts` can also run
-in the browser and must not import the generated server database:
+Import the generated server database in `+page.server.ts`. Keep that import out of a universal `+page.ts` because SvelteKit can run it in the browser.
 
 ```ts
 // src/routes/+page.server.ts
@@ -41,9 +27,9 @@ import { readTasks } from '../../db/task-data'
 export const load = async () => ({ initialTasks: await readTasks(db) })
 ```
 
-Forward the [loaded page data](https://svelte.dev/docs/kit/load) to a component:
+Pass the [loaded page data](https://svelte.dev/docs/kit/load) to the task list through the `initialTasks` prop.
 
-```svelte
+```svelte {8}
 <!-- src/routes/+page.svelte -->
 <script lang="ts">
   import Tasks from '$lib/Tasks.svelte'
@@ -54,9 +40,11 @@ Forward the [loaded page data](https://svelte.dev/docs/kit/load) to a component:
 <Tasks initialTasks={data.initialTasks} />
 ```
 
-The live component displays those rows during SSR and subscribes after mount:
+### Subscribe after hydration
 
-```svelte
+Use `initialTasks` as `initialData` for `createQuery`. Render `tasks.data` in the keyed `each` block so Svelte can update the list when the subscription receives new rows.
+
+```svelte {8,9}
 <!-- src/lib/Tasks.svelte -->
 <script lang="ts">
   import type { Output } from '@hulla/db'
@@ -75,23 +63,24 @@ The live component displays those rows during SSR and subscribes after mount:
 <button onclick={addTask}>Add task</button>
 ```
 
-Read `tasks.data`, `tasks.status` and `add.state` reactively. Destructuring the
-getters into ordinary variables loses updates. Queries with input accept a
-getter, such as `() => ({ completed: filter })`, to read rune state.
+Read `tasks.status` for query errors and `add.state.status` for failed saves. To filter the list using rune state, pass a getter such as `() => ({ completed: filter })` as the query input.
+
+### Troubleshoot updates after hydration
+
+Open the page in two tabs and select **Add task** in one. **New task** should appear in both. If the second tab keeps showing the original list, check for destructuring such as `const { data } = tasks` during setup. It captures the current array. Read `tasks.data` directly in the template or in `$derived` to track changes.
 
 ## Use server actions for application work
 
-SvelteKit form actions and server endpoints can use direct `db` operations.
-Authenticate `event.request.headers`, enforce ownership and group writes with
-`db.transaction` when rollback must apply to the whole operation. Server-loader
-reruns and SvelteKit invalidation are separate from the live query's updates.
+SvelteKit form actions and endpoints can use `db` directly. Verify the session using `event.request.headers` and restrict each write to rows the user can edit. Use `db.transaction` when several writes must succeed together.
 
-For protected SSR data, return a verified account key with the rows and pass it
-as `initialAuthKey` to `createQuery`; update the same key from the browser auth
-listener. Guard query/mutation declarations independently. Disable prerendering
-and shared response caching for private request-time pages. See the
-[shared authentication boundary](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication).
+Committed writes update the live list without rerunning `load`. Use SvelteKit invalidation if other page data also needs to refresh.
 
-Deploy using a compatible Node/Bun adapter and include the database package's
-native assets. Browser-only/static deployments can still use live declarations,
-but cannot execute these direct server loaders. See [deployment](/docs/db/runtime#choose-an-application-host).
+### Protect private page data
+
+Verify the session in `load` before reading the account’s rows. Keep the identity local to the request, disable prerendering and exclude private pages from shared response caches.
+
+Return the verified account key with the rows and pass it to `createQuery` as `initialAuthKey`. Register a session listener in SvelteKit’s client `init` hook and call the generated `setAuth` with the same key when the session changes. Each query and mutation still needs to [check access](/docs/db/meta-frameworks#keep-server-data-private-when-adding-authentication) when it runs.
+
+## Deploy the server loader
+
+Use a [compatible Node or Bun adapter](/docs/db/runtime#choose-where-to-host-the-service) and include the database package’s native assets. Static and browser-only deployments can subscribe to live queries through the service, but they cannot run this server loader on each request.

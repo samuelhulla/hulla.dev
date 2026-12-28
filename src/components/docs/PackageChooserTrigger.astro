@@ -1,6 +1,5 @@
 ---
 import Button from '@/components/button/button.astro'
-import PackageIcon from '@/components/site/PackageIcon.astro'
 import { ChevronsUpDown } from '@lucide/astro'
 import type { DocPackage } from '@/data/docs'
 
@@ -18,7 +17,12 @@ const { activePackage } = Astro.props
   aria-expanded="false"
   data-package-chooser-open>
   <span class="package-chooser-icon inline-flex shrink-0">
-    <PackageIcon kind={activePackage.kind} />
+    <img
+      width="27"
+      height="27"
+      src={`/packages/${activePackage.kind}.svg`}
+      alt=""
+    />
   </span>
   <span class="text-foreground font-mono text-sm font-normal group-hover/package-trigger:font-medium group-focus-visible/package-trigger:font-medium">
     {activePackage.title}

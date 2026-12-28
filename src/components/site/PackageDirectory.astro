@@ -1,42 +1,147 @@
 ---
 import LinkCard from '@/components/link-card/link-card.astro'
-import LinkCardContent from '@/components/link-card/link-card-content.astro'
-import LinkCardTitle from '@/components/link-card/link-card-title.astro'
-import LinkCardDescription from '@/components/link-card/link-card-description.astro'
-import PackageIcon from './PackageIcon.astro'
-import { ArrowRight } from '@lucide/astro'
-import { docPackages } from '@/data/docs'
+import { ArrowUpRight } from '@lucide/astro'
+import { docPackages, versions } from '@/data/docs'
 import { packagePreviews } from '@/data/package-previews'
+type Props = { home?: boolean }
+const { home = false } = Astro.props
 ---
 
 <nav aria-label="Package documentation" class="package-directory">
-  {docPackages.map((pkg) => (
-    <LinkCard href={pkg.href}>
-      <PackageIcon kind={pkg.kind} class="text-muted-foreground mt-1" />
-      <LinkCardContent>
-        <LinkCardTitle>
-          <span class="font-mono">{pkg.title}</span>
-        </LinkCardTitle>
-        <LinkCardDescription>
-          {packagePreviews[pkg.kind].summary}
-        </LinkCardDescription>
-        <span class="mt-2 inline-flex items-center gap-2 text-sm font-medium">
-          Read documentation <ArrowRight size={14} aria-hidden="true" />
+  {docPackages.map((pkg) => {
+    const { kind } = pkg
+    const preview = packagePreviews[kind]
+    return (
+      <LinkCard
+        class="package-tile"
+        href={pkg.href}
+        aria-label={home ? `Read ${pkg.title} docs` : undefined}>
+        <span class="tile-meta">
+          <img width="40" height="40" src={`/packages/${kind}.svg`} alt="" />
+          <span class="tile-version">v{versions[kind]}</span>
+          <ArrowUpRight size={18} stroke-width={1.7} aria-hidden="true" />
         </span>
-      </LinkCardContent>
-    </LinkCard>
-  ))}
+        <span class="tile-title">{pkg.title}</span>
+        <span class="tile-caption">{preview.summary}</span>
+      </LinkCard>
+    )
+  })}
 </nav>
-
 <style>
   .package-directory {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem 2rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
   }
-  @media (max-width: 639px) {
+  .package-directory :global(.package-tile) {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+    padding: 1.35rem 1.4rem 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.85rem;
+    background: var(--color-surface);
+    box-shadow: 0 2px 2px #40200803;
+    transition:
+      border-color 0.18s,
+      background 0.18s,
+      box-shadow 0.18s;
+  }
+  .tile-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--color-muted-foreground);
+  }
+  .tile-meta img {
+    width: 2.6rem;
+    height: 2.6rem;
+    margin-left: -0.12rem;
+    image-rendering: pixelated;
+  }
+  .tile-version {
+    font: 400 0.725rem/1.5 var(--font-mono);
+    padding: 0.07rem 0.38rem;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: 0.32rem;
+  }
+  .tile-meta svg {
+    margin-left: auto;
+    align-self: flex-start;
+    opacity: 0.76;
+  }
+  .tile-title {
+    font-size: 1.16rem;
+    font-weight: 630;
+    letter-spacing: -0.034em;
+    margin: 0.95rem 0 0.42rem;
+  }
+  .tile-caption {
+    color: var(--color-muted-foreground);
+    font-size: 0.925rem;
+    line-height: 1.55;
+    letter-spacing: -0.012em;
+  }
+  .package-directory :global(.package-tile:is(:hover, :focus-visible)) {
+    border-color: color-mix(in srgb, var(--accent) 70%, var(--color-border));
+    box-shadow: 0 4px 16px #633f2010;
+  }
+  :global(.package-tile:is(:hover, :focus-visible)) .tile-meta svg {
+    color: var(--accent);
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tile-meta img {
+      transition: transform 0.18s ease-out;
+    }
+    :global(.package-tile:is(:hover, :focus-visible)) .tile-meta img {
+      transform: translateY(-3px) rotate(-5deg);
+    }
+  }
+  @media (max-width: 64rem) {
     .package-directory {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 38rem) {
+    .package-directory {
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+    .package-directory :global(.package-tile) {
+      display: grid;
+      grid-template-columns: 3.2rem auto 1fr;
+      grid-template-rows: auto auto;
+      column-gap: 0.6rem;
+      row-gap: 0.22rem;
+      padding: 1rem;
+    }
+    .tile-meta {
+      display: contents;
+    }
+    .tile-meta img {
+      grid-row: 1/3;
+      align-self: center;
+    }
+    .tile-meta svg {
+      display: none;
+    }
+    .tile-title {
+      grid-row: 1;
+      grid-column: 2;
+      font-size: 1rem;
+      margin: 0;
+    }
+    .tile-caption {
+      grid-column: 2/4;
+      font-size: 0.86rem;
+    }
+    .tile-version {
+      justify-self: start;
+      align-self: center;
+      font-size: 0.66rem;
     }
   }
 </style>

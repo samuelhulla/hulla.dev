@@ -1,0 +1,201 @@
+.ref-topic {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  --ref-tint: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+}
+.ref-topic :is(a, code, dt, dd, div) {
+  min-width: 0;
+}
+.ref-topic :is(.ref-jump, .ref-uses, .ref-caption, .ref-overload) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem 1rem;
+  flex-wrap: wrap;
+}
+.ref-topic :is(.ref-jump a, .ref-uses a, .ref-type a, .ref-context a) {
+  color: var(--color-primary-text);
+  text-underline-offset: 3px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
+}
+.ref-topic a:is(:hover, :focus-visible) {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+}
+.ref-topic .ref-jump {
+  display: grid;
+  margin: 1.6rem 0 2.8rem;
+  gap: 0.9rem;
+}
+.ref-jump > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+}
+.ref-jump > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.23rem 1rem;
+}
+.ref-topic :is(.ref-jump a, .ref-uses a) {
+  font:
+    500 0.825rem/1.65 'IBM Plex Mono',
+    monospace;
+}
+.ref-jump span,
+.ref-uses strong {
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+.ref-symbol {
+  padding: 1.9rem 0 2.8rem;
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: 5.25rem;
+}
+.ref-topic .ref-symbol:focus {
+  outline: none;
+  border-top-color: var(--color-primary-text);
+}
+.ref-symbol:target {
+  border-top-color: var(--color-primary-text);
+}
+.ref-topic .ref-caption {
+  justify-content: space-between;
+  align-items: center;
+  color: var(--color-muted-foreground);
+  font-size: 0.8rem;
+}
+.ref-caption span,
+.ref-overload span {
+  font:
+    500 0.7rem/1.5 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-text);
+}
+.ref-caption a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ref-symbol h2 {
+  margin: 0.4rem 0 1rem;
+  font:
+    600 clamp(1.28rem, 3vw, 1.65rem)/1.3 'IBM Plex Mono',
+    monospace;
+  letter-spacing: -0.04em;
+}
+.ref-symbol h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.ref-symbol h3,
+.ref-options h4 {
+  margin: 1.35rem 0 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.ref-symbol p {
+  margin: 0.5rem 0 1rem;
+}
+.ref-symbol :is(.ref-summary, .ref-note) p {
+  white-space: pre-line;
+}
+.ref-import {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.65rem 0.65rem 0.95rem;
+  background: var(--ref-tint);
+  border-radius: 0.5rem;
+  margin-block: 1.1rem 0.5rem;
+}
+.ref-import button {
+  flex-shrink: 0;
+}
+.ref-topic code {
+  font:
+    400 0.84rem/1.65 'IBM Plex Mono',
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ref-topic .ref-aliases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  color: var(--color-muted-foreground);
+}
+.ref-aliases code {
+  font-size: 0.78rem;
+}
+.ref-fields > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 28%) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: baseline;
+  border-top: 1px solid var(--color-border);
+  padding: 0.7rem 0;
+}
+.ref-fields dt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1rem 0.55rem;
+  flex-wrap: wrap;
+}
+.ref-fields dt code {
+  font-weight: 550;
+}
+.ref-fields dt small {
+  font-size: 0.75rem;
+  color: var(--color-muted-foreground);
+}
+.ref-fields dd p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 0.3rem 0 0;
+  color: var(--color-muted-foreground);
+}
+.ref-fields.ref-commands > div {
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+}
+.ref-options {
+  padding-left: 1rem;
+  margin: 0.5rem 0;
+  border-left: 2px solid var(--color-border);
+}
+.ref-overload {
+  margin-top: 1.8rem;
+}
+.ref-generic {
+  padding: 0.35rem 0.5rem;
+}
+.ref-declaration {
+  border-left: 2px solid var(--color-border);
+  padding: 0.5rem 1rem;
+  margin: 1.1rem 0;
+}
+.ref-uses {
+  margin-top: 1.5rem;
+}
+@media (max-width: 40rem) {
+  .ref-jump > div,
+  .ref-fields > div,
+  .ref-fields.ref-commands > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+  .ref-fields dd {
+    padding-left: 0.65rem;
+  }
+  .ref-import [data-copy-label] {
+    display: none;
+  }
+}

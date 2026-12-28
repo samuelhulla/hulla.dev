@@ -1,0 +1,70 @@
+---
+title: 'Stage a template update for review'
+description: 'Updating a project from a starter template can replace files you’ve edited. This guide shows how to review a specific revision before copying files into your project.'
+tutorial:
+  outcome: 'A repeatable staging script that never overwrites an existing destination file.'
+  prerequisites:
+    - title: 'Bun, Git and the template downloader prerequisites.'
+      href: /guides/gittar/quick-start
+---
+
+import PackageDemoFrame from '@/components/site/PackageDemoFrame.astro'
+
+Suppose your team keeps setup instructions from a starter README in `starter-notes.md`. To review an update, use `@hulla/gittar` to download the starter into a temporary directory. Running `bun review.ts` prints the path to the README so you can compare it with your team’s notes.
+
+The optional `--import` flag creates `starter-notes.md` only if it’s missing. If the file exists, you can merge the changes you want by hand.
+
+<PackageDemoFrame kind="gittar" compact scene class="my-7" />
+
+## 1. Separate the cache from the review
+
+In `review.ts`, give each review a fresh `outDir` and reuse a [download cache](/docs/gittar/caching) for the same revision. You can delete the review directory afterward and keep the cache for the next run.
+
+```ts filename="review.ts" {8}
+import gittar from '@hulla/gittar'
+import { mkdtemp, copyFile, constants, lstat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const ref = 'v0.0.7'
+const stage = await mkdtemp(join(tmpdir(), 'starter-review-'))
+const snapshot = await gittar({
+  url: 'hulladev/gittar',
+  branch: ref,
+  cacheDir: resolve('.cache/gittar', ref),
+  outDir: stage,
+})
+console.log('Review directory:', stage)
+console.log('Snapshot:', snapshot.commit ?? ref)
+```
+
+The example downloads the `v0.0.7` tag of `hulladev/gittar`. Use a source you trust and pin a commit if you need to review the exact same files on every run.
+
+## 2. Copy one approved file
+
+Check that the README is a regular file. When the caller requests an import, `COPYFILE_EXCL` checks the destination at copy time. This protects your notes even if another process creates the file during the review.
+
+```ts filename="review.ts"
+const source = join(stage, 'README.md')
+const target = resolve('starter-notes.md')
+if (!(await lstat(source)).isFile())
+  throw new Error('Expected a regular README')
+if (process.argv.includes('--import')) {
+  await copyFile(source, target, constants.COPYFILE_EXCL)
+  console.log('Created', target)
+} else {
+  console.log('Compare this file:', source)
+}
+```
+
+Run `bun review.ts`. Open the printed README. Compare it with your own notes using your editor or `git diff --no-index` with the two filenames. Git exits with status 1 when the files differ.
+
+## 3. Prove a local edit survives
+
+In an empty project, run `bun review.ts --import`. Add a sentence to `starter-notes.md` and run the import again. Expect `EEXIST`. Your sentence should still be there.
+
+## 4. Decide whether an update is worth importing
+
+Compare the staged README with `starter-notes.md`. If your sentence is the only difference, leave the file alone. If the starter changed too, copy just the useful lines into your local version and review the diff.
+
+Remove the temporary directories printed by each run when you’re done. The script only reads and copies files from the starter. It never runs the downloaded project’s scripts.

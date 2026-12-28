@@ -1,16 +1,35 @@
 ---
 title: HTTP calls with Fetch
-description: 'Send API calls over HTTP and handle them with Fetch APIs.'
-usefulFor:
-  - Your runtime or framework already exposes a Fetch-compatible request handler.
-  - A browser or remote service should call the contract over HTTP.
+description: 'The Fetch transport lets a typed client call your API over HTTP. The Fetch adapter lets a server handle those calls as Web Requests.'
 ---
 
-Use `fetchTransport()` to send client calls over HTTP. On the server, `fetchAdapter().mount()` accepts those requests and runs your implementation.
+In a browser, give `createClient()` a `fetchTransport()` to call an API by URL. On the server, use `fetchAdapter()` if your runtime accepts a Web `Request` and returns a `Response`. Both sides import the contract from [Build a task API](/guides/api/quick-start).
 
-The examples use the contract and implementation from [Build a task API](/guides/api/quick-start).
+## Call an HTTP endpoint
 
-## Mount a Fetch handler
+For a same-origin API, the browser resolves the contract path against the current site. The client below sends `POST /api/tasks` and reads the title from the response.
+
+```ts filename="src/api/client.ts" {6}
+import { createClient } from '@hulla/api/client'
+import { fetchTransport } from '@hulla/api/fetch'
+import { contract } from './contract'
+
+const api = createClient(contract, {
+  transport: fetchTransport(),
+})
+
+const result = await api.createTask({
+  body: { title: 'Write the quick start' },
+})
+
+console.log(result.body.title) // Write the quick start
+```
+
+For another origin, pass `fetchTransport({ baseUrl: 'https://api.example.com' })`. Include the API prefix only once. The quick start contract already supplies `/api`.
+
+If your framework supplies a request-specific `fetch`, pass it to the transport to preserve the current session. [Compare server and browser calls](/docs/api/full-stack/hybrid-rendering) before moving a signed-in request into a loader.
+
+## Serve the contract over HTTP
 
 ```ts filename="src/api/handler.ts"
 import { fetchAdapter } from '@hulla/api/fetch'
@@ -19,15 +38,15 @@ import { implementation } from './implementation'
 export const handler = fetchAdapter().mount(implementation)
 ```
 
-Pass `handler` to a Web-standard server route. The adapter owns catch-all route matching, request representation reads, response writing, cancellation, and protocol errors.
+Pass `handler` to the server route that receives your API requests. For example, a catch-all under `/api` can forward `POST /api/tasks`. The adapter picks the matching route and returns a Web `Response`.
 
-Set `maxBodyBytes` when the adapter should impose a byte budget. The default is `Infinity`; a host may still apply its own limit. Set `preserveRequestBody: true` only when native context needs to read the original body after contract decoding.
+If you accept uploads, set `maxBodyBytes`. The default is `Infinity`, though your host may set a lower limit. Reading the body normally consumes it. Set `preserveRequestBody: true` if your server context needs to read it a second time.
 
-## Create a Fetch client
+## Test HTTP behavior without a listener
 
-For a local verification, use the mounted handler as the transport's custom `fetch` function. The absolute test origin gives Node.js a valid `Request` URL; no server needs to listen on it.
+In a server-side test, pass the mounted handler as the transport’s `fetch` function. The client builds a real `Request` and the handler returns a `Response` without opening a network connection. An absolute test origin gives Node.js a valid URL.
 
-```ts filename="src/api/client.ts"
+```ts filename="src/api/client.test.ts" {7}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -39,18 +58,12 @@ const api = createClient(contract, {
     fetch: handler,
   }),
 })
-```
 
-The generated client is unchanged by the custom `fetch`. Call it exactly as the application will:
-
-```ts filename="src/api/client.ts"
 const result = await api.createTask({
   body: { title: 'Write the quick start' },
 })
-
 console.log(result.body.title) // Write the quick start
 ```
 
-An omitted or relative `baseUrl` resolves against the document URL when the runtime supports relative `Request` objects. Node.js and most SSR modules should pass an absolute origin. Supply a custom `fetch` when the framework provides request-local dispatch or caching behavior. In a deployed application, replace the handler-backed `fetch` with the runtime's normal `fetch`; the client call and contract stay the same.
-
-Fetch is one adapter, not the universal internal representation. Use a native adapter when the host framework should own routing, parsed bodies, hooks, streaming, or native context without translating through a second Fetch request.
+> [!NOTE] Keep the handler on the server
+> Importing `handler` also loads the server implementation. Browser code only needs the contract and the transport.

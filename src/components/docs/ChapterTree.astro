@@ -1,0 +1,178 @@
+---
+import SidebarGroup from '@/components/sidebar/sidebar-group.astro'
+import SidebarGroupTrigger from '@/components/sidebar/sidebar-group-trigger.astro'
+import SidebarMenu from '@/components/sidebar/sidebar-menu.astro'
+import SidebarMenuItem from '@/components/sidebar/sidebar-menu-item.astro'
+import SidebarMenuLink from '@/components/sidebar/sidebar-menu-link.astro'
+import Collapsible from '@/components/collapsible/collapsible.astro'
+import CollapsibleContent from '@/components/collapsible/collapsible-content.astro'
+import Button from '@/components/button/button.astro'
+import Input from '@/components/input/input.astro'
+import { ListFilter, Braces } from '@lucide/astro'
+
+type Link = { title: string; href: string }
+type Props = {
+  pathname: string
+  scope: string
+  index?: Link
+  chapters: { title: string; href: string; entries: readonly Link[] }[]
+}
+const { pathname, scope, index, chapters } = Astro.props
+const small = chapters.reduce((n, c) => n + c.entries.length, 0) <= 15
+const selected = chapters.find(
+  (c) => c.href === pathname || c.entries.some((e) => e.href === pathname)
+)
+const openStart = !selected || selected === chapters[0]
+const showFirstPair =
+  openStart &&
+  chapters.slice(0, 2).reduce((sum, c) => sum + c.entries.length, 0) <= 10
+---
+
+<div class="chapter-tree" data-chapters={scope}>
+  {!small && (
+    <div hidden data-chapter-actions>
+      <label class="relative flex-1 min-w-0">
+        <ListFilter
+          size={15}
+          aria-hidden="true"
+          class="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+        />
+        <Input
+          controlSize="sm"
+          type="search"
+          variant="filled"
+          autocomplete="off"
+          class="pl-7 min-w-0"
+          placeholder="Filter pages"
+          aria-label="Filter pages in this tab"
+        />
+      </label>
+      <Button variant="ghost" size="sm" class="px-1.5" data-toggle-all>
+        Expand all
+      </Button>
+    </div>
+  )}
+  {index && (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuLink
+          href={index.href}
+          aria-current={pathname === index.href ? 'page' : undefined}>
+          <Braces size={15} aria-hidden="true" />
+          {index.title}
+        </SidebarMenuLink>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )}
+  {chapters.map((chapter, i) => {
+    const current = selected === chapter
+    const introductory =
+      i === 0 ? !index || openStart : i === 1 && showFirstPair
+    return (
+      <SidebarGroup class="py-0">
+        <Collapsible
+          open={current || small || introductory}
+          data-docs-sidebar-group={chapter.href}
+          data-docs-sidebar-active={current ? 'true' : undefined}>
+          <SidebarGroupTrigger class="font-sans text-sm font-semibold text-foreground normal-case tracking-normal">
+            <span>{chapter.title}</span>
+            <small aria-hidden="true">{chapter.entries.length}</small>
+          </SidebarGroupTrigger>
+          <CollapsibleContent>
+            <SidebarMenu lines="all" class="gap-0">
+              {chapter.entries.map((entry) => (
+                <SidebarMenuItem>
+                  <SidebarMenuLink
+                    href={entry.href}
+                    aria-current={pathname === entry.href ? 'page' : undefined}
+                    class="min-h-8 py-1">
+                    {entry.title}
+                  </SidebarMenuLink>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </CollapsibleContent>
+        </Collapsible>
+      </SidebarGroup>
+    )
+  })}
+  <p role="status" class="text-sm text-muted-foreground px-2.5"></p>
+</div>
+
+<style>
+  .chapter-tree {
+    display: grid;
+    gap: 0.38rem;
+    min-width: 0;
+  }
+  .chapter-tree :global(summary[data-slot='sidebar-group-trigger']) {
+    padding-inline: 0.5rem;
+    padding-block: 0.48rem;
+    text-wrap: pretty;
+    cursor: pointer;
+    gap: 0.45rem;
+    letter-spacing: -0.012em;
+  }
+  .chapter-tree :global(summary::after) {
+    color: var(--color-muted-foreground);
+    margin-left: 0.15rem;
+  }
+  .chapter-tree :global(summary > span) {
+    flex: 1;
+  }
+  .chapter-tree small {
+    font:
+      400 0.72rem/1.2 'IBM Plex Mono',
+      monospace;
+    color: var(--color-muted-foreground);
+  }
+  .chapter-tree :global(details[open]) small {
+    display: none;
+  }
+  .chapter-tree :global(details:not([open])[data-docs-sidebar-active] summary) {
+    color: var(--color-primary-text);
+  }
+  .chapter-tree :global([data-slot='sidebar-menu'][data-lines='all']) {
+    margin: 0.12rem 0 0.45rem 0.25rem;
+  }
+  .chapter-tree :global([data-lines] a) {
+    --sidebar-row-inset: 0.625rem;
+    padding-left: 0.875rem;
+  }
+  .chapter-tree :global([data-lines] a[aria-current='page']) {
+    border-radius: 0 0.4rem 0.4rem 0;
+  }
+  .chapter-tree :global([data-lines] a[aria-current='page']::before) {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 2px;
+    z-index: 11;
+    background: var(--color-primary);
+  }
+  [data-chapter-actions]:not([hidden]) {
+    display: flex;
+    gap: 0.22rem;
+    align-items: center;
+    padding: 0.7rem 0.22rem 0.6rem;
+    margin-top: -0.7rem;
+    position: sticky;
+    top: -0.75rem;
+    z-index: 12;
+    background: var(--color-surface);
+  }
+  @media (min-width: 96rem) {
+    :global(.docs-sidebar-rail) [data-chapter-actions] {
+      background: var(--color-background);
+    }
+  }
+  @media (max-width: 63.999rem) {
+    .chapter-tree :global(input) {
+      font-size: 1rem;
+    }
+    .chapter-tree :global(:is(summary, [data-slot='sidebar-menu-link'])) {
+      min-height: 2.6rem;
+    }
+  }
+</style>

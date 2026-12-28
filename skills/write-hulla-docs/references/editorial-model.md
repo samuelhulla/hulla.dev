@@ -84,6 +84,5 @@ insert/delete diff over another complete copy. Name the consequence after the di
 knows whether the change affects client input, handler input, runtime validation, wire data, or
 ownership.
 
-For a block longer than roughly 15 lines, split it or focus the few lines that prove the surrounding
-point. A long integration example may remain copy-ready, but the mount and first observable call
+Keep a working example easy to copy. Split it when a reader can run an intermediate step. A long integration example may remain copy-ready, but the mount and first observable call
 must be visually discoverable. Do not use highlighting as decoration or mark most of a block.

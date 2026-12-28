@@ -1,0 +1,22 @@
+---
+import { cn } from '@/lib/style'
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'div'> & { orientation?: 'vertical' | 'horizontal' }
+const {
+  class: className,
+  orientation = 'vertical',
+  ...props
+} = Astro.props as Props
+---
+
+<div
+  {...props}
+  data-slot="field"
+  data-orientation={orientation}
+  class={cn(
+    'group/field grid min-w-0 content-start gap-1.5 text-left data-[orientation=horizontal]:grid-cols-[auto_minmax(0,1fr)] data-[orientation=horizontal]:items-start data-[orientation=horizontal]:gap-x-4',
+    className
+  )}>
+  <slot />
+</div>

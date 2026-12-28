@@ -1,15 +1,13 @@
 ---
 title: 'Migrate from @hulla/api 1.x'
-description: 'Migrate a 1.x procedure to a working 2.0 API route.'
+description: 'In @hulla/api 2.x, the client and the server import a shared contract. Applications using 1.x need to separate route declarations from their handlers.'
 ---
 
 import DocsCodeDiff from '@/components/docs/DocsCodeDiff.astro'
 
-Move one route at a time from the 1.x procedure API to a 2.0 contract, server handler, and client call. This example starts with the stable 1.2 API and ends with a working request.
+Migrate one route at a time by preserving its public URL, status and response body. Move the declaration into a shared module, then update the server and client independently. A health check is a useful first route because you can compare the old and new replies directly.
 
-If your app already uses `defineContract()`, `defineServer()`, and `createClient()`, it uses the current model.
-
-## See the shape of the change
+## 1. Extract the route contract
 
 In 1.x, the procedure carried its output and implementation together. In 2.x, the shared contract stops before server behavior begins.
 
@@ -25,23 +23,24 @@ In 1.x, the procedure carried its output and implementation together. In 2.x, th
 -  .output(z.object({ ok: z.literal(true) }))
 -  .define(() => ({ ok: true }))
 +import { defineContract, response, route } from '@hulla/api'
++import { z } from 'zod'
 +
 +export const contract = defineContract({
 +  routes: {
 +    health: route.get('/health', {
-+      responses: { 200: response.json<{ ok: true }>() },
++      responses: { 200: response.json(z.object({ ok: z.literal(true) })) },
 +    }),
 +  },
 +})`}
 />
 
-The contract is intentionally incomplete on its own. That is what makes it safe to share.
+You can now import the health check in a browser without also bundling its server code.
 
-## 1. Implement the contract on the server
+## 2. Implement the contract on the server
 
 Create a server-only module and cover every selected route:
 
-```ts filename="src/api/implementation.ts"
+```ts filename="src/api/implementation.ts" {4}
 import { defineServer } from '@hulla/api/server'
 import { contract } from './contract'
 
@@ -52,9 +51,9 @@ export const implementation = defineServer(contract).implement({
 
 Direct handler returns and implicit success statuses are gone. `response(200, body)` connects the runtime value to the exact contract branch it fulfills.
 
-## 2. Mount the implementation
+## 3. Mount the implementation
 
-The portable implementation does not start a server. Mount it in the host that already owns routing and deployment.
+Mount the implementation in your existing server entry point.
 
 ```ts filename="src/api/handler.ts"
 import { fetchAdapter } from '@hulla/api/fetch'
@@ -65,11 +64,11 @@ export const handler = fetchAdapter().mount(implementation)
 
 `handler` is a `(Request) => Promise<Response>` function. Use a native adapter instead when Express, Fastify, Hono, or another framework should keep its own router and context.
 
-## 3. Construct the client directly
+## 4. Create the client
 
 The v2 client starts from a contract node and an explicit transport. There is no generated runtime and no terminal builder step.
 
-```ts filename="src/api/client.ts"
+```ts filename="src/api/client.ts" {5}
 import { createClient } from '@hulla/api/client'
 import { fetchTransport } from '@hulla/api/fetch'
 import { contract } from './contract'
@@ -87,17 +86,9 @@ if (result.status === 200) {
 
 Build a client from the root contract for the whole call tree, or from a router/route selection when a module needs only part of it.
 
-## Update the old habits
+## Check compatibility with existing callers
 
-- **Positional input becomes named HTTP input.** Pass `{ params, query, headers, body }` so the call mirrors the declared boundary.
-- **Expected failures become status values.** Declare a `404` or `409`, then narrow `result.status` on the client.
-- **Client middleware moves to construction.** Pass `middleware: [...]` to `createClient()`.
-- **Framework state stays at the adapter.** Expose only the request context handlers actually need.
-- **Local calls use a transport.** Reach the same implementation with `inProcessTransport()` when caller and server share a process.
-
-## Revisit runtime behavior, not just types
-
-The compiler will catch missing routes and wrong response shapes. It cannot decide your boundary policy.
+TypeScript catches a missing route or a renamed response field. Replay the saved request to check that the URL and status still match.
 
 Before finishing the migration, review:
 
@@ -108,3 +99,11 @@ Before finishing the migration, review:
 - browser/server module boundaries for clients and implementations.
 
 The [migration reference](/docs/api/reference/migration) is the old-to-new lookup for package moves and removed 1.x behavior. For the new model in context, continue with [API contracts](/docs/api/core/contracts), [Implementing the server](/docs/api/core/servers), and [Calling the API](/docs/api/core/clients).
+
+## Remove obsolete client configuration
+
+- **Positional input becomes named HTTP input.** Pass `{ params, query, headers, body }` so the call mirrors the declared boundary.
+- **Expected failures become status values.** Declare a `404` or `409`, then narrow `result.status` on the client.
+- **Client middleware moves to construction.** Pass `middleware: [...]` to `createClient()`.
+- **Framework state stays at the adapter.** Expose only the request context handlers actually need.
+- **Local calls use a transport.** Reach the same implementation with `inProcessTransport()` when caller and server share a process.

@@ -1,27 +1,37 @@
 ---
-title: Run the database service
-description: Start the supplied query service, connect browser functions and configure the limits your app needs.
+title: 'Run the query service'
+description: 'The query service runs your database functions on a server so a browser can call them over HTTP and subscribe to changes.'
 ---
+
+import Illustration from '@/components/docs/Illustration.astro'
 
 import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
 
-The database service runs your queries and mutations and sends live results to the browser. Start it alongside your app and PostgreSQL when you use its remote functions. A [local SQLite database](/docs/db/sqlite) opens inside its application and needs no service.
+Run the query service to let a browser call [queries and mutations](/docs/db/functions) and receive live updates. The browser connects to the service URL. The PostgreSQL connection string stays on the server.
 
-This page configures the service created in [Build a live task list](/guides/db/quick-start).
+<span
+  id="do-i-need-the-service"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-## Choose a command
+## When to use the query service
 
-| Command    | Effect                                                                     |
-| ---------- | -------------------------------------------------------------------------- |
-| `generate` | Creates typed entrypoints and service artifacts without opening a database |
-| `init`     | Creates fresh storage or verifies an existing schema                       |
-| `dev`      | Watches source, migrates its owned local database and reloads the service  |
-| `migrate`  | Applies supported schema changes; `--check` previews without changing data |
-| `hulla-db-serve` | Verifies storage and runs prepared artifacts without a watcher             |
-| `studio`   | Opens the optional local schema and data workbench                         |
+A script that [opens PostgreSQL directly](/docs/db/postgres) can run on its own. A web page that calls generated functions needs a reachable service, even if the server rendered its first result.
 
-With the [database CLI and Bun](/docs/db/installation#local-development-requirements),
-start local development from your app directory:
+The service refreshes subscribed queries after a transaction commits. For example, a tab that creates a task can finish writing before a second tab sees the new task. A rollback leaves the subscribed list unchanged.
+
+<Illustration
+  kind="service"
+  title="Follow a write from a second tab"
+  summary="The first browser subscribes through the service. When the second tab inserts a task and the mutation commits, the service refreshes the affected query and sends a new result. A rollback leaves the original rows intact."
+/>
+
+## Run the service locally
+
+For local development, start with `hulla-db dev`. It watches your source files, applies supported changes to the local database it manages and reloads the service. Run [Studio](#inspect-the-database-in-studio) alongside it to inspect the rows.
+
+Install [the database CLI and Bun](/docs/db/installation#local-development-requirements), then run the command in your app directory. For a complete project setup, see [Build a live task list](/guides/db/quick-start).
 
 <DocsPackageManagerCommand
   commands={{
@@ -37,12 +47,12 @@ Commands default to `db.config.ts` in the current directory. Pass
 pointing to that entrypoint when you need to set allowed origins, authentication
 or the listener. Your app's development server runs separately.
 
-## Let local schema changes reload automatically
+### Use managed local PostgreSQL
 
 With no `database.server.url` or `DATABASE_URL`, `dev` downloads and verifies
 the managed PostgreSQL build on first use. It caches the archive, initializes
 local storage, generates bindings and starts the service. Local data persists
-in `.hulla/postgres`; add `.hulla/` to your application's `.gitignore`.
+in `.hulla/postgres`. Add `.hulla/postgres/` to your application's `.gitignore`.
 
 Saving a supported schema change regenerates and validates the code, applies the
 database migration and restarts the service. Adding a defaulted field fills existing
@@ -51,16 +61,22 @@ Unsupported changes or invalid function code stop that attempt and leave the wat
 waiting for a correction. Database contents are preserved.
 
 Setting a server URL selects an external database. Run `init` once for fresh storage
-and `migrate` when its schema changes; `dev` never provisions or migrates external
+and `migrate` when its schema changes. The watcher never provisions or migrates external
 storage automatically. See [changing an existing schema](/docs/db/schemas#change-an-existing-schema) for
 the supported changes and read-only preview.
 
 Ctrl-C stops the service and its owned PostgreSQL process while preserving local
 data for the next run. For an external database, only the service is stopped.
 
-## Set the listener and browser origin
+<span
+  id="set-the-listener-and-browser-origin"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-```ts filename="db.config.ts"
+## Configure the listener and browser origin
+
+```ts filename="db.config.ts" {4}
 import { defineConfig } from '@hulla/db/config'
 
 export default defineConfig({
@@ -74,37 +90,31 @@ export default defineConfig({
 })
 ```
 
-Host and port default to the values shown. Origins are exact HTTP(S) origins,
-not wildcard patterns. The default empty list accepts requests without an Origin
-header. Configure your browser application's origin for remote browser calls.
-Production ingress needs HTTPS and unbuffered streaming responses.
+The service listens on `127.0.0.1:3001` by default. To call it from a different origin, add the browser app’s exact HTTP or HTTPS origin to `service.origins`. Wildcards aren’t supported. The default empty list accepts requests without an Origin header.
+
+For production ingress, use HTTPS and disable response buffering so live results reach the browser as they arrive.
+
 Set `database.server.url` or `DATABASE_URL` when using your own PostgreSQL instance.
 
-### Resolve an occupied port
+### Resolve port conflicts
 
-When a CLI listener's address is in use, an interactive terminal offers the next available port, a custom address, or exit. Press Enter to choose the next available port. Without an interactive terminal, the CLI fails promptly; set `service.port` explicitly for automation.
+When a CLI listener's address is in use, an interactive terminal offers the next available port, a custom address, or exit. Press Enter to choose the next available port. Without an interactive terminal, the CLI exits with an error. For automation, set `service.port` or pass `--port` to `dev` or `serve`. For example, `hulla-db dev db/server.ts --port 0` picks an available service port. Use `--studio-port` to choose a separate port for Studio.
 
 Development remembers the selected address across worker reloads. Use the printed service URL when setting up your generated client.
 
-## Inspect the database in Studio
+<span
+  id="connect-browser-functions"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Install the optional `@hulla/db-studio` package alongside the matching SDK and CLI versions, then start both tools together:
-
-```sh
-hulla-db dev --studio
-```
-
-Open the Studio access link printed in the terminal to explore the schema and browse or edit rows. Its listener defaults to `127.0.0.1:4983`; `--studio-port` chooses another port. Studio reloads with the development worker and retains its access token across reloads.
-
-Use `hulla-db studio --read-only` to inspect an already running database separately. Standalone Studio loads the configured schema and connection without starting PostgreSQL, generating code, or starting the query service. See [Database Studio](/docs/db/studio) for access modes, row editing, and remote database connections.
-
-## Connect browser functions
+## Connect a browser client
 
 For a PostgreSQL adapter entrypoint, configure the generated client in one module
 that screens can import.
 
-```ts filename="db/client.ts"
-import { createClient } from './_generated/server/_client'
+```ts filename="src/db.ts"
+import { createClient } from '../db/_generated/client'
 
 export const client = createClient({ url: '/db', credentials: 'include' })
 export const api = client.functions
@@ -114,43 +124,52 @@ The example uses a same-origin reverse proxy forwarding `/db` to the service.
 Use an absolute service URL when it runs on a different origin. On application
 teardown, call `client.dispose()`. Components release their own subscriptions.
 
+If server rendering works but a list never updates in the browser, check that the client URL reaches the service and the service allows the browser’s origin.
+
 For authenticated calls, use the [authentication guide](/docs/db/authentication).
 For framework startup and SSR, choose a [recipe](/docs/db/meta-frameworks).
 
-## Use direct database calls on the server
+<span
+  id="use-direct-database-calls-on-the-server"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
 
-Import `db` from `./db/_generated/server` in trusted application code. Authenticate
-and authorize the request there; it does not need browser runtime setup.
+## Query the database directly on the server
+
+Import `db` from `./db/server` in trusted application code. Authenticate
+and authorize the request there. Direct calls need no browser runtime setup.
 See [read and write data](/docs/db/database) for builders and transactions.
 
-## Set execution budgets
+## Inspect the database in Studio
 
-Defaults keep an individual invocation bounded. Raise the budget around a real
-workload, rather than making every operation unbounded:
+Install the optional `@hulla/db-studio` package alongside the matching SDK and CLI versions, then start both tools together.
 
-```ts filename="db.config.ts"
-export default defineConfig({
-  database: {
-    server: { url: process.env.DATABASE_URL! },
-    client: { url: 'http://localhost:3001', credentials: 'include' },
-  },
-  limits: { executionMs: 10_000, outputBytes: 24 * 1024 * 1024 },
-})
+```sh
+hulla-db dev --studio
 ```
 
-Keep the `defineConfig` import from the earlier setup. A final query/mutation declaration can
-override individual limits too; extensions cannot. Omitted settings inherit the
-config, then the defaults in the [reference](/docs/db/reference#execution-limits).
+Open the Studio access link printed in the terminal to explore the schema and browse or edit rows. Its listener defaults to `127.0.0.1:4983`. Use `--studio-port` to choose another port. Studio reloads with the development worker and retains its access token across reloads.
 
-The execution deadline covers server work, including lock waits and retries—not
-the browser's upload/download time. Near-limit development diagnostics report
+Use `hulla-db studio --read-only` to inspect an already running database separately. Standalone Studio loads the configured schema and connection without starting PostgreSQL, generating code, or starting the query service. See [Database Studio](/docs/db/studio) for access modes, row editing, and remote database connections.
+
+## Set execution limits
+
+Set `limits` beside `schema` in `db.config.ts` to cap server execution time and result size. These settings allow ten seconds of server work and up to 24 MiB of output. Keep your existing listener, allowed origins and authentication settings.
+
+```ts
+limits: { executionMs: 10_000, outputBytes: 24 * 1024 * 1024 },
+```
+
+You can also override individual limits when you declare a query or mutation. Any settings you omit inherit the [service defaults](/docs/db/reference#execution-limits).
+
+The execution deadline includes lock waits and retries. Browser uploads and downloads fall outside that budget. Near-limit development diagnostics report
 usage without logging submitted values. Exceeding a budget fails the operation
 and prevents a mutation commit.
 
-## Match browser deadlines to longer work
+### Match browser deadlines to longer work
 
-For a deliberately longer server operation, raise `database.client` deadlines
-in `db.config.ts` before regenerating:
+The browser can stop waiting before a long operation finishes. In the [schema-file recipes](/docs/db/meta-frameworks), change `database.client` in `db.config.ts` and regenerate the browser bindings. With the adapter setup, set the deadlines on the [client you create](#connect-a-browser-client).
 
 ```ts
 // Inside database.client:
@@ -167,7 +186,21 @@ Mutation confirmation checks the submitted result and never resubmits the write.
 Live reconnection is separate from replaying a handler failure. Defaults and the
 stream-idle deadline are listed in the [reference](/docs/db/reference).
 
-## Choose an application host
+## Prepare a production deployment
+
+When you [deploy a service](/docs/db/deployment), run the steps separately.
+
+1. **Build.** `hulla-db generate` creates the client and service files without opening the database.
+2. **Prepare storage.** `hulla-db init` creates new storage or checks an existing schema. For a schema change, preview it with `hulla-db migrate --check` before running `hulla-db migrate`.
+3. **Start the service.** `hulla-db-serve` checks the database and runs the prepared files. It doesn’t watch for edits.
+
+<span
+  id="choose-an-application-host"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+### Choose where to host the service
 
 The app, persistent service and PostgreSQL can run together or separately. Keep
 the same schema and generated artifacts on the server paths. See

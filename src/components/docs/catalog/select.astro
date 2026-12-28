@@ -1,0 +1,351 @@
+---
+import { Building } from '@lucide/astro'
+import FieldDescription from '@/components/field/field-description.astro'
+import FieldError from '@/components/field/field-error.astro'
+import FieldLabel from '@/components/field/field-label.astro'
+import Field from '@/components/field/field.astro'
+import InputAdornment from '@/components/input/input-adornment.astro'
+import InputGroup from '@/components/input/input-group.astro'
+import NativeSelect from '@/components/select/native-select.astro'
+import SelectContent from '@/components/select/select-content.astro'
+import SelectGroupLabel from '@/components/select/select-group-label.astro'
+import SelectGroup from '@/components/select/select-group.astro'
+import SelectOption from '@/components/select/select-option.astro'
+import SelectTrigger from '@/components/select/select-trigger.astro'
+import SelectValue from '@/components/select/select-value.astro'
+import Select from '@/components/select/select.astro'
+
+import ComponentPreview from '../ComponentPreview.astro'
+
+const selectSizes = ['sm', 'md', 'lg'] as const
+const selectVariants = ['outline', 'filled', 'underline'] as const
+const selectModes = ['single', 'multiple'] as const
+---
+
+<ComponentPreview
+  component="Select"
+  hint="Arrows · Space · typeahead · shared field sizing"
+  requirePropsView={true}>
+  <div slot="variants" class="grid gap-8">
+    <div
+      class="grid grid-cols-2 items-start gap-6 max-[760px]:grid-cols-1"
+      aria-label="Custom select composition">
+      <Field>
+        <FieldLabel for="select-team-trigger">Team</FieldLabel>
+        <Select name="team" defaultValue="engineering">
+          <InputGroup>
+            <InputAdornment aria-hidden="true">
+              <Building />
+            </InputAdornment>
+            <SelectTrigger
+              id="select-team-trigger"
+              aria-describedby="select-team-description">
+              <SelectValue placeholder="Choose a team" />
+            </SelectTrigger>
+          </InputGroup>
+          <SelectContent>
+            <SelectGroup>
+              <SelectGroupLabel>Product</SelectGroupLabel>
+              <SelectOption value="design">Design</SelectOption>
+              <SelectOption value="engineering">Engineering</SelectOption>
+            </SelectGroup>
+            <SelectGroup>
+              <SelectGroupLabel>Business</SelectGroupLabel>
+              <SelectOption value="operations">Operations</SelectOption>
+              <SelectOption value="go-to-market">Go to market</SelectOption>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <FieldDescription id="select-team-description">
+          A styled single-selection listbox.
+        </FieldDescription>
+      </Field>
+
+      <Field>
+        <FieldLabel for="select-members-trigger">Reviewers</FieldLabel>
+        <Select multiple name="reviewers" defaultValue={['alex', 'mina']}>
+          <SelectTrigger
+            id="select-members-trigger"
+            aria-describedby="select-members-description">
+            <SelectValue placeholder="Choose reviewers" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectGroupLabel>Available</SelectGroupLabel>
+              <SelectOption value="alex">Alex Morgan</SelectOption>
+              <SelectOption value="mina">Mina Park</SelectOption>
+              <SelectOption value="samuel">Samuel Hulla</SelectOption>
+              <SelectOption value="contractor" disabled>
+                External contractor
+              </SelectOption>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <FieldDescription id="select-members-description">
+          Multiple selections stay open and submit under one name.
+        </FieldDescription>
+      </Field>
+    </div>
+
+    <div
+      class="grid grid-cols-3 items-end gap-4 border-t border-border pt-8 max-[760px]:grid-cols-1"
+      aria-label="Select trigger variants">
+      {selectVariants.map((variant) => (
+        <Field>
+          <FieldLabel for={`select-variant-${variant}-trigger`}>
+            {variant}
+          </FieldLabel>
+          <Select defaultValue="prague">
+            <SelectTrigger
+              id={`select-variant-${variant}-trigger`}
+              variant={variant}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectOption value="prague">Prague · UTC+2</SelectOption>
+              <SelectOption value="london">London · UTC+1</SelectOption>
+              <SelectOption value="tokyo">Tokyo · UTC+9</SelectOption>
+            </SelectContent>
+          </Select>
+        </Field>
+      ))}
+    </div>
+
+    <div
+      class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-6 border-t border-border pt-8 max-[760px]:grid-cols-1"
+      aria-label="Native select alternative">
+      <Field>
+        <FieldLabel for="native-select-office">
+          Native office selector
+        </FieldLabel>
+        <NativeSelect id="native-select-office" name="office">
+          <option value="prague">Prague · UTC+2</option>
+          <option value="london">London · UTC+1</option>
+          <option value="tokyo">Tokyo · UTC+9</option>
+        </NativeSelect>
+        <FieldDescription>
+          Use NativeSelect when platform behavior is preferred.
+        </FieldDescription>
+      </Field>
+
+      <Field>
+        <FieldLabel for="native-select-regions">Native regions</FieldLabel>
+        <NativeSelect id="native-select-regions" multiple size={3}>
+          <option value="europe" selected>
+            Europe
+          </option>
+          <option value="north-america" selected>
+            North America
+          </option>
+          <option value="asia-pacific">Asia Pacific</option>
+        </NativeSelect>
+        <FieldDescription>
+          Native multiple selection remains available.
+        </FieldDescription>
+      </Field>
+    </div>
+  </div>
+
+  <div slot="props" class="prop-playground">
+    <div class="prop-controls prop-controls--select">
+      <label class="prop-control">
+        <span class="label">Variant</span>
+        <select aria-label="Select variant" data-select-prop-variant>
+          <option value="outline">Outline</option>
+          <option value="filled">Filled</option>
+          <option value="underline">Underline</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Size</span>
+        <select aria-label="Select size" data-select-prop-control-size>
+          <option value="sm">Small</option>
+          <option value="md" selected>
+            Medium
+          </option>
+          <option value="lg">Large</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">Selection</span>
+        <select aria-label="Select selection mode" data-select-prop-mode>
+          <option value="single">Single</option>
+          <option value="multiple">Multiple</option>
+        </select>
+      </label>
+
+      <label class="prop-control">
+        <span class="label">State</span>
+        <select aria-label="Select state" data-select-prop-state>
+          <option value="default">Default</option>
+          <option value="invalid">Invalid</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="playground-stage playground-stage--field">
+      <Field>
+        <FieldLabel
+          for="select-playground-single-outline-md-trigger"
+          data-select-playground-label>
+          Office
+        </FieldLabel>
+        {selectModes.map((mode) =>
+          selectVariants.map((variant) =>
+            selectSizes.map((size) => {
+              const selected =
+                mode === 'single' && variant === 'outline' && size === 'md'
+              const id = `select-playground-${mode}-${variant}-${size}`
+              return (
+                <Select
+                  multiple={mode === 'multiple'}
+                  defaultValue={
+                    mode === 'multiple' ? ['prague', 'london'] : 'prague'
+                  }
+                  data-playground-select
+                  data-mode={mode}
+                  data-variant={variant}
+                  data-size={size}
+                  data-disabled={selected ? 'false' : 'true'}
+                  hidden={!selected}>
+                  <SelectTrigger
+                    id={`${id}-trigger`}
+                    variant={variant}
+                    controlSize={size}
+                    aria-describedby={
+                      selected ? 'select-prop-description' : undefined
+                    }>
+                    <SelectValue placeholder="Choose an office" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectGroupLabel>Europe</SelectGroupLabel>
+                      <SelectOption value="prague">Prague · UTC+2</SelectOption>
+                      <SelectOption value="london">London · UTC+1</SelectOption>
+                    </SelectGroup>
+                    <SelectGroup>
+                      <SelectGroupLabel>Asia Pacific</SelectGroupLabel>
+                      <SelectOption value="tokyo">Tokyo · UTC+9</SelectOption>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              )
+            })
+          )
+        )}
+        <FieldDescription
+          id="select-prop-description"
+          data-select-playground-description>
+          Used for dates, times, and regional defaults.
+        </FieldDescription>
+        <FieldError id="select-prop-error" data-select-playground-error hidden>
+          Choose an office to continue.
+        </FieldError>
+      </Field>
+    </div>
+
+    <code class="prop-readout" data-prop-readout aria-live="polite">
+      &lt;Select&gt;…&lt;/Select&gt;
+    </code>
+  </div>
+</ComponentPreview>
+
+<script>
+  const syncSelectPlayground = (preview: HTMLElement) => {
+    const variant =
+      preview.querySelector<HTMLSelectElement>('[data-select-prop-variant]')
+        ?.value ?? 'outline'
+    const controlSize =
+      preview.querySelector<HTMLSelectElement>(
+        '[data-select-prop-control-size]'
+      )?.value ?? 'md'
+    const mode =
+      preview.querySelector<HTMLSelectElement>('[data-select-prop-mode]')
+        ?.value ?? 'single'
+    const state =
+      preview.querySelector<HTMLSelectElement>('[data-select-prop-state]')
+        ?.value ?? 'default'
+
+    preview
+      .querySelectorAll<HTMLElement>('[data-playground-select]')
+      .forEach((select) => {
+        const selected =
+          select.dataset.variant === variant &&
+          select.dataset.size === controlSize &&
+          select.dataset.mode === mode
+        select.hidden = !selected
+        select.dataset.disabled =
+          !selected || state === 'disabled' ? 'true' : 'false'
+
+        const trigger = select.querySelector<HTMLButtonElement>(
+          "[data-slot='select-trigger']"
+        )
+        if (!trigger) return
+
+        if (selected && state === 'invalid') {
+          trigger.setAttribute('aria-invalid', 'true')
+          trigger.setAttribute('aria-describedby', 'select-prop-error')
+        } else if (selected) {
+          trigger.removeAttribute('aria-invalid')
+          trigger.setAttribute('aria-describedby', 'select-prop-description')
+        }
+      })
+
+    const label = preview.querySelector<HTMLLabelElement>(
+      '[data-select-playground-label]'
+    )
+    if (label)
+      label.htmlFor = `select-playground-${mode}-${variant}-${controlSize}-trigger`
+
+    const description = preview.querySelector<HTMLElement>(
+      '[data-select-playground-description]'
+    )
+    const error = preview.querySelector<HTMLElement>(
+      '[data-select-playground-error]'
+    )
+    if (description) description.hidden = state === 'invalid'
+    if (error) error.hidden = state !== 'invalid'
+
+    const stateProp =
+      state === 'invalid'
+        ? ' aria-invalid="true"'
+        : state === 'disabled'
+          ? ' disabled'
+          : ''
+    const multipleProp = mode === 'multiple' ? ' multiple' : ''
+    const readout = preview.querySelector<HTMLElement>('[data-prop-readout]')
+    if (readout) {
+      readout.textContent = `<Select${multipleProp}><SelectTrigger variant="${variant}" controlSize="${controlSize}"${stateProp}>…</SelectTrigger></Select>`
+    }
+  }
+
+  document.addEventListener('previewmodechange', (event) => {
+    const preview = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-preview-component="select-preview"]'
+    )
+    if (
+      preview &&
+      (event as CustomEvent<{ mode?: string }>).detail.mode === 'props'
+    ) {
+      syncSelectPlayground(preview)
+    }
+  })
+
+  document.addEventListener('change', (event) => {
+    const control = (event.target as HTMLElement).closest(
+      [
+        '[data-select-prop-variant]',
+        '[data-select-prop-control-size]',
+        '[data-select-prop-mode]',
+        '[data-select-prop-state]',
+      ].join(',')
+    )
+    const preview = control?.closest<HTMLElement>(
+      '[data-preview-component="select-preview"]'
+    )
+    if (preview) syncSelectPlayground(preview)
+  })
+</script>

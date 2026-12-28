@@ -1,0 +1,275 @@
+---
+title: Cloudflare D1
+description: The @hulla/db-d1 adapter lets you query a Cloudflare D1 database from a Worker or Pages Function using TypeScript.
+---
+
+import DocsPackageManagerCommand from '@/components/docs/DocsPackageManagerCommand.astro'
+
+Cloudflare gives your Worker access to a D1 database through a **binding** on the Worker’s `env` object. Pass the binding and your TypeScript [schema](/docs/db/schemas) to `d1({ schema, binding: env.DB })`. The adapter checks column names and infers result types while D1 stores the data and runs the SQL.
+
+You’ll build a task list in a local Worker. Send a title to `POST /tasks`, then call `GET /tasks` to see the new task among the unfinished ones.
+
+## Prerequisites
+
+Start with a [Worker with a D1 binding](https://developers.cloudflare.com/d1/get-started/) and Wrangler, Cloudflare’s command-line tool. Check the `binding` value under `d1_databases` in your Wrangler configuration. Replace `DB` in the examples with that name.
+
+- **New database** — Start with Wrangler’s local database and follow all five steps.
+- **Already using @hulla/db on D1** — Use the matching schema and [open the binding in your Worker](#read-and-write-rows-in-a-worker). Skip the initial migration.
+- **Existing SQL tables** — The adapter needs a schema and metadata to track changes. It can’t infer them from your tables. Test in an empty local database and [plan the migration](#change-the-schema) before changing existing data.
+
+## Install the D1 adapter
+
+Run the install command in your Worker project. The adapter uses `@hulla/db-sqlite` to generate SQL. You don’t need a separate SQLite file.
+
+<DocsPackageManagerCommand
+  commands={{
+    bun: 'bun add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    npm: 'npm install @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    pnpm: 'pnpm add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+    yarn: 'yarn add @hulla/db@0.6.0 @hulla/db-sqlite@0.6.0 @hulla/db-d1@0.6.0',
+  }}
+/>
+
+## Define the schema
+
+A [schema](/docs/db/schemas) describes the tables your Worker can query. This one has a single `tasks` table. Each new task gets an ID automatically and starts with `completed` set to `false`.
+
+```ts filename="src/schema.ts"
+import { defineSchema, defineTable, v } from '@hulla/db'
+
+export const schema = defineSchema({
+  tasks: defineTable({
+    title: v.string().min(1),
+    completed: v.boolean().default(false),
+  }),
+})
+```
+
+## Create the tables locally
+
+Generate SQL with `d1.migration` and apply it with Wrangler to create the table and the adapter’s metadata. Wrangler tracks which migrations it has applied.
+
+Save this script in the project root and run it once with Bun. It creates `migrations/0001_tasks.sql` and refuses to overwrite an existing file. If you have other migrations, choose the next unused number.
+
+```ts filename="migration.ts" {6}
+import { d1 } from '@hulla/db-d1'
+import { schema } from './src/schema'
+import { mkdirSync, writeFileSync } from 'node:fs'
+
+mkdirSync('migrations', { recursive: true })
+writeFileSync('migrations/0001_tasks.sql', await d1.migration(schema), {
+  flag: 'wx',
+})
+```
+
+```sh
+bun migration.ts
+npx wrangler d1 migrations apply DB --local
+```
+
+The `--local` flag keeps this change on your machine. If you use a setup script for a disposable database, `await d1.initialize({ schema, binding: env.DB })` can create the initial tables there instead.
+
+<span
+  id="read-and-write-tasks-in-a-worker"
+  class="block scroll-mt-24"
+  aria-hidden="true"
+/>
+
+## Read and write rows in a Worker
+
+Open the adapter inside `fetch` so it uses the binding for the current request. The schema can stay at the top of the file because it contains no request data.
+
+Read the request body as plain text for `POST /tasks`. For `GET /tasks`, return the first 20 unfinished tasks ordered by title.
+
+```ts filename="src/index.ts" {9}
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+export default {
+  async fetch(request, env) {
+    if (new URL(request.url).pathname !== '/tasks') {
+      return new Response('Not found', { status: 404 })
+    }
+    const db = await d1({ schema, binding: env.DB })
+
+    if (request.method === 'POST') {
+      const title = (await request.text()).trim()
+      if (!title) return new Response('A title is required', { status: 400 })
+      await db.insert('tasks', { title })
+      return new Response(null, { status: 201 })
+    }
+
+    if (request.method !== 'GET') {
+      return new Response(null, {
+        status: 405,
+        headers: { Allow: 'GET, POST' },
+      })
+    }
+
+    const tasks = await db
+      .select('tasks')
+      .where({ completed: false })
+      .orderBy('title')
+      .limit(20)
+    return Response.json(tasks)
+  },
+} satisfies ExportedHandler<Env>
+```
+
+Each request opens its own handle. The default `verify: 'first-use'` waits for the first operation. A first read checks the installed schema fingerprint and fetches the rows in the same D1 batch. A first write verifies before submitting the guarded write. To check readiness immediately, pass `verify: 'open'`.
+
+Use a conditional update to claim an unfinished task. For example, `await db.update('tasks', { completed: true }).where({ id: taskId, completed: false }).affectedRows()` returns one for a successful change and zero if the row is absent or already complete. Use `.returning(['id', 'title'])` instead when the caller needs the changed fields.
+
+Use a batch when you know all the writes in advance. If you need to read a value inside a transaction before choosing the next write, the [PostgreSQL](/docs/db/postgres) and [SQLite](/docs/db/sqlite) adapters support interactive transactions.
+
+## Test the Worker locally
+
+Generate the TypeScript definitions for the bindings in `Env` and start the local server.
+
+```sh
+npx wrangler types
+npx wrangler dev --local
+```
+
+From a second terminal, use the address Wrangler prints. With an empty database, the first request returns `[]`.
+
+```sh
+curl http://localhost:8787/tasks
+curl -i --data 'Send the invoice' http://localhost:8787/tasks
+curl http://localhost:8787/tasks
+```
+
+The POST should return `201`. The final GET should return one task with a generated ID. The default value of `completed` comes from your schema.
+
+```json
+[
+  {
+    "id": "01a280a4-8d57-74f2-8c34-fd31dde66dd4",
+    "title": "Send the invoice",
+    "completed": false
+  }
+]
+```
+
+If the Worker can’t find the table, check that you applied the migration with `--local` using the same binding and Wrangler configuration as `wrangler dev`.
+
+This example lets anyone who can reach the Worker read and add tasks. Before deploying a private list, verify the session in the Worker and restrict each query to the current user’s rows.
+
+## Bind named queries and mutations
+
+A task screen can fetch the first 20 open tasks and the total in one binding call. Define the operations once, then bind them to the current request’s D1 database. The example uses the same public task list as the Worker above.
+
+```ts filename="src/tasks.ts"
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+const inbox = schema.query(({ db }) =>
+  db.batch((q) => {
+    const open = q.select('tasks').where({ completed: false })
+    return [
+      open.orderBy('title').limit(20),
+      open.aggregate((a) => ({ total: a.count() })),
+    ]
+  })
+)
+
+const finishAll = schema.mutation(({ db }) =>
+  db
+    .update('tasks', { completed: true })
+    .where({ completed: false })
+    .affectedRows()
+)
+
+export async function tasksForRequest(env: Env) {
+  const db = await d1({
+    schema,
+    binding: env.DB,
+    functions: { inbox, finishAll },
+  })
+  return db.functions
+}
+```
+
+Inside the Worker, use `const tasks = await tasksForRequest(env)` and `const [rows, { total }] = await tasks.inbox()`. Calling `await tasks.finishAll()` returns the number of tasks changed.
+
+Return a builder or batch directly from each handler. Input validators can run asynchronously. The callback that constructs the batch must be synchronous because D1 needs the whole list before it starts. A SQL failure rolls back the batch. A predicate matching zero rows allows later operations to continue. Only a batch that changes rows advances the revision.
+
+For literal text matching, use `contains`, `startsWith` or `endsWith`. Pattern operators such as `like` are unavailable in this engine. For an exact average of non-null integer amounts, select the sum and count and divide with the precision your application requires.
+
+## Retry a write safely
+
+Each POST above creates a new row. If the connection drops after D1 saves the task, repeating the POST could create a duplicate.
+
+For an operation that needs retries, keep the same request ID and the same prepared writes across attempts. For example, updating an existing task has a stable row ID.
+
+```ts filename="src/finish-task.ts"
+import { d1 } from '@hulla/db-d1'
+import { schema } from './schema'
+
+export async function finishTask(env: Env, taskId: string, requestId: string) {
+  const db = await d1({ schema, binding: env.DB })
+  const update = db.prepare.update('tasks', taskId, { completed: true })
+  await db.batch([update], { requestId })
+}
+```
+
+Prepared writes also support primary-key upserts. Use the callback form of `db.batch` when you need ordered read results or a conditional write count. Retry receipts apply to prepared writes.
+
+Check the caller’s permission to edit this task before calling `finishTask`, including on retries. The task ID identifies the row. The request ID identifies one edit. Generate it once for that edit and scope it to the authorized user. D1 stores a receipt with the write, so repeating the same batch can return the original success. Different writes with the same request ID cause a conflict.
+
+Keep receipts for as long as you allow retries. For inserts that may be retried across requests, [supply a stable primary key](/docs/db/schemas#generate-or-supply-primary-keys) so the reconstructed batch has the same values.
+
+## Send live updates to a browser
+
+A normal GET returns a single result. To update an open page after another user changes a task, use `db.live` with `liveResponse`. The Worker sends a new result over a server-sent events connection. The browser listens with `EventSource`.
+
+On a task detail page, subscribe to one task. Supply an `authorizedTaskId` function that verifies the session and returns the permitted task ID or `null`. Include the account and permissions in the query key if they affect which fields the user can see.
+
+```ts filename="src/watch-task.ts" {12}
+import { d1, liveResponse } from '@hulla/db-d1'
+import { schema } from './schema'
+
+export async function watchTask(
+  request: Request,
+  env: Env,
+  authorizedTaskId: (request: Request) => Promise<string | null>
+) {
+  const db = await d1({ schema, binding: env.DB })
+  return liveResponse(request, {
+    authorize: authorizedTaskId,
+    query: (id) => db.live((q) => q.select('tasks').where({ id })),
+  })
+}
+```
+
+The helper checks access when the stream opens, before each result and every 30 seconds while idle. If you serve that handler at `/tasks/live`, open the stream from the browser and use your own `renderTasks` function to display the latest rows.
+
+```ts {1,6}
+const stream = new EventSource('/tasks/live')
+stream.onmessage = (event) => renderTasks(JSON.parse(event.data))
+stream.onerror = () => renderTasks([])
+
+function stopWatching() {
+  stream.close()
+  renderTasks([])
+}
+
+stream.addEventListener('access-revoked', stopWatching)
+stream.addEventListener('query-error', stopWatching)
+```
+
+Call `stopWatching()` on sign-out or when the component unmounts.
+
+By default, the adapter checks for changes every two seconds. Writes made through raw SQL or the D1 dashboard bypass that check. The default budget is 32 live D1 calls per request and five minutes per query. When either limit is reached, the stream closes and `EventSource` can reconnect for the latest result.
+
+## Change the schema
+
+If you’re bringing existing SQL tables into a new project, generate the initial migration on a fresh database and inspect the SQL. Compare the generated keys, field types and constraints with your current tables. One way to test the move is to copy sample rows into the new schema and check them through the Worker. Running the initial migration against tables with the same names can fail.
+
+For a database already managed by the adapter, keep a copy of the previous schema. Calling `await d1.migration(nextSchema, previousSchema)` generates an upgrade for that exact version. Save the SQL in a new numbered migration and test it locally.
+
+The generator supports new tables, ordinary indexes and columns that allow nulls or have constant defaults. Changes to existing keys, constraints or field types require a custom migration. It must update the stored schema metadata in place so the adapter can detect the change.
+
+Before applying [remote migrations](https://developers.cloudflare.com/d1/reference/migrations/), back up your data, pause new requests and let existing requests and streams finish. Resume traffic with a Worker that uses the updated schema.
+
+If an old connection tries to read or write after the upgrade, it returns `schema_mismatch`. Active streams send `schema-mismatch` and close so a new request can open the updated database.
